@@ -290,8 +290,8 @@ export default function MedHackPage() {
   async function submitForm() {
     setErrorMsg('');
     const required: (keyof FormState)[] = [
-      'name', 'email', 'phone', 'org', 'github_url', 'project_desc',
-      'stack', 'track_pref', 'hardest_build', 'why', 'team_status',
+      'name', 'email', 'phone', 'github_url', 'project_desc',
+      'stack', 'track_pref', 'hardest_build', 'team_status',
     ];
     const missing = required.filter((k) => !form[k].trim());
     if (missing.length) {
@@ -531,12 +531,9 @@ export default function MedHackPage() {
                 </div>
                 <div className="frow">
                   <div className="field"><label>Phone <span className="req">*</span></label><input type="tel" placeholder="+91 ..." value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
-                  <div className="field"><label>College / Company <span className="req">*</span></label><input type="text" placeholder="Where you study or work" value={form.org} onChange={(e) => set('org', e.target.value)} /></div>
-                </div>
-                <div className="frow">
                   <div className="field"><label>GitHub URL <span className="req">*</span></label><input type="url" placeholder="github.com/yourhandle" value={form.github_url} onChange={(e) => set('github_url', e.target.value)} /><span className="hint">Mandatory — we assess your real code.</span></div>
-                  <div className="field"><label>Portfolio / live project</label><input type="url" placeholder="A deployed project link" value={form.portfolio_url} onChange={(e) => set('portfolio_url', e.target.value)} /></div>
                 </div>
+                <div className="field"><label>Portfolio / live project</label><input type="url" placeholder="A deployed project link" value={form.portfolio_url} onChange={(e) => set('portfolio_url', e.target.value)} /></div>
                 <div className="field"><label>One project you&apos;ve shipped — what it does &amp; your specific role <span className="req">*</span></label><textarea placeholder="What it does, what YOU built, and a link." value={form.project_desc} onChange={(e) => set('project_desc', e.target.value)} /></div>
                 <div className="frow">
                   <div className="field"><label>Primary stack <span className="req">*</span></label><input type="text" placeholder="e.g. TypeScript, React, Postgres" value={form.stack} onChange={(e) => set('stack', e.target.value)} /></div>
@@ -553,7 +550,6 @@ export default function MedHackPage() {
                   </div>
                 </div>
                 <div className="field"><label>Hardest thing you&apos;ve ever built — and why it was hard <span className="req">*</span></label><textarea placeholder="≤ 100 words" value={form.hardest_build} onChange={(e) => set('hardest_build', e.target.value)} /></div>
-                <div className="field"><label>Why do you want to be part of this? <span className="req">*</span></label><textarea placeholder="≤ 100 words" value={form.why} onChange={(e) => set('why', e.target.value)} /></div>
                 <div className="field"><label>Team status <span className="req">*</span></label>
                   <select value={form.team_status} onChange={(e) => set('team_status', e.target.value)}>
                     <option value="">Select…</option>
