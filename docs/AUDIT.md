@@ -95,7 +95,7 @@ Functions: `is_admin`, `is_manager`, `has_centre_access`, `is_lead_owner`, `audi
 
 The repo's form routes (`/api/public/leads`, `/api/webhooks/website-form`) insert into `public.leads`. With 0 rows there, no site is posting to them today.
 
-### 4.3 RoboLapCon 2026 (moves to `crm.programme_*`)
+### 4.3 RoboLapCon 2026 (moved to `crm.programme_*`; old tables dropped 17 Dec 2026)
 
 | Old table | Rows before | New table | Trial copy (rolled back) | Rows after |
 | --- | --- | --- | --- | --- |
@@ -121,7 +121,9 @@ The repo's form routes (`/api/public/leads`, `/api/webhooks/website-form`) inser
 
 Trial copy, 17 Dec 2026: `crm_private.copy_robolapcon()` was run inside a transaction and rolled back, to check the counts first.
 
-Real copy, 17 Dec 2026, on the owner's word: the same function was run once and every "Rows after" figure was counted in the database afterwards. All match. The old `public` tables were not changed and still hold their rows; they are dropped only when the owner confirms.
+Real copy, 17 Dec 2026, on the owner's word: the same function was run once and every "Rows after" figure was counted in the database afterwards. All match. The old `public` tables were not changed by the copy.
+
+Old tables dropped, 17 Dec 2026, on the owner's word (`0010`, `0011`): 23 tables, 2 views, 52 functions and 14 types. The migration checked the counts again before dropping and used no CASCADE. `public` now has 29 tables: the website's, the prototype's, `audit_log` and the two `h1t_*` tables, all untouched. Polls (59), poll answers (45) and audience questions (3) went with the old tables, as the owner decided. The RoboLapCon website's database calls no longer work.
 
 - 822 delegates gave 822 people, `H1-00000001` to `H1-00000822` in order of registration. None matched an existing person, because `crm.person` was empty. The real copy gave the same result, and wrote 1,644 events (one `person.created` and one `programme.registration.created` per delegate, dated at the time of registration).
 - 819 people have a usable mobile; 545 have an email (277 delegates gave none).
@@ -130,7 +132,7 @@ Real copy, 17 Dec 2026, on the owner's word: the same function was run once and 
 - Registration status carried over: 678 registered, 106 pending, 36 rejected, 2 cancelled.
 - Old row ids are kept as the new ids, so any row can be traced back.
 - Not carried over: the raw replies from the WhatsApp provider, and the login ids of the staff who made each row (those logins are not `crm.staff`).
-- `public.audit_log` (4,303 RoboLapCon rows) is not copied by this function; it stays an open point.
+- `public.audit_log` was kept. Its 4,303 RoboLapCon rows are still there (4,304 rows in all) and are not copied into `crm`.
 
 The "Rows after" column is filled in when the copy runs in Phase 0.
 
@@ -141,7 +143,7 @@ Facts that shape the delegate match:
 - Status: 678 registered, 106 pending, 36 rejected, 2 cancelled. All 822 are copied; status is carried over.
 - No date of birth was collected, so the duplicate check runs on mobile and name only for these rows.
 
-Also RoboLapCon's: views `events_public`, `rlc_sponsors_public`, and 44 `rlc_*` / `event_*` functions that the RoboLapCon site calls. They stay until the owner confirms the old tables can go.
+Also RoboLapCon's: views `events_public`, `rlc_sponsors_public`, and the `rlc_*` / `event_*` functions that the RoboLapCon site called. All dropped on 17 Dec 2026 with the tables.
 
 ### 4.4 MedHackathon (removed)
 
@@ -169,7 +171,7 @@ Run on 17 Dec 2026 after migrations `0002` and `0003`, and again after `0004` to
 | `crm`, `crm_private` | 0 (one note after `0005`, a key table with no policy, fixed by `0007`) |
 | `public` (website and RoboLapCon objects) | 120: 1 security-definer view, 100 security-definer functions open to anonymous or signed-in callers, 10 functions without a fixed search path, 5 tables with row-level security and no policy, 3 extensions in `public`, 1 sign-in setting |
 
-The `public` findings belong to the website and RoboLapCon objects, which this build must not alter. Most of them disappear when the old RoboLapCon tables and functions are dropped.
+The `public` findings belonged to the website and RoboLapCon objects. After the RoboLapCon objects were dropped on 17 Dec 2026 the count fell from 120 to 29, all on website and prototype objects that this build must not alter; `crm` and `crm_private` stay at 0.
 
 ## 7. Points raised with the owner, and the answers (17 Dec 2026)
 
@@ -185,7 +187,7 @@ The `public` findings belong to the website and RoboLapCon objects, which this b
 **"Delete the rest": settled.** The owner first said to merge the useful content from the website and RoboLapCon tables into `crm` and delete the rest, then confirmed on 17 Dec 2026: **keep the website tables.**
 
 - The eight website tables stay exactly as they are. They take live form posts from the Health1 website and relay them to LeadSquared. They are looked at again only when the website posts to H1 Connect (Phase 1 intake), and nothing is dropped without a fresh yes from the owner.
-- The RoboLapCon tables are dropped only after the copy into `crm.programme_*` is done, the row counts match and the owner confirms. Polls and audience questions are not copied and go with them.
+- The RoboLapCon tables were dropped on 17 Dec 2026, after the copy was counted and the owner confirmed. Polls and audience questions were not copied and went with them.
 
 Two more for information:
 

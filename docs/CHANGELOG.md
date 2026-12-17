@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — old RoboLapCon tables dropped
+
+Done, on the owner's word:
+
+- `0010_drop_robolapcon_public.sql`: checks the counts once more, then drops the 23 old tables, 2 views, their functions and 14 types from `public`, and the copy function. No CASCADE.
+- `0011_drop_get_event_by_slug.sql`: one leftover function.
+
+How it was checked: `public` has 29 tables left, none named `rlc_*` or `event*`; website, prototype and `h1t_*` tables untouched; `public.audit_log` still has 4,304 rows; `crm` still has 822 people, 822 registrations, 1,512 messages, 1,208 check-ins. Security advisor: 0 findings in `crm`; `public` down from 120 to 29.
+
+Cannot be undone from the repository. Polls, poll answers and audience questions are gone, as decided.
+
 ## 17 Dec 2026 — RoboLapCon 2026 copied into the Events tables
 
 Done: `crm_private.copy_robolapcon()` was run once on the owner's word. No file or schema change.
