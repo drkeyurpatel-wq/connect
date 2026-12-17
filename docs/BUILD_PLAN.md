@@ -633,16 +633,49 @@ The codebase is the GitHub repository `drkeyurpatel-wq/connect`, default branch 
 | --- | --- |
 | Stack | Next.js 14 (App Router), TypeScript, Tailwind, Supabase (Postgres, Auth, Realtime, Storage), Vercel |
 | Package name | `h1connect`, scripts: `dev`, `build`, `lint`, `typecheck` |
-| Code present | `src/app` with `leads`, `login`, `auth`, `api`, `medhack`; `h1connect_schema_p1.sql`; `docs/phase1-spec.md`; `DEPLOY.md` |
-| Branches | `main` plus three older feature branches: `claude/setup-h1-connect-phase1-5Kg9v`, `claude/post-discharge-engagement-nps-4TBU5`, `claude/ai-intelligence-layer-Vg0fs` |
-| Database | Supabase project `yqyfmnemvedpqnkfraro` (Mumbai). It also serves the website forms and chatbot, the RoboLapCon delegate system and MedHackathon tables. |
+| Code present | `src/app` with `leads`, `login`, `auth`, `api`; `h1connect_schema_p1.sql`; `docs/phase1-spec.md`; `DEPLOY.md` |
+| Branches | `main` plus three older prototype branches: `claude/setup-h1-connect-phase1-5Kg9v`, `claude/post-discharge-engagement-nps-4TBU5`, `claude/ai-intelligence-layer-Vg0fs` |
+| Database | Supabase project `yqyfmnemvedpqnkfraro` (Mumbai). It also serves the website forms and chatbot and holds the RoboLapCon 2026 delegate data. |
 | Visibility | The repository is public |
 
 Setup before the first build session:
 
 1. Make the repository private.
-2. Save this plan in the repo as `docs/BUILD_PLAN.md` and the build brief as `CLAUDE.md` at the root, so every Claude Code session reads them first.
+2. This plan is saved in the repo as `docs/BUILD_PLAN.md` and the build brief as `CLAUDE.md` at the root, so every Claude Code session reads them first.
 3. Tag the current `main` as `prototype-v0` so the old code stays retrievable.
-4. New tables go in a separate Postgres schema named `crm` in the same Supabase project. The existing `public` tables for the website, RoboLapCon and MedHackathon stay untouched.
+4. New tables go in a separate Postgres schema named `crm` in the same Supabase project. The existing `public` tables for the website stay untouched. RoboLapCon tables move into the Events module (section 22).
 5. All schema changes go through numbered migration files in `supabase/migrations`, never by hand in the dashboard.
 6. Work phase by phase from section 19 on a branch per phase (`phase-0-foundation`, `phase-1-leads`), merged to `main` only after `npm run build` passes and the phase test is met.
+
+## 22. Events module
+
+RoboLapCon and every other Health1 event run from an Events tab inside H1 Connect, on the same person record and messaging tools as the rest of the app.
+
+Event types covered: conferences and CMEs (RoboLapCon), workshops and training days, public health talks, the Growth Partner Enclave, staff events, and camps (camps keep their screening flow from section 12 and use the same registration and check-in).
+
+| Function | What it does |
+| --- | --- |
+| Event setup | Name, type, dates, venue, centre, organising team, budget, registration categories and fees, capacity, registration open and close dates |
+| Registration page | Built with the landing-page builder (section 5.2); category selection, payment link, confirmation on WhatsApp and email with a QR code |
+| Delegate list | Search, filter by category, payment and attendance; edit, cancel, transfer; bulk upload; export |
+| Check-in | QR scan on a phone at the gate and per session; spot registration; live count on a wall screen |
+| Badges and certificates | Print badges from the delegate list; attendance-based certificates sent on WhatsApp and email |
+| Programme | Sessions, halls, faculty, chairpersons, timings; faculty invitations and confirmations |
+| Sponsors and exhibitors | Packages, deliverables, payments received, stall allocation |
+| Communication | WhatsApp and email to all or to a segment: reminders, venue pin, schedule changes, thank-you, feedback form |
+| Money | Registration collections, sponsorship, expenses against budget, per-event surplus or cost |
+| After the event | Feedback scores, attendance report, photos and videos into the asset library |
+
+How it joins the rest of H1 Connect:
+
+- Every delegate is a `person` with a Health1 ID. A doctor delegate also becomes a referrer record (section 12) with the event on the timeline.
+- A patient or family member who registers for a public event becomes a lead with the event as source.
+- Event spend and registrations appear in the marketing return dashboard like any campaign.
+
+Tables (in the `crm` schema): `programme`, `programme_category`, `programme_registration`, `programme_payment`, `programme_session`, `programme_faculty`, `programme_checkin`, `programme_sponsor`, `programme_message`, `programme_certificate`. The name `programme` keeps these apart from `event`, which is the system event log.
+
+RoboLapCon 2026 data:
+
+- The existing RoboLapCon tables (registrations, attendance, check-ins, WhatsApp messages, badge and certificate records) are copied into the `programme_*` tables as the first event, with every delegate matched or created as a `person`.
+- Row counts are compared before and after. The old tables are dropped only after the counts match and the CMD confirms.
+- The data move happens in phase 0, straight after the `person` tables exist. The Events screens are built in phase 5 with the landing-page builder.
