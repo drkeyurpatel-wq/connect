@@ -7,8 +7,8 @@ Taken on 17 Dec 2026 from `main` at `e094916` (tagged `prototype-v0`) and from S
 - The prototype is a thin lead-inbox scaffold: 3,500 lines, 19 routes, no tests. It builds, type-checks and lints clean.
 - The prototype never carried real work. `public.leads` holds 0 rows; only its seed lists (centres, specialities, sources, stages, lost reasons) hold data.
 - The live data in this project is RoboLapCon 2026 (822 delegates and their attendance, scans, messages and print jobs) and one website appointment request.
-- The MedHackathon tables and functions are still in the database. `0001_remove_medhackathon.sql` is in the repo and has not been applied.
-- Six things in the brief do not match what is in the database. They are listed in section 7 and need the owner's call.
+- The MedHackathon tables and functions were removed on 17 Dec 2026 by `0001_remove_medhackathon.sql`, on the owner's instruction.
+- Six things in the brief did not match what is in the database. Section 7 lists them with the owner's answers.
 
 ## 2. Code in the repository
 
@@ -114,10 +114,10 @@ The repo's form routes (`/api/public/leads`, `/api/webhooks/website-form`) inser
 | `rlc_tracks` | 6 | `programme_session` tracks | pending |
 | `rlc_cert_config` | 1 | `programme` settings | pending |
 | `rlc_certificates`, `rlc_sponsors`, `rlc_whatsapp_templates` | 0, 0, 0 | `programme_certificate`, `programme_sponsor`, `message_template` | pending |
-| `event_polls` | 59 | see section 7, item 4 | pending |
-| `event_poll_responses` | 45 | see section 7, item 4 | pending |
-| `event_qa` | 3 | see section 7, item 4 | pending |
-| `event_qa_upvotes`, `event_live_updates`, `event_certificates` | 0, 0, 0 | see section 7, item 4 | pending |
+| `event_polls` | 59 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
+| `event_poll_responses` | 45 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
+| `event_qa` | 3 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
+| `event_qa_upvotes`, `event_live_updates`, `event_certificates` | 0, 0, 0 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
 
 The "Rows after" column is filled in when the copy runs in Phase 0.
 
@@ -130,16 +130,11 @@ Facts that shape the delegate match:
 
 Also RoboLapCon's: views `events_public`, `rlc_sponsors_public`, and 44 `rlc_*` / `event_*` functions that the RoboLapCon site calls. They stay until the owner confirms the old tables can go.
 
-### 4.4 MedHackathon (to be removed)
+### 4.4 MedHackathon (removed)
 
-| Object | State |
-| --- | --- |
-| `medhack_registrations` | 0 rows |
-| `mh_applications` | 0 rows |
-| `mh_admin_config` | 1 row (the admin panel setting) |
-| `mh_list_applications`, `mh_set_status`, `mh_submit_application` | Present |
+Before removal: `medhack_registrations` 0 rows, `mh_applications` 0 rows, `mh_admin_config` 1 settings row, and functions `mh_list_applications`, `mh_set_status`, `mh_submit_application`.
 
-`0001_remove_medhackathon.sql` stops if either registration table holds rows. Both are empty, so it will run. It is not applied yet (section 7, item 1).
+`0001_remove_medhackathon.sql` was applied on 17 Dec 2026 after the owner said to delete MedHackathon completely. A check afterwards found no `mh_*` or `medhack*` table or function left. `public` now holds 52 tables.
 
 ### 4.5 Another tool (left alone)
 
@@ -154,18 +149,32 @@ Also RoboLapCon's: views `events_public`, `rlc_sponsors_public`, and 44 `rlc_*` 
 
 ## 6. Security advisor
 
-Not run for this audit, because nothing was changed. It is run after the first `crm` migration and after each one that follows, as the brief requires.
+Run on 17 Dec 2026 after migrations `0002` and `0003`.
 
-## 7. Points that need the owner's decision
+| Where | Findings |
+| --- | --- |
+| `crm`, `crm_private` | 0 |
+| `public` (website and RoboLapCon objects) | 120: 1 security-definer view, 100 security-definer functions open to anonymous or signed-in callers, 10 functions without a fixed search path, 5 tables with row-level security and no policy, 3 extensions in `public`, 1 sign-in setting |
 
-1. **MedHackathon removal.** The brief says to apply `0001` first; it also says to ask before changing anything in `public`. The tables are empty apart from one settings row. Waiting for a yes.
-2. **`public.appointments` is a website table.** The brief lists it with the prototype CRM tables. It was created by the website-forms migration, takes anonymous inserts from the site and relays to LeadSquared. It is treated here as a website table and will not be touched.
-3. **`public.audit_log` is shared.** RoboLapCon triggers wrote 4,303 of its 4,304 rows. It cannot be dropped with the prototype tables while the `rlc_*` tables exist. Proposed: copy the RoboLapCon rows into `crm.audit_log` with the rest of the event data.
-4. **Polls and Q&A have no home in the plan.** Section 22 lists ten `programme_*` tables; none holds live polls (59), poll answers (45) or audience questions (3). Proposed: add `programme_poll`, `programme_poll_response` and `programme_question` so nothing is lost.
-5. **Six centres are seeded, the plan names four.** Udaipur and Himmatnagar exist in `public.centres`. Proposed: seed all six in `crm.centre`, with Udaipur and Himmatnagar switched off until they go live.
-6. **Migration numbering.** The database holds 62 timestamp-named migrations that are not in the repo; the repo uses `0001_…`. Proposed: keep four-digit numbers in the repo for `crm`, and record the existing 62 in this document as history rather than re-creating them as files.
+The `public` findings belong to the website and RoboLapCon objects, which this build must not alter. Most of them disappear when the old RoboLapCon tables and functions are dropped.
+
+## 7. Points raised with the owner, and the answers (17 Dec 2026)
+
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | Apply `0001_remove_medhackathon.sql`? | Yes, delete MedHackathon completely. Done |
+| 2 | `public.appointments` is a website table, though the brief lists it with the prototype | Treated as a website table. See the open point below |
+| 3 | `public.audit_log` is shared: RoboLapCon triggers wrote 4,303 of its 4,304 rows | Open: copied to `crm.audit_log` with the RoboLapCon move unless told otherwise |
+| 4 | Polls (59), poll answers (45) and audience questions (3) have no home in the plan | Delete them. They are not copied and go with the old tables |
+| 5 | Six centres were seeded, the plan names four | Shilaj, Vastral, Modasa, Gandhinagar, Himmatnagar and Palanpur. Udaipur is removed |
+| 6 | Where do `crm` migrations run? | On the live project, `crm` schema only |
+
+**Open point: what "delete the rest" covers.** The owner also said to merge the useful content from the website and RoboLapCon tables into `crm` and delete the rest. Nothing has been deleted on that instruction yet, because two things need to be settled first:
+
+- The eight website tables take live form posts from the Health1 website and relay them to LeadSquared. Dropping them stops those forms until the website posts to H1 Connect instead (Phase 1 intake).
+- The RoboLapCon tables are dropped only after the copy into `crm.programme_*` is done and the row counts match.
 
 Two more for information:
 
 - The repository is public; the plan asks for private. Only the owner can change this in GitHub settings.
-- One Supabase project exists. The plan asks for separate development, staging and production. This is the first Phase 0 question.
+- The `prototype-v0` tag exists in this working copy but could not be pushed from the build session. It marks commit `e094916`.
