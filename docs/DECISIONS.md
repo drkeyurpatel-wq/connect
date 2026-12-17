@@ -22,3 +22,12 @@ Choices made where the plan was silent or two parts pulled apart. Newest first.
 - **API keys carry scopes and an optional centre limit.** The plan says "keys per integration"; scopes keep a billing key from reading leads.
 
 Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
+- **Website tables are kept** (owner, 17 Dec 2026). Nothing in the website's part of `public` is dropped or changed. The earlier "delete the rest" now covers only the old RoboLapCon tables, after their copy is checked and confirmed.
+- **Health1 ID looks like `H1-00000001`.** The plan fixes no format. Eight digits from one counter, never reused. It can be changed freely until the first real person is created.
+- **A person record is shared by all centres.** `person.centre_id` is the centre of first contact, not a wall: any staff member with the "see patients" permission can find the person, so one patient does not get a second ID at another centre. Centre walls apply to leads, visits and stays.
+- **Full mobile numbers sit in their own table.** `crm.person` holds only the last four digits. The full number is in `crm.person_contact`, which needs the "see contact details" permission.
+- **Duplicate check never blocks a family member.** Same mobile and a similar name stops the entry and shows the existing record. Same mobile with a different name is created and put in the same household. Staff can still create a second record after seeing the warning; that choice is logged as an event.
+- **A merge can be undone.** The merge log keeps the id of every row moved, so undo puts each one back.
+- **Consent is never edited.** A change of mind is a new row; the latest row per purpose and channel is the answer.
+- **App admin can see full mobile numbers.** The role can add and merge people, and both need the number.
+- **Event log partitions are made a year ahead** (Dec 2026 to Dec 2027). A scheduled job to add later months comes with the engine slice.

@@ -1,5 +1,32 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — Phase 0, slices 2 and 3: event log, audit log, person record
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0004_event_and_audit.sql`: `crm.event`, append-only, one partition a month, with a single writer function that ignores a repeated key; `crm.audit_log`, filled by a trigger on every `crm` table, plus `crm.log_read` for screens to record a view.
+- `0005_person.sql`: household, person, contacts, identifiers, consent and merge log; Health1 ID; duplicate check (`crm.person_find_matches`); `crm.person_create`, `crm.consent_record`, `crm.person_merge`, `crm.person_unmerge`.
+- `0006_person_fixes.sql`: two faults found in testing (staff could not draw the next Health1 ID; App admin could not save a mobile number).
+- `0007_event_key_policy.sql`: closes the one security advisor note.
+
+How it was tested (as a signed-in staff member in the database, then rolled back):
+
+- New person gets `H1-00000001`, mobile shown as `XXXXXX2345`, event `person.created` written.
+- Same name and mobile again: stopped, existing record shown with score 80.
+- Different name on the same mobile: created, both people put in one household.
+- Merge moves consent and retires the duplicate; undo restores the person, the mobile and the consent.
+- Changing or deleting an event is refused. Sending the same event key twice gives one event.
+- A wrong mobile number is refused.
+- Every insert and update left an audit row.
+- A billing user sees people but no mobile numbers, and is refused when adding or merging.
+- Security advisor: 0 findings in `crm` and `crm_private`.
+
+Not built yet:
+
+- No screen yet; still waiting for `crm` to be added to the exposed schemas.
+- Journey, task, target-time and notification tables come next.
+- Monthly event partitions exist to Dec 2027; the job that adds later months is not written.
+
 ## 17 Dec 2026 — Phase 0, slice 1: `crm` schema and master lists
 
 Built:

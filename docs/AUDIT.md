@@ -149,11 +149,11 @@ Before removal: `medhack_registrations` 0 rows, `mh_applications` 0 rows, `mh_ad
 
 ## 6. Security advisor
 
-Run on 17 Dec 2026 after migrations `0002` and `0003`.
+Run on 17 Dec 2026 after migrations `0002` and `0003`, and again after `0004` to `0007`.
 
 | Where | Findings |
 | --- | --- |
-| `crm`, `crm_private` | 0 |
+| `crm`, `crm_private` | 0 (one note after `0005`, a key table with no policy, fixed by `0007`) |
 | `public` (website and RoboLapCon objects) | 120: 1 security-definer view, 100 security-definer functions open to anonymous or signed-in callers, 10 functions without a fixed search path, 5 tables with row-level security and no policy, 3 extensions in `public`, 1 sign-in setting |
 
 The `public` findings belong to the website and RoboLapCon objects, which this build must not alter. Most of them disappear when the old RoboLapCon tables and functions are dropped.
@@ -169,10 +169,10 @@ The `public` findings belong to the website and RoboLapCon objects, which this b
 | 5 | Six centres were seeded, the plan names four | Shilaj, Vastral, Modasa, Gandhinagar, Himmatnagar and Palanpur. Udaipur is removed |
 | 6 | Where do `crm` migrations run? | On the live project, `crm` schema only |
 
-**Open point: what "delete the rest" covers.** The owner also said to merge the useful content from the website and RoboLapCon tables into `crm` and delete the rest. Nothing has been deleted on that instruction yet, because two things need to be settled first:
+**"Delete the rest": settled.** The owner first said to merge the useful content from the website and RoboLapCon tables into `crm` and delete the rest, then confirmed on 17 Dec 2026: **keep the website tables.**
 
-- The eight website tables take live form posts from the Health1 website and relay them to LeadSquared. Dropping them stops those forms until the website posts to H1 Connect instead (Phase 1 intake).
-- The RoboLapCon tables are dropped only after the copy into `crm.programme_*` is done and the row counts match.
+- The eight website tables stay exactly as they are. They take live form posts from the Health1 website and relay them to LeadSquared. They are looked at again only when the website posts to H1 Connect (Phase 1 intake), and nothing is dropped without a fresh yes from the owner.
+- The RoboLapCon tables are dropped only after the copy into `crm.programme_*` is done, the row counts match and the owner confirms. Polls and audience questions are not copied and go with them.
 
 Two more for information:
 
