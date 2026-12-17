@@ -56,3 +56,6 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **Staff logins are stored as `staff-<id>@staff.h1connect.invalid`** in the login service. Nobody types or sees this; staff only ever use mobile and PIN.
 - **The old prototype trigger still adds a row to `public.agents` for every new login.** It is a `public` object, so it is left alone until the owner says the prototype tables can go.
 - **A screen unused for 30 minutes signs out.** One setting for all roles for now; per-role times can follow.
+- **The filter bar shows only the filters a screen can use, but keeps one selection for the whole app.** A filter with nothing to choose from (one centre, no consultants yet) is left out, so there is never a control that does nothing.
+- **Mobile numbers are shown masked on Patient 360 for everyone for now.** A "show number" action for those allowed comes with the call screen in Phase 1.
+

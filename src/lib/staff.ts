@@ -43,3 +43,22 @@ export function getActiveRole(profile: StaffProfile): StaffRole | null {
 export function roleLabel(role: StaffRole): string {
   return role.centre_name ? `${role.role_name} · ${role.centre_name}` : `${role.role_name} · All centres`;
 }
+
+/** Permission codes held in any role. Used to show or hide actions; the database still checks every action. */
+export async function getPermissions(): Promise<Set<string>> {
+  const supabase = createClient();
+  const { data } = await supabase.schema('crm').rpc('my_permissions');
+  return new Set((data ?? []) as string[]);
+}
+
+/** Loads the signed-in staff member for a screen, or sends them to sign-in. */
+export async function requireStaff(): Promise<{ profile: StaffProfile; role: StaffRole | null; permissions: Set<string> }> {
+  const profile = await getStaffProfile();
+  if (!profile) {
+    const { redirect } = await import('next/navigation');
+    redirect('/auth/sign-out');
+  }
+  const permissions = await getPermissions();
+  return { profile: profile as StaffProfile, role: getActiveRole(profile as StaffProfile), permissions };
+}
+

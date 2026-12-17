@@ -1,5 +1,22 @@
 # H1 Connect — changelog
 
+## 18 Dec 2026 — Phase 0, slice 8: patients, Patient 360, merge, the shared filter bar
+
+Built:
+
+- `0015_person_screens.sql`, `0016_person_search_fix.sql`: search by name, Health1 ID, mobile or its last four digits; possible duplicates of a record; the signed-in person's permissions.
+- **Patients** list with search and the shared filter bar (centre, from, to). The filter choice is kept as the user moves between screens.
+- **Add patient**: name, mobile, date of birth, gender, city, language. A likely duplicate stops the save and shows the existing record, with "Open this patient" and "This is a different person. Add anyway".
+- **Patient 360**: header, timeline in plain words, open tasks, family on the same mobile, consent, events attended, and for those allowed, possible duplicates with "Merge into this record" (reason required).
+- The header on every screen now has My work and Patients.
+- Opening the list or a record writes a read row to the audit log.
+
+How it was tested (browser at phone width, throwaway account, live database): list loads; search by Health1 ID, full mobile, last four digits and part of a name each find the right record; date filter narrows the list and is still set after leaving and coming back; bad mobile refused with the typed name kept; a new patient opens their 360 with "Record created"; a misspelt repeat on the same mobile shows the warning; "Add anyway" creates it; a different name on the same mobile is added without warning and shows as family; merge removes the duplicate, adds a timeline line, and the merged record points to the one kept. One fault found and fixed: a search with digits was also matched as a name and returned everyone.
+
+Test leftovers: three practice people (`H1-00000823` to `825`, names starting "ZZ") are marked as practice records and switched off; the next real person gets `H1-00000826`.
+
+Not built yet: editing a patient's details, recording consent and undoing a merge have no screen. Consultant, payer and source filters appear when those lists have entries. Timeline words are in English only.
+
 ## 17 Dec 2026 — Phase 0, slice 7: sign-in with mobile and PIN, role switcher, My work
 
 Built:

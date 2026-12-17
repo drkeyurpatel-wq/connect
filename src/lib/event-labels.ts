@@ -1,0 +1,45 @@
+// Plain words for the timeline. These move to the translation table with the Gujarati and Hindi labels.
+const LABELS: Record<string, string> = {
+  'person.created': 'Record created',
+  'person.updated': 'Details changed',
+  'person.merged': 'A duplicate record was merged into this one',
+  'person.unmerged': 'A merge was undone',
+  'person.duplicate.flagged': 'Someone tried to add this person again',
+  'household.linked': 'Linked to a family',
+  'consent.granted': 'Consent given',
+  'consent.withdrawn': 'Consent withdrawn',
+  'programme.registration.created': 'Registered for an event',
+  'programme.checkin.recorded': 'Checked in at an event',
+  'journey.started': 'Journey started',
+  'journey.stage.changed': 'Moved to the next stage',
+  'journey.stage.overridden': 'Stage changed by hand',
+  'journey.ended': 'Journey ended',
+  'task.created': 'Task created',
+  'task.assigned': 'Task handed over',
+  'task.completed': 'Task done',
+  'task.cancelled': 'Task cancelled',
+  'target.warned': 'A task is due soon',
+  'target.missed': 'A task is late',
+  'escalation.raised': 'A late task was sent up',
+  'escalation.closed': 'Escalation closed',
+  'notification.queued': 'Message queued',
+};
+
+const ENTRY: Record<string, string> = {
+  manual: 'added by staff', 'import:robolapcon': 'from RoboLapCon 2026 registration',
+};
+
+export function eventLabel(name: string): string {
+  return LABELS[name] ?? name.replace(/[._]/g, ' ');
+}
+
+/** A short second line for the timeline, built only from ids and codes in the payload. */
+export function eventDetail(name: string, payload: Record<string, unknown>): string | null {
+  if (name === 'person.created' && typeof payload.entry_point === 'string') {
+    return ENTRY[payload.entry_point] ?? payload.entry_point;
+  }
+  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${String(payload.to_stage_code)}`;
+  if (name.startsWith('consent.') && payload.purpose) return `${String(payload.purpose).replace(/_/g, ' ')} by ${String(payload.channel ?? 'any channel')}`;
+  if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
+  return null;
+}
