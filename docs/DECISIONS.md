@@ -49,3 +49,10 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **The RoboLapCon copy is a function that is run once on the owner's word**, not something a migration does by itself, because it creates the first 822 Health1 IDs.
 - **Tests run on Vitest.** The repository had no test runner. Vitest is free and is a development tool only; the stack is unchanged.
 - **The API's schema list is set in the database** (owner asked for `crm` to be exposed from the build, 17 Dec 2026). Any later change to the list goes through a migration, not the dashboard.
+- **A PIN is six digits.** The plan says "PIN" without a length. Six digits, not one digit repeated and not 123456.
+- **The PIN is checked in the database, not by the login service.** On a correct PIN the database hands the server a one-time password for that person's login, used at once to open the session. So the login service never holds anything as short as a PIN, and the app needs no extra secret key.
+- **Five wrong PINs lock the account for 15 minutes.** A supervisor can send a new PIN link at any time.
+- **First PIN and forgotten PIN both use a one-time link**, valid 48 hours, made by someone who may manage staff. No OTP is sent.
+- **Staff logins are stored as `staff-<id>@staff.h1connect.invalid`** in the login service. Nobody types or sees this; staff only ever use mobile and PIN.
+- **The old prototype trigger still adds a row to `public.agents` for every new login.** It is a `public` object, so it is left alone until the owner says the prototype tables can go.
+- **A screen unused for 30 minutes signs out.** One setting for all roles for now; per-role times can follow.

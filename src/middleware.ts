@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { IDLE_MINUTES, SEEN_COOKIE } from '@/lib/session';
 
-const PUBLIC_PATHS = ['/login', '/auth/callback'];
+const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out'];
 const PUBLIC_API_PREFIXES = ['/api/webhooks/', '/api/public/', '/api/health'];
 
 export async function middleware(request: NextRequest) {
@@ -47,6 +48,17 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set('next', pathname);
       return NextResponse.redirect(loginUrl);
     }
+
+    // Shared desktops: a screen left alone for too long asks for the PIN again.
+    const seen = Number(request.cookies.get(SEEN_COOKIE)?.value ?? 0);
+    const now = Date.now();
+    if (seen && now - seen > IDLE_MINUTES * 60_000) {
+      const outUrl = request.nextUrl.clone();
+      outUrl.pathname = '/auth/sign-out';
+      outUrl.search = '?reason=idle';
+      return NextResponse.redirect(outUrl);
+    }
+    response.cookies.set({ name: SEEN_COOKIE, value: String(now), httpOnly: true, sameSite: 'lax', secure: true, path: '/' });
 
     return response;
   } catch (err) {

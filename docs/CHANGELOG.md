@@ -1,5 +1,22 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — Phase 0, slice 7: sign-in with mobile and PIN, role switcher, My work
+
+Built:
+
+- `0013_staff_sign_in.sql`, `0014_my_profile_role_id.sql`: PIN stored as a hash; five wrong tries lock the account for 15 minutes; one-time links for setting a PIN (48 hours); `crm.my_profile` for the header.
+- Screens: `/login` (mobile and 6-digit PIN), `/set-pin` (opens from the one-time link), and the home screen "My work", which lists the open tasks for the role and centre in use, oldest first, with a Done button.
+- Header on every staff screen: name, "Working as" role and centre switcher (shown when a person has more than one role), Sign out.
+- A screen left unused for 30 minutes signs out and asks for the PIN again (`SESSION_IDLE_MINUTES`).
+- Every sign-in writes an audit row; opening the work list writes a read row for each patient shown.
+- The first App admin (the owner) is on the staff list with a one-time PIN link.
+
+How it was tested: with a throwaway test account, through the live API and login service, called from the database: weak PIN refused, bad link refused, wrong PIN refused, correct PIN opened a real session, and that session saw only its own centre. The test account was then removed. Typecheck, lint, build and 11 tests pass.
+
+Not tested: the three screens have not been opened in a browser from the build session, because it cannot reach the Supabase or Vercel addresses. The owner's first sign-in on the preview is the first real walk-through.
+
+Not built yet: signing out is not written to the audit log. Staff are added by hand; the HRMS sync does not write staff yet. Labels are in English only.
+
 ## 17 Dec 2026 — `crm` schema exposed through the API
 
 Done, on the owner's word: `0012_expose_crm_schema.sql` sets the API's schema list to `public, graphql_public, crm`.

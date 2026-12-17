@@ -1,0 +1,41 @@
+import { switchRole } from '@/app/actions';
+import { roleLabel, type StaffProfile, type StaffRole } from '@/lib/staff';
+
+/** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
+export function StaffShell({ profile, activeRole, children }: {
+  profile: StaffProfile; activeRole: StaffRole | null; children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <span className="inline-block h-6 w-6 rounded bg-brand" aria-hidden />
+            Health1 Connect
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            {profile.roles.length > 1 ? (
+              <form action={switchRole} className="flex items-center gap-2">
+                <label htmlFor="staff_role_id" className="text-sm text-slate-600">Working as</label>
+                <select id="staff_role_id" name="staff_role_id" defaultValue={activeRole?.staff_role_id}
+                  className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                  {profile.roles.map((r) => (
+                    <option key={r.staff_role_id} value={r.staff_role_id}>{roleLabel(r)}</option>
+                  ))}
+                </select>
+                <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">Change</button>
+              </form>
+            ) : activeRole ? (
+              <span className="text-sm text-slate-600">{roleLabel(activeRole)}</span>
+            ) : null}
+            <span className="text-sm font-medium">{profile.full_name}</span>
+            <form action="/auth/sign-out" method="post">
+              <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">Sign out</button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>
+    </div>
+  );
+}
