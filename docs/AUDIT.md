@@ -123,7 +123,7 @@ Trial copy, 17 Dec 2026: `crm_private.copy_robolapcon()` was run inside a transa
 
 Real copy, 17 Dec 2026, on the owner's word: the same function was run once and every "Rows after" figure was counted in the database afterwards. All match. The old `public` tables were not changed by the copy.
 
-Old tables dropped, 17 Dec 2026, on the owner's word (`0010`, `0011`): 23 tables, 2 views, 52 functions and 14 types. The migration checked the counts again before dropping and used no CASCADE. `public` now has 29 tables: the website's, the prototype's, `audit_log` and the two `h1t_*` tables, all untouched. Polls (59), poll answers (45) and audience questions (3) went with the old tables, as the owner decided. The RoboLapCon website's database calls no longer work.
+Old tables dropped, 17 Dec 2026, on the owner's word (`0010`, `0011`): 23 tables, 2 views, 53 functions and 14 types. The migration checked the counts again before dropping and used no CASCADE. `public` now has 29 tables: the website's, the prototype's, `audit_log` and the two `h1t_*` tables, all untouched. Polls (59), poll answers (45) and audience questions (3) went with the old tables, as the owner decided. The RoboLapCon website's database calls no longer work.
 
 - 822 delegates gave 822 people, `H1-00000001` to `H1-00000822` in order of registration. None matched an existing person, because `crm.person` was empty. The real copy gave the same result, and wrote 1,644 events (one `person.created` and one `programme.registration.created` per delegate, dated at the time of registration).
 - 819 people have a usable mobile; 545 have an email (277 delegates gave none).
