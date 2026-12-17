@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — Phase 0, slice 6: display helpers, connector shape, HRMS stub
+
+Built (code only; no database change):
+
+- `src/lib/format.ts`: amounts in Indian format from paise (₹3,45,000; ₹3.9 L), India time from UTC, one stored form for mobile numbers (same rules as the database), masked mobile, plain-word clocks.
+- `src/connectors/types.ts`: the one shape every connector follows (`handleInbound`, `send`, `healthCheck`).
+- `src/connectors/hrms`: HRMS staff sync as a stub with four made-up test staff.
+- `tests/` with Vitest (a free development tool, added to `package.json`); `npm test` runs 11 tests.
+
+How to test: `npm test`. Typecheck, lint and build pass.
+
+Stubbed: the HRMS connector returns test data only and says so in its health check. It does not write staff to the database yet; that comes with sign-in.
+
 ## 17 Dec 2026 — old RoboLapCon tables dropped
 
 Done, on the owner's word:

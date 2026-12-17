@@ -47,3 +47,4 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **A new permission, "Run events"**, goes to CMD, unit head, marketing head and App admin.
 - **Doctor delegates are not made referrers yet.** The referrer tables belong to Phase 6; the link is made then from `programme_registration`.
 - **The RoboLapCon copy is a function that is run once on the owner's word**, not something a migration does by itself, because it creates the first 822 Health1 IDs.
+- **Tests run on Vitest.** The repository had no test runner. Vitest is free and is a development tool only; the stack is unchanged.
