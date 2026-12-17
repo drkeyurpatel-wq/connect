@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — RoboLapCon 2026 copied into the Events tables
+
+Done: `crm_private.copy_robolapcon()` was run once on the owner's word. No file or schema change.
+
+How it was checked: each new table was counted against its old table; all 13 match (`docs/AUDIT.md` section 4.3). 822 people hold `H1-00000001` to `H1-00000822`; 819 have a mobile, 545 an email; 4 registrations are marked "needs review"; 1,644 events written.
+
+Not done: the old `rlc_*` and `events` tables are untouched. The Health1 ID format is now fixed, since real IDs exist.
+
 ## 17 Dec 2026 — Phase 0, slice 5: Events tables and the RoboLapCon copy
 
 Built (database only, schema `crm`; nothing in `public` changed):

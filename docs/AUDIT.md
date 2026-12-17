@@ -99,29 +99,31 @@ The repo's form routes (`/api/public/leads`, `/api/webhooks/website-form`) inser
 
 | Old table | Rows before | New table | Trial copy (rolled back) | Rows after |
 | --- | --- | --- | --- | --- |
-| `events` | 1 | `programme` | 1 | pending |
-| `rlc_delegates` | 822 | `programme_registration` (+ 822 `crm.person`) | 822 | pending |
-| `rlc_delegate_attendance` | 1,324 | `programme_attendance` | 1,324 | pending |
-| `rlc_checkin_scans` | 1,208 | `programme_checkin` | 1,208 | pending |
-| `rlc_whatsapp_messages` | 1,512 | `programme_message` | 1,512 | pending |
-| `rlc_print_jobs` | 758 | `programme_print_job` (badge) | 758 | pending |
-| `rlc_cert_print_jobs` | 339 | `programme_print_job` (certificate) | 339 | pending |
-| `rlc_invite_codes` | 201 | `programme_invite_code` | 201 | pending |
-| `rlc_drylab_slots` | 90 | `programme_slot` | 90 | pending |
-| `rlc_feedback` | 43 | `programme_feedback` | 43 | pending |
-| `rlc_sessions` | 23 | `programme_session` | 23 | pending |
-| `rlc_faculty` | 11 | `programme_faculty` | 11 | pending |
-| `rlc_tracks` | 6 | `programme_track` | 6 | pending |
-| `rlc_cert_config` | 1 | `programme.settings` (signatories) | 1 | pending |
-| `rlc_certificates`, `rlc_sponsors`, `rlc_whatsapp_templates` | 0, 0, 0 | `programme_certificate`, `programme_sponsor`, none | 0, 0, 0 | pending |
+| `events` | 1 | `programme` | 1 | 1 |
+| `rlc_delegates` | 822 | `programme_registration` (+ 822 `crm.person`) | 822 | 822 |
+| `rlc_delegate_attendance` | 1,324 | `programme_attendance` | 1,324 | 1,324 |
+| `rlc_checkin_scans` | 1,208 | `programme_checkin` | 1,208 | 1,208 |
+| `rlc_whatsapp_messages` | 1,512 | `programme_message` | 1,512 | 1,512 |
+| `rlc_print_jobs` | 758 | `programme_print_job` (badge) | 758 | 758 |
+| `rlc_cert_print_jobs` | 339 | `programme_print_job` (certificate) | 339 | 339 |
+| `rlc_invite_codes` | 201 | `programme_invite_code` | 201 | 201 |
+| `rlc_drylab_slots` | 90 | `programme_slot` | 90 | 90 |
+| `rlc_feedback` | 43 | `programme_feedback` | 43 | 43 |
+| `rlc_sessions` | 23 | `programme_session` | 23 | 23 |
+| `rlc_faculty` | 11 | `programme_faculty` | 11 | 11 |
+| `rlc_tracks` | 6 | `programme_track` | 6 | 6 |
+| `rlc_cert_config` | 1 | `programme.settings` (signatories) | 1 | 1 |
+| `rlc_certificates`, `rlc_sponsors`, `rlc_whatsapp_templates` | 0, 0, 0 | `programme_certificate`, `programme_sponsor`, none | 0, 0, 0 | 0, 0, 0 |
 | `event_polls` | 59 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
 | `event_poll_responses` | 45 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
 | `event_qa` | 3 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
 | `event_qa_upvotes`, `event_live_updates`, `event_certificates` | 0, 0, 0 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
 
-Trial copy, 17 Dec 2026: `crm_private.copy_robolapcon()` was run inside a transaction and rolled back, so the "Rows after" column stays pending until the owner says to run it for real.
+Trial copy, 17 Dec 2026: `crm_private.copy_robolapcon()` was run inside a transaction and rolled back, to check the counts first.
 
-- 822 delegates gave 822 people, `H1-00000001` to `H1-00000822` in order of registration. None matched an existing person, because `crm.person` was empty.
+Real copy, 17 Dec 2026, on the owner's word: the same function was run once and every "Rows after" figure was counted in the database afterwards. All match. The old `public` tables were not changed and still hold their rows; they are dropped only when the owner confirms.
+
+- 822 delegates gave 822 people, `H1-00000001` to `H1-00000822` in order of registration. None matched an existing person, because `crm.person` was empty. The real copy gave the same result, and wrote 1,644 events (one `person.created` and one `programme.registration.created` per delegate, dated at the time of registration).
 - 819 people have a usable mobile; 545 have an email (277 delegates gave none).
 - 4 delegates are marked "needs review": three typed an 11-digit mobile and one typed a number in the name box. Each still gets a person; the mobile as typed is kept on the registration. None of the four checked in.
 - 1,511 of 1,512 messages link to a person; one message had no delegate.
