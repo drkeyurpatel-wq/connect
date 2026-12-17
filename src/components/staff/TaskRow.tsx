@@ -36,7 +36,7 @@ export function TaskRow({ task }: { task: TaskRowData }) {
         <input type="hidden" name="task_id" value={task.id} />
         <span className={`h-3 w-3 shrink-0 rounded-full ${dot[task.colour]}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-medium">{task.title}</div>
+          <div className="break-words text-base font-medium">{task.title}</div>
           <div className="text-sm text-slate-600">
             {task.personLine ? `${task.personLine} · ` : ''}{word[task.colour]} · {task.timeText}
           </div>

@@ -13,7 +13,9 @@ Built:
 
 How it was tested: with a throwaway test account, through the live API and login service, called from the database: weak PIN refused, bad link refused, wrong PIN refused, correct PIN opened a real session, and that session saw only its own centre. The test account was then removed. Typecheck, lint, build and 11 tests pass.
 
-Not tested: the three screens have not been opened in a browser from the build session, because it cannot reach the Supabase or Vercel addresses. The owner's first sign-in on the preview is the first real walk-through.
+Then walked in a browser at phone width, with a second throwaway account against the live database: not signed in goes to sign-in; incomplete link, weak PIN and two different PINs are each refused with a plain message; PIN set; wrong PIN and bad mobile refused; sign-in opens "My work" with the open task; switching role changes the list; Done clears the task; 31 minutes unused signs out; Sign out works. Two phone layout faults found and fixed (role chooser ran off the edge, task name was cut short). Test accounts, tasks and settings were removed; three test events (`task.created` x2, `task.completed` x1) stay in the event log because it cannot be edited.
+
+Not tested: the Vercel preview itself. The browser walk used the app running in the build session.
 
 Not built yet: signing out is not written to the audit log. Staff are added by hand; the HRMS sync does not write staff yet. Labels are in English only.
 
