@@ -48,3 +48,13 @@ describe('mobile numbers', () => {
     expect(maskMobile('+919825012345')).toBe('XXXXXX2345');
   });
 });
+
+import { initials } from '@/lib/format';
+
+describe('wall screens', () => {
+  it('shows initials instead of names', () => {
+    expect(initials('Ramesh  Patel')).toBe('R. P.');
+    expect(initials('sita')).toBe('S.');
+    expect(initials('')).toBe('—');
+  });
+});

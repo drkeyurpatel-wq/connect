@@ -85,3 +85,9 @@ export function formatDuration(seconds: number): string {
   if (h > 0) return `${h} h ${String(m).padStart(2, '0')} min`;
   return `${m} min`;
 }
+
+/** "R. P." for wall screens and shared views, where full names must not show. */
+export function initials(name: string | null | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.length === 0 ? '—' : parts.map((p) => `${p[0].toUpperCase()}.`).join(' ');
+}

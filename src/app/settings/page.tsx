@@ -32,6 +32,19 @@ export default async function SettingsPage() {
           </section>
         );
       })}
+      {permissions.has('masters.manage') ? (
+        <section className="mt-5">
+          <h2 className="text-sm font-semibold text-slate-600">Other software</h2>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            <li>
+              <Link href="/settings/connections" className="block h-full rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                <div className="text-base font-medium">Connections</div>
+                <div className="mt-1 text-sm text-slate-600">Whether each link to other software is working.</div>
+              </Link>
+            </li>
+          </ul>
+        </section>
+      ) : null}
     </StaffShell>
   );
 }

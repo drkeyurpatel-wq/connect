@@ -14,21 +14,19 @@ export type TaskRowData = {
 const dot: Record<TaskRowData['colour'], string> = {
   green: 'bg-emerald-500', amber: 'bg-amber-500', red: 'bg-red-600', closed: 'bg-slate-400',
 };
-const word: Record<TaskRowData['colour'], string> = {
-  green: 'On time', amber: 'Due soon', red: 'Late', closed: 'Closed',
-};
+export type TaskWords = { done: string; green: string; amber: string; red: string };
 
-function Done() {
+function Done({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending}
       className="h-12 shrink-0 rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg disabled:opacity-60">
-      {pending ? 'Saving…' : 'Done'}
+      {pending ? '…' : label}
     </button>
   );
 }
 
-export function TaskRow({ task }: { task: TaskRowData }) {
+export function TaskRow({ task, words }: { task: TaskRowData; words: TaskWords }) {
   const [state, action] = useFormState<TaskDoneState, FormData>(completeTask, {});
   return (
     <li className="rounded-xl border border-slate-200 bg-white p-4">
@@ -38,10 +36,10 @@ export function TaskRow({ task }: { task: TaskRowData }) {
         <div className="min-w-0 flex-1">
           <div className="break-words text-base font-medium">{task.title}</div>
           <div className="text-sm text-slate-600">
-            {task.personLine ? `${task.personLine} · ` : ''}{word[task.colour]} · {task.timeText}
+            {task.personLine ? `${task.personLine} · ` : ''}{task.colour === 'closed' ? '' : `${words[task.colour]} · `}{task.timeText}
           </div>
         </div>
-        <Done />
+        <Done label={words.done} />
       </form>
       {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
     </li>

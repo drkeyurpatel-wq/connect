@@ -1,5 +1,23 @@
 # H1 Connect — changelog
 
+## 18 Dec 2026 — Phase 0, slice 10: board, wall view, labels in three languages, connections
+
+Built:
+
+- `0017_board_labels_connectors.sql`, `0018_audit_skip_webhook_inbox.sql`: `crm.translation`, `crm.webhook_inbox`, `crm.connector_status`, the view `crm.journey_board`; raw webhook bodies are kept out of the audit log.
+- **Board** (`/board`): the shared board component, a column per stage and a card per patient, with the filter bar; refreshes every 5 seconds.
+- **Wall screen view**: the same board with names shown as initials and no header.
+- **Labels**: the header, My work and task words now come from the translation table and follow the language on the staff entry. 16 labels have Gujarati and Hindi text. Settings has a "Screen labels" list.
+- **Connections** page in Settings: one tile per outside system. HRMS shows as "Test data only, not connected".
+
+How it was tested (browser at phone width, throwaway App admin set to Gujarati, live database): header and My work show in Gujarati; the board shows a practice patient under New with "1 task waiting, on time"; the wall view hides the name and the header; finishing the task in another tab moved the card to Called on the wall by itself in about 4 seconds; Connections and Screen labels load. Security advisor: 0 findings in `crm`. 12 tests pass.
+
+Needs a person: the Gujarati and Hindi wording was written by the build, not by a native speaker. Each label has a "checked" tick in Settings; all are unticked.
+
+Not built yet: only the header and My work use the translation table; the other screens are still English in the code. No connector writes to the webhook inbox yet.
+
+Test leftovers: one more practice person (`H1-00000827`), switched off.
+
 ## 18 Dec 2026 — Phase 0, slice 9: settings, late work on the home screen, practice journey, staff guide
 
 Built (code only, plus practice data; no schema change):

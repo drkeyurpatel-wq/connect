@@ -24,7 +24,7 @@ export type ListDef = {
   key: string;
   title: string;
   intro: string;
-  group: 'Places' | 'People' | 'Care' | 'Journeys and target times';
+  group: 'Places' | 'People' | 'Care' | 'Journeys and target times' | 'Words on screen';
   table: string;
   permission: 'masters.manage' | 'staff.manage' | 'journey.manage';
   orderBy: string;
@@ -242,9 +242,21 @@ export const LISTS: ListDef[] = [
       order, active,
     ],
   },
+  {
+    key: 'labels', title: 'Screen labels', group: 'Words on screen', table: 'translation', permission: 'masters.manage', orderBy: 'key',
+    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English.',
+    columns: ['en', 'gu', 'hi', 'reviewed'],
+    fields: [
+      { name: 'key', label: 'Label code', type: 'text', required: true, help: 'Small letters, numbers, dots and underscores. Do not change the code of a label that is in use.' },
+      { name: 'en', label: 'English', type: 'text', required: true },
+      { name: 'gu', label: 'Gujarati', type: 'text' },
+      { name: 'hi', label: 'Hindi', type: 'text' },
+      { name: 'reviewed', label: 'Checked by someone who speaks the language', type: 'boolean' },
+    ],
+  },
 ];
 
-export const LIST_GROUPS: ListDef['group'][] = ['Places', 'People', 'Care', 'Journeys and target times'];
+export const LIST_GROUPS: ListDef['group'][] = ['Places', 'People', 'Care', 'Journeys and target times', 'Words on screen'];
 
 export function getList(key: string): ListDef | undefined {
   return LISTS.find((l) => l.key === key);

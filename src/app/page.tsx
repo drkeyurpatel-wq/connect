@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveRole, getStaffProfile } from '@/lib/staff';
 import { formatDateTimeIST, formatDuration } from '@/lib/format';
+import { getLabels } from '@/lib/labels';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from '@/components/staff/TaskRow';
 
@@ -17,6 +18,8 @@ export default async function HomePage() {
   const profile = await getStaffProfile();
   if (!profile) redirect('/auth/sign-out');
   const role = getActiveRole(profile);
+  const t = await getLabels();
+  const words = { done: t('task.done', 'Done'), green: t('task.on_time', 'On time'), amber: t('task.due_soon', 'Due soon'), red: t('task.late', 'Late') };
 
   let tasks: TaskLive[] = [];
   let escalations: Esc[] = [];
@@ -75,15 +78,15 @@ export default async function HomePage() {
     <StaffShell profile={profile} activeRole={role}>
       {sentUp.length > 0 ? (
         <section className="mb-6">
-          <h2 className="text-xl font-semibold text-red-800">Late work sent up to you</h2>
-          <p className="mt-1 text-sm text-slate-600">Each one closes only with a note.</p>
+          <h2 className="text-xl font-semibold text-red-800">{t('home.late_title', 'Late work sent up to you')}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t('home.late_subtitle', 'Each one closes only with a note.')}</p>
           <ul className="mt-3 space-y-3">
             {sentUp.map((e) => <EscalationRow key={e.id} item={e} />)}
           </ul>
         </section>
       ) : null}
-      <h1 className="text-xl font-semibold">My work</h1>
-      <p className="mt-1 text-sm text-slate-600">What is waiting on you, oldest first.</p>
+      <h1 className="text-xl font-semibold">{t('home.title', 'My work')}</h1>
+      <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
 
       {!role ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -95,11 +98,11 @@ export default async function HomePage() {
         </p>
       ) : rows.length === 0 ? (
         <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">
-          Nothing is waiting on you right now.
+          {t('home.empty', 'Nothing is waiting on you right now.')}
         </p>
       ) : (
         <ul className="mt-5 space-y-3">
-          {rows.map((t) => <TaskRow key={t.id} task={t} />)}
+          {rows.map((row) => <TaskRow key={row.id} task={row} words={words} />)}
         </ul>
       )}
     </StaffShell>

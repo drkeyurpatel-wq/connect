@@ -58,7 +58,18 @@ Open any patient to see everything about them on one screen:
 
 **Possible duplicate records** shows only to those allowed to merge. If two records are the same person, write why and press **Merge into this record**. Everything moves to the record you are on. A merge can be undone; ask the App admin.
 
-## 5. Settings (App admin and those allowed)
+## 5. Board
+
+![Board](img/board.png)
+
+Press **Board** at the top. Every patient in a journey shows as a card under their stage.
+
+- The coloured edge shows the state of their open tasks: green on time, amber due soon, red late.
+- Press a card to open the patient.
+- The board refreshes by itself every 5 seconds.
+- **Wall screen view** is for a screen on the wall: names are hidden and only initials show. Press **Leave wall view** to go back.
+
+## 6. Settings (App admin and those allowed)
 
 ![Settings screen](img/settings.png)
 
@@ -68,6 +79,8 @@ Press **Settings**. Pick a list, press **Add** for a new entry, or press an entr
 - **People**: staff, the roles given to staff, consultants, teams and each team's specialities.
 - **Care**: specialities and payers.
 - **Journeys and target times**: target times, who hears about late work, kinds of task, journeys, stages and the rules that move them.
+- **Words on screen**: the labels in English, Gujarati and Hindi. Each person sees the language set on their staff entry.
+- **Connections**: whether each link to other software is working.
 
 Nothing is ever deleted. To stop using an entry, open it and untick **In use**.
 
@@ -77,7 +90,7 @@ Nothing is ever deleted. To stop using an entry, open it and untick **In use**.
 2. Settings → **Roles given to staff** → **Add**. Pick the person, the role and the centre. Save.
 3. Settings → **Staff** → open the person → **Make PIN link**. Copy the link and send it to them on WhatsApp. It is shown only once.
 
-## 6. Practice journey
+## 7. Practice journey
 
 To learn the screens without touching a real patient:
 

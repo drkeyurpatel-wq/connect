@@ -61,4 +61,8 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **Settings screens are drawn from one description file.** A new list needs an entry there, not a new screen. The plan asks for admin screens for many lists; one pattern keeps them all the same for staff.
 - **Practice journeys can only be started on practice records**, so training never writes on a real patient's timeline.
 - **The practice journey is training data and is loaded in the live database**, marked as practice, because the Phase 0 demo and staff training need it. It is in `supabase/seed`, not in a migration.
+- **Boards refresh by asking again every 5 seconds**, not by a live push. It meets "within 5 seconds", needs no extra database setting, and works the same on a wall screen.
+- **The wall view shows initials** ("R. P.") and no Health1 ID.
+- **Each person sees the language set on their staff entry.** A label with no Gujarati or Hindi text shows the English.
+- **Raw webhook bodies are never copied into the audit log**, because they can hold patient details in a form nobody has checked.
 
