@@ -97,27 +97,38 @@ The repo's form routes (`/api/public/leads`, `/api/webhooks/website-form`) inser
 
 ### 4.3 RoboLapCon 2026 (moves to `crm.programme_*`)
 
-| Old table | Rows before | New table | Rows after |
-| --- | --- | --- | --- |
-| `events` | 1 | `programme` | pending |
-| `rlc_delegates` | 822 | `programme_registration` (+ `crm.person`) | pending |
-| `rlc_delegate_attendance` | 1,324 | `programme_registration` day rows | pending |
-| `rlc_checkin_scans` | 1,208 | `programme_checkin` | pending |
-| `rlc_whatsapp_messages` | 1,512 | `programme_message` | pending |
-| `rlc_print_jobs` | 758 | `programme_certificate` (badge jobs) | pending |
-| `rlc_cert_print_jobs` | 339 | `programme_certificate` | pending |
-| `rlc_invite_codes` | 201 | `programme_category` / registration codes | pending |
-| `rlc_drylab_slots` | 90 | `programme_session` slots | pending |
-| `rlc_feedback` | 43 | `survey_response` linked to the programme | pending |
-| `rlc_sessions` | 23 | `programme_session` | pending |
-| `rlc_faculty` | 11 | `programme_faculty` | pending |
-| `rlc_tracks` | 6 | `programme_session` tracks | pending |
-| `rlc_cert_config` | 1 | `programme` settings | pending |
-| `rlc_certificates`, `rlc_sponsors`, `rlc_whatsapp_templates` | 0, 0, 0 | `programme_certificate`, `programme_sponsor`, `message_template` | pending |
-| `event_polls` | 59 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
-| `event_poll_responses` | 45 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
-| `event_qa` | 3 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
-| `event_qa_upvotes`, `event_live_updates`, `event_certificates` | 0, 0, 0 | not copied (owner, 17 Dec 2026) | deleted with the old tables |
+| Old table | Rows before | New table | Trial copy (rolled back) | Rows after |
+| --- | --- | --- | --- | --- |
+| `events` | 1 | `programme` | 1 | pending |
+| `rlc_delegates` | 822 | `programme_registration` (+ 822 `crm.person`) | 822 | pending |
+| `rlc_delegate_attendance` | 1,324 | `programme_attendance` | 1,324 | pending |
+| `rlc_checkin_scans` | 1,208 | `programme_checkin` | 1,208 | pending |
+| `rlc_whatsapp_messages` | 1,512 | `programme_message` | 1,512 | pending |
+| `rlc_print_jobs` | 758 | `programme_print_job` (badge) | 758 | pending |
+| `rlc_cert_print_jobs` | 339 | `programme_print_job` (certificate) | 339 | pending |
+| `rlc_invite_codes` | 201 | `programme_invite_code` | 201 | pending |
+| `rlc_drylab_slots` | 90 | `programme_slot` | 90 | pending |
+| `rlc_feedback` | 43 | `programme_feedback` | 43 | pending |
+| `rlc_sessions` | 23 | `programme_session` | 23 | pending |
+| `rlc_faculty` | 11 | `programme_faculty` | 11 | pending |
+| `rlc_tracks` | 6 | `programme_track` | 6 | pending |
+| `rlc_cert_config` | 1 | `programme.settings` (signatories) | 1 | pending |
+| `rlc_certificates`, `rlc_sponsors`, `rlc_whatsapp_templates` | 0, 0, 0 | `programme_certificate`, `programme_sponsor`, none | 0, 0, 0 | pending |
+| `event_polls` | 59 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
+| `event_poll_responses` | 45 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
+| `event_qa` | 3 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
+| `event_qa_upvotes`, `event_live_updates`, `event_certificates` | 0, 0, 0 | not copied (owner, 17 Dec 2026) | not copied | deleted with the old tables |
+
+Trial copy, 17 Dec 2026: `crm_private.copy_robolapcon()` was run inside a transaction and rolled back, so the "Rows after" column stays pending until the owner says to run it for real.
+
+- 822 delegates gave 822 people, `H1-00000001` to `H1-00000822` in order of registration. None matched an existing person, because `crm.person` was empty.
+- 819 people have a usable mobile; 545 have an email (277 delegates gave none).
+- 4 delegates are marked "needs review": three typed an 11-digit mobile and one typed a number in the name box. Each still gets a person; the mobile as typed is kept on the registration. None of the four checked in.
+- 1,511 of 1,512 messages link to a person; one message had no delegate.
+- Registration status carried over: 678 registered, 106 pending, 36 rejected, 2 cancelled.
+- Old row ids are kept as the new ids, so any row can be traced back.
+- Not carried over: the raw replies from the WhatsApp provider, and the login ids of the staff who made each row (those logins are not `crm.staff`).
+- `public.audit_log` (4,303 RoboLapCon rows) is not copied by this function; it stays an open point.
 
 The "Rows after" column is filled in when the copy runs in Phase 0.
 

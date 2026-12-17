@@ -40,3 +40,10 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **Moving a stage by hand needs its own permission** ("Move a patient to another stage by hand"), given to CMD, unit head and Medical Director, and always needs a reason.
 - **`pg_cron` is switched on** in the database (free, part of Supabase, in its own `cron` schema). It runs the target-time check every minute and adds next month's event partition on the 25th.
 - **The practice journey is not stored in the live database yet.** It was run inside a test and rolled back; it is added as training data together with the first screens.
+- **The Events module has sixteen tables, not ten.** The plan lists ten. RoboLapCon also has tracks, invite codes, day-wise attendance, badge and certificate print jobs, dry-lab slots and feedback, and the plan says attendance and badge and certificate records must be copied. Each got its own `programme_*` table so no row is lost or bent to fit.
+- **Old RoboLapCon ids are kept as the new ids.**
+- **A delegate with an unusable mobile still becomes a person**, without a mobile, and is marked "needs review" on the registration.
+- **Event messages need the "see full mobile numbers" permission to read**, because each row holds the number it was sent to.
+- **A new permission, "Run events"**, goes to CMD, unit head, marketing head and App admin.
+- **Doctor delegates are not made referrers yet.** The referrer tables belong to Phase 6; the link is made then from `programme_registration`.
+- **The RoboLapCon copy is a function that is run once on the owner's word**, not something a migration does by itself, because it creates the first 822 Health1 IDs.

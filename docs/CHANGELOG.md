@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — Phase 0, slice 5: Events tables and the RoboLapCon copy
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0009_programme.sql`: sixteen `programme_*` tables with row-level security, the "Run events" permission, and `crm_private.copy_robolapcon()`.
+
+How it was tested: the copy was run in a transaction and rolled back. Every table matched its old count (see `docs/AUDIT.md` section 4.3); 822 delegates gave 822 people; 4 delegates are marked for review. Security advisor: 0 findings in `crm` and `crm_private`.
+
+Not done yet:
+
+- The real copy has not been run. `crm.person` and `crm.programme` are still empty.
+- No Events screens; those are Phase 5.
+- The old RoboLapCon tables are untouched and stay until the owner confirms.
+
 ## 17 Dec 2026 — Phase 0, slice 4: journeys, tasks, target times, escalation
 
 Built (database only, schema `crm`; nothing in `public` changed):
