@@ -48,3 +48,4 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **Doctor delegates are not made referrers yet.** The referrer tables belong to Phase 6; the link is made then from `programme_registration`.
 - **The RoboLapCon copy is a function that is run once on the owner's word**, not something a migration does by itself, because it creates the first 822 Health1 IDs.
 - **Tests run on Vitest.** The repository had no test runner. Vitest is free and is a development tool only; the stack is unchanged.
+- **The API's schema list is set in the database** (owner asked for `crm` to be exposed from the build, 17 Dec 2026). Any later change to the list goes through a migration, not the dashboard.

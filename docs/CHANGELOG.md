@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — `crm` schema exposed through the API
+
+Done, on the owner's word: `0012_expose_crm_schema.sql` sets the API's schema list to `public, graphql_public, crm`.
+
+How it was checked, by calling the live API from the database: the list now reads `public, graphql_public, crm`; a website table in `public` still answers (200); a call to `crm` without signing in is refused ("permission denied for schema crm"), as it should be.
+
+Note: the list is now a database setting. The "Exposed schemas" box in the Supabase dashboard no longer decides it.
+
 ## 17 Dec 2026 — Phase 0, slice 6: display helpers, connector shape, HRMS stub
 
 Built (code only; no database change):
