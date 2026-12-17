@@ -31,3 +31,12 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **Consent is never edited.** A change of mind is a new row; the latest row per purpose and channel is the answer.
 - **App admin can see full mobile numbers.** The role can add and merge people, and both need the number.
 - **Event log partitions are made a year ahead** (Dec 2026 to Dec 2027). A scheduled job to add later months comes with the engine slice.
+- **Alpha and Bravo have no specialities for now** (owner, 17 Dec 2026). The two teams exist at Shilaj; specialities are assigned later from the admin screen.
+- **The engine runs inside the database, in the same step as the event.** A trigger on `crm.event` moves the stage, makes tasks and queues messages before the staff action returns, so a board is never behind the event log. Events the engine writes itself are not fed back in, which rules out loops.
+- **Three plain rule types, all in tables.** A stage rule says "when this event arrives, move to this stage". An automation rule says "when this event arrives, make a task, finish a task, cancel open tasks or queue a message". A target time says how many minutes a kind of task gets, when it turns amber, and who hears about it at each of three levels.
+- **Tables the plan does not list:** `task_type` (the fixed list of kinds of work, with owner role and target time), `journey_instance` (one person's run through a journey) and `sla_escalation_level` (the three levels per target time).
+- **Target times count clock minutes, day and night.** Working hours and quiet hours are not applied yet; they come with the Phase 1 lead response rules.
+- **Staff cannot edit a task row.** They finish, hand over or close through functions that check the task is on their list and write the event.
+- **Moving a stage by hand needs its own permission** ("Move a patient to another stage by hand"), given to CMD, unit head and Medical Director, and always needs a reason.
+- **`pg_cron` is switched on** in the database (free, part of Supabase, in its own `cron` schema). It runs the target-time check every minute and adds next month's event partition on the 25th.
+- **The practice journey is not stored in the live database yet.** It was run inside a test and rolled back; it is added as training data together with the first screens.

@@ -1,5 +1,29 @@
 # H1 Connect — changelog
 
+## 17 Dec 2026 — Phase 0, slice 4: journeys, tasks, target times, escalation
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0008_engine.sql`: settings tables `journey_definition`, `stage`, `stage_rule`, `automation_rule`, `task_type`, `sla_policy`, `sla_escalation_level`; running tables `journey_instance`, `task`, `escalation`, `notification`; the view `task_live` with a colour per task.
+- The engine: a trigger on the event log starts journeys, moves stages, makes and closes tasks and queues messages. A check every minute turns tasks amber and red and moves late ones up the chain.
+- Staff actions: `crm.raise_event`, `crm.task_complete`, `crm.task_assign`, `crm.escalation_close`, `crm.journey_override_stage`.
+
+How it was tested (a practice journey New, Called, Done, run as a front-desk user, then rolled back):
+
+- Starting the journey made the task "Call the patient", green, 5 minutes on the clock.
+- At 60% of the time the task turned amber; past the time it turned red, went to the front desk at once and to the unit head 10 minutes later, with a notice queued for each.
+- Closing an escalation without a note is refused; the front desk cannot close the unit head's escalation.
+- Finishing the call moved the stage to Called and made the next task; the late task is marked "not in time".
+- The visit event ended the journey, cancelled the open task and queued a notice.
+- Refused: editing a task row directly, raising an engine event by hand, moving a stage by hand without the permission.
+- Security advisor: 0 findings in `crm` and `crm_private`. The minute check ran on its own and succeeded.
+
+Not built yet:
+
+- No screens. Queued notices are not sent anywhere yet; the "app" ones will show on screen, WhatsApp and SMS wait for their connectors.
+- No journeys, task types or target times are stored; the real ones come with Phase 1 and the admin screens.
+- Working hours are not applied to target times.
+
 ## 17 Dec 2026 — Phase 0, slices 2 and 3: event log, audit log, person record
 
 Built (database only, schema `crm`; nothing in `public` changed):
