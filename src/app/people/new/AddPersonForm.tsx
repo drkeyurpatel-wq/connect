@@ -59,6 +59,14 @@ export function AddPersonForm() {
         </label>
       </div>
 
+      <label className="flex items-start gap-3">
+        <input type="checkbox" name="is_training" defaultChecked={v.is_training === 'on'} className="mt-1 h-6 w-6 rounded border-slate-400" />
+        <span>
+          <span className="block text-base font-medium">Practice record</span>
+          <span className="block text-xs text-slate-500">Tick this only for a made-up patient used for training. Practice records are left out of all reports.</span>
+        </span>
+      </label>
+
       {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
 
       {matches.length > 0 ? (

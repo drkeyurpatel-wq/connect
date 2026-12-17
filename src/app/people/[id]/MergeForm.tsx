@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { mergePerson, type MergeState } from '../actions';
+import { mergePerson, startPracticeJourney, type MergeState, type StartState } from '../actions';
 
 function Go() {
   const { pending } = useFormStatus();
@@ -41,3 +41,27 @@ export function MergeForm({ keepId, other }: {
     </li>
   );
 }
+
+function Start({ name }: { name: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending}
+      className="h-11 w-full rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold disabled:opacity-60">
+      {pending ? 'Starting…' : `Start: ${name}`}
+    </button>
+  );
+}
+
+/** Starts a practice journey on a practice record. */
+export function StartJourneyForm({ personId, journey }: { personId: string; journey: { id: string; name: string } }) {
+  const [state, action] = useFormState<StartState, FormData>(startPracticeJourney, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="person_id" value={personId} />
+      <input type="hidden" name="journey_id" value={journey.id} />
+      <Start name={journey.name} />
+      {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
+    </form>
+  );
+}
+

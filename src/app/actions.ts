@@ -28,3 +28,18 @@ export async function completeTask(_prev: TaskDoneState, formData: FormData): Pr
   revalidatePath('/');
   return {};
 }
+
+export type CloseState = { error?: string };
+
+/** Closes an escalation that was sent up to this role. A note is always needed. */
+export async function closeEscalation(_prev: CloseState, formData: FormData): Promise<CloseState> {
+  const parsed = z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(500) })
+    .safeParse({ id: formData.get('escalation_id'), note: formData.get('note') });
+  if (!parsed.success) return { error: 'Write a short note on what was done.' };
+  const supabase = createClient();
+  const { error } = await supabase.schema('crm').rpc('escalation_close', { p_escalation: parsed.data.id, p_note: parsed.data.note });
+  if (error) return { error: error.message };
+  revalidatePath('/');
+  return {};
+}
+

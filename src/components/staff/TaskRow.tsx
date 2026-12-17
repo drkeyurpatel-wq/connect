@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { completeTask, type TaskDoneState } from '@/app/actions';
+import { closeEscalation, completeTask, type CloseState, type TaskDoneState } from '@/app/actions';
 
 export type TaskRowData = {
   id: string;
@@ -47,3 +47,39 @@ export function TaskRow({ task }: { task: TaskRowData }) {
     </li>
   );
 }
+
+function Close() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending}
+      className="h-12 shrink-0 rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold disabled:opacity-60">
+      {pending ? 'Saving…' : 'Close'}
+    </button>
+  );
+}
+
+export type EscalationRowData = { id: string; title: string; level: number; since: string; personLine: string | null };
+
+/** A late task that was sent up to this role. It closes only with a note. */
+export function EscalationRow({ item }: { item: EscalationRowData }) {
+  const [state, action] = useFormState<CloseState, FormData>(closeEscalation, {});
+  return (
+    <li className="rounded-xl border border-red-200 bg-white p-4">
+      <div className="break-words text-base font-medium">{item.title}</div>
+      <div className="text-sm text-slate-600">
+        {item.personLine ? `${item.personLine} · ` : ''}Sent up (level {item.level}) · {item.since}
+      </div>
+      <form action={action} className="mt-3 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="escalation_id" value={item.id} />
+        <label className="min-w-0 flex-1">
+          <span className="mb-1 block text-xs font-medium text-slate-600">What was done about it?</span>
+          <input name="note" required minLength={3} maxLength={500}
+            className="h-12 w-full rounded-lg border border-slate-300 px-3 text-base outline-none focus:border-brand" />
+        </label>
+        <Close />
+      </form>
+      {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
+    </li>
+  );
+}
+

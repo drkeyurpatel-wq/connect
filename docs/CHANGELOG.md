@@ -1,5 +1,22 @@
 # H1 Connect — changelog
 
+## 18 Dec 2026 — Phase 0, slice 9: settings, late work on the home screen, practice journey, staff guide
+
+Built (code only, plus practice data; no schema change):
+
+- **Settings**: 18 lists drawn from one description file (`src/lib/admin/lists.ts`): centres, wards, beds, theatres, staff, roles given to staff, consultants, teams, team specialities, specialities, payers, target times, escalation levels, kinds of task, journeys, stages, stage rules and automation rules. Each has a list, Add and a change form. Shown only to those with the matching permission; the database checks again on save.
+- **PIN link** on a staff member's page.
+- **Late work sent up to you** on the home screen: open escalations for the role in use, closed only with a note.
+- **Practice record** tick on Add patient, and **Start: Practice journey** on a practice record.
+- `supabase/seed/practice_journey.sql`, loaded into the database: a three-stage practice journey with two tasks and a 5-minute target time.
+- `docs/guides/phase-0-foundation.md`: the staff guide, with pictures.
+
+How it was tested (browser at phone width, throwaway App admin, live database): settings index shows four groups and 18 lists; a ward was added, changed and switched off; a repeated short code is refused in plain words; a staff member was added, given a role and a PIN link was made; an unknown list gives "page not found". Then the Phase 0 demo: a practice record was created, the practice journey started, the task appeared in My work, was made late, went red and appeared under "Late work sent up to you", could not be closed without a note, was closed with one, and two Done presses took the journey to its end. The patient's timeline shows every step.
+
+Test leftovers: one more practice person (`H1-00000826`), switched off. The practice journey and its settings stay for training.
+
+Not built yet: checklists and fixed lists such as lost reasons get their settings lists in the phase that creates their tables. Undoing a merge, editing a patient and recording consent have no screen yet. Labels are in English only. The timeline shows stage codes, not stage names.
+
 ## 18 Dec 2026 — Phase 0, slice 8: patients, Patient 360, merge, the shared filter bar
 
 Built:

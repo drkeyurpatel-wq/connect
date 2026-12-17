@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 
@@ -25,14 +26,14 @@ export type StaffProfile = {
 };
 
 /** The signed-in staff member with their roles, or null when not signed in or not on the staff list. */
-export async function getStaffProfile(): Promise<StaffProfile | null> {
+export const getStaffProfile = cache(async (): Promise<StaffProfile | null> => {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data, error } = await supabase.schema('crm').rpc('my_profile');
   if (error || !data) return null;
   return data as StaffProfile;
-}
+});
 
 /** The role the staff member is working in now: the one they picked, or their first. */
 export function getActiveRole(profile: StaffProfile): StaffRole | null {
@@ -45,11 +46,11 @@ export function roleLabel(role: StaffRole): string {
 }
 
 /** Permission codes held in any role. Used to show or hide actions; the database still checks every action. */
-export async function getPermissions(): Promise<Set<string>> {
+export const getPermissions = cache(async (): Promise<Set<string>> => {
   const supabase = createClient();
   const { data } = await supabase.schema('crm').rpc('my_permissions');
   return new Set((data ?? []) as string[]);
-}
+});
 
 /** Loads the signed-in staff member for a screen, or sends them to sign-in. */
 export async function requireStaff(): Promise<{ profile: StaffProfile; role: StaffRole | null; permissions: Set<string> }> {

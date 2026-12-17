@@ -1,14 +1,16 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveRole, getStaffProfile } from '@/lib/staff';
-import { formatDuration } from '@/lib/format';
+import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { TaskRow, type TaskRowData } from '@/components/staff/TaskRow';
+import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from '@/components/staff/TaskRow';
 
 type TaskLive = {
   id: string; title: string; colour: TaskRowData['colour']; seconds_left: number | null;
   person_id: string | null; centre_id: string;
 };
+
+type Esc = { id: string; level: number; raised_at: string; task: { title: string; person_id: string | null } | null };
 
 /** Home: what is waiting on me, oldest first, for the role and centre I am working in. */
 export default async function HomePage() {
@@ -17,6 +19,7 @@ export default async function HomePage() {
   const role = getActiveRole(profile);
 
   let tasks: TaskLive[] = [];
+  let escalations: Esc[] = [];
   let people = new Map<string, { full_name: string; health1_id: string }>();
   let loadError = false;
   if (role) {
@@ -30,7 +33,15 @@ export default async function HomePage() {
     loadError = Boolean(error);
     tasks = (data ?? []) as TaskLive[];
 
-    const ids = Array.from(new Set(tasks.map((t) => t.person_id).filter((v): v is string => Boolean(v))));
+    let escQuery = supabase.schema('crm').from('escalation')
+      .select('id, level, raised_at, centre_id, task:task_id(title, person_id)')
+      .is('closed_at', null).eq('to_role_id', role.role_id).order('raised_at').limit(100);
+    if (role.centre_id) escQuery = escQuery.eq('centre_id', role.centre_id);
+    const { data: escRows } = await escQuery;
+    escalations = (escRows ?? []) as unknown as Esc[];
+
+    const ids = Array.from(new Set([...tasks.map((t) => t.person_id), ...escalations.map((e) => e.task?.person_id ?? null)]
+      .filter((v): v is string => Boolean(v))));
     if (ids.length > 0) {
       const { data: rows } = await supabase.schema('crm').from('person').select('id, full_name, health1_id').in('id', ids);
       people = new Map((rows ?? []).map((p) => [p.id as string, { full_name: p.full_name as string, health1_id: p.health1_id as string }]));
@@ -52,8 +63,25 @@ export default async function HomePage() {
     };
   });
 
+  const sentUp: EscalationRowData[] = escalations.map((e) => {
+    const p = e.task?.person_id ? people.get(e.task.person_id) : undefined;
+    return {
+      id: e.id, title: e.task?.title ?? 'Late task', level: e.level, since: formatDateTimeIST(e.raised_at),
+      personLine: p ? `${p.full_name} (${p.health1_id})` : null,
+    };
+  });
+
   return (
     <StaffShell profile={profile} activeRole={role}>
+      {sentUp.length > 0 ? (
+        <section className="mb-6">
+          <h2 className="text-xl font-semibold text-red-800">Late work sent up to you</h2>
+          <p className="mt-1 text-sm text-slate-600">Each one closes only with a note.</p>
+          <ul className="mt-3 space-y-3">
+            {sentUp.map((e) => <EscalationRow key={e.id} item={e} />)}
+          </ul>
+        </section>
+      ) : null}
       <h1 className="text-xl font-semibold">My work</h1>
       <p className="mt-1 text-sm text-slate-600">What is waiting on you, oldest first.</p>
 

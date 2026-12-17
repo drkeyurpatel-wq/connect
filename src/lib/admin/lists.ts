@@ -1,0 +1,251 @@
+// The settings lists. Each entry describes one table that an admin can add to and change.
+// Screens are drawn from these descriptions, so a new list needs no new screen.
+
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup';
+
+export type Field = {
+  name: string;
+  label: string;
+  type: FieldType;
+  required?: boolean;
+  help?: string;
+  options?: { value: string; label: string }[];
+  /** For lookups: the list this field points to. */
+  lookup?: { table: string; label: string };
+  /** Shown as this when a lookup or select is left empty. */
+  emptyLabel?: string;
+  min?: number;
+  max?: number;
+  /** For selects whose stored value is a number. */
+  asNumber?: boolean;
+};
+
+export type ListDef = {
+  key: string;
+  title: string;
+  intro: string;
+  group: 'Places' | 'People' | 'Care' | 'Journeys and target times';
+  table: string;
+  permission: 'masters.manage' | 'staff.manage' | 'journey.manage';
+  orderBy: string;
+  /** Field names shown in the list, first one is the row title. */
+  columns: string[];
+  fields: Field[];
+};
+
+const active: Field = { name: 'active', label: 'In use', type: 'boolean', help: 'Switch off to hide it from new entries. Old records keep it.' };
+const order: Field = { name: 'display_order', label: 'Order in lists', type: 'number', min: 0, max: 9999, help: 'Smaller numbers come first.' };
+const centre = (required = true): Field => ({
+  name: 'centre_id', label: 'Centre', type: 'lookup', required, lookup: { table: 'centre', label: 'name' }, emptyLabel: 'All centres',
+});
+const role = (name: string, label: string, required = true): Field => ({ name, label, type: 'lookup', required, lookup: { table: 'role', label: 'name' } });
+
+export const LISTS: ListDef[] = [
+  {
+    key: 'centres', title: 'Centres', group: 'Places', table: 'centre', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Hospitals and wellness clinics.',
+    columns: ['name', 'code', 'city', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'code', label: 'Short code', type: 'code', required: true, help: 'Capital letters, for example SHILAJ.' },
+      { name: 'city', label: 'City', type: 'text', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'hospital', label: 'Hospital' }, { value: 'wellness_clinic', label: 'Wellness clinic' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'wards', title: 'Wards', group: 'Places', table: 'ward', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Wards, ICUs, day care and emergency areas of each centre.',
+    columns: ['name', 'centre_id', 'kind', 'floor', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'floor', label: 'Floor', type: 'text' },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ward', label: 'Ward' }, { value: 'icu', label: 'ICU' }, { value: 'day_care', label: 'Day care' }, { value: 'emergency', label: 'Emergency' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'beds', title: 'Beds', group: 'Places', table: 'bed', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Every bed, with its ward and room type.',
+    columns: ['code', 'ward_id', 'centre_id', 'room_type', 'active'],
+    fields: [
+      centre(), { name: 'ward_id', label: 'Ward', type: 'lookup', required: true, lookup: { table: 'ward', label: 'name' } },
+      { name: 'code', label: 'Bed number', type: 'code', required: true },
+      { name: 'room_type', label: 'Room type', type: 'text', required: true, help: 'For example General, Twin sharing, Deluxe, ICU.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'theatres', title: 'Theatres and cath labs', group: 'Places', table: 'theatre', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Operation theatres and cath labs.',
+    columns: ['name', 'centre_id', 'kind', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ot', label: 'Operation theatre' }, { value: 'cath_lab', label: 'Cath lab' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'staff', title: 'Staff', group: 'People', table: 'staff', permission: 'staff.manage', orderBy: 'full_name',
+    intro: 'Everyone who signs in. After adding a person, give them a role, then send them a PIN link.',
+    columns: ['full_name', 'centre_id', 'mobile', 'active'],
+    fields: [
+      { name: 'full_name', label: 'Full name', type: 'text', required: true },
+      { name: 'mobile', label: 'Mobile number', type: 'mobile', required: true, help: 'They sign in with this number.' },
+      { ...centre(), label: 'Home centre' },
+      { name: 'hrms_employee_id', label: 'HRMS employee number', type: 'text' },
+      { name: 'preferred_language', label: 'Screen language', type: 'select', required: true, options: [{ value: 'en', label: 'English' }, { value: 'gu', label: 'Gujarati' }, { value: 'hi', label: 'Hindi' }] },
+      active,
+    ],
+  },
+  {
+    key: 'staff-roles', title: 'Roles given to staff', group: 'People', table: 'staff_role', permission: 'staff.manage', orderBy: 'created_at',
+    intro: 'Which role each person holds, and at which centre. One person can hold several.',
+    columns: ['staff_id', 'role_id', 'centre_id', 'active'],
+    fields: [
+      { name: 'staff_id', label: 'Staff member', type: 'lookup', required: true, lookup: { table: 'staff', label: 'full_name' } },
+      role('role_id', 'Role'),
+      { ...centre(false), help: 'Leave as "All centres" only for group roles.' },
+      active,
+    ],
+  },
+  {
+    key: 'consultants', title: 'Consultants', group: 'People', table: 'consultant', permission: 'masters.manage', orderBy: 'full_name',
+    intro: 'Doctors, with their speciality and main centre.',
+    columns: ['full_name', 'speciality_id', 'centre_id', 'active'],
+    fields: [
+      { name: 'full_name', label: 'Full name', type: 'text', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      { ...centre(), label: 'Main centre' },
+      { name: 'registration_no', label: 'Medical council registration number', type: 'text' },
+      { name: 'is_visiting', label: 'Visiting consultant', type: 'boolean' },
+      order, active,
+    ],
+  },
+  {
+    key: 'teams', title: 'Teams', group: 'People', table: 'team', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Teams within a centre, such as Alpha and Bravo at Shilaj.',
+    columns: ['name', 'centre_id', 'active'],
+    fields: [centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true }, order, active],
+  },
+  {
+    key: 'team-specialities', title: 'Specialities of each team', group: 'People', table: 'team_speciality', permission: 'masters.manage', orderBy: 'created_at',
+    intro: 'Which team looks after which speciality. A speciality belongs to one team per centre.',
+    columns: ['speciality_id', 'team_id', 'centre_id'],
+    fields: [
+      centre(),
+      { name: 'team_id', label: 'Team', type: 'lookup', required: true, lookup: { table: 'team', label: 'name' } },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+    ],
+  },
+  {
+    key: 'specialities', title: 'Specialities', group: 'Care', table: 'speciality', permission: 'masters.manage', orderBy: 'name',
+    intro: 'The list of specialities, the same for all centres.',
+    columns: ['name', 'code', 'active'],
+    fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true }, order, active],
+  },
+  {
+    key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Who pays: self-pay, insurers, corporates and schemes.',
+    columns: ['name', 'payer_type', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'payer_type', label: 'Type', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'target-times', title: 'Target times', group: 'Journeys and target times', table: 'sla_policy', permission: 'journey.manage', orderBy: 'name',
+    intro: 'How long a kind of work may take, and when it turns amber.',
+    columns: ['name', 'target_minutes', 'warn_percent', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'target_minutes', label: 'Target time in minutes', type: 'number', required: true, min: 1, max: 525600 },
+      { name: 'warn_percent', label: 'Turn amber at this % of the time', type: 'number', required: true, min: 1, max: 99, help: 'For example 75 means amber when three quarters of the time is used.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'escalation-levels', title: 'Who hears about late work', group: 'Journeys and target times', table: 'sla_escalation_level', permission: 'journey.manage', orderBy: 'level',
+    intro: 'Up to three levels for each target time: who is told, and how long after the time is missed.',
+    columns: ['sla_policy_id', 'level', 'to_role_id', 'after_minutes', 'active'],
+    fields: [
+      { name: 'sla_policy_id', label: 'Target time', type: 'lookup', required: true, lookup: { table: 'sla_policy', label: 'name' } },
+      { name: 'level', label: 'Level', type: 'select', required: true, asNumber: true, options: [{ value: '1', label: '1 (first)' }, { value: '2', label: '2' }, { value: '3', label: '3 (last)' }] },
+      role('to_role_id', 'Goes to'),
+      { name: 'after_minutes', label: 'Minutes after the target time is missed', type: 'number', required: true, min: 0, max: 525600, help: '0 means at once.' },
+      active,
+    ],
+  },
+  {
+    key: 'task-types', title: 'Kinds of task', group: 'Journeys and target times', table: 'task_type', permission: 'journey.manage', orderBy: 'name',
+    intro: 'Each kind of work: who owns it and its target time.',
+    columns: ['name', 'owner_role_id', 'sla_policy_id', 'active'],
+    fields: [
+      { name: 'name', label: 'What staff see', type: 'text', required: true, help: 'Plain words, for example "Call the patient back".' },
+      { name: 'code', label: 'Short code', type: 'code', required: true },
+      role('owner_role_id', 'Owner'),
+      { name: 'sla_policy_id', label: 'Target time', type: 'lookup', lookup: { table: 'sla_policy', label: 'name' }, emptyLabel: 'No time limit' },
+      order, active,
+    ],
+  },
+  {
+    key: 'journeys', title: 'Journeys', group: 'Journeys and target times', table: 'journey_definition', permission: 'journey.manage', orderBy: 'name',
+    intro: 'A journey is a set of stages a patient moves through. It starts when its start event arrives.',
+    columns: ['name', 'start_event_name', 'is_training', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'subject_type', label: 'What it follows', type: 'select', required: true, options: [{ value: 'person', label: 'A person' }] },
+      { name: 'start_event_name', label: 'Starts on this event', type: 'text', required: true, help: 'Event names are in small letters with dots, for example practice.started.' },
+      { name: 'is_training', label: 'Practice journey', type: 'boolean', help: 'Practice journeys can be started by hand from a patient screen.' },
+      active,
+    ],
+  },
+  {
+    key: 'stages', title: 'Stages', group: 'Journeys and target times', table: 'stage', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'The stages of each journey. One stage is the start; end stages close the journey.',
+    columns: ['name', 'journey_definition_id', 'display_order', 'is_start', 'is_end'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', required: true, lookup: { table: 'journey_definition', label: 'name' } },
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order,
+      { name: 'is_start', label: 'This is the first stage', type: 'boolean' },
+      { name: 'is_end', label: 'Reaching this stage ends the journey', type: 'boolean' },
+    ],
+  },
+  {
+    key: 'stage-rules', title: 'When a stage changes', group: 'Journeys and target times', table: 'stage_rule', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'When this event arrives, the journey moves to the stage named here.',
+    columns: ['on_event_name', 'journey_definition_id', 'from_stage_id', 'to_stage_id', 'active'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', required: true, lookup: { table: 'journey_definition', label: 'name' } },
+      { name: 'on_event_name', label: 'When this event arrives', type: 'text', required: true, help: 'For example task.completed.' },
+      { name: 'from_stage_id', label: 'Only when in this stage', type: 'lookup', lookup: { table: 'stage', label: 'name' }, emptyLabel: 'Any stage' },
+      { name: 'when_task_type_id', label: 'Only for this kind of task', type: 'lookup', lookup: { table: 'task_type', label: 'name' }, emptyLabel: 'Any task' },
+      { name: 'to_stage_id', label: 'Move to', type: 'lookup', required: true, lookup: { table: 'stage', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
+    key: 'automation-rules', title: 'What happens by itself', group: 'Journeys and target times', table: 'automation_rule', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'When this event arrives: make a task, finish a task, cancel open tasks or queue a notice.',
+    columns: ['on_event_name', 'action', 'journey_definition_id', 'task_type_id', 'active'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', lookup: { table: 'journey_definition', label: 'name' }, emptyLabel: 'No journey (any event)' },
+      { name: 'on_event_name', label: 'When this event arrives', type: 'text', required: true, help: 'journey.started, journey.stage.changed and journey.ended can be used too.' },
+      { name: 'when_stage_id', label: 'Only when in this stage', type: 'lookup', lookup: { table: 'stage', label: 'name' }, emptyLabel: 'Any stage' },
+      { name: 'action', label: 'Do this', type: 'select', required: true, options: [{ value: 'create_task', label: 'Make a task' }, { value: 'complete_task', label: 'Finish a task' }, { value: 'cancel_tasks', label: 'Cancel open tasks' }, { value: 'queue_notification', label: 'Queue a notice' }] },
+      { name: 'task_type_id', label: 'Kind of task', type: 'lookup', lookup: { table: 'task_type', label: 'name' }, emptyLabel: 'None', help: 'Needed for "Make a task" and "Finish a task".' },
+      { name: 'channel', label: 'Notice goes by', type: 'select', options: [{ value: 'app', label: 'On screen' }, { value: 'whatsapp', label: 'WhatsApp' }, { value: 'sms', label: 'SMS' }, { value: 'email', label: 'Email' }], emptyLabel: 'None' },
+      { name: 'template_code', label: 'Notice template code', type: 'text' },
+      { ...role('to_role_id', 'Notice goes to', false), emptyLabel: 'Nobody' },
+      order, active,
+    ],
+  },
+];
+
+export const LIST_GROUPS: ListDef['group'][] = ['Places', 'People', 'Care', 'Journeys and target times'];
+
+export function getList(key: string): ListDef | undefined {
+  return LISTS.find((l) => l.key === key);
+}

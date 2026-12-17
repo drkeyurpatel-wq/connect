@@ -10,6 +10,7 @@ const LABELS: Record<string, string> = {
   'consent.withdrawn': 'Consent withdrawn',
   'programme.registration.created': 'Registered for an event',
   'programme.checkin.recorded': 'Checked in at an event',
+  'practice.started': 'Practice journey started by hand',
   'journey.started': 'Journey started',
   'journey.stage.changed': 'Moved to the next stage',
   'journey.stage.overridden': 'Stage changed by hand',

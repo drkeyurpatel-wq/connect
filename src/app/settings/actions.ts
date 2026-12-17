@@ -1,0 +1,96 @@
+'use server';
+
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import { normaliseMobile } from '@/lib/format';
+import { getList, type Field } from '@/lib/admin/lists';
+
+export type SaveState = { error?: string; values?: Record<string, string> };
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function read(field: Field, raw: string): { value: unknown } | { error: string } {
+  const v = raw.trim();
+  if (field.type === 'boolean') return { value: v === 'on' || v === 'true' };
+  if (v === '') {
+    if (field.required) return { error: `${field.label} is needed.` };
+    return { value: null };
+  }
+  switch (field.type) {
+    case 'code': {
+      const code = v.toUpperCase().replace(/\s+/g, '_');
+      if (!/^[A-Z0-9_-]{2,40}$/.test(code)) return { error: `${field.label}: use 2 to 40 letters or numbers, no spaces.` };
+      return { value: code };
+    }
+    case 'mobile': {
+      const m = normaliseMobile(v);
+      return m ? { value: m } : { error: 'That mobile number does not look right. Enter all 10 digits.' };
+    }
+    case 'number': {
+      const n = Number(v);
+      if (!Number.isInteger(n)) return { error: `${field.label} must be a whole number.` };
+      if (field.min !== undefined && n < field.min) return { error: `${field.label} cannot be less than ${field.min}.` };
+      if (field.max !== undefined && n > field.max) return { error: `${field.label} cannot be more than ${field.max}.` };
+      return { value: n };
+    }
+    case 'select':
+      if (!field.options?.some((o) => o.value === v)) return { error: `${field.label}: pick one from the list.` };
+      return { value: field.asNumber ? Number(v) : v };
+    case 'lookup':
+      return uuid.test(v) ? { value: v } : { error: `${field.label}: pick one from the list.` };
+    default:
+      return v.length > 200 ? { error: `${field.label} is too long.` } : { value: v };
+  }
+}
+
+function friendly(code: string | undefined, message: string): string {
+  if (code === '23505') return 'That is already on the list. Check the short code, or the same choice may already be saved.';
+  if (code === '42501') return 'You are not allowed to change this list for that centre.';
+  if (code === '23514' || code === '23502') return 'Something needed is missing or not allowed. Check each box and try again.';
+  if (code === '23503') return 'One of the choices is no longer on its list. Refresh the page and pick again.';
+  return message;
+}
+
+/** Adds or changes one row of a settings list. The database decides whether this person may do it. */
+export async function saveRow(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const list = getList(String(formData.get('_list') ?? ''));
+  if (!list) return { error: 'This list does not exist.' };
+  const id = String(formData.get('_id') ?? '');
+  const values: Record<string, string> = {};
+  const row: Record<string, unknown> = {};
+  for (const field of list.fields) {
+    const raw = String(formData.get(field.name) ?? '');
+    values[field.name] = raw;
+    const result = read(field, raw);
+    if ('error' in result) return { error: result.error, values };
+    row[field.name] = result.value;
+  }
+  if (row.action === 'create_task' || row.action === 'complete_task') {
+    if (!row.task_type_id) return { error: 'Pick the kind of task for this rule.', values };
+  }
+  if (row.action === 'queue_notification' && (!row.channel || !row.template_code || !row.to_role_id)) {
+    return { error: 'A notice needs how it goes, a template code and who it goes to.', values };
+  }
+
+  const table = createClient().schema('crm').from(list.table);
+  const { error } = uuid.test(id) ? await table.update(row).eq('id', id) : await table.insert(row);
+  if (error) return { error: friendly(error.code, error.message), values };
+  revalidatePath(`/settings/${list.key}`);
+  redirect(`/settings/${list.key}?saved=1`);
+}
+
+export type PinLinkState = { error?: string; link?: string };
+
+/** Makes a one-time link for a staff member to set or reset their PIN. Shown once; valid for 48 hours. */
+export async function makePinLink(_prev: PinLinkState, formData: FormData): Promise<PinLinkState> {
+  const staffId = String(formData.get('staff_id') ?? '');
+  if (!uuid.test(staffId)) return { error: 'Save the staff member first.' };
+  const { data, error } = await createClient().schema('crm').rpc('staff_issue_pin_link', { p_staff: staffId });
+  if (error || !data) return { error: friendly(error?.code, error?.message ?? 'The link could not be made.') };
+  const h = headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const proto = h.get('x-forwarded-proto') ?? 'https';
+  return { link: `${proto}://${host}/set-pin?token=${data as string}` };
+}

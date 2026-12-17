@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { switchRole } from '@/app/actions';
-import { roleLabel, type StaffProfile, type StaffRole } from '@/lib/staff';
+import { getPermissions, roleLabel, type StaffProfile, type StaffRole } from '@/lib/staff';
 
 /** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
-export function StaffShell({ profile, activeRole, children }: {
+export async function StaffShell({ profile, activeRole, children }: {
   profile: StaffProfile; activeRole: StaffRole | null; children: React.ReactNode;
 }) {
+  const permissions = await getPermissions();
+  const settings = ['masters.manage', 'staff.manage', 'journey.manage'].some((p) => permissions.has(p));
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
@@ -38,6 +40,9 @@ export function StaffShell({ profile, activeRole, children }: {
         <nav className="mx-auto flex max-w-5xl gap-2 px-4 pb-3">
           <Link href="/" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">My work</Link>
           <Link href="/people" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Patients</Link>
+          {settings ? (
+            <Link href="/settings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Settings</Link>
+          ) : null}
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>

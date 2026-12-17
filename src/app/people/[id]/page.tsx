@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
 import { eventDetail, eventLabel } from '@/lib/event-labels';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { MergeForm } from './MergeForm';
+import { MergeForm, StartJourneyForm } from './MergeForm';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -62,6 +62,16 @@ export default async function PersonPage({ params }: { params: { id: string } })
       : Promise.resolve({ data: [] }),
     crm.rpc('log_read', { p_table: 'person', p_row_id: person.id, p_person_id: person.id, p_centre_id: person.centre_id }),
   ]);
+  const [journeyRows, practiceRows] = await Promise.all([
+    crm.from('journey_instance').select('id, started_at, ended_at, journey:journey_definition_id(id, name), stage:stage_id(name)')
+      .eq('person_id', person.id).is('deleted_at', null).order('started_at', { ascending: false }),
+    person.is_training && !person.deleted_at
+      ? crm.from('journey_definition').select('id, name').eq('is_training', true).eq('active', true).eq('subject_type', 'person').is('deleted_at', null)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const journeys = (journeyRows.data ?? []) as unknown as { id: string; started_at: string; ended_at: string | null; journey: { id: string; name: string } | null; stage: { name: string } | null }[];
+  const running = new Set(journeys.filter((j) => !j.ended_at).map((j) => j.journey?.id));
+  const canStart = ((practiceRows.data ?? []) as { id: string; name: string }[]).filter((j) => !running.has(j.id));
 
   const timeline = (events.data ?? []) as EventRow[];
   const members = (family.data ?? []) as { id: string; full_name: string; health1_id: string; relationship: string | null }[];
@@ -115,6 +125,26 @@ export default async function PersonPage({ params }: { params: { id: string } })
         </div>
 
         <div className="space-y-4">
+          {journeys.length > 0 || canStart.length > 0 ? (
+            <Card title="Journey">
+              {journeys.length > 0 ? (
+                <ul className="space-y-1">
+                  {journeys.map((j) => (
+                    <li key={j.id} className="text-sm">
+                      <span className="font-medium">{j.journey?.name ?? 'Journey'}</span>
+                      <span className="text-slate-600"> · {j.ended_at ? `ended at ${j.stage?.name ?? 'the last stage'}` : `now at ${j.stage?.name ?? 'a stage'}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {canStart.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {canStart.map((j) => <StartJourneyForm key={j.id} personId={person.id} journey={j} />)}
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
+
           <Card title="Waiting to be done">
             {openTasks.length === 0 ? <p className="text-sm text-slate-600">No open tasks.</p> : (
               <ul className="space-y-2">

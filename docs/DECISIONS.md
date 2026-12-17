@@ -58,4 +58,7 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **A screen unused for 30 minutes signs out.** One setting for all roles for now; per-role times can follow.
 - **The filter bar shows only the filters a screen can use, but keeps one selection for the whole app.** A filter with nothing to choose from (one centre, no consultants yet) is left out, so there is never a control that does nothing.
 - **Mobile numbers are shown masked on Patient 360 for everyone for now.** A "show number" action for those allowed comes with the call screen in Phase 1.
+- **Settings screens are drawn from one description file.** A new list needs an entry there, not a new screen. The plan asks for admin screens for many lists; one pattern keeps them all the same for staff.
+- **Practice journeys can only be started on practice records**, so training never writes on a real patient's timeline.
+- **The practice journey is training data and is loaded in the live database**, marked as practice, because the Phase 0 demo and staff training need it. It is in `supabase/seed`, not in a migration.
 
