@@ -1,0 +1,291 @@
+# H1 Connect — event list (v1)
+
+Every state change in H1 Connect writes one row to `crm.event`. The journey engine reads those rows to move the stage, start clocks, create tasks and queue messages. Other Health1 software reads the same events through the API and webhooks in `docs/API.md`.
+
+This is the published list for version 1. It is drawn from BUILD_PLAN sections 3 to 13 and 22. An event is added here before any code raises it.
+
+`crm.event` is the system event log. Conferences and camps live in the `programme_*` tables and are unrelated to it.
+
+## 1. Rules
+
+- **Append-only.** A row is never updated or deleted. A mistake is corrected by a new event.
+- **One change, one event.** A staff action, a connector message and an engine step each write exactly one event.
+- **Names are fixed.** Lower case, dot-separated, `<thing>.<what happened>` in the past tense: `bed.assigned`, `opd.visit.completed`. A name is never reused with a new meaning.
+- **Same event, whoever raises it.** Until a connector is live, a staff action raises the event. When the connector arrives it raises the same event with the same payload, and the manual button is removed.
+- **Staff screens never move a stage.** They call a server action that writes an event. A stage is moved by hand only through `journey.stage.overridden`, which needs a reason.
+- **No personal details in the payload.** A payload carries ids, codes, times and amounts. Names, mobile numbers, addresses and clinical text stay in their own tables under row-level security.
+- **Amounts** are integers in paise. **Times** are UTC in ISO 8601.
+- **Safe to send twice.** Each event has an `idempotency_key`. A second event with the same key is ignored.
+- **Versioned.** A payload may gain optional fields within a version. Removing or renaming a field makes a new `version`.
+
+## 2. Envelope
+
+Every event has these fields. The payload tables below list only what is specific to each event.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | uuid | Event id |
+| `name` | text | From this list |
+| `version` | int | Payload version, starts at 1 |
+| `occurred_at` | timestamptz | When it happened in the real world |
+| `recorded_at` | timestamptz | When the row was written |
+| `centre_id` | uuid | Centre it belongs to. Every event has one |
+| `person_id` | uuid, optional | The person. Empty only for events about no patient (a bed going under maintenance) |
+| `health1_id` | text, optional | The person's lifelong Health1 ID |
+| `speciality_id` | uuid, optional | Speciality |
+| `consultant_id` | uuid, optional | Consultant |
+| `subject_type` | text | The record the event is about: `lead`, `appointment`, `opd_visit`, `admission_case`, `admission`, `bed`, `ot_booking`, `discharge_case`, `task`, … |
+| `subject_id` | uuid | Id of that record |
+| `actor_type` | text | `staff`, `patient`, `connector`, `engine`, `api` |
+| `actor_id` | uuid, optional | Staff id, connector id or API key id |
+| `source` | text | `screen`, `connector:<name>`, `engine`, `api`, `import` |
+| `correlation_id` | uuid | Shared by every event of one journey |
+| `causation_id` | uuid, optional | The event that led to this one |
+| `idempotency_key` | text | Unique per event |
+| `is_override` | boolean | True when staff overrode the engine |
+| `override_reason` | text, optional | Required when `is_override` is true |
+| `payload` | jsonb | See below |
+
+`crm.event` is partitioned by month on `occurred_at`.
+
+## 3. Person and consent
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `person.created` | A Health1 ID is issued | `entry_point`, `household_id?` |
+| `person.updated` | Demographics change | `fields_changed[]` |
+| `person.duplicate.flagged` | The duplicate check finds a likely match | `matched_person_id`, `match_on[]` (`mobile`, `name`, `dob`), `score` |
+| `person.merged` | Two records are merged | `kept_person_id`, `merged_person_id`, `merge_log_id` |
+| `person.unmerged` | A merge is reversed | `merge_log_id` |
+| `person.identifier.added` | ABHA, PMJAY or policy number recorded | `identifier_type` |
+| `household.linked` | A person joins a household | `household_id`, `relationship` |
+| `consent.granted` | Consent recorded | `purpose`, `channel`, `wording_version` |
+| `consent.withdrawn` | Consent withdrawn | `purpose`, `channel` |
+
+## 4. Acquire
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `touch.recorded` | Any click, form, call or message arrives | `touch_id`, `source_code`, `campaign_id?`, `ad_id?`, `landing_page_id?`, `click_id_type?` |
+| `lead.created` | A new enquiry exists | `lead_id`, `source_code`, `campaign_id?`, `referrer_id?`, `camp_id?`, `preferred_centre_id?`, `concern_code?`, `language?` |
+| `lead.enquiry.repeated` | A known person enquires again | `lead_id`, `touch_id`, `source_code` |
+| `lead.assigned` | An owner is set or changed | `lead_id`, `owner_staff_id`, `rule` (`round_robin`, `manual`, `reassigned_late`) |
+| `lead.scored` | The score is set or changes | `lead_id`, `score`, `rule_version` |
+| `lead.contact.attempted` | A call or message was tried and not answered | `lead_id`, `channel`, `attempt_no` |
+| `lead.contacted` | First real contact is made | `lead_id`, `channel`, `response_seconds` |
+| `lead.callback.set` | A callback time is fixed | `lead_id`, `due_at` |
+| `lead.closed` | The lead is closed | `lead_id`, `reason_code`, `deferred_until?` |
+| `lead.reopened` | A closed lead is opened again | `lead_id`, `reason` |
+
+## 5. Conversations
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `call.started` | A call begins | `call_id`, `direction`, `lead_id?` |
+| `call.ended` | A call ends | `call_id`, `duration_seconds`, `disposition_code`, `recording_id?` |
+| `call.missed` | An inbound call is missed or abandoned | `call_id`, `number_dialled` |
+| `whatsapp.message.received` | A WhatsApp message arrives | `message_id`, `conversation_id` |
+| `whatsapp.message.sent` | A WhatsApp message leaves | `message_id`, `template_code?` |
+| `whatsapp.message.failed` | Delivery fails | `message_id`, `error_code` |
+| `sms.sent`, `email.sent` | A fallback message leaves | `message_id`, `template_code?` |
+| `conversation.assigned` | A chat gets an owner | `conversation_id`, `owner_staff_id` |
+| `social.message.received` | A DM, comment or mention arrives | `social_message_id`, `platform`, `post_id?` |
+| `review.received` | A Google review arrives | `review_id`, `rating`, `consultant_id?` |
+
+## 6. Convert: appointments and OPD
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `appointment.booked` | A slot is booked | `appointment_id`, `lead_id?`, `slot_start`, `type_code`, `booked_via` |
+| `appointment.rescheduled` | The slot changes | `appointment_id`, `from_slot_start`, `to_slot_start` |
+| `appointment.cancelled` | Cancelled | `appointment_id`, `reason_code`, `cancelled_by` |
+| `appointment.reminder.sent` | A reminder leaves | `appointment_id`, `hours_before` |
+| `appointment.no_show` | The patient did not come | `appointment_id` |
+| `appointment.waitlist.offered` | A freed slot is offered | `appointment_id`, `slot_start` |
+| `opd.visit.arrived` | Check-in at the desk or kiosk | `visit_id`, `appointment_id?`, `token_no`, `walk_in` |
+| `opd.visit.vitals_done` | Vitals recorded | `visit_id` |
+| `opd.visit.called_in` | Patient enters the consult room | `visit_id` |
+| `opd.visit.consult_ended` | Consult ends | `visit_id` |
+| `opd.visit.outcome.recorded` | The outcome is picked | `visit_id`, `outcome_code`, `followup_on?` |
+| `opd.visit.completed` | The visit closes | `visit_id`, `outcome_code`, `waited_seconds` |
+| `investigation.advised` | Tests advised at OPD | `visit_id`, `order_count` |
+| `cross_referral.created` | Referred to another speciality | `cross_referral_id`, `to_speciality_id` |
+| `cross_referral.completed` | The other speciality saw the patient | `cross_referral_id`, `visit_id` |
+
+## 7. Convert: OPD to admission
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `admission.advised` | The consultant advises admission | `admission_case_id`, `visit_id`, `procedure_id?`, `urgency_code`, `expected_stay_days`, `room_type_code` |
+| `counselling.done` | A counselling session is logged | `admission_case_id`, `concern_codes[]` |
+| `estimate.shared` | An estimate goes to the patient | `admission_case_id`, `estimate_id`, `version_no`, `amount_paise`, `payer_type` |
+| `estimate.revised` | A new version is made | `admission_case_id`, `estimate_id`, `version_no`, `amount_paise`, `change_percent` |
+| `estimate.accepted` | The patient accepts | `admission_case_id`, `estimate_id`, `version_no` |
+| `payer.confirmed` | The payer is checked | `admission_case_id`, `payer_id`, `payer_type` |
+| `decision.captured` | The patient's position is logged | `admission_case_id`, `decision_code` (`date_given`, `thinking`, `comparing`, `declined`) |
+| `discount.requested` | A discount is asked for | `discount_request_id`, `admission_case_id`, `amount_paise`, `reason_code` |
+| `discount.approved` | The unit head approves | `discount_request_id`, `approved_amount_paise` |
+| `discount.rejected` | The unit head declines | `discount_request_id`, `reason` |
+| `consultant.callback.requested` | A hesitant patient asks to speak to the doctor | `admission_case_id` |
+| `consultant.callback.done` | The call is made | `admission_case_id` |
+| `admission.date.booked` | An admission date is fixed | `admission_case_id`, `admit_on`, `checklist_instance_id` |
+| `admission.case.lost` | The case is closed without admission | `admission_case_id`, `reason_code`, `went_to?`, `quoted_amount_paise?` |
+
+## 8. Admit
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `checklist.started` | A checklist is generated | `checklist_instance_id`, `template_id`, `template_version`, `item_count` |
+| `checklist.item.done` | An item is completed | `checklist_instance_id`, `item_id`, `group_code` |
+| `checklist.item.waived` | An item is waived | `checklist_instance_id`, `item_id`, `reason` |
+| `checklist.item.blocked` | An item cannot proceed | `checklist_instance_id`, `item_id`, `reason` |
+| `preadmission.cleared` | Every item is done or waived | `admission_case_id`, `checklist_instance_id`, `readiness_score` |
+| `deposit.collected` | A deposit is taken | `admission_case_id`, `amount_paise` |
+| `preauth.requested` | Cashless or PMJAY approval is asked for | `admission_case_id`, `payer_id`, `amount_paise` |
+| `preauth.approved` | Approval arrives | `admission_case_id`, `approved_amount_paise` |
+| `preauth.queried` | The payer asks a question | `admission_case_id`, `query_code` |
+| `preauth.rejected` | Approval is refused | `admission_case_id`, `reason_code` |
+| `bed.reserved` | A bed is held | `bed_id`, `admission_case_id`, `from_at` |
+| `patient.arrived` | The patient reaches the gate or desk | `admission_case_id` |
+| `admission.completed` | Registration is done | `admission_id`, `admission_case_id`, `admission_type` (`planned`, `emergency`, `direct`, `day_care`) |
+| `bed.assigned` | The patient is given a bed | `bed_id`, `admission_id`, `ward_id` |
+| `ward.handover.accepted` | The ward nurse accepts | `admission_id`, `arrival_to_bed_seconds` |
+
+## 9. In-stay
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `bed.transferred` | The patient moves bed | `admission_id`, `from_bed_id`, `to_bed_id` |
+| `bed.blocked` | A bed is taken out of use | `bed_id`, `reason_code` |
+| `bed.unblocked` | A bed returns to use | `bed_id` |
+| `room.change.requested` | Upgrade or downgrade asked for | `admission_id`, `to_room_type_code`, `tariff_difference_paise` |
+| `daily_plan.recorded` | The plan is entered at rounds | `admission_id`, `plan_date`, `expected_discharge_on` |
+| `expected_discharge.changed` | The expected date moves | `admission_id`, `from_date`, `to_date` |
+| `ot.slot.booked` | A theatre or cath lab slot is booked | `ot_booking_id`, `theatre_id`, `slot_start`, `duration_minutes`, `procedure_id` |
+| `ot.slot.changed` | The slot moves | `ot_booking_id`, `from_slot_start`, `to_slot_start`, `reason_code` |
+| `ot.slot.cancelled` | The case is cancelled | `ot_booking_id`, `reason_code` |
+| `ot.case.sent_for` | The patient is called to theatre | `ot_booking_id` |
+| `ot.case.in` | The patient is in theatre | `ot_booking_id` |
+| `ot.case.anaesthesia_started` | Anaesthesia begins | `ot_booking_id` |
+| `ot.case.started` | Incision | `ot_booking_id` |
+| `ot.case.ended` | Closure | `ot_booking_id` |
+| `ot.case.out` | Out to recovery or ICU | `ot_booking_id`, `to` (`recovery`, `icu`, `ward`) |
+| `ot.case.delayed` | A case starts late | `ot_booking_id`, `reason_code`, `delay_minutes` |
+| `order.placed` | A lab, radiology or pharmacy order is placed | `order_id`, `order_type`, `urgency_code` |
+| `order.sample_taken` | Sample taken or patient sent | `order_id` |
+| `order.done` | The test is done | `order_id` |
+| `order.reported` | The result is ready | `order_id`, `turnaround_seconds` |
+| `order.critical` | A critical result | `order_id` |
+| `cross_consult.requested` | Another speciality is asked to see the patient | `cross_consult_id`, `to_speciality_id` |
+| `cross_consult.responded` | They respond | `cross_consult_id`, `response_seconds` |
+| `service_request.raised` | Patient, family or nurse raises a request | `service_request_id`, `type_code`, `raised_via` (`bedside_qr`, `whatsapp`, `staff`) |
+| `service_request.closed` | The request is done | `service_request_id`, `closed_seconds` |
+| `round.recorded` | A happiness round is done | `round_entry_id`, `ratings` (`doctor`, `nursing`, `room`, `food`, `billing`), `has_comment` |
+| `complaint.opened` | A low rating or a complaint | `complaint_id`, `origin`, `department_code` |
+| `complaint.closed` | The complaint is closed with a note | `complaint_id`, `closed_seconds` |
+| `interim_bill.updated` | A new running total | `admission_id`, `total_paise`, `source` (`upload`, `entry`, `connector`) |
+| `deposit.topup.requested` | The bill crosses the set share of deposit | `admission_id`, `amount_paise` |
+| `enhancement.requested` | More approval is asked for | `admission_id`, `amount_paise` |
+| `enhancement.approved` | It is approved | `admission_id`, `approved_amount_paise` |
+| `flag.raised` | An automatic flag goes up | `flag_id`, `flag_code` |
+| `flag.cleared` | The flag comes down | `flag_id` |
+
+## 10. Discharge
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `discharge.planned` | Marked for tomorrow at the evening round | `admission_id`, `planned_on` |
+| `discharge.marked` | The consultant marks fit for discharge. Starts the clock | `discharge_case_id`, `admission_id`, `discharge_type` (`routine`, `against_advice`, `referred_out`, `death`) |
+| `discharge.step.started` | A step's clock starts | `discharge_case_id`, `step_code` |
+| `discharge.step.completed` | A step is done | `discharge_case_id`, `step_code`, `seconds_taken` |
+| `discharge.step.delayed` | A step passes its target | `discharge_case_id`, `step_code`, `reason_code` |
+| `discharge.summary.signed` | The summary is signed | `discharge_case_id` |
+| `pharmacy.cleared` | Medicines and returns are cleared | `discharge_case_id` |
+| `bill.finalised` | The final bill is ready | `admission_id`, `amount_paise` |
+| `claim.approved` | Final cashless approval | `admission_id`, `approved_amount_paise` |
+| `claim.queried` | The payer asks a question at final approval | `admission_id`, `query_code` |
+| `bill.settled` | Payment or settlement is done | `admission_id`, `paid_paise`, `payer_paid_paise` |
+| `discharge.counselling.done` | Medicines, diet and warning signs explained | `discharge_case_id` |
+| `gate_pass.issued` | Gate pass given | `discharge_case_id` |
+| `patient.left` | The patient leaves the gate. Stops the clock | `discharge_case_id`, `total_seconds` |
+| `bed.released` | The bed is vacated. Starts housekeeping | `bed_id`, `admission_id` |
+| `bed.cleaning.started` | Housekeeping begins | `bed_id` |
+| `bed.ready` | The bed is ready | `bed_id`, `turnaround_seconds` |
+
+## 11. After
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `followup.plan.created` | A plan is set at discharge or after OPD | `plan_id`, `template_id`, `task_count` |
+| `followup.due` | A follow-up step falls due | `followup_task_id`, `step_code`, `due_at` |
+| `followup.done` | The call or visit happens | `followup_task_id`, `outcome_code` |
+| `followup.missed` | The patient did not come or answer | `followup_task_id` |
+| `followup.red_flag` | A worrying answer | `followup_task_id`, `flag_code` |
+| `survey.sent` | A survey leaves | `survey_id`, `response_id` |
+| `feedback.received` | A score arrives | `response_id`, `score`, `tag_codes[]` |
+| `service_recovery.opened` | A score of 6 or lower | `case_id`, `response_id` |
+| `service_recovery.closed` | Closed with a note | `case_id` |
+| `review.requested` | The Google review link is sent | `centre_id`, `consultant_id?` |
+| `outcome.recorded` | A day 90, 180 or 365 outcome score | `outcome_score_id`, `instrument_code` |
+| `recall.due` | A recall rule picks the person | `recall_item_id`, `rule_id` |
+| `recall.converted` | The recall leads to a booking | `recall_item_id`, `appointment_id` |
+| `readmission.detected` | Admitted again within 30 days | `admission_id`, `previous_admission_id`, `days_between` |
+| `homecare.handover.sent` | Handed to h1cares | `handover_id`, `service_codes[]` |
+| `homecare.status.updated` | h1cares reports back | `handover_id`, `status_code` |
+
+## 12. Network
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `referral.received` | A referrer sends a patient | `referral_id`, `referrer_id` |
+| `referral.status.shared` | The referrer is told the status, with consent | `referral_id`, `status_code` |
+| `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
+| `camp.registration.created` | Someone registers at a camp | `camp_registration_id`, `camp_id` |
+| `corporate.contract.expiring` | A contract nears its end date | `corporate_account_id`, `expires_on` |
+
+No event in this group carries a fee, commission or payout.
+
+## 13. Programmes (conferences, CMEs, camps)
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `programme.registration.created` | A delegate registers | `registration_id`, `programme_id`, `category_id` |
+| `programme.registration.status.changed` | Approved, rejected, cancelled or transferred | `registration_id`, `from_status`, `to_status` |
+| `programme.payment.received` | A fee is paid | `payment_id`, `registration_id`, `amount_paise` |
+| `programme.checkin.recorded` | A badge is scanned | `checkin_id`, `registration_id`, `session_id?`, `scan_type` |
+| `programme.certificate.issued` | A certificate is sent | `certificate_id`, `registration_id` |
+| `programme.message.sent` | A broadcast leaves | `programme_message_id`, `segment`, `recipient_count` |
+
+## 14. Engine
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `journey.started` | A person enters a journey | `journey_definition_id`, `stage_code` |
+| `journey.stage.changed` | The engine moves the stage | `from_stage_code`, `to_stage_code`, `rule_id` |
+| `journey.stage.overridden` | Staff move the stage by hand | `from_stage_code`, `to_stage_code` (reason is in the envelope) |
+| `journey.ended` | The journey closes | `end_code` |
+| `task.created` | A work item is made | `task_id`, `task_type`, `owner_role`, `owner_staff_id?`, `due_at` |
+| `task.assigned` | The owner changes | `task_id`, `owner_staff_id` |
+| `task.completed` | The work is done | `task_id`, `in_time`, `seconds_taken` |
+| `task.cancelled` | No longer needed | `task_id`, `reason` |
+| `target.warned` | A step turns amber | `task_id`, `sla_policy_id` |
+| `target.missed` | A step turns red | `task_id`, `sla_policy_id`, `late_seconds` |
+| `escalation.raised` | It moves up a level | `escalation_id`, `task_id`, `level`, `to_role` |
+| `escalation.closed` | Closed with a note | `escalation_id` |
+| `notification.queued` | A message is queued | `notification_id`, `channel`, `template_code` |
+| `notification.sent` | It leaves | `notification_id` |
+| `notification.failed` | It fails after retries | `notification_id`, `attempts` |
+| `connector.health.changed` | A connector goes up or down | `connector`, `status` |
+| `webhook.failed` | An inbound webhook lands in the review queue | `webhook_inbox_id`, `connector`, `attempts` |
+| `staff.synced` | HRMS sends a staff change | `staff_id`, `change` (`joined`, `role_changed`, `exited`) |
+| `staff.signed_in` | A staff member signs in | `device_id` |
+
+## 15. What leaves Health1
+
+- **Meta and Google** receive three stage names only (`appointment_booked`, `visit_done`, `admitted`) with a hashed identifier. Diagnosis, speciality, procedure and amount are never sent.
+- **Referrers** receive a status only (`seen`, `admitted`, `discharged`, `summary_shared`), and only with the patient's recorded consent.
+- **Other Health1 software** receives the events its API key is scoped to (see `docs/API.md`, section 6).
+
+## 16. Phase 0 scope
+
+Phase 0 builds the engine events (section 14) and the person and consent events (section 3), plus a dummy journey that uses `journey.*`, `task.*`, `target.*` and `escalation.*`. The rest of the list is raised from the phase that builds its screen. The table and its partitions leave room for all of them from day one.
