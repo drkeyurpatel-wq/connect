@@ -188,6 +188,27 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'visit-outcomes', title: 'What an OPD visit ends with', group: 'Care', table: 'visit_outcome', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The choices offered when an OPD visit closes. One is always needed.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'needs_date', label: 'Ask for a date to come back', type: 'boolean' },
+      { name: 'opens_admission_case', label: 'Starts an admission case', type: 'boolean', help: 'For admission, procedure or surgery advised.' },
+      { name: 'makes_investigation_task', label: 'Make a task to check the tests were done', type: 'boolean' },
+      order, active,
+    ],
+  },
+  {
+    key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Asked once when a patient walks in without an appointment.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
     key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Who pays: self-pay, insurers, corporates and schemes.',
     columns: ['name', 'payer_type', 'active'],

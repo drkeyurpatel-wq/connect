@@ -24,6 +24,13 @@ const LABELS: Record<string, string> = {
   'whatsapp.message.received': 'WhatsApp message from the patient',
   'whatsapp.message.sent': 'WhatsApp message sent',
   'whatsapp.message.failed': 'WhatsApp message not delivered',
+  'opd.visit.arrived': 'Arrived at OPD',
+  'opd.visit.vitals_done': 'Vitals done',
+  'opd.visit.called_in': 'Called in to the doctor',
+  'opd.visit.consult_ended': 'Consult over',
+  'opd.visit.outcome.recorded': 'Visit outcome recorded',
+  'opd.visit.completed': 'OPD visit done',
+  'investigation.advised': 'Tests advised',
   'appointment.booked': 'Appointment booked',
   'appointment.rescheduled': 'Appointment moved',
   'appointment.cancelled': 'Appointment cancelled',
@@ -70,6 +77,8 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   if (name === 'appointment.booked' && typeof payload.slot_start === 'string') return `for ${formatDateTimeIST(payload.slot_start)}`;
   if (name === 'appointment.rescheduled' && typeof payload.to_slot_start === 'string') return `to ${formatDateTimeIST(payload.to_slot_start)}`;
   if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
+  if (name === 'opd.visit.arrived' && payload.token_no !== undefined) return `token ${String(payload.token_no)}${payload.walk_in ? ', walk-in' : ''}`;
+  if ((name === 'opd.visit.outcome.recorded' || name === 'opd.visit.completed') && payload.outcome_code) return String(payload.outcome_code).toLowerCase().replace(/_/g, ' ');
   if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
   return null;
 }

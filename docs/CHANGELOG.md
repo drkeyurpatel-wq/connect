@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 2, slice 1: OPD check-in, queue and visit outcome
+
+Built:
+
+- `0032_opd.sql`: the outcome list (7) and the "why they chose Health1" list (9), both editable in Settings; OPD visits with a token per doctor per day and the time of each step; permissions "See the OPD list", "Check in patients and move them through OPD", "Record what an OPD visit ended with". Check-in from an appointment, walk-in (makes the person and a Walk-in lead when new), one-tap steps in order, and an outcome that is needed before a visit can close. "Tests advised" makes a next-day task for the front desk. A finished visit moves the lead to Visit done; arriving closes its waiting call tasks.
+- Screens: **OPD today**, **Walk-in**, the **visit screen** and the **Waiting-room screen** (tokens and initials only). Staff guide: `docs/guides/phase-2-opd.md`.
+
+How it was tested: 12 database checks, rolled back (double check-in, walk-in without a reason, outcome before being seen, steps out of order, leaving without an outcome, follow-up without a date, and changes after closing are all refused; tokens count up; appointment and lead follow). Then a browser walk at phone width: check-in from Expected, walk-in with a bad then a good mobile, three step taps, outcome with a date, billing, left, the waiting-room screen showing "2 Z. O. W." and no full name, and the lead at Visit done.
+
+Test leftovers, all switched off: one test doctor, two practice people (`H1-00000839`, `H1-00000840`) with their leads, one appointment and two visits.
+
+Stubbed or not built: the admission case for "admission advised" (next slice); kiosk QR check-in; the queue on the patient's phone; cross-referral bookings; waiting-time reports.
+
 ## 19 Dec 2026 — Call Centre Module, part 1: call log upload, matching, missed-call tasks, Calls screen
 
 Built (scope: `docs/call-centre-module.md`, phases 1 and part of 3):

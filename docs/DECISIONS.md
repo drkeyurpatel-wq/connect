@@ -117,3 +117,11 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Call-log uploads share the upload record table with lead uploads**, told apart by a yes/no column, so the migration needed no confirmation prompt.
 - **Owner's instruction, 19 Dec 2026: "Every thing consider autoapproved".** Work carries on without asking for approval; choices are recorded here and reported afterwards.
 
+## Phase 2 (19 Dec 2026)
+
+- **Tokens count up per doctor per day at each centre**, in order of check-in. Appointment time does not reorder the queue.
+- **Vitals can be skipped** ("Call in without vitals"), because not every OPD takes them.
+- **The outcome closes the consult.** Recording the outcome while the patient is still marked "with the doctor" also stamps the consult as over, so the doctor needs one action, not two.
+- **A walk-in's lead is not given a call task**: the patient is standing at the desk.
+- **The waiting-room screen needs a signed-in device.** It shows tokens and initials only.
+
