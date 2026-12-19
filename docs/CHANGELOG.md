@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slices 4 and 5: website enquiries, Meta and Google lead forms
+
+Built:
+
+- `0025_website_intake.sql`: once a minute the database reads the website's four enquiry tables (appointment requests, contact form, second opinion, chat leads) and makes a lead from each new row, with centre and speciality matched from what the visitor chose. It only reads; nothing in `public` changes and the website's LeadSquared relay keeps working. Rows from before today are not imported.
+- `0026_webhook_leads.sql` and two routes: `/api/v1/webhooks/meta` and `/api/v1/webhooks/google-ads`. Signature or key is checked, the delivery is stored, then the lead is made. See `docs/API.md` section 5.1.
+- Connectors `src/connectors/meta`, `google-ads` and `website`. Settings → Connections shows all three.
+- New environment keys: `META_PAGE_ACCESS_TOKEN`, `WEBHOOK_INTAKE_API_KEY`.
+
+How it was tested: website: 8 database checks, rolled back (each of the four forms, the same row twice, the same person on two forms, a bad phone number, a pull of an old row, a second pull taking nothing); the minute job was then seen running. Meta and Google: 6 unit tests, then the two routes were called on the app running in the build session against the live database: Meta verify challenge answered; wrong token 403; bad signature 401; good signature with no page token stored and waiting; Google wrong key 401; good delivery made a practice lead with its click id and a 5-minute call task; the same delivery again made nothing new; a delivery with no phone waits for a person; a non-JSON body 400.
+
+Test leftovers, all switched off: one practice person (`H1-00000831`), one switched-off key, three test deliveries.
+
+Stubbed or not built: neither webhook is connected to a real Meta or Google account yet (keys are not set on Vercel); a delivery waiting for a person cannot yet be re-run from the screen; nothing is sent back to Meta or Google (Phase 5); consent is not captured from the forms.
+
 ## 19 Dec 2026 — Phase 1, slice 3: appointments
 
 Built:

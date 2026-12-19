@@ -95,3 +95,11 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Matching a call by phone number alone can find several family members.** The scope's rule stands: attach to the most recently active and mark for review.
 - **Order of work:** the rest of Phase 1 first (website forms, Meta and Google lead forms, WhatsApp inbox stub, LeadSquared import), then the call centre.
 
+## Phase 1 intake (19 Dec 2026)
+
+- **Website enquiries are read, not pushed.** The website keeps writing to its own tables and relaying to LeadSquared. H1 Connect reads new rows once a minute, so the website needed no change and nothing in `public` was touched. When the website is changed to post to `POST /api/v1/leads`, the pull is switched off.
+- **Old website rows are not imported.** Only rows created after the pull was installed become leads.
+- **A chat lead with no name is called "Website visitor"**, and a lead form with no name "Name not given"; the agent corrects it on the call.
+- **The webhook routes use an API key to reach the database**, like the lead API, so the app still needs no service key.
+- **A Meta delivery is never guessed.** Without the page token the answers cannot be read; the delivery waits for a person.
+

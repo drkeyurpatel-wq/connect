@@ -230,6 +230,18 @@ A message that arrives twice is processed once, using the sender's own message i
 | Pharmacy / VPMS | `/webhooks/pharmacy` | Health1 HMAC | `pharmacy.cleared` | 7 |
 | h1cares | `/webhooks/h1cares` | Health1 HMAC | `homecare.status.updated` | 7 |
 
+### 5.1 As built so far (Phase 1)
+
+**Meta lead forms: `/api/v1/webhooks/meta`.** `GET` answers Meta's verify challenge when `hub.verify_token` matches `META_LEADS_VERIFY_TOKEN`. `POST` checks `X-Hub-Signature-256` with `META_LEADS_APP_SECRET`; a bad signature answers `401` and nothing is stored. Meta's delivery carries only the lead id, so the answers are then read from the Graph API with `META_PAGE_ACCESS_TOKEN`. Without that token the delivery is stored and waits under "Deliveries that need a look"; no lead is made up. If Meta cannot be reached we answer `503` and Meta sends it again.
+
+**Google Ads lead forms: `/api/v1/webhooks/google-ads`.** `POST` checks the `google_key` in the body against `GOOGLE_LEADS_VERIFY_TOKEN`; a wrong key answers `401`. The key is removed before the body is stored. A delivery marked `is_test` by Google becomes a practice record. The click id (`gcl_id`) is kept on the touch.
+
+Both: answers are matched by the usual field names (`full_name`, `phone_number`, `city`, and a centre question named `centre`, `branch` or `preferred_centre`); every other question and its answer goes into the lead's concern text. An answer with no usable mobile number waits for a person. The same lead id is processed once.
+
+Both routes hand the stored delivery to the database with `WEBHOOK_INTAKE_API_KEY`, an API key made in Settings → API keys with "Send enquiries in".
+
+**Website forms and chat** do not use a webhook yet. The database reads the website's own tables once a minute and makes a lead from each new row (`0025`). Nothing in those tables is changed.
+
 Health1 HMAC: `X-H1-Signature: sha256=<hex>` over `<timestamp>.<raw body>`, with `X-H1-Timestamp`. A message older than 5 minutes is refused.
 
 ## 6. Webhooks going out
