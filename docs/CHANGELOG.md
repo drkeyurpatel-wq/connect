@@ -1,5 +1,26 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slice 1: lead inbox
+
+Built:
+
+- `0019_leads.sql`: sources (19), campaigns, lost reasons (7), scoring rules, assignment rule, leads, touches, calls; permissions "See leads", "Work on leads", "Give a lead to another person"; the lead journey with its eight stages, three kinds of task and their target times.
+- `0020_lead_functions.sql`: one intake function for every source; staff actions (add, log call, set callback, close, give to someone); the views `lead_live` and `lead_stage_history`. Two engine functions were extended: a task made for a lead goes to the lead's owner, and an event that names a lead in its payload moves that lead's journey.
+- Screens: **Leads** (Mine, Not given to anyone, All open, Closed; search; filters for centre, speciality, source, dates), **Lead board** with wall view, **Add lead**, and the **lead screen** with After a call, Set a callback, Owner, Close this lead, the calls, where they came from and what has happened.
+- **My work** now shows tasks given to you by name whichever role you are working in, and a lead task opens the lead instead of offering Done.
+- The prototype screens in `src/app/leads` are replaced.
+
+Rules as built:
+
+- A new lead is scored (half the source's quality, plus points for need, payer and being a known person), given to the least loaded call-centre agent at that centre under a cap of 40 open leads, and gets "Call the new enquiry" with 5 minutes.
+- A known person with an open lead: the enquiry is added to that lead and the first source is kept. A different name on the same mobile is a new person in the same family, with their own lead.
+- The same delivery sent twice (same key) writes nothing the second time.
+- First response time is stamped on the first logged call.
+
+How it was tested: 14 checks in the database, rolled back (intake, repeat delivery, repeat enquiry, family member, unknown source, scoring, assignment between two agents, direct edit refused, no answer, callback, spoke, close rules, giving a lead away, an appointment event moving the stage). Then in a browser at phone width with throwaway agents against the live database: bad mobile refused; lead created with score 80 and a 5-minute task; the same person entered again went to the same lead; the task appeared in My work and opened the lead; No answer, callback, Spoke, change owner, board, wall view, close rules and Closed list all behaved as above. Two faults found and fixed: personally owned tasks did not show when working in another role, and a lead task could be marked Done without logging the call. Security advisor: 0 findings in `crm`.
+
+Not built yet in Phase 1: intake from the website, Meta and Google (the API and webhooks), appointments and reminders, WhatsApp inbox, the dialler, the LeadSquared import, and reassigning a lead by itself when it goes late. Shifts and language are not used in assignment yet. The older prototype API routes under `src/app/api` are untouched.
+
 ## 18 Dec 2026 — Phase 0, slice 10: board, wall view, labels in three languages, connections
 
 Built:

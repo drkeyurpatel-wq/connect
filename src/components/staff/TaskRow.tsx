@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useFormState, useFormStatus } from 'react-dom';
 import { closeEscalation, completeTask, type CloseState, type TaskDoneState } from '@/app/actions';
 
@@ -9,12 +10,15 @@ export type TaskRowData = {
   colour: 'green' | 'amber' | 'red' | 'closed';
   timeText: string;
   personLine: string | null;
+  href?: string | null;
+  /** True when the work is done on another screen (for example a lead), so this row only opens it. */
+  openOnly?: boolean;
 };
 
 const dot: Record<TaskRowData['colour'], string> = {
   green: 'bg-emerald-500', amber: 'bg-amber-500', red: 'bg-red-600', closed: 'bg-slate-400',
 };
-export type TaskWords = { done: string; green: string; amber: string; red: string };
+export type TaskWords = { done: string; open: string; green: string; amber: string; red: string };
 
 function Done({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -34,12 +38,16 @@ export function TaskRow({ task, words }: { task: TaskRowData; words: TaskWords }
         <input type="hidden" name="task_id" value={task.id} />
         <span className={`h-3 w-3 shrink-0 rounded-full ${dot[task.colour]}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="break-words text-base font-medium">{task.title}</div>
+          <div className="break-words text-base font-medium">
+            {task.href ? <Link href={task.href} className="underline decoration-slate-300 underline-offset-4">{task.title}</Link> : task.title}
+          </div>
           <div className="text-sm text-slate-600">
             {task.personLine ? `${task.personLine} · ` : ''}{task.colour === 'closed' ? '' : `${words[task.colour]} · `}{task.timeText}
           </div>
         </div>
-        <Done label={words.done} />
+        {task.openOnly && task.href ? (
+          <Link href={task.href} className="flex h-12 shrink-0 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">{words.open}</Link>
+        ) : <Done label={words.done} />}
       </form>
       {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
     </li>

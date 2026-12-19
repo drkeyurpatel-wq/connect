@@ -8,7 +8,7 @@ import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from
 
 type TaskLive = {
   id: string; title: string; colour: TaskRowData['colour']; seconds_left: number | null;
-  person_id: string | null; centre_id: string;
+  person_id: string | null; centre_id: string; subject_type: string | null; subject_id: string | null;
 };
 
 type Esc = { id: string; level: number; raised_at: string; task: { title: string; person_id: string | null } | null };
@@ -19,7 +19,7 @@ export default async function HomePage() {
   if (!profile) redirect('/auth/sign-out');
   const role = getActiveRole(profile);
   const t = await getLabels();
-  const words = { done: t('task.done', 'Done'), green: t('task.on_time', 'On time'), amber: t('task.due_soon', 'Due soon'), red: t('task.late', 'Late') };
+  const words = { done: t('task.done', 'Done'), open: t('task.open', 'Open'), green: t('task.on_time', 'On time'), amber: t('task.due_soon', 'Due soon'), red: t('task.late', 'Late') };
 
   let tasks: TaskLive[] = [];
   let escalations: Esc[] = [];
@@ -27,11 +27,13 @@ export default async function HomePage() {
   let loadError = false;
   if (role) {
     const supabase = createClient();
-    let query = supabase.schema('crm').from('task_live')
-      .select('id, title, colour, seconds_left, person_id, centre_id')
-      .eq('status', 'open').eq('owner_role_id', role.role_id)
+    // Tasks given to me by name always show. Tasks nobody owns show for the role and centre I am working in.
+    const unowned = ['owner_staff_id.is.null', `owner_role_id.eq.${role.role_id}`, ...(role.centre_id ? [`centre_id.eq.${role.centre_id}`] : [])].join(',');
+    const query = supabase.schema('crm').from('task_live')
+      .select('id, title, colour, seconds_left, person_id, centre_id, subject_type, subject_id')
+      .eq('status', 'open')
+      .or(`owner_staff_id.eq.${profile.staff_id},and(${unowned})`)
       .order('due_at', { ascending: true, nullsFirst: false }).limit(100);
-    if (role.centre_id) query = query.eq('centre_id', role.centre_id);
     const { data, error } = await query;
     loadError = Boolean(error);
     tasks = (data ?? []) as TaskLive[];
@@ -63,6 +65,8 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
+      openOnly: t.subject_type === 'lead',
+      href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}` : t.person_id ? `/people/${t.person_id}` : null,
     };
   });
 

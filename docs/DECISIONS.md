@@ -65,4 +65,13 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **The wall view shows initials** ("R. P.") and no Health1 ID.
 - **Each person sees the language set on their staff entry.** A label with no Gujarati or Hindi text shows the English.
 - **Raw webhook bodies are never copied into the audit log**, because they can hold patient details in a form nobody has checked.
+- **Lead stage lives in the journey, not on the lead.** Screens read `crm.lead_live`. `lead_stage_history` is a view over the event log, so there is one record of every move.
+- **One open lead per person.** A new enquiry from someone with an open lead is added to it as a touch; a new lead is made only when the last one is closed.
+- **Machine intake never asks "is this the same person?"** Same mobile and a similar name is taken as the same person; anything else is a new person. Staff can merge later.
+- **Lead score v1 is simple addition** from tables an admin can change: half the source quality, plus points for need, payer and being known. Distance and engagement join when their data exists.
+- **New leads go to the least loaded call-centre agent at the lead's centre**, capped at 40 open leads each. With nobody free, the lead sits under "Not given to anyone".
+- **Late lead work goes to the marketing head, then the unit head.** The plan names no call-centre supervisor role. Both levels are settings.
+- **An attempt counts as the first response.** The 5-minute clock stops at the first logged call, answered or not; an unanswered call starts a 2-hour "try again" task.
+- **Calls are logged by hand into `crm.call`** until telephony is connected; the dialler will write the same table.
+- **A lead with no centre given goes to the first centre in the list** (Shilaj).
 

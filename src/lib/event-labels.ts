@@ -8,6 +8,17 @@ const LABELS: Record<string, string> = {
   'household.linked': 'Linked to a family',
   'consent.granted': 'Consent given',
   'consent.withdrawn': 'Consent withdrawn',
+  'touch.recorded': 'Enquiry received',
+  'lead.created': 'New lead',
+  'lead.enquiry.repeated': 'Enquired again',
+  'lead.assigned': 'Lead given to a staff member',
+  'lead.scored': 'Lead scored',
+  'lead.contact.attempted': 'Called, no contact',
+  'lead.contacted': 'Spoke to the patient',
+  'lead.callback.set': 'Callback time set',
+  'lead.closed': 'Lead closed',
+  'call.ended': 'Call logged',
+  'appointment.booked': 'Appointment booked',
   'programme.registration.created': 'Registered for an event',
   'programme.checkin.recorded': 'Checked in at an event',
   'practice.started': 'Practice journey started by hand',
@@ -41,6 +52,12 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   }
   if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${String(payload.to_stage_code)}`;
   if (name.startsWith('consent.') && payload.purpose) return `${String(payload.purpose).replace(/_/g, ' ')} by ${String(payload.channel ?? 'any channel')}`;
+  if (name === 'call.ended' && payload.disposition_code) return String(payload.disposition_code).replace(/_/g, ' ');
+  if (name === 'lead.scored' && payload.score !== undefined) return `score ${String(payload.score)}`;
+  if (name === 'lead.closed' && payload.reason_code) return String(payload.reason_code).toLowerCase().replace(/_/g, ' ');
+  if ((name === 'touch.recorded' || name === 'lead.created' || name === 'lead.enquiry.repeated') && payload.source_code) {
+    return `from ${String(payload.source_code).toLowerCase().replace(/_/g, ' ')}`;
+  }
   if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
   return null;
 }

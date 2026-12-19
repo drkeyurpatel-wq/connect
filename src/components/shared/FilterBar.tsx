@@ -14,6 +14,7 @@ const TABLES: Partial<Record<FilterKey, { table: string; label: string }>> = {
   team: { table: 'team', label: 'name' },
   speciality: { table: 'speciality', label: 'name' },
   payer: { table: 'payer', label: 'name' },
+  source: { table: 'source', label: 'name' },
 };
 
 const control = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm';
