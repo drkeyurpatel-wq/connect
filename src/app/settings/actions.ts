@@ -94,3 +94,29 @@ export async function makePinLink(_prev: PinLinkState, formData: FormData): Prom
   const proto = h.get('x-forwarded-proto') ?? 'https';
   return { link: `${proto}://${host}/set-pin?token=${data as string}` };
 }
+
+export type ApiKeyState = { error?: string; key?: string; name?: string };
+
+/** Makes an API key for another system. The key is shown once and only its hash is kept. */
+export async function createApiKey(_prev: ApiKeyState, formData: FormData): Promise<ApiKeyState> {
+  const name = String(formData.get('name') ?? '').trim().toLowerCase().replace(/\s+/g, '-');
+  const scopes = ['leads:write', 'leads:read', 'events:read'].filter((s) => formData.get(s) === 'on');
+  const centre = String(formData.get('centre_id') ?? '');
+  if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(name)) return { error: 'Give a short name in small letters, for example website or meta-forms.' };
+  if (scopes.length === 0) return { error: 'Tick at least one thing this key may do.' };
+  const { data, error } = await createClient().schema('crm').rpc('api_key_create', {
+    p_name: name, p_scopes: scopes, p_centre: uuid.test(centre) ? centre : null,
+  });
+  if (error || !data) return { error: error?.code === '23505' ? 'A key with this name already exists.' : friendly(error?.code, error?.message ?? 'The key could not be made.') };
+  revalidatePath('/settings/api-keys');
+  return { key: (data as { key: string }).key, name };
+}
+
+/** Switches a key off for good. */
+export async function revokeApiKey(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  if (!uuid.test(id)) return;
+  await createClient().schema('crm').rpc('api_key_revoke', { p_id: id });
+  revalidatePath('/settings/api-keys');
+}
+

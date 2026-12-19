@@ -74,4 +74,8 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **An attempt counts as the first response.** The 5-minute clock stops at the first logged call, answered or not; an unanswered call starts a 2-hour "try again" task.
 - **Calls are logged by hand into `crm.call`** until telephony is connected; the dialler will write the same table.
 - **A lead with no centre given goes to the first centre in the list** (Shilaj).
+- **The lead API checks its key inside the database.** The route needs no service key: it calls one database function that verifies the key, stores the body raw, then processes it. So the app still needs only the two public Supabase settings.
+- **The API takes flat fields** (`utm_source`, `click_id`, ...) rather than a nested `attribution` object; simpler for a website form to send. `docs/API.md` was changed to match.
+- **Bad data is refused, not retried.** Only failures that might pass later (for example a database hiccup) are retried.
+- **One switched-off test login is kept** in the live database for build testing, so tests never need to create and delete login accounts.
 

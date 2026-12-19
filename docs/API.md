@@ -110,28 +110,44 @@ One mobile number can belong to several people in a family, so mobile alone neve
 | `GET /leads` | Lists leads with the common filters | 1 | `leads:read` |
 | `POST /touches` | Records a click or page view with campaign tags, with no lead yet | 1 | `leads:write` |
 
-`POST /leads` body:
+`POST /leads` (built, Phase 1). Send the key as `Authorization: Bearer h1c_live_…`. Send `Idempotency-Key: <your id for this form submission>` so that a repeat of the same delivery writes nothing twice.
 
 ```json
 {
-  "name": "Ramesh Patel",
-  "mobile": "+919876543210",
-  "city": "Ahmedabad",
+  "full_name": "Ramesh Patel",
+  "mobile": "9876543210",
+  "source_code": "WEBSITE",
+  "centre_code": "SHILAJ",
+  "speciality_code": "ORTHOPEDICS",
   "concern": "Knee pain",
-  "speciality_code": "ortho",
-  "preferred_centre_code": "SHILAJ",
+  "concern_type": "surgical",
+  "payer_type": "insurance",
   "language": "gu",
-  "source_code": "website_form",
-  "attribution": {
-    "utm_source": "google", "utm_medium": "cpc", "utm_campaign": "knee-dec",
-    "utm_term": "knee replacement ahmedabad", "utm_content": "ad-3",
-    "gclid": "…", "fbclid": null, "landing_page": "/knee-replacement", "device": "mobile"
-  },
-  "consent": { "care_communication": true, "marketing": false, "wording_version": "2026-12" }
+  "city": "Ahmedabad",
+  "date_of_birth": "1970-05-01",
+  "utm_source": "google", "utm_medium": "cpc", "utm_campaign": "knee-dec", "utm_term": "knee replacement ahmedabad", "utm_content": "ad-3",
+  "click_id_type": "gclid", "click_id": "…",
+  "landing_page_url": "https://…/knee-replacement",
+  "device": "mobile"
 }
 ```
 
-Answer `201`: `{ "lead_id": "…", "health1_id": "H1-…", "is_repeat_enquiry": false }`.
+- Needed: `full_name`, `mobile`, `source_code`. Everything else is optional. A field not in this list is refused.
+- `source_code` is a code from Settings (for example `WEBSITE`, `LANDING_PAGE`, `META_LEAD_FORM`, `GOOGLE_LEAD_FORM`, `PRACTO`). An unknown code is stored as `OTHER`.
+- With no `centre_code` the lead goes to the first centre in the list. A key limited to one centre always uses that centre.
+- `concern_type`: `surgical`, `medical`, `health_check`, `other`. `payer_type`: `cash`, `insurance`, `corporate`, `pmjay`, `other_scheme`. `language`: `en`, `gu`, `hi`.
+- Never send diagnosis, reports or amounts.
+
+| Answer | Meaning |
+| --- | --- |
+| `201` | `{ "lead_id": "…", "health1_id": "H1-…", "is_repeat_enquiry": false, "already_received": false }`. `is_repeat_enquiry` is true when the person already had an open lead and the enquiry was added to it |
+| `200` | The same `Idempotency-Key` was sent before; the first answer is returned and nothing new is written |
+| `202` | Stored, and will be processed shortly. Do not send it again |
+| `400` | The body is not JSON |
+| `401` | The key is missing, wrong, switched off or may not send leads |
+| `422` | A field is missing or not allowed; `error.fields` lists each one |
+
+Not built yet: consent on this call (it will take `consent` as in section 3 of `docs/EVENTS.md`), `GET /leads`, `GET /leads/{id}` and `POST /touches`.
 
 ### 4.4 Calendar and appointments
 

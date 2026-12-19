@@ -42,6 +42,12 @@ export default async function SettingsPage() {
                 <div className="mt-1 text-sm text-slate-600">Whether each link to other software is working.</div>
               </Link>
             </li>
+            <li>
+              <Link href="/settings/api-keys" className="block h-full rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                <div className="text-base font-medium">API keys</div>
+                <div className="mt-1 text-sm text-slate-600">Keys that let the website and other systems send enquiries in.</div>
+              </Link>
+            </li>
           </ul>
         </section>
       ) : null}

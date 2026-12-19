@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slice 2: lead intake API and API keys
+
+Built:
+
+- `0021_api_intake.sql`: API keys (only a hash is stored), `POST /api/v1/leads` handled in the database, every delivery stored raw in `crm.webhook_inbox` before it is processed, and a retry every minute for failed ones after 1, 5, 15, 60 and 240 minutes, then left for a person.
+- `src/app/api/v1/leads/route.ts`: checks the body, refuses unknown fields, answers in plain JSON.
+- **Settings → API keys**: make a key (shown once), see when each was last used, switch one off, and see deliveries that need a look.
+- `docs/API.md` now describes the call as built.
+
+How it was tested (app running in the build session against the live database): a key was made on the screen and was not shown again after reload; then the API was called: no key and wrong key gave 401; a body with a short name and an unknown field gave 422 naming both; an 11-digit mobile gave 422; a non-JSON body gave 400; a good body gave 201 and the lead appeared under "Not given to anyone" at the right centre with its campaign; the same delivery again gave 200 and wrote nothing; the same person from another source was added to the same lead; after switching the key off, 401. Security advisor: 0 findings in `crm`.
+
+Test leftovers: one switched-off test login ("ZZ Test Login"), kept to be reused for later tests so that no accounts need deleting; one switched-off practice person (`H1-00000829`); one switched-off key; two processed test deliveries in the inbox.
+
+Not built yet: Meta and Google lead-form webhooks, the website's own forms posting here, consent on the API call, and reading leads through the API. An unknown `speciality_code` is ignored without a message.
+
 ## 19 Dec 2026 — Phase 1, slice 1: lead inbox
 
 Built:
