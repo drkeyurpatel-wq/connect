@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateTimeIST } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { PracticeMessageForm } from '@/app/inbox/ChatForms';
 
 type Row = {
   id: string; connector: string; name: string; is_stub: boolean; last_success_at: string | null;
@@ -44,6 +45,15 @@ export default async function ConnectionsPage() {
           ))}
         </ul>
       )}
+      {allowed ? (
+        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="text-base font-semibold">Practice WhatsApp message</h2>
+          <p className="mb-3 mt-1 text-sm text-slate-600">
+            Makes a pretend message from a patient, so staff can practise replying before WhatsApp is connected. It is marked Practice everywhere.
+          </p>
+          <PracticeMessageForm />
+        </section>
+      ) : null}
     </StaffShell>
   );
 }

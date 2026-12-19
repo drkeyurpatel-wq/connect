@@ -102,4 +102,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **A chat lead with no name is called "Website visitor"**, and a lead form with no name "Name not given"; the agent corrects it on the call.
 - **The webhook routes use an API key to reach the database**, like the lead API, so the app still needs no service key.
 - **A Meta delivery is never guessed.** Without the page token the answers cannot be read; the delivery waits for a person.
+- **One WhatsApp chat per person.** The plan's `conversation_assignment` is the table `crm.conversation`: who has the chat and whether it is open.
+- **A message from a shared family number goes to one person:** the one with an open chat, else an open lead, else the newest record. The event notes that several people share the number.
+- **Replies wait as "queued" until a provider is connected.** The screen says so on every chat. Nothing pretends to be sent.
+- **Giving a chat to someone else needs the same permission as giving a lead** ("Give a lead to another person"). Anyone who can reply can take a chat.
+- **The WhatsApp provider is still open** (plan section 20). The old prototype named AiSensy, so the webhook route reads its field names; this is the only part to change when the provider is confirmed.
 

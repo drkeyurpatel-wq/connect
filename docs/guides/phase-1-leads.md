@@ -63,3 +63,21 @@ On the appointment screen:
 **Appointments** in the top menu shows one day at a time, earliest first. Use **Day before**, **Day after** or the date box.
 
 **For admins.** A doctor can be booked only when they have **OPD timings** (Settings → OPD timings): the day, from and to, minutes per patient and patients per time. Leave and theatre hours go under **Doctor not available**. All times are India time.
+
+## 6. WhatsApp
+
+![WhatsApp chat](img/p1-whatsapp-chat.png)
+
+**WhatsApp** in the top menu shows the chats: **Mine**, **Not taken by anyone**, **All open**, **Closed**. A chat with new messages shows a red **new** count and comes first.
+
+- A message from a number we do not know makes a new lead by itself, with the usual **Call the new enquiry** task.
+- A message from someone we know makes a task **Reply on WhatsApp**, due in 5 minutes. It closes when you reply.
+- **Send reply** works for 24 hours after the patient last wrote. After that WhatsApp allows only an **approved template**; pick one and press **Send template**.
+- **Save as note** keeps a note for the team. It is never sent to the patient.
+- **Take this chat** makes it yours. Your first reply also takes it.
+- **Close chat** when nothing more is needed. It opens again by itself if the patient writes.
+- If a patient replies **STOP**, the chat shows "No promotional messages" and promotional templates are no longer offered for them.
+
+WhatsApp is not connected yet. Until it is, your replies show **Waiting to go out** and do not reach the patient.
+
+**For admins.** Wording lives in Settings → **Message templates**. Mark a template **Approved** only after WhatsApp has approved it. To practise, Settings → **Connections** → **Practice WhatsApp message** makes a pretend message from a patient.

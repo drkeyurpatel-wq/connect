@@ -2,7 +2,7 @@
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
 /** time, date and datetime are typed and shown in India time. */
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime';
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code';
 
 export type Field = {
   name: string;
@@ -282,6 +282,21 @@ export const LISTS: ListDef[] = [
       { name: 'template_code', label: 'Notice template code', type: 'text' },
       { ...role('to_role_id', 'Notice goes to', false), emptyLabel: 'Nobody' },
       order, active,
+    ],
+  },
+  {
+    key: 'message-templates', title: 'Message templates', group: 'Words on screen', table: 'message_template', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Wording of the messages sent to patients. A WhatsApp template can be sent only after WhatsApp has approved it.',
+    columns: ['name', 'code', 'language', 'approval_status', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'code', label: 'Short code', type: 'template_code', required: true, help: 'Small letters and underscores, the same as the name given to WhatsApp.' },
+      { name: 'channel', label: 'Goes by', type: 'select', required: true, initial: 'whatsapp', options: [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'sms', label: 'SMS' }, { value: 'email', label: 'Email' }] },
+      { name: 'language', label: 'Language', type: 'select', required: true, initial: 'en', options: [{ value: 'en', label: 'English' }, { value: 'gu', label: 'Gujarati' }, { value: 'hi', label: 'Hindi' }] },
+      { name: 'body', label: 'Wording', type: 'longtext', required: true, help: 'Use {{name}} where the patient\'s name goes.' },
+      { name: 'approval_status', label: 'WhatsApp approval', type: 'select', required: true, initial: 'draft', options: [{ value: 'draft', label: 'Not sent for approval' }, { value: 'submitted', label: 'Sent for approval' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }] },
+      { name: 'is_promotional', label: 'Promotional', type: 'boolean', help: 'Promotional messages are not sent to patients who replied STOP.' },
+      active,
     ],
   },
   {

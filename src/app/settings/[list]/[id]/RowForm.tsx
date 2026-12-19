@@ -48,6 +48,9 @@ export function RowForm({ listKey, id, fields, options, initial }: {
                 <option value="">{f.required ? 'Choose…' : f.emptyLabel ?? 'None'}</option>
                 {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
+            ) : f.type === 'longtext' ? (
+              <textarea name={f.name} defaultValue={value} required={f.required} rows={4} maxLength={2000}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-brand" />
             ) : (
               <input name={f.name} defaultValue={value} required={f.required} autoComplete="off"
                 type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date'

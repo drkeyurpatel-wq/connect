@@ -38,6 +38,10 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
     case 'select':
       if (!field.options?.some((o) => o.value === v)) return { error: `${field.label}: pick one from the list.` };
       return { value: field.asNumber ? Number(v) : v };
+    case 'template_code':
+      return /^[a-z0-9_]{2,60}$/.test(v) ? { value: v } : { error: `${field.label}: use small letters, numbers and underscores only.` };
+    case 'longtext':
+      return v.length > 2000 ? { error: `${field.label} is too long.` } : { value: v };
     case 'time':
       return /^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/.test(v) ? { value: v } : { error: `${field.label}: enter a time, for example 10:00.` };
     case 'date':

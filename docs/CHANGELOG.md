@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slice 6: WhatsApp inbox
+
+Built:
+
+- `0027_whatsapp.sql`: message templates (5 starting ones, none marked approved), one chat per person, messages, permissions "See WhatsApp chats" and "Reply to WhatsApp chats", the task "Reply on WhatsApp" (5 minutes, then the call centre head, then the unit head).
+- Rules in the database: an unknown number makes a lead; a known person gets a reply task (one per chat); free text only within 24 hours of the patient's last message; a template only if approved; STOP records "no promotional messages on WhatsApp"; the same provider message is taken once; delivery reports only move a message forward.
+- Screens: **WhatsApp** list and chat screen (thread, reply, note, template, take, give, put back, close). **My work** opens the chat from its task. Settings → **Message templates**; Settings → Connections → **Practice WhatsApp message**.
+- Route `/api/v1/webhooks/whatsapp` and connector `src/connectors/whatsapp`.
+
+How it was tested: 12 database checks, rolled back; then a browser walk at phone width against the live database: practice message in, chat appears under "Not taken by anyone" with "1 new", empty reply refused, reply shown as "Waiting to go out" and the chat became mine, note saved, a template approved in Settings and then sent, a second message made a "Reply on WhatsApp" task on My work that opened the chat, put back, take, close, task gone.
+
+Test leftovers, all switched off: one practice person (`H1-00000832`) with a lead, a chat and six messages.
+
+Stubbed or not built: no WhatsApp provider is connected, so nothing is delivered and the webhook route reads the field names the old prototype used for AiSensy (untested against a real provider); the self-service menu; one number per centre; sending the queued appointment confirmations and reminders; quiet hours; auto-reply to a new enquiry.
+
 ## 19 Dec 2026 — Phase 1, slices 4 and 5: website enquiries, Meta and Google lead forms
 
 Built:
