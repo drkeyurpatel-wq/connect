@@ -84,3 +84,14 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **A cancel or a no-show sends the lead back to Contacted** so that it is worked again, rather than leaving it at Appointment booked.
 - **Staff book for the lead's centre by default** and can pick another centre. Only doctors with OPD timings at that centre are offered.
 
+## Call Centre Module (owner's answers, 19 Dec 2026)
+
+The scope in `docs/call-centre-module.md` differs from the build brief in a few places. These settle them:
+
+- **No `cc_` tables.** Calls go in the existing `crm.call`, agents are `crm.staff`, and the new tables are `crm.call_transcript`, `crm.call_analysis`, `crm.call_scorecard` and `crm.call_score`. Settings go in the existing settings lists.
+- **Follow-ups are tasks.** The scope's `cc_followups` becomes task types in `crm.task`, so agents have one work list. (Chosen under the brief's "one task table" rule.)
+- **A paid AI model for call summaries, outcomes and scores is approved.** Speech-to-text is not chosen yet; it waits for the pilot on real recordings and its cost goes to the owner first.
+- **New role: Call centre head** (`0024`). Late lead and call work goes to this role first, then the unit head. The marketing head no longer receives it.
+- **Matching a call by phone number alone can find several family members.** The scope's rule stands: attach to the most recently active and mark for review.
+- **Order of work:** the rest of Phase 1 first (website forms, Meta and Google lead forms, WhatsApp inbox stub, LeadSquared import), then the call centre.
+

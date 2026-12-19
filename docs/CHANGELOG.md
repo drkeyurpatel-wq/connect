@@ -13,6 +13,8 @@ How it was tested: 13 checks in the database, rolled back (free times leave out 
 
 Test leftovers, all switched off: one test doctor with its timings, one practice person (`H1-00000830`) with one lead and two appointments, and their events in the log.
 
+Also added: the role **Call centre head** (`0024`), which now hears about late lead work first; a no-show callback goes to it after 1 hour and to the unit head after 2.
+
 Stubbed or not built: confirmations and reminders are queued but nothing sends them until WhatsApp is connected; no waitlist or overbooking; a no-show is marked by hand; leave and theatre hours are typed in, not pulled from HRMS or the OT board; booking from WhatsApp, the website and the API; check-in (Phase 2).
 
 ## 19 Dec 2026 — Phase 1, slice 2: lead intake API and API keys
