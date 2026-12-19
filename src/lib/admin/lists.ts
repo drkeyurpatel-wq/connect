@@ -97,6 +97,7 @@ export const LISTS: ListDef[] = [
       { name: 'mobile', label: 'Mobile number', type: 'mobile', required: true, help: 'They sign in with this number.' },
       { ...centre(), label: 'Home centre' },
       { name: 'hrms_employee_id', label: 'HRMS employee number', type: 'text' },
+      { name: 'telephony_agent_ref', label: 'Name in the telephony system', type: 'text', help: 'The agent name or id that DialShree shows for this person, so their calls are matched to them.' },
       { name: 'preferred_language', label: 'Screen language', type: 'select', required: true, options: [{ value: 'en', label: 'English' }, { value: 'gu', label: 'Gujarati' }, { value: 'hi', label: 'Hindi' }] },
       active,
     ],

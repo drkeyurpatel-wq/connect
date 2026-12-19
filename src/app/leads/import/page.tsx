@@ -16,7 +16,7 @@ export default async function ImportPage() {
     ? await Promise.all([
         crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
         crm.from('source').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
-        crm.from('import_batch').select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, rows_refused, finished_at').eq('kind', 'lead').is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+        crm.from('import_batch').select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, rows_refused, finished_at').eq('is_call_log', false).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
   const centreOptions = ((centres.data ?? []) as { id: string; name: string }[]).map((c) => ({ value: c.id, label: c.name }));

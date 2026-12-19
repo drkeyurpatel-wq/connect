@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   'lead.callback.set': 'Callback time set',
   'lead.closed': 'Lead closed',
   'call.ended': 'Call logged',
+  'call.missed': 'Missed call',
   'whatsapp.message.received': 'WhatsApp message from the patient',
   'whatsapp.message.sent': 'WhatsApp message sent',
   'whatsapp.message.failed': 'WhatsApp message not delivered',

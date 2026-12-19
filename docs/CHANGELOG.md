@@ -1,5 +1,22 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Call Centre Module, part 1: call log upload, matching, missed-call tasks, Calls screen
+
+Built (scope: `docs/call-centre-module.md`, phases 1 and part of 3):
+
+- `0030_call_ingest.sql`: calls from an uploaded DialShree call log go into the existing `crm.call`, one row per call id. Each is matched by phone number to a person and their lead; an unknown incoming caller becomes a lead; a missed call from a known person makes the task "Call back a missed call" (15 minutes, then the call centre head, then the unit head); a later connected call closes it. Agents are matched by a new field on Staff, "Name in the telephony system". Agents now see only their own calls and calls on their leads; permissions "See every agent's calls" and "Upload the call log".
+- `0031`: a missed-call task also closes when an agent logs "Spoke" by hand.
+- Screens: **Calls** (All, Missed not called back, Incoming, Outgoing; centre and date filters), **Upload call log** and its result screen.
+- `src/modules/acquire/call-import.ts` with tests. Staff guide: `docs/guides/call-centre.md`.
+
+How it was tested: 7 database checks plus 2 for the hand-logged call, rolled back; 3 unit tests; then in the browser a 6-row practice call log added 5 calls, made 2 leads from unknown callers, left 1 missed call waiting with its task shown on the lead, matched one agent by telephony name and showed the other as not matched, listed the unreadable row by number; the same file again added nothing; a sheet without a date column was refused in plain words.
+
+Differences from the scope, as decided: no `cc_` tables; follow-ups are tasks; the caller's number is not stored on the call, only a scrambled form and the last four digits.
+
+Test leftovers, all switched off: two practice people (`H1-00000835`, `H1-00000836`) with their leads and five calls, and two upload records.
+
+Stubbed or not built: recordings and their storage, transcripts, summaries, scores (need the speech-to-text choice); agent cards and funnel; the 48-hour "enquiry only, no appointment" follow-up (needs call outcomes from transcripts); working-hours rule for missed calls (every missed call gets 15 minutes for now); the real export's column names are unconfirmed.
+
 ## 19 Dec 2026 — Phase 1, slices 7 and 8: late leads move on, stuck deliveries, lead upload
 
 Built:

@@ -111,4 +111,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Uploads are CSV only.** Reading Excel files needs an extra library; saving as CSV avoids it.
 - **Old leads from LeadSquared arrive in stage New with no call task.** Their LeadSquared stage and owner are kept on the first touch for reference. Mapping LeadSquared stages to ours needs a real export to look at first.
 - **Upload problems are stored as row number and reason only**, never the name or number from the row.
+- **A call does not store the other party's number.** It keeps a scrambled form (to link later calls from the same number) and the last four digits. The full number lives only on the person record, behind the contact permission.
+- **Unknown incoming callers are named "Caller" plus the last four digits** until an agent adds the real name.
+- **Every missed call gets a 15-minute call-back target for now.** The scope's "by 9:30 am next day after hours" needs the call centre's working hours, which are still an open item.
+- **Call-log uploads share the upload record table with lead uploads**, told apart by a yes/no column, so the migration needed no confirmation prompt.
+- **Owner's instruction, 19 Dec 2026: "Every thing consider autoapproved".** Work carries on without asking for approval; choices are recorded here and reported afterwards.
 

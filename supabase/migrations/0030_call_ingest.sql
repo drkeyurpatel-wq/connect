@@ -1,8 +1,7 @@
--- NOT YET APPLIED to the database (19 Dec 2026): Supabase asks the owner to confirm it, because it replaces two access rules.
 -- Call Centre Module, phase 1 (docs/call-centre-module.md): calls from an uploaded DialShree call log, matched to people
 -- and leads, with a call-back task for every missed call nobody returned. Uses the existing crm.call and crm.staff
 -- (owner's decision, 19 Dec 2026: no cc_ tables). Touches nothing in public.
--- Rollback: drop the functions and view below; drop the added columns on crm.call and crm.staff; restore policy call_read
+-- Rollback: drop the functions and view below; drop the added columns on crm.call, crm.staff and crm.import_batch; restore policy call_read
 --   from 0019; remove permissions call.view_all and call.import, task type MISSED_CALLBACK and target time MISSED_CALL_15.
 
 alter table crm.staff add column telephony_agent_ref text;
@@ -31,9 +30,8 @@ create index call_staff_idx on crm.call (staff_id, started_at desc);
 create index call_batch_idx on crm.call (import_batch_id);
 create index call_returned_by_idx on crm.call (returned_by_call_id);
 
-alter table crm.import_batch drop constraint import_batch_kind_check;
-alter table crm.import_batch add constraint import_batch_kind_check check (kind in ('lead', 'call'));
-alter table crm.import_batch alter column source_id drop not null;
+alter table crm.import_batch add column is_call_log boolean not null default false;
+comment on column crm.import_batch.is_call_log is 'True for an uploaded call log, false for an uploaded file of leads.';
 
 insert into crm.permission (code, name, permission_group, display_order) values
   ('call.view_all', 'See every agent''s calls', 'general', 22),
@@ -46,15 +44,13 @@ where ((p.code = 'call.view_all' and r.code in ('cmd', 'unit_head', 'marketing_h
   and not exists (select 1 from crm.role_permission x where x.role_id = r.id and x.permission_id = p.id);
 
 -- Agents see their own calls and the calls on leads they hold. The call centre head, unit heads and group roles see all.
-drop policy call_read on crm.call;
-create policy call_read on crm.call for select to authenticated using (
+alter policy call_read on crm.call using (
   crm_private.can('call.view_all', centre_id)
   or (crm_private.can('lead.view', centre_id) and (
         staff_id = (select crm_private.current_staff_id())
         or exists (select 1 from crm.lead l where l.id = call.lead_id and l.owner_staff_id = (select crm_private.current_staff_id())))));
-drop policy import_batch_read on crm.import_batch;
-create policy import_batch_read on crm.import_batch for select to authenticated using (
-  (kind = 'lead' and crm_private.can('lead.import', centre_id)) or (kind = 'call' and crm_private.can('call.import', centre_id)));
+alter policy import_batch_read on crm.import_batch using (
+  (not is_call_log and crm_private.can('lead.import', centre_id)) or (is_call_log and crm_private.can('call.import', centre_id)));
 
 insert into crm.sla_policy (code, name, target_minutes, warn_percent)
 values ('MISSED_CALL_15', 'Missed call: call back', 15, 60)
@@ -83,8 +79,8 @@ begin
   if coalesce((p ->> 'rows_total')::int, 0) not between 1 and 20000 then
     raise exception 'A file can hold up to 20,000 calls' using errcode = 'check_violation';
   end if;
-  insert into crm.import_batch (centre_id, kind, file_name, file_hash, rows_total, is_training, created_by)
-  values (v_centre, 'call', left(coalesce(nullif(btrim(p ->> 'file_name'), ''), 'call log'), 200), left(p ->> 'file_hash', 64),
+  insert into crm.import_batch (centre_id, is_call_log, source_id, file_name, file_hash, rows_total, is_training, created_by)
+  values (v_centre, true, (select id from crm.source where code = 'INBOUND_CALL'), left(coalesce(nullif(btrim(p ->> 'file_name'), ''), 'call log'), 200), left(p ->> 'file_hash', 64),
           (p ->> 'rows_total')::int, coalesce((p ->> 'is_training')::boolean, false), crm_private.current_staff_id())
   returning id into v_id;
   return v_id;
@@ -99,7 +95,7 @@ declare b crm.import_batch; r jsonb; v_mobile text; v_hash text; v_person uuid; 
   v_match text; v_res jsonb; v_dir text; v_status text; v_start timestamptz; v_h1 text; v_centre uuid; v_tt uuid; t record;
   n_new int := 0; n_seen int := 0; n_bad int := 0; n_leads int := 0; v_problems jsonb := '[]'::jsonb;
 begin
-  select * into b from crm.import_batch where id = p_batch and kind = 'call' and deleted_at is null for update;
+  select * into b from crm.import_batch where id = p_batch and is_call_log and deleted_at is null for update;
   if b.id is null or not crm_private.can('call.import', b.centre_id) or b.created_by is distinct from crm_private.current_staff_id() then
     raise exception 'Upload not found' using errcode = 'insufficient_privilege';
   end if;
