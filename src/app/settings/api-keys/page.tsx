@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateTimeIST } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { revokeApiKey } from '../actions';
+import { retryDelivery, revokeApiKey, setAsideDelivery } from '../actions';
 import { KeyForm } from './KeyForm';
 
 type KeyRow = { id: string; name: string; key_prefix: string; scopes: string[]; centre_name: string | null; active: boolean; last_used_at: string | null; created_at: string };
@@ -11,7 +11,7 @@ type Waiting = { id: string; connector: string; received_at: string; status: str
 const SCOPE: Record<string, string> = { 'leads:write': 'send enquiries in', 'leads:read': 'read leads', 'events:read': 'read events' };
 
 /** API keys for other systems, and deliveries that could not be processed. */
-export default async function ApiKeysPage() {
+export default async function ApiKeysPage({ searchParams }: { searchParams?: { problem?: string; tried?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   const allowed = permissions.has('masters.manage');
   const crm = createClient().schema('crm');
@@ -19,7 +19,7 @@ export default async function ApiKeysPage() {
     ? await Promise.all([
         crm.rpc('api_key_list'),
         crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
-        crm.from('webhook_inbox').select('id, connector, received_at, status, attempts, last_error').in('status', ['failed', 'review', 'rejected']).order('received_at', { ascending: false }).limit(50),
+        crm.from('webhook_inbox').select('id, connector, received_at, status, attempts, last_error').in('status', ['failed', 'review', 'rejected']).is('deleted_at', null).order('received_at', { ascending: false }).limit(50),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
   const rows = (keys.data ?? []) as KeyRow[];
@@ -61,6 +61,8 @@ export default async function ApiKeysPage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">Deliveries that need a look</h2>
+          {searchParams?.problem ? <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{searchParams.problem}</p> : null}
+          {searchParams?.tried ? <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">Tried again. If it worked it has left this list.</p> : null}
           {stuck.length === 0 ? (
             <p className="mt-2 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">Nothing is stuck.</p>
           ) : (
@@ -70,6 +72,16 @@ export default async function ApiKeysPage() {
                   <span className="font-medium">{w.connector.replace(/^api:/, '')}</span>
                   <span className="text-slate-600"> · {formatDateTimeIST(w.received_at)} · {w.status === 'rejected' ? 'refused, the data was not usable' : w.status === 'review' ? `gave up after ${w.attempts} tries` : `will try again (tried ${w.attempts})`}</span>
                   {w.last_error ? <div className="mt-1 text-slate-700">{w.last_error}</div> : null}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <form action={retryDelivery}>
+                      <input type="hidden" name="id" value={w.id} />
+                      <button type="submit" className="h-11 rounded-lg border border-slate-400 px-4 text-sm font-medium">Try again</button>
+                    </form>
+                    <form action={setAsideDelivery}>
+                      <input type="hidden" name="id" value={w.id} />
+                      <button type="submit" className="h-11 rounded-lg border border-slate-400 px-4 text-sm font-medium">Looked at, take off the list</button>
+                    </form>
+                  </div>
                 </li>
               ))}
             </ul>

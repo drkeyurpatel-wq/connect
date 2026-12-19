@@ -107,4 +107,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Replies wait as "queued" until a provider is connected.** The screen says so on every chat. Nothing pretends to be sent.
 - **Giving a chat to someone else needs the same permission as giving a lead** ("Give a lead to another person"). Anyone who can reply can take a chat.
 - **The WhatsApp provider is still open** (plan section 20). The old prototype named AiSensy, so the webhook route reads its field names; this is the only part to change when the provider is confirmed.
+- **A late lead moves at most twice.** After two moves it stays with its agent and the escalation to the call centre head carries on, so a lead never circles for ever.
+- **Uploads are CSV only.** Reading Excel files needs an extra library; saving as CSV avoids it.
+- **Old leads from LeadSquared arrive in stage New with no call task.** Their LeadSquared stage and owner are kept on the first touch for reference. Mapping LeadSquared stages to ours needs a real export to look at first.
+- **Upload problems are stored as row number and reason only**, never the name or number from the row.
 

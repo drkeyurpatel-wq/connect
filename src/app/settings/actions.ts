@@ -137,3 +137,20 @@ export async function revokeApiKey(formData: FormData): Promise<void> {
   revalidatePath('/settings/api-keys');
 }
 
+
+/** Tries a stuck delivery again. */
+export async function retryDelivery(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  if (!uuid.test(id)) return;
+  const { error } = await createClient().schema('crm').rpc('inbox_retry', { p_inbox: id });
+  revalidatePath('/settings/api-keys');
+  redirect(`/settings/api-keys?${error ? `problem=${encodeURIComponent(error.message.slice(0, 200))}` : 'tried=1'}`);
+}
+
+/** Takes a stuck delivery off the list after someone has looked at it. The stored body stays. */
+export async function setAsideDelivery(formData: FormData): Promise<void> {
+  const id = String(formData.get('id') ?? '');
+  if (!uuid.test(id)) return;
+  await createClient().schema('crm').rpc('inbox_set_aside', { p_inbox: id });
+  revalidatePath('/settings/api-keys');
+}

@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slices 7 and 8: late leads move on, stuck deliveries, lead upload
+
+Built:
+
+- `0028_lead_reassign_and_retry.sql`: every minute, a lead whose first-call task is past its target and that nobody has called goes to the next agent (at most twice per lead). Admins can re-run or set aside a stuck delivery from Settings → API keys.
+- `0029_lead_import.sql` and **Leads → Upload**: a CSV of up to 5,000 leads, with LeadSquared's column names understood. Options for old leads (keep their date, no call clock) and practice files. Each upload keeps its counts and the row numbers that failed. New permission "Upload a file of leads".
+- `src/lib/csv.ts`, `src/modules/acquire/lead-import.ts` with tests. Server actions now accept up to 4 MB.
+
+How it was tested: reassign and retry: 11 database checks, rolled back (not before the target time; moves to the other agent; not again straight away; second move; stops after two; not once called; stuck delivery re-run; a finished one refused; a Meta delivery without answers refused with its reason; set aside). Upload: 5 unit tests; then in the browser a 5-row LeadSquared-style file made 2 practice leads at the right centres and specialities with no call tasks, listed the 3 unusable rows by number, the same file again added nothing, a .txt file and a file with no mobile column were refused with plain messages.
+
+Test leftovers, all switched off: two practice people (`H1-00000833`, `H1-00000834`) and two upload records.
+
+Stubbed or not built: Excel files must be saved as CSV first; LeadSquared's activity history (calls, notes per lead) is not imported, only the lead with its original source, stage, owner and date; old leads all arrive in stage New.
+
 ## 19 Dec 2026 — Phase 1, slice 6: WhatsApp inbox
 
 Built:

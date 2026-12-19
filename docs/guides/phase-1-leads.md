@@ -81,3 +81,22 @@ On the appointment screen:
 WhatsApp is not connected yet. Until it is, your replies show **Waiting to go out** and do not reach the patient.
 
 **For admins.** Wording lives in Settings → **Message templates**. Mark a template **Approved** only after WhatsApp has approved it. To practise, Settings → **Connections** → **Practice WhatsApp message** makes a pretend message from a patient.
+
+## 7. Uploading a file of leads
+
+![Upload result](img/p1-upload-result.png)
+
+For the call centre head and the marketing head. **Leads → Upload**.
+
+1. Save the sheet as **CSV**. The first row must be headings. Two are needed: **Name** (or First Name and Last Name) and **Mobile** (or Phone). A LeadSquared export works as it is.
+2. Pick the centre to use when the file does not name one, and where the leads came from.
+3. Tick **These are old leads** for past data: each lead keeps its own date and no 5-minute call task is made. Leave it unticked for fresh leads that must be called now.
+4. Press **Upload leads**. The next screen shows how many were new, how many were already known, and the row numbers that could not be used.
+
+A person already on record is not added twice. Uploading the same file again adds nothing.
+
+## 8. Things the app does by itself
+
+- **A new lead nobody has called** within its 5 minutes moves to the next agent, at most twice. After that it stays and the call centre head is told.
+- **Website enquiries** (appointment request, contact form, second opinion, chat) appear as leads within a minute or two.
+- **For admins:** Settings → API keys → **Deliveries that need a look** lists enquiries that could not be processed. **Try again** re-runs one; **Looked at, take off the list** removes it from the list.

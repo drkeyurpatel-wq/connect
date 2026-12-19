@@ -29,6 +29,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Leads</h1>
         <Link href="/leads/board" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Board</Link>
+        {permissions.has('lead.import') ? (
+          <Link href="/leads/import" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload</Link>
+        ) : null}
         {permissions.has('lead.work') ? (
           <Link href="/leads/new" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add lead</Link>
         ) : null}
