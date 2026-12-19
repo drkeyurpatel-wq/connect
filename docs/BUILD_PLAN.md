@@ -153,6 +153,8 @@ Every enquiry from every channel lands in one inbox within 60 seconds, with its 
 
 ### 5.5 Call centre
 
+Detailed scope for call ingest, transcripts, quality scores and the follow-up queue: [Call Centre Module](call-centre-module.md).
+
 - Dialler embedded in the lead screen (current telephony: DialShree). Click to call, hold, transfer, conference with consultant’s assistant.
 - Screen pop on inbound: the caller’s Patient 360 opens before the agent answers.
 - IVR menu by centre and need (appointment, emergency, reports, billing). Emergency calls route straight to the centre’s emergency desk.

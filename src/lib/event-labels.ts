@@ -1,0 +1,95 @@
+import { formatDateTimeIST } from './format';
+
+// Plain words for the timeline. These move to the translation table with the Gujarati and Hindi labels.
+const LABELS: Record<string, string> = {
+  'person.created': 'Record created',
+  'person.updated': 'Details changed',
+  'person.merged': 'A duplicate record was merged into this one',
+  'person.unmerged': 'A merge was undone',
+  'person.duplicate.flagged': 'Someone tried to add this person again',
+  'household.linked': 'Linked to a family',
+  'consent.granted': 'Consent given',
+  'consent.withdrawn': 'Consent withdrawn',
+  'touch.recorded': 'Enquiry received',
+  'lead.created': 'New lead',
+  'lead.enquiry.repeated': 'Enquired again',
+  'lead.assigned': 'Lead given to a staff member',
+  'lead.scored': 'Lead scored',
+  'lead.contact.attempted': 'Called, no contact',
+  'lead.contacted': 'Spoke to the patient',
+  'lead.callback.set': 'Callback time set',
+  'lead.closed': 'Lead closed',
+  'call.ended': 'Call logged',
+  'call.missed': 'Missed call',
+  'whatsapp.message.received': 'WhatsApp message from the patient',
+  'whatsapp.message.sent': 'WhatsApp message sent',
+  'whatsapp.message.failed': 'WhatsApp message not delivered',
+  'opd.visit.arrived': 'Arrived at OPD',
+  'opd.visit.vitals_done': 'Vitals done',
+  'opd.visit.called_in': 'Called in to the doctor',
+  'opd.visit.consult_ended': 'Consult over',
+  'opd.visit.outcome.recorded': 'Visit outcome recorded',
+  'opd.visit.completed': 'OPD visit done',
+  'investigation.advised': 'Tests advised',
+  'admission.advised': 'Admission advised',
+  'counselling.done': 'Counselling done',
+  'estimate.shared': 'Estimate shared',
+  'estimate.revised': 'New estimate shared',
+  'decision.captured': 'Patient\'s position noted',
+  'admission.date.booked': 'Admission date booked',
+  'admission.case.lost': 'Admission case closed, patient not coming',
+  'discount.requested': 'Discount asked for',
+  'discount.approved': 'Discount approved',
+  'discount.rejected': 'Discount refused',
+  'consultant.callback.done': 'Doctor called the patient',
+  'appointment.booked': 'Appointment booked',
+  'appointment.rescheduled': 'Appointment moved',
+  'appointment.cancelled': 'Appointment cancelled',
+  'appointment.no_show': 'Did not come for the appointment',
+  'programme.registration.created': 'Registered for an event',
+  'programme.checkin.recorded': 'Checked in at an event',
+  'practice.started': 'Practice journey started by hand',
+  'journey.started': 'Journey started',
+  'journey.stage.changed': 'Moved to the next stage',
+  'journey.stage.overridden': 'Stage changed by hand',
+  'journey.ended': 'Journey ended',
+  'task.created': 'Task created',
+  'task.assigned': 'Task handed over',
+  'task.completed': 'Task done',
+  'task.cancelled': 'Task cancelled',
+  'target.warned': 'A task is due soon',
+  'target.missed': 'A task is late',
+  'escalation.raised': 'A late task was sent up',
+  'escalation.closed': 'Escalation closed',
+  'notification.queued': 'Message queued',
+};
+
+const ENTRY: Record<string, string> = {
+  manual: 'added by staff', 'import:robolapcon': 'from RoboLapCon 2026 registration',
+};
+
+export function eventLabel(name: string): string {
+  return LABELS[name] ?? name.replace(/[._]/g, ' ');
+}
+
+/** A short second line for the timeline, built only from ids and codes in the payload. */
+export function eventDetail(name: string, payload: Record<string, unknown>): string | null {
+  if (name === 'person.created' && typeof payload.entry_point === 'string') {
+    return ENTRY[payload.entry_point] ?? payload.entry_point;
+  }
+  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${String(payload.to_stage_code)}`;
+  if (name.startsWith('consent.') && payload.purpose) return `${String(payload.purpose).replace(/_/g, ' ')} by ${String(payload.channel ?? 'any channel')}`;
+  if (name === 'call.ended' && payload.disposition_code) return String(payload.disposition_code).replace(/_/g, ' ');
+  if (name === 'lead.scored' && payload.score !== undefined) return `score ${String(payload.score)}`;
+  if (name === 'lead.closed' && payload.reason_code) return String(payload.reason_code).toLowerCase().replace(/_/g, ' ');
+  if ((name === 'touch.recorded' || name === 'lead.created' || name === 'lead.enquiry.repeated') && payload.source_code) {
+    return `from ${String(payload.source_code).toLowerCase().replace(/_/g, ' ')}`;
+  }
+  if (name === 'appointment.booked' && typeof payload.slot_start === 'string') return `for ${formatDateTimeIST(payload.slot_start)}`;
+  if (name === 'appointment.rescheduled' && typeof payload.to_slot_start === 'string') return `to ${formatDateTimeIST(payload.to_slot_start)}`;
+  if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
+  if (name === 'opd.visit.arrived' && payload.token_no !== undefined) return `token ${String(payload.token_no)}${payload.walk_in ? ', walk-in' : ''}`;
+  if ((name === 'opd.visit.outcome.recorded' || name === 'opd.visit.completed') && payload.outcome_code) return String(payload.outcome_code).toLowerCase().replace(/_/g, ' ');
+  if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
+  return null;
+}

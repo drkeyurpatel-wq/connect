@@ -1,0 +1,132 @@
+# H1 Connect — decisions
+
+Choices made where the plan was silent or two parts pulled apart. Newest first.
+
+## 17 Dec 2026
+
+- **Centres are Shilaj, Vastral, Modasa, Gandhinagar, Himmatnagar and Palanpur** (owner). Udaipur is not carried over.
+- **RoboLapCon polls and audience questions are not copied** (owner). They are deleted with the old tables.
+- **`crm` migrations run on the live Supabase project** (owner). There is no separate staging database yet.
+- **A twentieth role, App admin, sits beside the nineteen in the plan.** Someone has to set up centres, wards and staff without being given the CMD's view of patients and money.
+- **Group-wide lists leave `centre_id` empty.** The plan says every table carries the centre; specialities, roles, permissions and payers apply to all centres, and an empty centre says so. Only a group-wide role can change those rows.
+- **A speciality belongs to one team per centre**, so Alpha and Bravo add up to Shilaj with no double counting.
+- **Access helper functions live in a second schema, `crm_private`**, which is never exposed through the API. This keeps the security advisor clean.
+- **Rows are never deleted from `crm`.** Signed-in users have no delete right; a row is retired with `deleted_at`.
+- **Starting lists are migrations, not seed scripts.** Centres, roles and permissions are needed in production, so they ship in `supabase/migrations`. `supabase/seed` is kept for training and demo data only.
+- **Wards, beds, theatres and consultants are not seeded.** Real ones come from the admin screen or HRMS; made-up ones would sit in the live database.
+
+- **`public.appointments` is treated as a website table.** The brief lists it with the prototype CRM tables, but it was created by the website-forms migration, takes anonymous inserts from the site and relays to LeadSquared. It is left untouched.
+- **Old form addresses stay as they are for now.** `/api/public/leads` and `/api/webhooks/website-form` keep writing to `public.leads` until the Phase 1 intake replaces them, so "website API routes stay working" holds through Phase 0.
+- **Event payloads carry ids, never names or mobile numbers.** The plan says events carry "a small payload"; keeping personal details out lets other Health1 software read events without a second layer of masking.
+- **Retry gaps for webhooks are 1, 5, 15, 60 and 240 minutes.** The plan fixes 5 attempts and back-off but no timings.
+- **API keys carry scopes and an optional centre limit.** The plan says "keys per integration"; scopes keep a billing key from reading leads.
+
+Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
+- **Website tables are kept** (owner, 17 Dec 2026). Nothing in the website's part of `public` is dropped or changed. The earlier "delete the rest" now covers only the old RoboLapCon tables, after their copy is checked and confirmed.
+- **Health1 ID looks like `H1-00000001`.** The plan fixes no format. Eight digits from one counter, never reused. Fixed on 17 Dec 2026, when the owner had the RoboLapCon copy run and the first 822 IDs were issued.
+- **A person record is shared by all centres.** `person.centre_id` is the centre of first contact, not a wall: any staff member with the "see patients" permission can find the person, so one patient does not get a second ID at another centre. Centre walls apply to leads, visits and stays.
+- **Full mobile numbers sit in their own table.** `crm.person` holds only the last four digits. The full number is in `crm.person_contact`, which needs the "see contact details" permission.
+- **Duplicate check never blocks a family member.** Same mobile and a similar name stops the entry and shows the existing record. Same mobile with a different name is created and put in the same household. Staff can still create a second record after seeing the warning; that choice is logged as an event.
+- **A merge can be undone.** The merge log keeps the id of every row moved, so undo puts each one back.
+- **Consent is never edited.** A change of mind is a new row; the latest row per purpose and channel is the answer.
+- **App admin can see full mobile numbers.** The role can add and merge people, and both need the number.
+- **Event log partitions are made a year ahead** (Dec 2026 to Dec 2027). A scheduled job to add later months comes with the engine slice.
+- **Alpha and Bravo have no specialities for now** (owner, 17 Dec 2026). The two teams exist at Shilaj; specialities are assigned later from the admin screen.
+- **The engine runs inside the database, in the same step as the event.** A trigger on `crm.event` moves the stage, makes tasks and queues messages before the staff action returns, so a board is never behind the event log. Events the engine writes itself are not fed back in, which rules out loops.
+- **Three plain rule types, all in tables.** A stage rule says "when this event arrives, move to this stage". An automation rule says "when this event arrives, make a task, finish a task, cancel open tasks or queue a message". A target time says how many minutes a kind of task gets, when it turns amber, and who hears about it at each of three levels.
+- **Tables the plan does not list:** `task_type` (the fixed list of kinds of work, with owner role and target time), `journey_instance` (one person's run through a journey) and `sla_escalation_level` (the three levels per target time).
+- **Target times count clock minutes, day and night.** Working hours and quiet hours are not applied yet; they come with the Phase 1 lead response rules.
+- **Staff cannot edit a task row.** They finish, hand over or close through functions that check the task is on their list and write the event.
+- **Moving a stage by hand needs its own permission** ("Move a patient to another stage by hand"), given to CMD, unit head and Medical Director, and always needs a reason.
+- **`pg_cron` is switched on** in the database (free, part of Supabase, in its own `cron` schema). It runs the target-time check every minute and adds next month's event partition on the 25th.
+- **The practice journey is not stored in the live database yet.** It was run inside a test and rolled back; it is added as training data together with the first screens.
+- **The Events module has sixteen tables, not ten.** The plan lists ten. RoboLapCon also has tracks, invite codes, day-wise attendance, badge and certificate print jobs, dry-lab slots and feedback, and the plan says attendance and badge and certificate records must be copied. Each got its own `programme_*` table so no row is lost or bent to fit.
+- **Old RoboLapCon ids are kept as the new ids.**
+- **A delegate with an unusable mobile still becomes a person**, without a mobile, and is marked "needs review" on the registration.
+- **Event messages need the "see full mobile numbers" permission to read**, because each row holds the number it was sent to.
+- **A new permission, "Run events"**, goes to CMD, unit head, marketing head and App admin.
+- **Doctor delegates are not made referrers yet.** The referrer tables belong to Phase 6; the link is made then from `programme_registration`.
+- **The RoboLapCon copy is a function that is run once on the owner's word**, not something a migration does by itself, because it creates the first 822 Health1 IDs.
+- **Tests run on Vitest.** The repository had no test runner. Vitest is free and is a development tool only; the stack is unchanged.
+- **The API's schema list is set in the database** (owner asked for `crm` to be exposed from the build, 17 Dec 2026). Any later change to the list goes through a migration, not the dashboard.
+- **A PIN is six digits.** The plan says "PIN" without a length. Six digits, not one digit repeated and not 123456.
+- **The PIN is checked in the database, not by the login service.** On a correct PIN the database hands the server a one-time password for that person's login, used at once to open the session. So the login service never holds anything as short as a PIN, and the app needs no extra secret key.
+- **Five wrong PINs lock the account for 15 minutes.** A supervisor can send a new PIN link at any time.
+- **First PIN and forgotten PIN both use a one-time link**, valid 48 hours, made by someone who may manage staff. No OTP is sent.
+- **Staff logins are stored as `staff-<id>@staff.h1connect.invalid`** in the login service. Nobody types or sees this; staff only ever use mobile and PIN.
+- **The old prototype trigger still adds a row to `public.agents` for every new login.** It is a `public` object, so it is left alone until the owner says the prototype tables can go.
+- **A screen unused for 30 minutes signs out.** One setting for all roles for now; per-role times can follow.
+- **The filter bar shows only the filters a screen can use, but keeps one selection for the whole app.** A filter with nothing to choose from (one centre, no consultants yet) is left out, so there is never a control that does nothing.
+- **Mobile numbers are shown masked on Patient 360 for everyone for now.** A "show number" action for those allowed comes with the call screen in Phase 1.
+- **Settings screens are drawn from one description file.** A new list needs an entry there, not a new screen. The plan asks for admin screens for many lists; one pattern keeps them all the same for staff.
+- **Practice journeys can only be started on practice records**, so training never writes on a real patient's timeline.
+- **The practice journey is training data and is loaded in the live database**, marked as practice, because the Phase 0 demo and staff training need it. It is in `supabase/seed`, not in a migration.
+- **Boards refresh by asking again every 5 seconds**, not by a live push. It meets "within 5 seconds", needs no extra database setting, and works the same on a wall screen.
+- **The wall view shows initials** ("R. P.") and no Health1 ID.
+- **Each person sees the language set on their staff entry.** A label with no Gujarati or Hindi text shows the English.
+- **Raw webhook bodies are never copied into the audit log**, because they can hold patient details in a form nobody has checked.
+- **Lead stage lives in the journey, not on the lead.** Screens read `crm.lead_live`. `lead_stage_history` is a view over the event log, so there is one record of every move.
+- **One open lead per person.** A new enquiry from someone with an open lead is added to it as a touch; a new lead is made only when the last one is closed.
+- **Machine intake never asks "is this the same person?"** Same mobile and a similar name is taken as the same person; anything else is a new person. Staff can merge later.
+- **Lead score v1 is simple addition** from tables an admin can change: half the source quality, plus points for need, payer and being known. Distance and engagement join when their data exists.
+- **New leads go to the least loaded call-centre agent at the lead's centre**, capped at 40 open leads each. With nobody free, the lead sits under "Not given to anyone".
+- **Late lead work goes to the marketing head, then the unit head.** The plan names no call-centre supervisor role. Both levels are settings.
+- **An attempt counts as the first response.** The 5-minute clock stops at the first logged call, answered or not; an unanswered call starts a 2-hour "try again" task.
+- **Calls are logged by hand into `crm.call`** until telephony is connected; the dialler will write the same table.
+- **A lead with no centre given goes to the first centre in the list** (Shilaj).
+- **The lead API checks its key inside the database.** The route needs no service key: it calls one database function that verifies the key, stores the body raw, then processes it. So the app still needs only the two public Supabase settings.
+- **The API takes flat fields** (`utm_source`, `click_id`, ...) rather than a nested `attribution` object; simpler for a website form to send. `docs/API.md` was changed to match.
+- **Bad data is refused, not retried.** Only failures that might pass later (for example a database hiccup) are retried.
+- **One switched-off test login is kept** in the live database for build testing, so tests never need to create and delete login accounts.
+- **Appointment times are worked out, not stored.** The plan lists a `calendar_slot` table; instead a doctor's weekly OPD timings and away hours are stored and free times are computed from them, so changing a doctor's hours needs no slot clean-up. A `calendar_slot` view can be added for reporting.
+- **Reminders are rows in the notification queue** with a send-after time. Moving or cancelling an appointment cancels its unsent messages.
+- **Cancel reasons live in the same list as lost reasons**, marked as for appointments.
+- **A cancel or a no-show sends the lead back to Contacted** so that it is worked again, rather than leaving it at Appointment booked.
+- **Staff book for the lead's centre by default** and can pick another centre. Only doctors with OPD timings at that centre are offered.
+
+## Call Centre Module (owner's answers, 19 Dec 2026)
+
+The scope in `docs/call-centre-module.md` differs from the build brief in a few places. These settle them:
+
+- **No `cc_` tables.** Calls go in the existing `crm.call`, agents are `crm.staff`, and the new tables are `crm.call_transcript`, `crm.call_analysis`, `crm.call_scorecard` and `crm.call_score`. Settings go in the existing settings lists.
+- **Follow-ups are tasks.** The scope's `cc_followups` becomes task types in `crm.task`, so agents have one work list. (Chosen under the brief's "one task table" rule.)
+- **A paid AI model for call summaries, outcomes and scores is approved.** Speech-to-text is not chosen yet; it waits for the pilot on real recordings and its cost goes to the owner first.
+- **New role: Call centre head** (`0024`). Late lead and call work goes to this role first, then the unit head. The marketing head no longer receives it.
+- **Matching a call by phone number alone can find several family members.** The scope's rule stands: attach to the most recently active and mark for review.
+- **Order of work:** the rest of Phase 1 first (website forms, Meta and Google lead forms, WhatsApp inbox stub, LeadSquared import), then the call centre.
+
+## Phase 1 intake (19 Dec 2026)
+
+- **Website enquiries are read, not pushed.** The website keeps writing to its own tables and relaying to LeadSquared. H1 Connect reads new rows once a minute, so the website needed no change and nothing in `public` was touched. When the website is changed to post to `POST /api/v1/leads`, the pull is switched off.
+- **Old website rows are not imported.** Only rows created after the pull was installed become leads.
+- **A chat lead with no name is called "Website visitor"**, and a lead form with no name "Name not given"; the agent corrects it on the call.
+- **The webhook routes use an API key to reach the database**, like the lead API, so the app still needs no service key.
+- **A Meta delivery is never guessed.** Without the page token the answers cannot be read; the delivery waits for a person.
+- **One WhatsApp chat per person.** The plan's `conversation_assignment` is the table `crm.conversation`: who has the chat and whether it is open.
+- **A message from a shared family number goes to one person:** the one with an open chat, else an open lead, else the newest record. The event notes that several people share the number.
+- **Replies wait as "queued" until a provider is connected.** The screen says so on every chat. Nothing pretends to be sent.
+- **Giving a chat to someone else needs the same permission as giving a lead** ("Give a lead to another person"). Anyone who can reply can take a chat.
+- **The WhatsApp provider is still open** (plan section 20). The old prototype named AiSensy, so the webhook route reads its field names; this is the only part to change when the provider is confirmed.
+- **A late lead moves at most twice.** After two moves it stays with its agent and the escalation to the call centre head carries on, so a lead never circles for ever.
+- **Uploads are CSV only.** Reading Excel files needs an extra library; saving as CSV avoids it.
+- **Old leads from LeadSquared arrive in stage New with no call task.** Their LeadSquared stage and owner are kept on the first touch for reference. Mapping LeadSquared stages to ours needs a real export to look at first.
+- **Upload problems are stored as row number and reason only**, never the name or number from the row.
+- **A call does not store the other party's number.** It keeps a scrambled form (to link later calls from the same number) and the last four digits. The full number lives only on the person record, behind the contact permission.
+- **Unknown incoming callers are named "Caller" plus the last four digits** until an agent adds the real name.
+- **Every missed call gets a 15-minute call-back target for now.** The scope's "by 9:30 am next day after hours" needs the call centre's working hours, which are still an open item.
+- **Call-log uploads share the upload record table with lead uploads**, told apart by a yes/no column, so the migration needed no confirmation prompt.
+- **Owner's instruction, 19 Dec 2026: "Every thing consider autoapproved".** Work carries on without asking for approval; choices are recorded here and reported afterwards.
+
+## Phase 2 (19 Dec 2026)
+
+- **Tokens count up per doctor per day at each centre**, in order of check-in. Appointment time does not reorder the queue.
+- **Vitals can be skipped** ("Call in without vitals"), because not every OPD takes them.
+- **The outcome closes the consult.** Recording the outcome while the patient is still marked "with the doctor" also stamps the consult as over, so the doctor needs one action, not two.
+- **A walk-in's lead is not given a call task**: the patient is standing at the desk.
+- **The waiting-room screen needs a signed-in device.** It shows tokens and initials only.
+- **A case goes to the counsellor with the fewest open cases** at that centre. With no counsellor set up, it waits unowned and anyone who can work cases can take it.
+- **One estimate per case, many versions.** Lines are free text with an amount; package prices will pre-fill them later.
+- **An approved discount is shown beside the estimate**, not folded into a new version, so the original estimate stays as shared.
+- **Follow-up calls are counted from the first estimate**, on day 1, 3, 7, 15 and 30, and stop when a date is booked.
+- **The estimate is a page to print or show**, not a PDF: no extra library, and it prints from any phone.
+

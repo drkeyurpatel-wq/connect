@@ -1,0 +1,354 @@
+# H1 Connect — changelog
+
+## 19 Dec 2026 — Phase 2, slice 2: admission case, estimates, counsellor pipeline, discount approval
+
+Built:
+
+- `0033_admission_case.sql` (applied as two migrations) and `0034`: procedures and package prices (Settings lists, empty); the admission case; estimates with every version kept; the log of counselling, follow-up calls and doctor call-backs; discount requests. The case has its own journey: Advised → Estimate shared → Deciding → Date booked, with Admitted and Lost as ends. A case opens by itself from an OPD outcome that calls for one and goes to the least loaded counsellor.
+- Rules: 30-minute task to share the estimate; follow-up call tasks on day 1, 3, 7, 15 and 30; a rise of more than 10% needs a note; a discount needs an estimate, goes to the unit head as a 4-hour task, and can be approved in full or in part or refused with a note; closing as lost needs a reason, and the other hospital's name when that is the reason. The lead moves to "Admission advised".
+- Screens: **Admissions** (pipeline with counts and rupee value per stage; Mine; Lost), the **case screen**, and **Estimate to print or show**. My work opens the case from its tasks. Amounts are typed in rupees and stored in paise. Staff guide: `docs/guides/phase-2-admission-case.md`.
+
+How it was tested: 17 database checks, rolled back; 1 new unit test for rupee amounts; then a browser walk at phone width: a walk-in visit ending "Admission advised" opened the case; advice saved; a bad amount refused; estimate of ₹2,95,000; a higher estimate refused without a note, then saved; follow-up call logged and the next one set for day 3; discount of ₹20,000 asked, on My work for the unit head, refusal without a note refused, ₹15,000 approved and "to pay ₹3,80,000" shown on the case and the printable estimate; date booked and the card moved to Date booked; closed as lost to another hospital; the lead at Admission advised.
+
+Found and fixed: the lead could not reach "Admission advised" when the advice was recorded before the visit closed (`0034`); tasks made outside the journey rules for a case were not finished or cancelled by them (trigger generalised).
+
+Test leftovers, all switched off: one test doctor, one practice person (`H1-00000841`) with a lead, a visit and a case; a unit-head role row on the test login, removed.
+
+Stubbed or not built: pre-admission checklist; estimate from a package price; estimate as a PDF on WhatsApp; cashless desk payer check; EMI and second-opinion offers; consultant call-back request as its own task; marking a case Admitted (Phase 3).
+
+## 19 Dec 2026 — Phase 2, slice 1: OPD check-in, queue and visit outcome
+
+Built:
+
+- `0032_opd.sql`: the outcome list (7) and the "why they chose Health1" list (9), both editable in Settings; OPD visits with a token per doctor per day and the time of each step; permissions "See the OPD list", "Check in patients and move them through OPD", "Record what an OPD visit ended with". Check-in from an appointment, walk-in (makes the person and a Walk-in lead when new), one-tap steps in order, and an outcome that is needed before a visit can close. "Tests advised" makes a next-day task for the front desk. A finished visit moves the lead to Visit done; arriving closes its waiting call tasks.
+- Screens: **OPD today**, **Walk-in**, the **visit screen** and the **Waiting-room screen** (tokens and initials only). Staff guide: `docs/guides/phase-2-opd.md`.
+
+How it was tested: 12 database checks, rolled back (double check-in, walk-in without a reason, outcome before being seen, steps out of order, leaving without an outcome, follow-up without a date, and changes after closing are all refused; tokens count up; appointment and lead follow). Then a browser walk at phone width: check-in from Expected, walk-in with a bad then a good mobile, three step taps, outcome with a date, billing, left, the waiting-room screen showing "2 Z. O. W." and no full name, and the lead at Visit done.
+
+Test leftovers, all switched off: one test doctor, two practice people (`H1-00000839`, `H1-00000840`) with their leads, one appointment and two visits.
+
+Stubbed or not built: the admission case for "admission advised" (next slice); kiosk QR check-in; the queue on the patient's phone; cross-referral bookings; waiting-time reports.
+
+## 19 Dec 2026 — Call Centre Module, part 1: call log upload, matching, missed-call tasks, Calls screen
+
+Built (scope: `docs/call-centre-module.md`, phases 1 and part of 3):
+
+- `0030_call_ingest.sql`: calls from an uploaded DialShree call log go into the existing `crm.call`, one row per call id. Each is matched by phone number to a person and their lead; an unknown incoming caller becomes a lead; a missed call from a known person makes the task "Call back a missed call" (15 minutes, then the call centre head, then the unit head); a later connected call closes it. Agents are matched by a new field on Staff, "Name in the telephony system". Agents now see only their own calls and calls on their leads; permissions "See every agent's calls" and "Upload the call log".
+- `0031`: a missed-call task also closes when an agent logs "Spoke" by hand.
+- Screens: **Calls** (All, Missed not called back, Incoming, Outgoing; centre and date filters), **Upload call log** and its result screen.
+- `src/modules/acquire/call-import.ts` with tests. Staff guide: `docs/guides/call-centre.md`.
+
+How it was tested: 7 database checks plus 2 for the hand-logged call, rolled back; 3 unit tests; then in the browser a 6-row practice call log added 5 calls, made 2 leads from unknown callers, left 1 missed call waiting with its task shown on the lead, matched one agent by telephony name and showed the other as not matched, listed the unreadable row by number; the same file again added nothing; a sheet without a date column was refused in plain words.
+
+Differences from the scope, as decided: no `cc_` tables; follow-ups are tasks; the caller's number is not stored on the call, only a scrambled form and the last four digits.
+
+Test leftovers, all switched off: two practice people (`H1-00000835`, `H1-00000836`) with their leads and five calls, and two upload records.
+
+Stubbed or not built: recordings and their storage, transcripts, summaries, scores (need the speech-to-text choice); agent cards and funnel; the 48-hour "enquiry only, no appointment" follow-up (needs call outcomes from transcripts); working-hours rule for missed calls (every missed call gets 15 minutes for now); the real export's column names are unconfirmed.
+
+## 19 Dec 2026 — Phase 1, slices 7 and 8: late leads move on, stuck deliveries, lead upload
+
+Built:
+
+- `0028_lead_reassign_and_retry.sql`: every minute, a lead whose first-call task is past its target and that nobody has called goes to the next agent (at most twice per lead). Admins can re-run or set aside a stuck delivery from Settings → API keys.
+- `0029_lead_import.sql` and **Leads → Upload**: a CSV of up to 5,000 leads, with LeadSquared's column names understood. Options for old leads (keep their date, no call clock) and practice files. Each upload keeps its counts and the row numbers that failed. New permission "Upload a file of leads".
+- `src/lib/csv.ts`, `src/modules/acquire/lead-import.ts` with tests. Server actions now accept up to 4 MB.
+
+How it was tested: reassign and retry: 11 database checks, rolled back (not before the target time; moves to the other agent; not again straight away; second move; stops after two; not once called; stuck delivery re-run; a finished one refused; a Meta delivery without answers refused with its reason; set aside). Upload: 5 unit tests; then in the browser a 5-row LeadSquared-style file made 2 practice leads at the right centres and specialities with no call tasks, listed the 3 unusable rows by number, the same file again added nothing, a .txt file and a file with no mobile column were refused with plain messages.
+
+Test leftovers, all switched off: two practice people (`H1-00000833`, `H1-00000834`) and two upload records.
+
+Stubbed or not built: Excel files must be saved as CSV first; LeadSquared's activity history (calls, notes per lead) is not imported, only the lead with its original source, stage, owner and date; old leads all arrive in stage New.
+
+## 19 Dec 2026 — Phase 1, slice 6: WhatsApp inbox
+
+Built:
+
+- `0027_whatsapp.sql`: message templates (5 starting ones, none marked approved), one chat per person, messages, permissions "See WhatsApp chats" and "Reply to WhatsApp chats", the task "Reply on WhatsApp" (5 minutes, then the call centre head, then the unit head).
+- Rules in the database: an unknown number makes a lead; a known person gets a reply task (one per chat); free text only within 24 hours of the patient's last message; a template only if approved; STOP records "no promotional messages on WhatsApp"; the same provider message is taken once; delivery reports only move a message forward.
+- Screens: **WhatsApp** list and chat screen (thread, reply, note, template, take, give, put back, close). **My work** opens the chat from its task. Settings → **Message templates**; Settings → Connections → **Practice WhatsApp message**.
+- Route `/api/v1/webhooks/whatsapp` and connector `src/connectors/whatsapp`.
+
+How it was tested: 12 database checks, rolled back; then a browser walk at phone width against the live database: practice message in, chat appears under "Not taken by anyone" with "1 new", empty reply refused, reply shown as "Waiting to go out" and the chat became mine, note saved, a template approved in Settings and then sent, a second message made a "Reply on WhatsApp" task on My work that opened the chat, put back, take, close, task gone.
+
+Test leftovers, all switched off: one practice person (`H1-00000832`) with a lead, a chat and six messages.
+
+Stubbed or not built: no WhatsApp provider is connected, so nothing is delivered and the webhook route reads the field names the old prototype used for AiSensy (untested against a real provider); the self-service menu; one number per centre; sending the queued appointment confirmations and reminders; quiet hours; auto-reply to a new enquiry.
+
+## 19 Dec 2026 — Phase 1, slices 4 and 5: website enquiries, Meta and Google lead forms
+
+Built:
+
+- `0025_website_intake.sql`: once a minute the database reads the website's four enquiry tables (appointment requests, contact form, second opinion, chat leads) and makes a lead from each new row, with centre and speciality matched from what the visitor chose. It only reads; nothing in `public` changes and the website's LeadSquared relay keeps working. Rows from before today are not imported.
+- `0026_webhook_leads.sql` and two routes: `/api/v1/webhooks/meta` and `/api/v1/webhooks/google-ads`. Signature or key is checked, the delivery is stored, then the lead is made. See `docs/API.md` section 5.1.
+- Connectors `src/connectors/meta`, `google-ads` and `website`. Settings → Connections shows all three.
+- New environment keys: `META_PAGE_ACCESS_TOKEN`, `WEBHOOK_INTAKE_API_KEY`.
+
+How it was tested: website: 8 database checks, rolled back (each of the four forms, the same row twice, the same person on two forms, a bad phone number, a pull of an old row, a second pull taking nothing); the minute job was then seen running. Meta and Google: 6 unit tests, then the two routes were called on the app running in the build session against the live database: Meta verify challenge answered; wrong token 403; bad signature 401; good signature with no page token stored and waiting; Google wrong key 401; good delivery made a practice lead with its click id and a 5-minute call task; the same delivery again made nothing new; a delivery with no phone waits for a person; a non-JSON body 400.
+
+Test leftovers, all switched off: one practice person (`H1-00000831`), one switched-off key, three test deliveries.
+
+Stubbed or not built: neither webhook is connected to a real Meta or Google account yet (keys are not set on Vercel); a delivery waiting for a person cannot yet be re-run from the screen; nothing is sent back to Meta or Google (Phase 5); consent is not captured from the forms.
+
+## 19 Dec 2026 — Phase 1, slice 3: appointments
+
+Built:
+
+- `0022_appointments.sql`: kinds of appointment (6), a doctor's weekly OPD timings, hours when a doctor is away, appointments; permissions "See appointments" and "Book, move and cancel appointments"; cancel reasons (4); the task "Call the patient who did not come" (4 hours, then the unit head). Functions to list free times, book, move, cancel and mark a no-show; each writes one event. The view `appointment_live`.
+- `0023_no_show_lead_stage.sql`: a lead whose patient did not come goes back to Contacted.
+- Screens: **Appointments** (one day, filters for centre, speciality, consultant), **Book appointment** (from a lead or a patient), and the **appointment screen** (move, cancel, patient did not come). The lead screen and the patient screen each show the person's appointments.
+- Settings lists: **OPD timings**, **Doctor not available**, **Kinds of appointment**. Settings forms can now take a time, a date, and a date with time (typed in India time).
+
+How it was tested: 13 checks in the database, rolled back (free times leave out a blocked time; a full, blocked or past time is refused; booking moves the lead and closes its task; three messages queued; moving replaces them; a lead reason is refused for a cancel; cancel frees the time and moves the lead back; no-show before time is refused; no-show makes the callback task). Then a browser walk at phone width against the live database with a test doctor and a practice lead: added a "doctor not available" hour in Settings, booked from the lead, saw the taken time as Full, moved, cancelled, booked again from the patient screen, marked did not come and saw the task on the patient screen. Security advisor: 0 findings in `crm`.
+
+Test leftovers, all switched off: one test doctor with its timings, one practice person (`H1-00000830`) with one lead and two appointments, and their events in the log.
+
+Also added: the role **Call centre head** (`0024`), which now hears about late lead work first; a no-show callback goes to it after 1 hour and to the unit head after 2.
+
+Stubbed or not built: confirmations and reminders are queued but nothing sends them until WhatsApp is connected; no waitlist or overbooking; a no-show is marked by hand; leave and theatre hours are typed in, not pulled from HRMS or the OT board; booking from WhatsApp, the website and the API; check-in (Phase 2).
+
+## 19 Dec 2026 — Phase 1, slice 2: lead intake API and API keys
+
+Built:
+
+- `0021_api_intake.sql`: API keys (only a hash is stored), `POST /api/v1/leads` handled in the database, every delivery stored raw in `crm.webhook_inbox` before it is processed, and a retry every minute for failed ones after 1, 5, 15, 60 and 240 minutes, then left for a person.
+- `src/app/api/v1/leads/route.ts`: checks the body, refuses unknown fields, answers in plain JSON.
+- **Settings → API keys**: make a key (shown once), see when each was last used, switch one off, and see deliveries that need a look.
+- `docs/API.md` now describes the call as built.
+
+How it was tested (app running in the build session against the live database): a key was made on the screen and was not shown again after reload; then the API was called: no key and wrong key gave 401; a body with a short name and an unknown field gave 422 naming both; an 11-digit mobile gave 422; a non-JSON body gave 400; a good body gave 201 and the lead appeared under "Not given to anyone" at the right centre with its campaign; the same delivery again gave 200 and wrote nothing; the same person from another source was added to the same lead; after switching the key off, 401. Security advisor: 0 findings in `crm`.
+
+Test leftovers: one switched-off test login ("ZZ Test Login"), kept to be reused for later tests so that no accounts need deleting; one switched-off practice person (`H1-00000829`); one switched-off key; two processed test deliveries in the inbox.
+
+Not built yet: Meta and Google lead-form webhooks, the website's own forms posting here, consent on the API call, and reading leads through the API. An unknown `speciality_code` is ignored without a message.
+
+## 19 Dec 2026 — Phase 1, slice 1: lead inbox
+
+Built:
+
+- `0019_leads.sql`: sources (19), campaigns, lost reasons (7), scoring rules, assignment rule, leads, touches, calls; permissions "See leads", "Work on leads", "Give a lead to another person"; the lead journey with its eight stages, three kinds of task and their target times.
+- `0020_lead_functions.sql`: one intake function for every source; staff actions (add, log call, set callback, close, give to someone); the views `lead_live` and `lead_stage_history`. Two engine functions were extended: a task made for a lead goes to the lead's owner, and an event that names a lead in its payload moves that lead's journey.
+- Screens: **Leads** (Mine, Not given to anyone, All open, Closed; search; filters for centre, speciality, source, dates), **Lead board** with wall view, **Add lead**, and the **lead screen** with After a call, Set a callback, Owner, Close this lead, the calls, where they came from and what has happened.
+- **My work** now shows tasks given to you by name whichever role you are working in, and a lead task opens the lead instead of offering Done.
+- The prototype screens in `src/app/leads` are replaced.
+
+Rules as built:
+
+- A new lead is scored (half the source's quality, plus points for need, payer and being a known person), given to the least loaded call-centre agent at that centre under a cap of 40 open leads, and gets "Call the new enquiry" with 5 minutes.
+- A known person with an open lead: the enquiry is added to that lead and the first source is kept. A different name on the same mobile is a new person in the same family, with their own lead.
+- The same delivery sent twice (same key) writes nothing the second time.
+- First response time is stamped on the first logged call.
+
+How it was tested: 14 checks in the database, rolled back (intake, repeat delivery, repeat enquiry, family member, unknown source, scoring, assignment between two agents, direct edit refused, no answer, callback, spoke, close rules, giving a lead away, an appointment event moving the stage). Then in a browser at phone width with throwaway agents against the live database: bad mobile refused; lead created with score 80 and a 5-minute task; the same person entered again went to the same lead; the task appeared in My work and opened the lead; No answer, callback, Spoke, change owner, board, wall view, close rules and Closed list all behaved as above. Two faults found and fixed: personally owned tasks did not show when working in another role, and a lead task could be marked Done without logging the call. Security advisor: 0 findings in `crm`.
+
+Not built yet in Phase 1: intake from the website, Meta and Google (the API and webhooks), appointments and reminders, WhatsApp inbox, the dialler, the LeadSquared import, and reassigning a lead by itself when it goes late. Shifts and language are not used in assignment yet. The older prototype API routes under `src/app/api` are untouched.
+
+## 18 Dec 2026 — Phase 0, slice 10: board, wall view, labels in three languages, connections
+
+Built:
+
+- `0017_board_labels_connectors.sql`, `0018_audit_skip_webhook_inbox.sql`: `crm.translation`, `crm.webhook_inbox`, `crm.connector_status`, the view `crm.journey_board`; raw webhook bodies are kept out of the audit log.
+- **Board** (`/board`): the shared board component, a column per stage and a card per patient, with the filter bar; refreshes every 5 seconds.
+- **Wall screen view**: the same board with names shown as initials and no header.
+- **Labels**: the header, My work and task words now come from the translation table and follow the language on the staff entry. 16 labels have Gujarati and Hindi text. Settings has a "Screen labels" list.
+- **Connections** page in Settings: one tile per outside system. HRMS shows as "Test data only, not connected".
+
+How it was tested (browser at phone width, throwaway App admin set to Gujarati, live database): header and My work show in Gujarati; the board shows a practice patient under New with "1 task waiting, on time"; the wall view hides the name and the header; finishing the task in another tab moved the card to Called on the wall by itself in about 4 seconds; Connections and Screen labels load. Security advisor: 0 findings in `crm`. 12 tests pass.
+
+Needs a person: the Gujarati and Hindi wording was written by the build, not by a native speaker. Each label has a "checked" tick in Settings; all are unticked.
+
+Not built yet: only the header and My work use the translation table; the other screens are still English in the code. No connector writes to the webhook inbox yet.
+
+Test leftovers: one more practice person (`H1-00000827`), switched off.
+
+## 18 Dec 2026 — Phase 0, slice 9: settings, late work on the home screen, practice journey, staff guide
+
+Built (code only, plus practice data; no schema change):
+
+- **Settings**: 18 lists drawn from one description file (`src/lib/admin/lists.ts`): centres, wards, beds, theatres, staff, roles given to staff, consultants, teams, team specialities, specialities, payers, target times, escalation levels, kinds of task, journeys, stages, stage rules and automation rules. Each has a list, Add and a change form. Shown only to those with the matching permission; the database checks again on save.
+- **PIN link** on a staff member's page.
+- **Late work sent up to you** on the home screen: open escalations for the role in use, closed only with a note.
+- **Practice record** tick on Add patient, and **Start: Practice journey** on a practice record.
+- `supabase/seed/practice_journey.sql`, loaded into the database: a three-stage practice journey with two tasks and a 5-minute target time.
+- `docs/guides/phase-0-foundation.md`: the staff guide, with pictures.
+
+How it was tested (browser at phone width, throwaway App admin, live database): settings index shows four groups and 18 lists; a ward was added, changed and switched off; a repeated short code is refused in plain words; a staff member was added, given a role and a PIN link was made; an unknown list gives "page not found". Then the Phase 0 demo: a practice record was created, the practice journey started, the task appeared in My work, was made late, went red and appeared under "Late work sent up to you", could not be closed without a note, was closed with one, and two Done presses took the journey to its end. The patient's timeline shows every step.
+
+Test leftovers: one more practice person (`H1-00000826`), switched off. The practice journey and its settings stay for training.
+
+Not built yet: checklists and fixed lists such as lost reasons get their settings lists in the phase that creates their tables. Undoing a merge, editing a patient and recording consent have no screen yet. Labels are in English only. The timeline shows stage codes, not stage names.
+
+## 18 Dec 2026 — Phase 0, slice 8: patients, Patient 360, merge, the shared filter bar
+
+Built:
+
+- `0015_person_screens.sql`, `0016_person_search_fix.sql`: search by name, Health1 ID, mobile or its last four digits; possible duplicates of a record; the signed-in person's permissions.
+- **Patients** list with search and the shared filter bar (centre, from, to). The filter choice is kept as the user moves between screens.
+- **Add patient**: name, mobile, date of birth, gender, city, language. A likely duplicate stops the save and shows the existing record, with "Open this patient" and "This is a different person. Add anyway".
+- **Patient 360**: header, timeline in plain words, open tasks, family on the same mobile, consent, events attended, and for those allowed, possible duplicates with "Merge into this record" (reason required).
+- The header on every screen now has My work and Patients.
+- Opening the list or a record writes a read row to the audit log.
+
+How it was tested (browser at phone width, throwaway account, live database): list loads; search by Health1 ID, full mobile, last four digits and part of a name each find the right record; date filter narrows the list and is still set after leaving and coming back; bad mobile refused with the typed name kept; a new patient opens their 360 with "Record created"; a misspelt repeat on the same mobile shows the warning; "Add anyway" creates it; a different name on the same mobile is added without warning and shows as family; merge removes the duplicate, adds a timeline line, and the merged record points to the one kept. One fault found and fixed: a search with digits was also matched as a name and returned everyone.
+
+Test leftovers: three practice people (`H1-00000823` to `825`, names starting "ZZ") are marked as practice records and switched off; the next real person gets `H1-00000826`.
+
+Not built yet: editing a patient's details, recording consent and undoing a merge have no screen. Consultant, payer and source filters appear when those lists have entries. Timeline words are in English only.
+
+## 17 Dec 2026 — Phase 0, slice 7: sign-in with mobile and PIN, role switcher, My work
+
+Built:
+
+- `0013_staff_sign_in.sql`, `0014_my_profile_role_id.sql`: PIN stored as a hash; five wrong tries lock the account for 15 minutes; one-time links for setting a PIN (48 hours); `crm.my_profile` for the header.
+- Screens: `/login` (mobile and 6-digit PIN), `/set-pin` (opens from the one-time link), and the home screen "My work", which lists the open tasks for the role and centre in use, oldest first, with a Done button.
+- Header on every staff screen: name, "Working as" role and centre switcher (shown when a person has more than one role), Sign out.
+- A screen left unused for 30 minutes signs out and asks for the PIN again (`SESSION_IDLE_MINUTES`).
+- Every sign-in writes an audit row; opening the work list writes a read row for each patient shown.
+- The first App admin (the owner) is on the staff list with a one-time PIN link.
+
+How it was tested: with a throwaway test account, through the live API and login service, called from the database: weak PIN refused, bad link refused, wrong PIN refused, correct PIN opened a real session, and that session saw only its own centre. The test account was then removed. Typecheck, lint, build and 11 tests pass.
+
+Then walked in a browser at phone width, with a second throwaway account against the live database: not signed in goes to sign-in; incomplete link, weak PIN and two different PINs are each refused with a plain message; PIN set; wrong PIN and bad mobile refused; sign-in opens "My work" with the open task; switching role changes the list; Done clears the task; 31 minutes unused signs out; Sign out works. Two phone layout faults found and fixed (role chooser ran off the edge, task name was cut short). Test accounts, tasks and settings were removed; three test events (`task.created` x2, `task.completed` x1) stay in the event log because it cannot be edited.
+
+Not tested: the Vercel preview itself. The browser walk used the app running in the build session.
+
+Not built yet: signing out is not written to the audit log. Staff are added by hand; the HRMS sync does not write staff yet. Labels are in English only.
+
+## 17 Dec 2026 — `crm` schema exposed through the API
+
+Done, on the owner's word: `0012_expose_crm_schema.sql` sets the API's schema list to `public, graphql_public, crm`.
+
+How it was checked, by calling the live API from the database: the list now reads `public, graphql_public, crm`; a website table in `public` still answers (200); a call to `crm` without signing in is refused ("permission denied for schema crm"), as it should be.
+
+Note: the list is now a database setting. The "Exposed schemas" box in the Supabase dashboard no longer decides it.
+
+## 17 Dec 2026 — Phase 0, slice 6: display helpers, connector shape, HRMS stub
+
+Built (code only; no database change):
+
+- `src/lib/format.ts`: amounts in Indian format from paise (₹3,45,000; ₹3.9 L), India time from UTC, one stored form for mobile numbers (same rules as the database), masked mobile, plain-word clocks.
+- `src/connectors/types.ts`: the one shape every connector follows (`handleInbound`, `send`, `healthCheck`).
+- `src/connectors/hrms`: HRMS staff sync as a stub with four made-up test staff.
+- `tests/` with Vitest (a free development tool, added to `package.json`); `npm test` runs 11 tests.
+
+How to test: `npm test`. Typecheck, lint and build pass.
+
+Stubbed: the HRMS connector returns test data only and says so in its health check. It does not write staff to the database yet; that comes with sign-in.
+
+## 17 Dec 2026 — old RoboLapCon tables dropped
+
+Done, on the owner's word:
+
+- `0010_drop_robolapcon_public.sql`: checks the counts once more, then drops the 23 old tables, 2 views, their functions and 14 types from `public`, and the copy function. No CASCADE.
+- `0011_drop_get_event_by_slug.sql`: one leftover function.
+
+How it was checked: `public` has 29 tables left, none named `rlc_*` or `event*`; website, prototype and `h1t_*` tables untouched; `public.audit_log` still has 4,304 rows; `crm` still has 822 people, 822 registrations, 1,512 messages, 1,208 check-ins. Security advisor: 0 findings in `crm`; `public` down from 120 to 29.
+
+Cannot be undone from the repository. Polls, poll answers and audience questions are gone, as decided.
+
+## 17 Dec 2026 — RoboLapCon 2026 copied into the Events tables
+
+Done: `crm_private.copy_robolapcon()` was run once on the owner's word. No file or schema change.
+
+How it was checked: each new table was counted against its old table; all 13 match (`docs/AUDIT.md` section 4.3). 822 people hold `H1-00000001` to `H1-00000822`; 819 have a mobile, 545 an email; 4 registrations are marked "needs review"; 1,644 events written.
+
+Not done: the old `rlc_*` and `events` tables are untouched. The Health1 ID format is now fixed, since real IDs exist.
+
+## 17 Dec 2026 — Phase 0, slice 5: Events tables and the RoboLapCon copy
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0009_programme.sql`: sixteen `programme_*` tables with row-level security, the "Run events" permission, and `crm_private.copy_robolapcon()`.
+
+How it was tested: the copy was run in a transaction and rolled back. Every table matched its old count (see `docs/AUDIT.md` section 4.3); 822 delegates gave 822 people; 4 delegates are marked for review. Security advisor: 0 findings in `crm` and `crm_private`.
+
+Not done yet:
+
+- The real copy has not been run. `crm.person` and `crm.programme` are still empty.
+- No Events screens; those are Phase 5.
+- The old RoboLapCon tables are untouched and stay until the owner confirms.
+
+## 17 Dec 2026 — Phase 0, slice 4: journeys, tasks, target times, escalation
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0008_engine.sql`: settings tables `journey_definition`, `stage`, `stage_rule`, `automation_rule`, `task_type`, `sla_policy`, `sla_escalation_level`; running tables `journey_instance`, `task`, `escalation`, `notification`; the view `task_live` with a colour per task.
+- The engine: a trigger on the event log starts journeys, moves stages, makes and closes tasks and queues messages. A check every minute turns tasks amber and red and moves late ones up the chain.
+- Staff actions: `crm.raise_event`, `crm.task_complete`, `crm.task_assign`, `crm.escalation_close`, `crm.journey_override_stage`.
+
+How it was tested (a practice journey New, Called, Done, run as a front-desk user, then rolled back):
+
+- Starting the journey made the task "Call the patient", green, 5 minutes on the clock.
+- At 60% of the time the task turned amber; past the time it turned red, went to the front desk at once and to the unit head 10 minutes later, with a notice queued for each.
+- Closing an escalation without a note is refused; the front desk cannot close the unit head's escalation.
+- Finishing the call moved the stage to Called and made the next task; the late task is marked "not in time".
+- The visit event ended the journey, cancelled the open task and queued a notice.
+- Refused: editing a task row directly, raising an engine event by hand, moving a stage by hand without the permission.
+- Security advisor: 0 findings in `crm` and `crm_private`. The minute check ran on its own and succeeded.
+
+Not built yet:
+
+- No screens. Queued notices are not sent anywhere yet; the "app" ones will show on screen, WhatsApp and SMS wait for their connectors.
+- No journeys, task types or target times are stored; the real ones come with Phase 1 and the admin screens.
+- Working hours are not applied to target times.
+
+## 17 Dec 2026 — Phase 0, slices 2 and 3: event log, audit log, person record
+
+Built (database only, schema `crm`; nothing in `public` changed):
+
+- `0004_event_and_audit.sql`: `crm.event`, append-only, one partition a month, with a single writer function that ignores a repeated key; `crm.audit_log`, filled by a trigger on every `crm` table, plus `crm.log_read` for screens to record a view.
+- `0005_person.sql`: household, person, contacts, identifiers, consent and merge log; Health1 ID; duplicate check (`crm.person_find_matches`); `crm.person_create`, `crm.consent_record`, `crm.person_merge`, `crm.person_unmerge`.
+- `0006_person_fixes.sql`: two faults found in testing (staff could not draw the next Health1 ID; App admin could not save a mobile number).
+- `0007_event_key_policy.sql`: closes the one security advisor note.
+
+How it was tested (as a signed-in staff member in the database, then rolled back):
+
+- New person gets `H1-00000001`, mobile shown as `XXXXXX2345`, event `person.created` written.
+- Same name and mobile again: stopped, existing record shown with score 80.
+- Different name on the same mobile: created, both people put in one household.
+- Merge moves consent and retires the duplicate; undo restores the person, the mobile and the consent.
+- Changing or deleting an event is refused. Sending the same event key twice gives one event.
+- A wrong mobile number is refused.
+- Every insert and update left an audit row.
+- A billing user sees people but no mobile numbers, and is refused when adding or merging.
+- Security advisor: 0 findings in `crm` and `crm_private`.
+
+Not built yet:
+
+- No screen yet; still waiting for `crm` to be added to the exposed schemas.
+- Journey, task, target-time and notification tables come next.
+- Monthly event partitions exist to Dec 2027; the job that adds later months is not written.
+
+## 17 Dec 2026 — Phase 0, slice 1: `crm` schema and master lists
+
+Built:
+
+- `0001_remove_medhackathon.sql` applied: the three MedHackathon tables and three functions are gone.
+- `0002_crm_schema_and_masters.sql`: schemas `crm` and `crm_private`; 15 master tables (centre, staff, speciality, team, team_speciality, ward, bed, theatre, role, permission, role_permission, staff_role, consultant, consultant_centre, payer); three access helpers; 45 row-level security policies.
+- `0003_seed_masters.sql`: 6 centres, teams Alpha and Bravo at Shilaj, 30 specialities, 20 roles, 12 permissions, 79 role-permission links, 2 payers.
+
+How it was tested (in the database, then rolled back):
+
+- A front-desk user at Shilaj sees 1 centre, 2 teams, 30 specialities and only their own staff row, and is refused when adding a ward.
+- A login with no staff record sees 0 rows.
+- An app admin sees all 6 centres, can add a ward, and is refused when deleting one.
+- Security advisor: 0 findings in `crm` and `crm_private`.
+
+Not built yet:
+
+- No screen reads `crm` yet. The `crm` schema must first be added under Supabase, Settings, API, Exposed schemas.
+- Wards, beds, theatres, consultants and staff are empty. Alpha and Bravo have no specialities assigned.
+- Sign-in is still the prototype's email login.
+
+## 17 Dec 2026 — first session: audit and contracts
+
+Built:
+
+- `docs/AUDIT.md`: what the prototype holds, what is reused and replaced, every `public` table by owner with exact row counts, and the RoboLapCon before-and-after table (the "after" column is filled when the copy runs).
+- `docs/EVENTS.md`: the v1 event list with envelope and payloads.
+- `docs/API.md`: the v1 endpoints, inbound and outbound webhooks.
+- `docs/DECISIONS.md`: choices made so far.
+
+How to check: read the three documents against BUILD_PLAN sections 3, 13 and 22. `npm run typecheck`, `npm run lint` and `npm run build` pass; no code changed.
+
+Not done in that step: no database change. The `prototype-v0` tag is not on GitHub yet.

@@ -1,75 +1,170 @@
-import { notFound, redirect } from 'next/navigation';
-import { getCurrentAgent } from '@/lib/auth';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { logPhiRead } from '@/lib/audit';
-import { AppShell } from '@/components/AppShell';
+import { requireStaff } from '@/lib/staff';
+import { formatDateTimeIST, formatDuration } from '@/lib/format';
+import { eventDetail, eventLabel } from '@/lib/event-labels';
+import { StaffShell } from '@/components/staff/StaffShell';
+import { AppointmentList, type AppointmentRow } from '@/components/staff/AppointmentList';
+import { CallForm, CallbackForm, CloseForm, OwnerForm } from './LeadActions';
 
-export default async function LeadDetailPage({ params }: { params: { id: string } }) {
-  const agent = await getCurrentAgent();
-  if (!agent) redirect('/login');
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAYER: Record<string, string> = { cash: 'Self-pay', insurance: 'Insurance', corporate: 'Corporate', pmjay: 'PMJAY', other_scheme: 'Other scheme' };
+const NEED: Record<string, string> = { surgical: 'Surgery or procedure', medical: 'Medical treatment', health_check: 'Health check', other: 'Something else' };
+const LANGUAGE: Record<string, string> = { en: 'English', gu: 'Gujarati', hi: 'Hindi' };
 
-  const supabase = createClient();
-  const { data: lead } = await supabase
-    .from('leads')
-    .select('*')
-    .eq('id', params.id)
-    .is('deleted_at', null)
-    .maybeSingle();
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <h2 className="text-base font-semibold">{title}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
 
-  if (!lead) notFound();
+/** One lead: who, from where, what is waiting, and the actions an agent takes after each call. */
+export default async function LeadPage({ params, searchParams }: { params: { id: string }; searchParams: { notice?: string } }) {
+  const { profile, role, permissions } = await requireStaff();
+  if (!uuid.test(params.id)) notFound();
+  const crm = createClient().schema('crm');
+  const { data } = await crm.from('lead_live').select('*').eq('id', params.id).maybeSingle();
+  if (!data) notFound();
+  const lead = data as Record<string, string | number | boolean | null> & {
+    id: string; person_id: string; centre_id: string; full_name: string; health1_id: string; stage_name: string; score: number;
+    colour: 'green' | 'amber' | 'red' | 'none'; closed_at: string | null; owner_staff_id: string | null; created_at: string;
+  };
+  const canWork = permissions.has('lead.work') && !lead.closed_at;
+  const canAssign = permissions.has('lead.assign') && !lead.closed_at;
 
-  await logPhiRead({
-    actorId: agent.userId,
-    actorRole: agent.role,
-    tableName: 'leads',
-    rowId: lead.id,
-  });
-
-  const [{ data: activities }, { data: stages }] = await Promise.all([
-    supabase.from('lead_activities').select('*').eq('lead_id', lead.id).order('created_at', { ascending: false }).limit(100),
-    supabase.from('lead_stages').select('id, name').order('stage_order'),
+  const [events, touches, calls, reasons, staff, appts] = await Promise.all([
+    crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'lead').eq('subject_id', lead.id).order('occurred_at', { ascending: false }).limit(100),
+    crm.from('touch').select('id, occurred_at, kind, utm_source, utm_campaign, landing_page_url, source:source_id(name)').eq('lead_id', lead.id).order('occurred_at', { ascending: false }).limit(20),
+    crm.from('call').select('id, started_at, disposition_code, note, staff:staff_id(full_name)').eq('lead_id', lead.id).order('started_at', { ascending: false }).limit(50),
+    canWork ? crm.from('lost_reason').select('code, name, needs_date').eq('applies_to', 'lead').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
+    canAssign ? crm.from('staff').select('id, full_name').eq('active', true).is('deleted_at', null).order('full_name').limit(500) : Promise.resolve({ data: null }),
+    permissions.has('appointment.view')
+      ? crm.from('appointment_live').select('id, slot_start, status, consultant_name, type_name').eq('lead_id', lead.id).order('slot_start', { ascending: false }).limit(20)
+      : Promise.resolve({ data: null }),
+    crm.rpc('log_read', { p_table: 'lead', p_row_id: lead.id, p_person_id: lead.person_id, p_centre_id: lead.centre_id }),
   ]);
-  const stageMap = new Map((stages ?? []).map((s) => [s.id, s.name]));
+  const timeline = (events.data ?? []) as { id: string; name: string; occurred_at: string; payload: Record<string, unknown> }[];
+  const touchRows = (touches.data ?? []) as unknown as { id: string; occurred_at: string; kind: string; utm_source: string | null; utm_campaign: string | null; landing_page_url: string | null; source: { name: string } | null }[];
+  const callRows = (calls.data ?? []) as unknown as { id: string; started_at: string; disposition_code: string; note: string | null; staff: { full_name: string } | null }[];
+
+  const now = Date.now();
+  const left = lead.next_due_at ? (new Date(String(lead.next_due_at)).getTime() - now) / 1000 : null;
+  const facts = [
+    ['Came from', lead.source_name], ['Centre', lead.centre_name], ['Speciality', lead.speciality_name],
+    ['Needs', lead.concern_type ? NEED[String(lead.concern_type)] : null], ['Concern', lead.concern_text],
+    ['Pays by', lead.payer_type ? PAYER[String(lead.payer_type)] : null], ['Speaks', lead.preferred_language ? LANGUAGE[String(lead.preferred_language)] : null],
+    ['City', lead.city], ['With', lead.owner_name ?? 'Not given to anyone'],
+    ['First response', lead.first_response_seconds === null ? 'Not yet' : `${formatDuration(Number(lead.first_response_seconds))} after the enquiry`],
+    ['Tries without contact', lead.attempts ? String(lead.attempts) : null],
+    ['Callback', lead.callback_at ? formatDateTimeIST(String(lead.callback_at)) : null],
+  ].filter(([, v]) => v !== null && v !== undefined && v !== '') as [string, string][];
+  const minCallback = new Date(now + 5.5 * 3600_000).toISOString().slice(0, 16);
 
   return (
-    <AppShell agent={agent}>
-      <div className="p-6">
-        <h1 className="text-2xl font-semibold">
-          {lead.first_name} {lead.last_name ?? ''}
-        </h1>
-        <div className="mt-1 text-sm text-slate-500 font-mono">{lead.phone}</div>
+    <StaffShell profile={profile} activeRole={role}>
+      <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
+      {searchParams.notice === 'repeat' ? (
+        <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">This person already had an open lead. The new enquiry was added to it.</p>
+      ) : null}
 
-        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <section className="rounded-lg border border-slate-200 bg-white p-4 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-3 text-sm font-semibold uppercase text-slate-500">Activity timeline</h2>
-            <ul className="flex flex-col gap-3">
-              {(activities ?? []).map((a) => (
-                <li key={a.id} className="rounded border border-slate-100 p-3 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span className="font-mono">{a.activity_type}</span>
-                    <span>{new Date(a.created_at).toLocaleString()}</span>
-                  </div>
-                  {a.content && <div className="mt-1 text-sm">{a.content}</div>}
+      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h1 className="break-words text-xl font-semibold">{lead.full_name}</h1>
+          <span className="text-base text-slate-600">{lead.health1_id}</span>
+          <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">Score {lead.score}</span>
+          {lead.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
+        </div>
+        <p className="mt-1 text-base">
+          <span className="font-medium">{lead.stage_name}</span>
+          {lead.closed_at ? <span className="text-slate-700"> · {String(lead.lost_reason_name ?? '')}{lead.deferred_until ? `, call again on ${String(lead.deferred_until)}` : ''}</span> : null}
+        </p>
+        {!lead.closed_at ? (
+          <p className={`mt-1 text-sm ${lead.colour === 'red' ? 'font-semibold text-red-800' : lead.colour === 'amber' ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
+            {lead.next_task ? `${String(lead.next_task)} · ${left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`}` : 'Nothing is waiting on this lead.'}
+          </p>
+        ) : lead.close_note ? <p className="mt-1 text-sm text-slate-700">Note: {String(lead.close_note)}</p> : null}
+        <p className="mt-1 text-sm text-slate-700">
+          Mobile {String(lead.mobile_masked ?? 'not on record')} · Enquired {formatDateTimeIST(lead.created_at)} ·{' '}
+          <Link href={`/people/${lead.person_id}`} className="font-medium text-brand">Open patient screen</Link>
+        </p>
+      </section>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          {canWork ? <Card title="After a call"><CallForm leadId={lead.id} /></Card> : null}
+          <Card title="About this enquiry">
+            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {facts.map(([k, v]) => (
+                <div key={k}><dt className="text-xs font-medium text-slate-500">{k}</dt><dd className="break-words text-sm">{v}</dd></div>
+              ))}
+            </dl>
+          </Card>
+          <Card title="What has happened">
+            {timeline.length === 0 ? <p className="text-sm text-slate-600">Nothing yet.</p> : (
+              <ol className="space-y-3">
+                {timeline.map((e) => {
+                  const detail = eventDetail(e.name, e.payload ?? {});
+                  return (
+                    <li key={e.id} className="border-l-2 border-slate-200 pl-3">
+                      <div className="text-sm font-medium">{eventLabel(e.name)}{detail ? <span className="font-normal text-slate-600"> · {detail}</span> : null}</div>
+                      <div className="text-xs text-slate-500">{formatDateTimeIST(e.occurred_at)}</div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          {appts.data ? (
+            <Card title="Appointments">
+              <AppointmentList rows={appts.data as AppointmentRow[]}
+                bookHref={permissions.has('appointment.manage') && !lead.closed_at ? `/appointments/new?lead=${lead.id}` : null} />
+            </Card>
+          ) : null}
+          {canWork ? <Card title="Set a callback"><CallbackForm leadId={lead.id} min={minCallback} /></Card> : null}
+          {canWork && (canAssign || lead.owner_staff_id !== profile.staff_id) ? (
+            <Card title="Owner">
+              <OwnerForm leadId={lead.id} me={profile.staff_id} isMine={lead.owner_staff_id === profile.staff_id}
+                staff={canAssign ? ((staff.data ?? []) as { id: string; full_name: string }[]).map((s) => ({ value: s.id, label: s.full_name })) : null} />
+            </Card>
+          ) : null}
+          <Card title="Calls">
+            {callRows.length === 0 ? <p className="text-sm text-slate-600">No calls logged yet.</p> : (
+              <ul className="space-y-2">
+                {callRows.map((c) => (
+                  <li key={c.id} className="text-sm">
+                    <span className="font-medium">{c.disposition_code.replace(/_/g, ' ')}</span>
+                    <span className="text-slate-600"> · {formatDateTimeIST(c.started_at)}{c.staff ? ` · ${c.staff.full_name}` : ''}</span>
+                    {c.note ? <div className="text-slate-700">{c.note}</div> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Where they came from">
+            <ul className="space-y-2">
+              {touchRows.map((t) => (
+                <li key={t.id} className="text-sm">
+                  <span className="font-medium">{t.source?.name ?? 'Unknown'}</span>
+                  <span className="text-slate-600"> · {formatDateTimeIST(t.occurred_at)}</span>
+                  {t.utm_campaign || t.utm_source ? <div className="text-slate-600">Campaign: {[t.utm_source, t.utm_campaign].filter(Boolean).join(' / ')}</div> : null}
                 </li>
               ))}
-              {(!activities || activities.length === 0) && (
-                <li className="text-sm text-slate-500">No activity yet.</li>
-              )}
             </ul>
-          </section>
-
-          <aside className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <dl className="grid grid-cols-2 gap-y-2 text-sm">
-              <dt className="text-slate-500">Stage</dt><dd>{stageMap.get(lead.stage_id) ?? '—'}</dd>
-              <dt className="text-slate-500">Priority</dt><dd className="capitalize">{lead.priority}</dd>
-              <dt className="text-slate-500">Email</dt><dd className="truncate">{lead.email ?? '—'}</dd>
-              <dt className="text-slate-500">UHID</dt><dd className="font-mono text-xs">{lead.hmis_patient_uhid ?? '—'}</dd>
-              <dt className="text-slate-500">Created</dt><dd className="text-xs">{new Date(lead.created_at).toLocaleString()}</dd>
-              <dt className="text-slate-500">SLA</dt><dd>{lead.first_response_at ? 'Responded' : 'Pending'}</dd>
-            </dl>
-          </aside>
+          </Card>
+          {canWork ? (
+            <Card title="Close this lead">
+              <CloseForm leadId={lead.id} reasons={((reasons.data ?? []) as { code: string; name: string; needs_date: boolean }[]).map((r) => ({ value: r.code, label: r.name, needsDate: r.needs_date }))} />
+            </Card>
+          ) : null}
         </div>
       </div>
-    </AppShell>
+    </StaffShell>
   );
 }
