@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/staff';
 import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { eventDetail, eventLabel } from '@/lib/event-labels';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { AppointmentList, type AppointmentRow } from '@/components/staff/AppointmentList';
 import { CallForm, CallbackForm, CloseForm, OwnerForm } from './LeadActions';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,12 +36,15 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
   const canWork = permissions.has('lead.work') && !lead.closed_at;
   const canAssign = permissions.has('lead.assign') && !lead.closed_at;
 
-  const [events, touches, calls, reasons, staff] = await Promise.all([
+  const [events, touches, calls, reasons, staff, appts] = await Promise.all([
     crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'lead').eq('subject_id', lead.id).order('occurred_at', { ascending: false }).limit(100),
     crm.from('touch').select('id, occurred_at, kind, utm_source, utm_campaign, landing_page_url, source:source_id(name)').eq('lead_id', lead.id).order('occurred_at', { ascending: false }).limit(20),
     crm.from('call').select('id, started_at, disposition_code, note, staff:staff_id(full_name)').eq('lead_id', lead.id).order('started_at', { ascending: false }).limit(50),
     canWork ? crm.from('lost_reason').select('code, name, needs_date').eq('applies_to', 'lead').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
     canAssign ? crm.from('staff').select('id, full_name').eq('active', true).is('deleted_at', null).order('full_name').limit(500) : Promise.resolve({ data: null }),
+    permissions.has('appointment.view')
+      ? crm.from('appointment_live').select('id, slot_start, status, consultant_name, type_name').eq('lead_id', lead.id).order('slot_start', { ascending: false }).limit(20)
+      : Promise.resolve({ data: null }),
     crm.rpc('log_read', { p_table: 'lead', p_row_id: lead.id, p_person_id: lead.person_id, p_centre_id: lead.centre_id }),
   ]);
   const timeline = (events.data ?? []) as { id: string; name: string; occurred_at: string; payload: Record<string, unknown> }[];
@@ -117,6 +121,12 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         </div>
 
         <div className="space-y-4">
+          {appts.data ? (
+            <Card title="Appointments">
+              <AppointmentList rows={appts.data as AppointmentRow[]}
+                bookHref={permissions.has('appointment.manage') && !lead.closed_at ? `/appointments/new?lead=${lead.id}` : null} />
+            </Card>
+          ) : null}
           {canWork ? <Card title="Set a callback"><CallbackForm leadId={lead.id} min={minCallback} /></Card> : null}
           {canWork && (canAssign || lead.owner_staff_id !== profile.staff_id) ? (
             <Card title="Owner">

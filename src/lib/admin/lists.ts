@@ -1,7 +1,8 @@
 // The settings lists. Each entry describes one table that an admin can add to and change.
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup';
+/** time, date and datetime are typed and shown in India time. */
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime';
 
 export type Field = {
   name: string;
@@ -18,6 +19,8 @@ export type Field = {
   max?: number;
   /** For selects whose stored value is a number. */
   asNumber?: boolean;
+  /** What a new row starts with. */
+  initial?: string;
 };
 
 export type ListDef = {
@@ -123,6 +126,36 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'opd-timings', title: 'OPD timings', group: 'People', table: 'consultant_session', permission: 'masters.manage', orderBy: 'weekday',
+    intro: 'The days and hours each doctor sees patients at a centre. Appointment times are worked out from these.',
+    columns: ['consultant_id', 'centre_id', 'weekday', 'start_time', 'end_time', 'active'],
+    fields: [
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', required: true, lookup: { table: 'consultant', label: 'full_name' } },
+      centre(),
+      { name: 'weekday', label: 'Day', type: 'select', required: true, asNumber: true, options: [{ value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' }, { value: '3', label: 'Wednesday' }, { value: '4', label: 'Thursday' }, { value: '5', label: 'Friday' }, { value: '6', label: 'Saturday' }, { value: '0', label: 'Sunday' }] },
+      { name: 'start_time', label: 'From', type: 'time', required: true },
+      { name: 'end_time', label: 'To', type: 'time', required: true },
+      { name: 'slot_minutes', label: 'Minutes per patient', type: 'number', required: true, min: 5, max: 240, initial: '15' },
+      { name: 'capacity_per_slot', label: 'Patients per time', type: 'number', required: true, min: 1, max: 50, initial: '1', help: 'How many patients can be booked for the same time.' },
+      { name: 'valid_from', label: 'Starts on', type: 'date', help: 'Leave empty if it already applies.' },
+      { name: 'valid_to', label: 'Ends on', type: 'date', help: 'Leave empty if it has no end.' },
+      active,
+    ],
+  },
+  {
+    key: 'doctor-away', title: 'Doctor not available', group: 'People', table: 'calendar_block', permission: 'masters.manage', orderBy: 'starts_at',
+    intro: 'Leave, theatre time and other hours when a doctor takes no appointments.',
+    columns: ['consultant_id', 'starts_at', 'ends_at', 'reason'],
+    fields: [
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', required: true, lookup: { table: 'consultant', label: 'full_name' } },
+      { ...centre(false), help: 'Leave as All centres if the doctor is away everywhere.' },
+      { name: 'starts_at', label: 'From', type: 'datetime', required: true },
+      { name: 'ends_at', label: 'To', type: 'datetime', required: true },
+      { name: 'reason', label: 'Reason', type: 'select', required: true, options: [{ value: 'leave', label: 'Leave' }, { value: 'ot', label: 'In theatre' }, { value: 'meeting', label: 'Meeting' }, { value: 'other', label: 'Other' }] },
+      { name: 'note', label: 'Note', type: 'text' },
+    ],
+  },
+  {
     key: 'teams', title: 'Teams', group: 'People', table: 'team', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Teams within a centre, such as Alpha and Bravo at Shilaj.',
     columns: ['name', 'centre_id', 'active'],
@@ -143,6 +176,15 @@ export const LISTS: ListDef[] = [
     intro: 'The list of specialities, the same for all centres.',
     columns: ['name', 'code', 'active'],
     fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true }, order, active],
+  },
+  {
+    key: 'appointment-types', title: 'Kinds of appointment', group: 'Care', table: 'appointment_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'New visit, follow-up, health check and so on.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
   },
   {
     key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',

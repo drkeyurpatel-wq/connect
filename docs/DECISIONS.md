@@ -78,4 +78,9 @@ Open points waiting for the owner are in `docs/AUDIT.md`, section 7.
 - **The API takes flat fields** (`utm_source`, `click_id`, ...) rather than a nested `attribution` object; simpler for a website form to send. `docs/API.md` was changed to match.
 - **Bad data is refused, not retried.** Only failures that might pass later (for example a database hiccup) are retried.
 - **One switched-off test login is kept** in the live database for build testing, so tests never need to create and delete login accounts.
+- **Appointment times are worked out, not stored.** The plan lists a `calendar_slot` table; instead a doctor's weekly OPD timings and away hours are stored and free times are computed from them, so changing a doctor's hours needs no slot clean-up. A `calendar_slot` view can be added for reporting.
+- **Reminders are rows in the notification queue** with a send-after time. Moving or cancelling an appointment cancels its unsent messages.
+- **Cancel reasons live in the same list as lost reasons**, marked as for appointments.
+- **A cancel or a no-show sends the lead back to Contacted** so that it is worked again, rather than leaving it at Appointment booked.
+- **Staff book for the lead's centre by default** and can pick another centre. Only doctors with OPD timings at that centre are offered.
 

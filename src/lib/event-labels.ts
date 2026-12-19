@@ -1,3 +1,5 @@
+import { formatDateTimeIST } from './format';
+
 // Plain words for the timeline. These move to the translation table with the Gujarati and Hindi labels.
 const LABELS: Record<string, string> = {
   'person.created': 'Record created',
@@ -19,6 +21,9 @@ const LABELS: Record<string, string> = {
   'lead.closed': 'Lead closed',
   'call.ended': 'Call logged',
   'appointment.booked': 'Appointment booked',
+  'appointment.rescheduled': 'Appointment moved',
+  'appointment.cancelled': 'Appointment cancelled',
+  'appointment.no_show': 'Did not come for the appointment',
   'programme.registration.created': 'Registered for an event',
   'programme.checkin.recorded': 'Checked in at an event',
   'practice.started': 'Practice journey started by hand',
@@ -58,6 +63,9 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   if ((name === 'touch.recorded' || name === 'lead.created' || name === 'lead.enquiry.repeated') && payload.source_code) {
     return `from ${String(payload.source_code).toLowerCase().replace(/_/g, ' ')}`;
   }
+  if (name === 'appointment.booked' && typeof payload.slot_start === 'string') return `for ${formatDateTimeIST(payload.slot_start)}`;
+  if (name === 'appointment.rescheduled' && typeof payload.to_slot_start === 'string') return `to ${formatDateTimeIST(payload.to_slot_start)}`;
+  if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
   if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
   return null;
 }

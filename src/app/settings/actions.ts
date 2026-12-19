@@ -38,6 +38,13 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
     case 'select':
       if (!field.options?.some((o) => o.value === v)) return { error: `${field.label}: pick one from the list.` };
       return { value: field.asNumber ? Number(v) : v };
+    case 'time':
+      return /^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/.test(v) ? { value: v } : { error: `${field.label}: enter a time, for example 10:00.` };
+    case 'date':
+      return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v) ? { value: v } : { error: `${field.label}: pick a date.` };
+    case 'datetime':
+      // Typed in India time, stored in UTC.
+      return /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(v) ? { value: `${v}:00+05:30` } : { error: `${field.label}: pick the date and time.` };
     case 'lookup':
       return uuid.test(v) ? { value: v } : { error: `${field.label}: pick one from the list.` };
     default:
@@ -66,6 +73,12 @@ export async function saveRow(_prev: SaveState, formData: FormData): Promise<Sav
     const result = read(field, raw);
     if ('error' in result) return { error: result.error, values };
     row[field.name] = result.value;
+  }
+  if (typeof row.start_time === 'string' && typeof row.end_time === 'string' && row.end_time <= row.start_time) {
+    return { error: 'The end time must be after the start time.', values };
+  }
+  if (typeof row.starts_at === 'string' && typeof row.ends_at === 'string' && row.ends_at <= row.starts_at) {
+    return { error: 'The end must be after the start.', values };
   }
   if (row.action === 'create_task' || row.action === 'complete_task') {
     if (!row.task_type_id) return { error: 'Pick the kind of task for this rule.', values };

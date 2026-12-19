@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
 import { eventDetail, eventLabel } from '@/lib/event-labels';
+import { AppointmentList, type AppointmentRow } from '@/components/staff/AppointmentList';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { MergeForm, StartJourneyForm } from './MergeForm';
 
@@ -48,7 +49,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
   if (!personRow) notFound();
   const person = personRow as Person;
 
-  const [events, family, consent, tasks, registrations, duplicates] = await Promise.all([
+  const [events, family, consent, tasks, registrations, duplicates, appts] = await Promise.all([
     crm.from('event').select('id, name, occurred_at, payload, is_override, override_reason')
       .eq('person_id', person.id).order('occurred_at', { ascending: false }).limit(100),
     person.household_id
@@ -60,6 +61,9 @@ export default async function PersonPage({ params }: { params: { id: string } })
     permissions.has('person.merge') && !person.merged_into_id
       ? crm.rpc('person_possible_duplicates', { p_person: person.id })
       : Promise.resolve({ data: [] }),
+    permissions.has('appointment.view')
+      ? crm.from('appointment_live').select('id, slot_start, status, consultant_name, type_name').eq('person_id', person.id).order('slot_start', { ascending: false }).limit(20)
+      : Promise.resolve({ data: null }),
     crm.rpc('log_read', { p_table: 'person', p_row_id: person.id, p_person_id: person.id, p_centre_id: person.centre_id }),
   ]);
   const [journeyRows, practiceRows] = await Promise.all([
@@ -142,6 +146,13 @@ export default async function PersonPage({ params }: { params: { id: string } })
                   {canStart.map((j) => <StartJourneyForm key={j.id} personId={person.id} journey={j} />)}
                 </div>
               ) : null}
+            </Card>
+          ) : null}
+
+          {appts.data ? (
+            <Card title="Appointments">
+              <AppointmentList rows={appts.data as AppointmentRow[]}
+                bookHref={permissions.has('appointment.manage') && !person.merged_into_id && !person.deleted_at ? `/appointments/new?person=${person.id}` : null} />
             </Card>
           ) : null}
 

@@ -50,7 +50,8 @@ export function RowForm({ listKey, id, fields, options, initial }: {
               </select>
             ) : (
               <input name={f.name} defaultValue={value} required={f.required} autoComplete="off"
-                type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : 'text'}
+                type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date'
+                  : f.type === 'datetime' ? 'datetime-local' : 'text'}
                 inputMode={f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined}
                 min={f.min} max={f.max} className={control} />
             )}

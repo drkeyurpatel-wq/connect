@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 1, slice 3: appointments
+
+Built:
+
+- `0022_appointments.sql`: kinds of appointment (6), a doctor's weekly OPD timings, hours when a doctor is away, appointments; permissions "See appointments" and "Book, move and cancel appointments"; cancel reasons (4); the task "Call the patient who did not come" (4 hours, then the unit head). Functions to list free times, book, move, cancel and mark a no-show; each writes one event. The view `appointment_live`.
+- `0023_no_show_lead_stage.sql`: a lead whose patient did not come goes back to Contacted.
+- Screens: **Appointments** (one day, filters for centre, speciality, consultant), **Book appointment** (from a lead or a patient), and the **appointment screen** (move, cancel, patient did not come). The lead screen and the patient screen each show the person's appointments.
+- Settings lists: **OPD timings**, **Doctor not available**, **Kinds of appointment**. Settings forms can now take a time, a date, and a date with time (typed in India time).
+
+How it was tested: 13 checks in the database, rolled back (free times leave out a blocked time; a full, blocked or past time is refused; booking moves the lead and closes its task; three messages queued; moving replaces them; a lead reason is refused for a cancel; cancel frees the time and moves the lead back; no-show before time is refused; no-show makes the callback task). Then a browser walk at phone width against the live database with a test doctor and a practice lead: added a "doctor not available" hour in Settings, booked from the lead, saw the taken time as Full, moved, cancelled, booked again from the patient screen, marked did not come and saw the task on the patient screen. Security advisor: 0 findings in `crm`.
+
+Test leftovers, all switched off: one test doctor with its timings, one practice person (`H1-00000830`) with one lead and two appointments, and their events in the log.
+
+Stubbed or not built: confirmations and reminders are queued but nothing sends them until WhatsApp is connected; no waitlist or overbooking; a no-show is marked by hand; leave and theatre hours are typed in, not pulled from HRMS or the OT board; booking from WhatsApp, the website and the API; check-in (Phase 2).
+
 ## 19 Dec 2026 — Phase 1, slice 2: lead intake API and API keys
 
 Built:

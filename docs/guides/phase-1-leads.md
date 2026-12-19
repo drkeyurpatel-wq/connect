@@ -41,3 +41,25 @@ After each call, press what happened. Nothing else needs updating.
 ![Lead board](img/lead-board.png)
 
 A column per stage: New, Attempted, Contacted, Appointment booked, Visit done, Admission advised. It refreshes every 5 seconds.
+
+## 5. Appointments
+
+![Book appointment](img/p1-appointment-book.png)
+
+**To book:** open the lead (or the patient screen) and press **Book appointment**. Pick the centre, the doctor and the day, and press **Show times**. Tap a time, pick the kind of visit and press **Book appointment**. A time that is taken shows **Full**.
+
+When an appointment is booked the lead moves to **Appointment booked**, its waiting call task closes, and a confirmation and two reminders (24 hours and 2 hours before) are put in the message queue.
+
+![One appointment](img/p1-appointment.png)
+
+On the appointment screen:
+
+| You do | What the app does |
+| --- | --- |
+| **Move to another time**: pick a day, tap a time | The time changes and the old reminders are replaced. |
+| **Cancel appointment** with a reason | The time is freed. The lead goes back to Contacted. |
+| **Patient did not come** (shown once the time has passed) | The call centre gets a task **Call the patient who did not come**, due in 4 hours. The lead goes back to Contacted. |
+
+**Appointments** in the top menu shows one day at a time, earliest first. Use **Day before**, **Day after** or the date box.
+
+**For admins.** A doctor can be booked only when they have **OPD timings** (Settings → OPD timings): the day, from and to, minutes per patient and patients per time. Leave and theatre hours go under **Doctor not available**. All times are India time.

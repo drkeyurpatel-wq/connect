@@ -44,6 +44,9 @@ export async function StaffShell({ profile, activeRole, children }: {
           {permissions.has('lead.view') ? (
             <Link href="/leads" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.leads', 'Leads')}</Link>
           ) : null}
+          {permissions.has('appointment.view') ? (
+            <Link href="/appointments" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.appointments', 'Appointments')}</Link>
+          ) : null}
           <Link href="/board" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.board', 'Board')}</Link>
           {settings ? (
             <Link href="/settings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.settings', 'Settings')}</Link>

@@ -4,13 +4,16 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getList, type Field } from '@/lib/admin/lists';
 import { loadOptions, type Options } from '@/lib/admin/data';
-import { maskMobile } from '@/lib/format';
+import { formatDateIST, formatDateTimeIST, maskMobile } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
 
 function show(field: Field, value: unknown, options: Options): string {
   if (value === null || value === undefined || value === '') return field.emptyLabel ?? '—';
   if (field.type === 'boolean') return value ? 'Yes' : 'No';
   if (field.type === 'mobile') return maskMobile(String(value));
+  if (field.type === 'time') return String(value).slice(0, 5);
+  if (field.type === 'datetime') return formatDateTimeIST(String(value));
+  if (field.type === 'date') return formatDateIST(String(value));
   if (field.type === 'select') return field.options?.find((o) => o.value === String(value))?.label ?? String(value);
   if (field.type === 'lookup') return options[field.name]?.find((o) => o.value === value)?.label ?? 'Not found';
   return String(value);

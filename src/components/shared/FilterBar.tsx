@@ -13,6 +13,7 @@ const TABLES: Partial<Record<FilterKey, { table: string; label: string }>> = {
   centre: { table: 'centre', label: 'name' },
   team: { table: 'team', label: 'name' },
   speciality: { table: 'speciality', label: 'name' },
+  consultant: { table: 'consultant', label: 'full_name' },
   payer: { table: 'payer', label: 'name' },
   source: { table: 'source', label: 'name' },
 };
