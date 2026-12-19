@@ -13,7 +13,7 @@ export default async function ImportResultPage({ params, searchParams }: { param
   if (!uuid.test(params.id)) notFound();
   const { data } = await createClient().schema('crm').from('import_batch')
     .select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, rows_refused, problems, finished_at, is_old_data, is_training, source:source_id(name), centre:centre_id(name)')
-    .eq('id', params.id).is('deleted_at', null).maybeSingle();
+    .eq('id', params.id).eq('kind', 'lead').is('deleted_at', null).maybeSingle();
   if (!data) notFound();
   const b = data as unknown as {
     file_name: string; created_at: string; rows_total: number; rows_new: number; rows_repeat: number; rows_seen_before: number; rows_refused: number;
