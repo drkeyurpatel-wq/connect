@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 19 Dec 2026 — Phase 2, slice 2: admission case, estimates, counsellor pipeline, discount approval
+
+Built:
+
+- `0033_admission_case.sql` (applied as two migrations) and `0034`: procedures and package prices (Settings lists, empty); the admission case; estimates with every version kept; the log of counselling, follow-up calls and doctor call-backs; discount requests. The case has its own journey: Advised → Estimate shared → Deciding → Date booked, with Admitted and Lost as ends. A case opens by itself from an OPD outcome that calls for one and goes to the least loaded counsellor.
+- Rules: 30-minute task to share the estimate; follow-up call tasks on day 1, 3, 7, 15 and 30; a rise of more than 10% needs a note; a discount needs an estimate, goes to the unit head as a 4-hour task, and can be approved in full or in part or refused with a note; closing as lost needs a reason, and the other hospital's name when that is the reason. The lead moves to "Admission advised".
+- Screens: **Admissions** (pipeline with counts and rupee value per stage; Mine; Lost), the **case screen**, and **Estimate to print or show**. My work opens the case from its tasks. Amounts are typed in rupees and stored in paise. Staff guide: `docs/guides/phase-2-admission-case.md`.
+
+How it was tested: 17 database checks, rolled back; 1 new unit test for rupee amounts; then a browser walk at phone width: a walk-in visit ending "Admission advised" opened the case; advice saved; a bad amount refused; estimate of ₹2,95,000; a higher estimate refused without a note, then saved; follow-up call logged and the next one set for day 3; discount of ₹20,000 asked, on My work for the unit head, refusal without a note refused, ₹15,000 approved and "to pay ₹3,80,000" shown on the case and the printable estimate; date booked and the card moved to Date booked; closed as lost to another hospital; the lead at Admission advised.
+
+Found and fixed: the lead could not reach "Admission advised" when the advice was recorded before the visit closed (`0034`); tasks made outside the journey rules for a case were not finished or cancelled by them (trigger generalised).
+
+Test leftovers, all switched off: one test doctor, one practice person (`H1-00000841`) with a lead, a visit and a case; a unit-head role row on the test login, removed.
+
+Stubbed or not built: pre-admission checklist; estimate from a package price; estimate as a PDF on WhatsApp; cashless desk payer check; EMI and second-opinion offers; consultant call-back request as its own task; marking a case Admitted (Phase 3).
+
 ## 19 Dec 2026 — Phase 2, slice 1: OPD check-in, queue and visit outcome
 
 Built:

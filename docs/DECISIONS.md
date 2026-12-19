@@ -124,4 +124,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The outcome closes the consult.** Recording the outcome while the patient is still marked "with the doctor" also stamps the consult as over, so the doctor needs one action, not two.
 - **A walk-in's lead is not given a call task**: the patient is standing at the desk.
 - **The waiting-room screen needs a signed-in device.** It shows tokens and initials only.
+- **A case goes to the counsellor with the fewest open cases** at that centre. With no counsellor set up, it waits unowned and anyone who can work cases can take it.
+- **One estimate per case, many versions.** Lines are free text with an amount; package prices will pre-fill them later.
+- **An approved discount is shown beside the estimate**, not folded into a new version, so the original estimate stays as shared.
+- **Follow-up calls are counted from the first estimate**, on day 1, 3, 7, 15 and 30, and stop when a date is booked.
+- **The estimate is a page to print or show**, not a PDF: no extra library, and it prints from any phone.
 

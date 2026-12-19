@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatDateTimeIST, formatDuration, formatRupees, formatRupeesShort, maskMobile, normaliseMobile,
+  formatDateTimeIST, formatDuration, formatRupees, formatRupeesShort, maskMobile, normaliseMobile, parseRupees,
 } from '@/lib/format';
 
 describe('amounts', () => {
@@ -56,5 +56,16 @@ describe('wall screens', () => {
     expect(initials('Ramesh  Patel')).toBe('R. P.');
     expect(initials('sita')).toBe('S.');
     expect(initials('')).toBe('—');
+  });
+});
+
+describe('parseRupees', () => {
+  it('reads rupees typed with commas or paise, and refuses anything else', () => {
+    expect(parseRupees('3,45,000')).toBe(34500000);
+    expect(parseRupees('₹ 1250.50')).toBe(125050);
+    expect(parseRupees('0')).toBe(0);
+    expect(parseRupees('12.345')).toBeNull();
+    expect(parseRupees('abc')).toBeNull();
+    expect(parseRupees('')).toBeNull();
   });
 });

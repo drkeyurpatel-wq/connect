@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { normaliseMobile } from '@/lib/format';
+import { normaliseMobile, parseRupees } from '@/lib/format';
 import { getList, type Field } from '@/lib/admin/lists';
 
 export type SaveState = { error?: string; values?: Record<string, string> };
@@ -42,6 +42,10 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
       return /^[a-z0-9_]{2,60}$/.test(v) ? { value: v } : { error: `${field.label}: use small letters, numbers and underscores only.` };
     case 'longtext':
       return v.length > 2000 ? { error: `${field.label} is too long.` } : { value: v };
+    case 'rupees': {
+      const paise = parseRupees(v);
+      return paise === null ? { error: `${field.label}: enter an amount, for example 3,45,000.` } : { value: paise };
+    }
     case 'time':
       return /^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$/.test(v) ? { value: v } : { error: `${field.label}: enter a time, for example 10:00.` };
     case 'date':

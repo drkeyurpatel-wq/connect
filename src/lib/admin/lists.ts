@@ -2,7 +2,7 @@
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
 /** time, date and datetime are typed and shown in India time. */
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code';
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees';
 
 export type Field = {
   name: string;
@@ -206,6 +206,31 @@ export const LISTS: ListDef[] = [
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       order, active,
+    ],
+  },
+  {
+    key: 'procedures', title: 'Procedures', group: 'Care', table: 'procedure', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Procedures and surgeries that can be advised, with the usual length of stay.',
+    columns: ['name', 'code', 'speciality_id', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' } },
+      { name: 'expected_stay_days', label: 'Usual stay, in days', type: 'number', min: 0, max: 365 },
+      order, active,
+    ],
+  },
+  {
+    key: 'package-prices', title: 'Package prices', group: 'Care', table: 'tariff_package', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Package price of a procedure by centre, room type and who pays. Used to start an estimate.',
+    columns: ['name', 'procedure_id', 'centre_id', 'room_type', 'amount_paise', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'procedure_id', label: 'Procedure', type: 'lookup', required: true, lookup: { table: 'procedure', label: 'name' } },
+      centre(),
+      { name: 'room_type', label: 'Room type', type: 'text', required: true },
+      { name: 'payer_type', label: 'Who pays', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { name: 'amount_paise', label: 'Price in rupees', type: 'rupees', required: true },
+      active,
     ],
   },
   {

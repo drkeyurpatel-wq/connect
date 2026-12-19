@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getList, type Field } from '@/lib/admin/lists';
 import { loadOptions, type Options } from '@/lib/admin/data';
-import { formatDateIST, formatDateTimeIST, maskMobile } from '@/lib/format';
+import { formatDateIST, formatDateTimeIST, formatRupees, maskMobile } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
 
 function show(field: Field, value: unknown, options: Options): string {
@@ -12,6 +12,7 @@ function show(field: Field, value: unknown, options: Options): string {
   if (field.type === 'boolean') return value ? 'Yes' : 'No';
   if (field.type === 'mobile') return maskMobile(String(value));
   if (field.type === 'time') return String(value).slice(0, 5);
+  if (field.type === 'rupees') return formatRupees(Number(value));
   if (field.type === 'datetime') return formatDateTimeIST(String(value));
   if (field.type === 'date') return formatDateIST(String(value));
   if (field.type === 'select') return field.options?.find((o) => o.value === String(value))?.label ?? String(value);

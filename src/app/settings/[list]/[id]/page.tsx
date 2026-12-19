@@ -30,6 +30,7 @@ export default async function RowPage({ params }: { params: { list: string; id: 
       const value = (data as Record<string, unknown>)[f.name];
       initial[f.name] = value === null || value === undefined ? ''
         : f.type === 'time' ? String(value).slice(0, 5)
+        : f.type === 'rupees' ? String(Number(value) / 100)
         // Stored in UTC, typed in India time.
         : f.type === 'datetime' ? new Date(new Date(String(value)).getTime() + 5.5 * 3600_000).toISOString().slice(0, 16)
         : String(value);

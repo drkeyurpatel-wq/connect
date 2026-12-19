@@ -91,3 +91,10 @@ export function initials(name: string | null | undefined): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
   return parts.length === 0 ? '—' : parts.map((p) => `${p[0].toUpperCase()}.`).join(' ');
 }
+
+/** Rupees typed by a person ("3,45,000" or "1250.50") as paise. Returns null when it is not an amount. */
+export function parseRupees(input: string | null | undefined): number | null {
+  const v = (input ?? '').replace(/[₹,\s]/g, '');
+  if (!/^[0-9]{1,10}(\.[0-9]{1,2})?$/.test(v)) return null;
+  return Math.round(Number(v) * 100);
+}
