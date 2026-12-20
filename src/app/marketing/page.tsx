@@ -27,7 +27,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Marketing</h1>
-        {permissions.has('marketing.manage') ? <Link href="/marketing/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add campaign</Link> : null}
+        <Link href="/marketing/pages" className="ml-auto flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Pages</Link>
+        {permissions.has('marketing.manage') ? <Link href="/marketing/new" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add campaign</Link> : null}
       </div>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include marketing numbers.</p>

@@ -201,3 +201,10 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Programme rows (sessions, faculty, categories, sponsors, money) are edited directly** under the access rules and the audit log. Delegate actions (register, status, check-in) go through rules that write events.
 - **A cancelled delegate is brought back by changing their status**, not by registering again; one person has one registration per event.
 - **Check-in on the screen is a tap on the delegate** until camera scanning is built.
+- **Every landing page has its own campaign**, made with the page, so page visits and enquiries need no separate counting.
+- **A page is a list of blocks with fixed fields**, not free design. Marketing can launch a page without a developer and every page stays readable on a phone.
+- **No testimonial block yet.** Patient stories need the Medical Director's approval and signed consent (plan section 17); the block waits for that flow.
+- **Sample lines carry a ✎ mark and a page cannot go live while one remains.**
+- **A page cannot go live without a form, a call button or a WhatsApp button.**
+- **Someone who registers for an event from its page waits for approval**; staff registrations are confirmed at once.
+- **Only a public talk or a camp turns a registration into a lead.** Conference and workshop delegates are doctors, not patients.

@@ -18,6 +18,8 @@ export default async function CampaignPage({ params }: { params: { id: string } 
   if (!permissions.has('marketing.view')) notFound();
   const crm = createClient().schema('crm');
   const { data } = await crm.from('campaign').select('id, name, code, kind, short_code, target_url, budget_paise, starts_on, ends_on, note, active, created_at, source:source_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle();
+  const { data: lp } = await crm.from('landing_page').select('id').eq('campaign_id', params.id).eq('status', 'published').is('deleted_at', null).limit(1).maybeSingle();
+  const livePage = !!lp;
   const c = data as unknown as Campaign | null;
   if (!c) notFound();
   const today = todayIST();
@@ -47,7 +49,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
       {link && qr ? (
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="text-base font-semibold">QR code and short link</h2>
-          <p className="mt-1 text-sm text-slate-700">Print this code on the hoarding, ad or banner. {c.target_url ? 'It opens the page you chose.' : 'It opens the Health1 enquiry form.'} Every scan and every enquiry is counted for this campaign.</p>
+          <p className="mt-1 text-sm text-slate-700">Print this code on the hoarding, ad or banner. {livePage ? 'It opens this campaign\'s landing page.' : c.target_url ? 'It opens the page you chose.' : 'It opens the Health1 enquiry form.'} Every scan and every enquiry is counted for this campaign.</p>
           <div className="mt-3 w-64 max-w-full rounded-lg border border-slate-200 bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} />
           <p className="mt-2 break-all rounded-lg bg-slate-100 px-3 py-3 text-base font-medium">{link}</p>
           <p className="mt-1 text-sm text-slate-600">To save the code, press and hold it on a phone, or right-click it on a computer.</p>

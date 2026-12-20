@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 5, slice 3: landing pages built from blocks, with an enquiry form or an event registration form
+
+Built:
+
+- `0051_landing_pages.sql`: one table for pages (address, title, language, draft or live, blocks). Making a page also makes its campaign, so visits and enquiries are counted like any other campaign. Rules to make a page and to put it live or take it down; a public read that gives only live pages and counts the visit; a public event registration rule (page live, registration open, places left, category, consent, pace of requests; the delegate waits for approval; for a public talk or camp the person also becomes a lead). `0052`: staff can change only a page's title, language and blocks directly. `0053`: a campaign's short link and QR code open its live page.
+- Screens: **Marketing → Pages** (list), **Make a page** from eight layouts, **one page** with its blocks (change, move, remove, add), a preview and the live or draft switch, **one block**. Public, no sign-in: `/p/<address>`, in English, Gujarati or Hindi. From an event: **Make a registration page**. Staff guide: `docs/guides/phase-5-pages.md`.
+- Nine kinds of block: top banner, text, doctors, package and price, questions and answers, address and directions, call button, WhatsApp button, form.
+
+How it was tested: 19 database checks, rolled back (page and campaign made; a used or badly formed address refused; a draft gives the public nothing; a live page is read and its visit counted; an enquiry from the page makes a lead with the page's campaign; a visitor cannot read the pages table; event registration refused without a category or consent, accepted once, a repeat answered as already registered, refused when full; an enquiry page cannot be used to register; consents and events written; a page taken down gives nothing). Then a 20-step browser walk at phone width, as staff and as a visitor with no sign-in: make a page, publishing refused while sample lines remain, a draft is not found by the public, a bad price refused, blocks changed, added and moved, the page put live and opened, a bad mobile refused, an enquiry sent, a staff screen sends the visitor to sign-in, the short link opens the page, the form shown in Gujarati, an event's registration page made, a guest registered and shown on the event as waiting, the page taken down. Typecheck, lint, build and 27 tests pass. My own access checks on the database: every table has row-level security and a policy; the functions open without sign-in are only the intended nine.
+
+Found and fixed: staff could set a page's status directly, skipping the publish rule (`0052`).
+
+Test leftovers, all switched off: two practice pages with their campaigns, one practice event, and two practice people (`H1-00000883`, `884`; `880` to `882` were drawn by a rolled-back test). The next real person gets `H1-00000885`.
+
+Stubbed or not built: pictures and videos; testimonials (wait for the approval flow); A/B versions; appointment slot picker on a page; online payment of fees; a thank-you WhatsApp message; conditional form fields; error messages from the server are in English on Gujarati and Hindi pages; the Gujarati and Hindi wording needs a native speaker's check.
+
 ## 20 Dec 2026 — Phase 5, slice 2: the Events tab (RoboLapCon 2026 and any later event)
 
 Built:

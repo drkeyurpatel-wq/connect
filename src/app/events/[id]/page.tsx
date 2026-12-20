@@ -19,6 +19,10 @@ export default async function EventPage({ params, searchParams }: { params: { id
   const ev = data as Ev | null;
   if (!ev) notFound();
   const canManage = permissions.has('programme.manage');
+  const { data: lp } = permissions.has('marketing.manage')
+    ? await crm.from('landing_page').select('id').eq('programme_id', ev.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle()
+    : { data: null };
+  const regPage = (lp as { id: string } | null)?.id ?? null;
   const tabKey = searchParams.tab ?? 'delegates';
   const tab = tabByKey(tabKey);
   const q = (searchParams.q ?? '').trim().slice(0, 60);
@@ -66,6 +70,7 @@ export default async function EventPage({ params, searchParams }: { params: { id
         </div>
         <p className="mt-2 text-sm text-slate-700">Registration is {ev.registration_open ? 'open' : 'closed'}{ev.capacity ? ` · ${ev.capacity} places` : ''}{ev.budget_paise ? ` · budget ${formatRupees(Number(ev.budget_paise))}` : ''}</p>
         {canManage ? <Link href={`/events/${ev.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change event details</Link> : null}
+        {permissions.has('marketing.manage') ? <Link href={regPage ? `/marketing/pages/${regPage}` : `/marketing/pages/new?event=${ev.id}`} className="ml-2 mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{regPage ? 'Registration page' : 'Make a registration page'}</Link> : null}
       </section>
 
       <nav aria-label="Inside this event" className="mt-4 flex flex-wrap gap-2">
