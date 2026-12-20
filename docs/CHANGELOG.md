@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 3, slice 3: theatre and cath lab board, case clock
+
+Built:
+
+- `0040_ot_board.sql`: theatre and cath lab bookings for an admitted patient or one with an admission date; a slot is refused when the theatre or the surgeon already has a case then, unless it is marked an emergency; the six-tap case clock (sent for, in theatre, anaesthesia, procedure started, procedure over, out to recovery, ICU or ward) with each time saved; a start more than 15 minutes late needs a reason; move and cancel (with a reason) only before the patient is in theatre; a Settings list of reasons. Permissions "See the theatre and cath lab board" and "Book theatre slots and run the case clock".
+- Screens: **Theatre** (one day, by theatre, with what is not ready and late cases in red), **Book a case**, and **one case** with the next step, the clock, move and cancel. The patient timeline shows each step. Staff guide: `docs/guides/phase-3-theatre.md`.
+
+How it was tested: 18 database checks, rolled back (past time refused; theatre clash and surgeon clash refused with the other case named; back-to-back allowed; emergency booked over a clash; move into a clash refused; moved; out-of-order step refused; full clock; out without a destination refused; cancel after theatre and cancel without a reason refused; cancelled with a reason; late shown on the board; late start refused without a reason and saved with one; events). Then a browser walk at phone width: two direct admissions; a case booked with anaesthetist, robot and implant not confirmed; a clashing booking refused with the form kept, then booked as an emergency; cancelled with a reason; the first case moved, then run through all six taps to ICU; the board; the patient timeline; the Settings list. The security advisor shows 0 findings on `crm` and `crm_private`. The first attempt at the migration was refused on one column definition and nothing was applied; the file is as applied.
+
+Test leftovers, all switched off: one test theatre and two practice people (`H1-00000855`, `856`) with their stays and two theatre cases. `851` to `854` were drawn by rolled-back tests. The next real person gets `H1-00000857`.
+
+Stubbed or not built: WhatsApp updates to the family at in theatre, procedure over and recovery; clash checks for the anaesthetist and shared equipment (both are free text for now); notice to bumped surgeons when an emergency is inserted; theatre reports (on-time first case, utilisation, turnaround); the readiness score on the consultant's own list; blocking the doctor's OPD time from theatre bookings.
+
 ## 20 Dec 2026 — Phase 3, slice 2: live patient board, daily plan, flags
 
 Built:

@@ -209,6 +209,15 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'theatre-reasons', title: 'Why theatre cases are late or cancelled', group: 'Care', table: 'ot_reason', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Picked when a case goes into theatre more than 15 minutes late, or is cancelled.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

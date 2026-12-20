@@ -150,3 +150,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Pending" on the board counts every open task for the patient**, whichever desk owns it.
 - **In-patient screens use the same permission as the bed board** ("See the bed board and admissions").
 - **Tasks that stand for a physical action have no Done button on My work**; the action on its own screen closes them.
+- **The six clock times live on the theatre booking itself**, one row per case, not in a separate clock table. Simpler to read and report.
+- **Clash checks cover the theatre and the surgeon.** The anaesthetist and equipment are free text until there are masters for them.
+- **"Late" means more than 15 minutes past the booked start.** The reason is asked at the "in theatre" tap, so it is captured by doing the work.
+- **An emergency case may overlap another case**; it carries an Emergency tag so the coordinator sees the clash.
+- **A case can be booked before admission** for a patient with an admission date, so the pre-admission checklist's theatre item can be met.
+
