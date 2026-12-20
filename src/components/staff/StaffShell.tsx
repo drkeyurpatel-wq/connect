@@ -82,6 +82,7 @@ export async function StaffShell({ profile, activeRole, children }: {
           {permissions.has('marketing.view') ? (
             <Link href="/marketing" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.marketing', 'Marketing')}</Link>
           ) : null}
+          <Link href="/events" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.events', 'Events')}</Link>
           <Link href="/board" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.board', 'Board')}</Link>
           {settings ? (
             <Link href="/settings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.settings', 'Settings')}</Link>

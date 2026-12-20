@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 5, slice 2: the Events tab (RoboLapCon 2026 and any later event)
+
+Built:
+
+- `0050_events_actions.sql`: rules to register a delegate (matched to an existing person or a new one with a Health1 ID; the same person cannot register twice), to change a delegate's status (cancel and reject need a reason) and to record a check-in, food or gift scan once a day; one view of delegates with their person and category, and one view of each event's numbers. No new tables: the sixteen `programme_*` tables from Phase 0 are used as they are.
+- Screens: **Events** (coming up and past, with numbers), **Add event**, **one event** with a tab per kind of data (delegates, attendance, check-ins, sessions, faculty, tracks, categories, messages, badges and prints, invite codes, workshop slots, feedback, certificates, sponsors, money), search and status filter on delegates, 50 rows a page, **add and change** rows for sessions, faculty, tracks, categories, sponsors and money, **Add delegate**, **one delegate** with check-in and status. Staff guide: `docs/guides/phase-5-events.md`.
+
+How it was tested: 11 database checks, rolled back (RoboLapCon numbers 822 delegates, 678 registered, 106 waiting, 440 came; a new event added; a bad mobile and a second registration refused; check-in once a day; cancel needs a reason; a cancelled delegate cannot check in; events written). Then a browser walk at phone width against the live database: the list, RoboLapCon with every tab loading its real count (attendance 1,324, check-ins 1,208, messages 1,512, prints 1,097, invite codes 201, slots 90, feedback 43, sessions 23, faculty 11, tracks 6), paging, the waiting filter (106), one delegate; then a practice event created, a session and a category added and changed, a delegate registered and checked in, a second check-in and a cancel without a reason refused, the event's details changed. Typecheck, lint, build and 27 tests pass.
+
+Found and fixed: adding a category failed because empty optional fields were sent as blanks instead of being left to their starting values; a sent message showed the provider's technical reply as a failure reason.
+
+Test leftovers, all switched off: one practice event with one session, one category and one delegate (`H1-00000879`; `878` was drawn by a rolled-back test). The next real person gets `H1-00000880`.
+
+Stubbed or not built: public registration page and payment link (waits for the landing-page builder); QR scan by camera; badge printing and certificates; messages to all or a segment; export; live count wall screen; a doctor delegate becoming a referrer record (Phase 6); event spend in the marketing numbers. RoboLapCon has no categories, certificates, sponsors or payments in the copied data, so those tabs are empty for it.
+
 ## 20 Dec 2026 — Phase 5, slice 1: campaigns with QR codes, the spend ledger, a public enquiry form, marketing return
 
 Built:

@@ -197,4 +197,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Clicks are counted, not identified.** A click row holds the campaign, the time and "mobile" or "desktop" only, and is not written to the audit log.
 - **Marketing numbers leave out practice records.**
 - **Added the `qrcode` npm library** (free, no service behind it) to draw QR codes on the server.
-
+- **Events is one tab; each event holds all its data inside it** (owner's direction, 20 Dec 2026). RoboLapCon 2026 is the first event; any number can be added.
+- **Programme rows (sessions, faculty, categories, sponsors, money) are edited directly** under the access rules and the audit log. Delegate actions (register, status, check-in) go through rules that write events.
+- **A cancelled delegate is brought back by changing their status**, not by registering again; one person has one registration per event.
+- **Check-in on the screen is a tap on the delegate** until camera scanning is built.
