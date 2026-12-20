@@ -188,3 +188,13 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Recalls look back 30 days**, so a rule added today picks up patients who fell due in the last month and no one older.
 - **A return within 30 days is counted from the day the patient went home to the moment they are in a bed again**, at any Health1 centre.
 
+## Phase 5 (20 Dec 2026)
+
+- **One campaign per hoarding, print ad or banner**, each with its own QR code and short link, so offline spend is tracked the same way as online.
+- **A short link with no page set opens Health1's own enquiry form.** Marketing can launch a tracked QR code before the landing-page builder exists.
+- **The public enquiry form needs a consent tick**, recorded as care-communication consent with the wording version, per the plan's section 17.
+- **Spam protection on the public form is a hidden field and a limit of 30 enquiries a minute per campaign.** No captcha service, which would be a paid or outside service.
+- **Clicks are counted, not identified.** A click row holds the campaign, the time and "mobile" or "desktop" only, and is not written to the audit log.
+- **Marketing numbers leave out practice records.**
+- **Added the `qrcode` npm library** (free, no service behind it) to draw QR codes on the server.
+

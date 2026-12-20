@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 5, slice 1: campaigns with QR codes, the spend ledger, a public enquiry form, marketing return
+
+Built:
+
+- `0048_marketing_campaigns.sql`, `0049`: campaigns gain a kind, a budget, a short code and an optional page to open; the offline spend ledger (amounts in paise); a count of every time a short link is opened (nothing about the person is kept); sources for hoardings, print and radio; a public enquiry rule that checks the campaign, the consent tick, the mobile number and the pace of requests, then makes a lead with the campaign on it and records the consent; one reporting function that gives clicks, leads, spoken to, appointments, OPD visits, admissions and spend per campaign and per source for a date range. Permissions to see marketing numbers and to add campaigns and spend.
+- Screens: **Marketing** (totals and one card per campaign and source with cost per lead and per admission), **Add campaign**, **one campaign** with its QR code, short link, numbers and spend. Public, no sign-in: the short link `/go/<code>` and the enquiry page `/enquire/<code>`. Added the free `qrcode` library to draw the codes. Staff guide: `docs/guides/phase-5-marketing.md`.
+
+How it was tested: 10 database checks, rolled back (staff with marketing rights add a campaign and spend; unknown code gives nothing; a click is counted; no consent and a bad mobile are refused with plain messages; a good enquiry makes a lead with the right source and campaign, a call task and a consent record; a visitor who is not signed in cannot read leads; the return row shows 1 click, 1 lead and the spend and budget). Then a browser walk at phone width: add a campaign (a bad budget refused with the form kept), the QR code drawn, spend added, and then as a member of the public with no sign-in: the short link opened the enquiry form, a bad mobile was refused, the enquiry was sent, and a staff screen sent them to sign-in. The numbers then showed 1 opened, 1 lead, ₹45,000 of ₹50,000 and ₹45,000 per lead.
+
+Found and fixed: the audit trigger could not store a click row (its key is a number, not a uuid), so clicks are not audited (`0049`); they hold nothing about a person.
+
+Test leftovers, all switched off: one practice campaign with one spend row and a few click rows, and one practice person (`H1-00000877`; `870` to `876` were drawn by rolled-back tests). The next real person gets `H1-00000878`.
+
+Stubbed or not built: Meta and Google spend sync and offline conversions (need the ad accounts); landing-page and form builder; a phone number per campaign for call tracking; A/B versions; budget pacing alerts; billed revenue per rupee spent (no bill amounts yet); the numbers on the Marketing screen do not yet open the list of leads behind them; Gujarati and Hindi versions of the enquiry form.
+
 ## 20 Dec 2026 — Phase 4, slice 4: recall rules and the 30-day re-admission alert
 
 Built:
