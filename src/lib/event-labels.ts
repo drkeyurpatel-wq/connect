@@ -92,6 +92,8 @@ const LABELS: Record<string, string> = {
   'service_recovery.opened': 'Low score: unit head to call',
   'service_recovery.closed': 'Low score: called and closed',
   'review.requested': 'Asked for a Google review',
+  'recall.due': 'Due to be called back for a review',
+  'readmission.detected': 'Came back within 30 days',
   'appointment.booked': 'Appointment booked',
   'appointment.rescheduled': 'Appointment moved',
   'appointment.cancelled': 'Appointment cancelled',

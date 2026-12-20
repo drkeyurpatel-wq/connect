@@ -183,4 +183,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **One question, 0 to 10**, "How likely are you to recommend Health1", with reasons to tick. 6 or lower opens service recovery, as the plan says.
 - **The Google review link is not shown for a low score until the recovery case is closed.** The plan says every patient gets the link; asking an unhappy patient for a review before the call would work against the hospital.
 - **Service recovery belongs to the unit head** and goes to the CMD if it is not closed in time.
+- **A recall is a follow-up.** It uses the same table, list and screen as the follow-ups after discharge, so the desk has one list.
+- **Recall rules read stays and OPD visits only** for now. Rules on procedure, diagnosis or health-check dates wait for that data.
+- **Recalls look back 30 days**, so a rule added today picks up patients who fell due in the last month and no one older.
+- **A return within 30 days is counted from the day the patient went home to the moment they are in a bed again**, at any Health1 centre.
 

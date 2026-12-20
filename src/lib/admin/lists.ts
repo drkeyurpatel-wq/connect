@@ -306,6 +306,19 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'recall-rules', title: 'Recall rules', group: 'Care', table: 'recall_rule', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Call patients back so many days after a hospital stay or after their last OPD visit. Each match appears under Follow-ups for the desk named.',
+    columns: ['name', 'days_after', 'active'],
+    fields: [
+      { name: 'name', label: 'What the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'basis', label: 'Counted from', type: 'select', required: true, options: [{ value: 'discharge', label: 'The day they went home' }, { value: 'opd_visit', label: 'Their last OPD visit' }] },
+      { name: 'days_after', label: 'Days after', type: 'number', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'All specialities' },
+      { name: 'owner_role_id', label: 'Desk that calls', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

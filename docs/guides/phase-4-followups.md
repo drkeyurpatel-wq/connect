@@ -36,3 +36,16 @@ Tap a follow-up, open the patient screen for the phone number, make the call and
 
 - The plans and their steps are lists in Settings. A plan can be made for one speciality.
 - A follow-up can be recorded before its day, for example when the patient calls first.
+
+## 5. Recalls
+
+Recall rules call patients back later. Two rules are set up to start with:
+
+- one year after a hospital stay, an invitation for a review;
+- six months after an OPD visit with no visit or booking since, an invitation for a review.
+
+Each match appears in **Follow-ups** on its day, like any other follow-up. Tap **Visit date confirmed or booked** with the date, **Patient will not come**, or **No answer**. A patient who has been admitted again, has come back to OPD or already has a booking is not recalled. An admin can change the rules, or add one for a speciality, in Settings under **Recall rules**.
+
+## 6. Patients who come back within 30 days
+
+When a patient is admitted again within 30 days of going home, the app notices by itself. The stay carries a **Came back within 30 days** flag on the In-patients board, and the Medical Director gets a task to review why within 24 hours.

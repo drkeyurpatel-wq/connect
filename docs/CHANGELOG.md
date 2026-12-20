@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 4, slice 4: recall rules and the 30-day re-admission alert
+
+Built:
+
+- `0047_recall_readmission.sql`: recall rules as a Settings list (counted from the day a patient went home or from their last OPD visit, optionally for one speciality), with two starting rules: one year after a stay, and six months after an OPD visit with nothing since. A job runs once a day (6:45 am India time) and turns each match into a follow-up for the follow-up desk, never twice for the same stay or visit, and not for a patient who has been admitted again, has come back or already has a booking. Recalls use the Follow-ups screens.
+- A patient admitted again within 30 days of going home is noticed at the moment they are put in a bed: the stay gets the "Came back within 30 days" flag and the Medical Director gets a 24-hour task to review why. A bed move does not raise it again.
+
+How it was tested: 8 database checks across three rolled-back runs (a return the same day raises one task for the Medical Director, the flag and the event with the days between; nothing due gives no recalls; a stay 370 days ago gives one recall, due 5 days ago, already on the work list; running again adds nothing; no recall when the patient has been admitted again since; an OPD visit 185 days ago gives one recall; the recall is booked through the follow-up rule). One of my test runs back-dated a discharge without back-dating the admission and wrongly showed no recall; with consistent dates it passed. Typecheck, lint, build and 27 tests pass. No browser walk for this slice: it adds a Settings list and reuses the Follow-ups screens walked in slice 2.
+
+Stubbed or not built: recalls from age, procedure, diagnosis or health-check dates (the rules read stays and OPD visits only); family invitations from the household; segments and campaigns; birthday and festival greetings; consent checks for recall messages (recalls are calls by staff for now, not messages); home care handover.
+
 ## 20 Dec 2026 — Phase 4, slice 3: feedback scores, service recovery, Google review link
 
 Built:

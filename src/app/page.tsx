@@ -79,6 +79,7 @@ export default async function HomePage() {
         : t.subject_type === 'discharge_step' && t.subject_id ? `/discharge/step/${t.subject_id}`
         : (t.subject_type === 'followup' || t.subject_type === 'followup_concern') && t.subject_id ? `/followups/${t.subject_id}`
         : t.subject_type === 'service_recovery' && t.subject_id ? `/surveys/recovery/${t.subject_id}`
+        : t.subject_type === 'readmission' && t.subject_id ? `/inpatients/${t.subject_id}`
         : t.subject_type === 'critical_result' && t.subject_id ? `/inpatients/${t.subject_id}#tests`
         : t.person_id ? `/people/${t.person_id}` : null,
     };
