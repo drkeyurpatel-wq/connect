@@ -240,6 +240,29 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'discharge-steps', title: 'Discharge steps', group: 'Care', table: 'discharge_step_template', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The steps of a discharge, the desk that does each and the minutes allowed. "Starts after" holds the short code of the step that must finish first.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      { name: 'payer_scope', label: 'For which patients', type: 'select', required: true, options: [{ value: 'all', label: 'All' }, { value: 'cash', label: 'Cash only' }, { value: 'cashless', label: 'Cashless only' }] },
+      { name: 'after_code', label: 'Starts after (short code)', type: 'text' },
+      order, active,
+    ],
+  },
+  {
+    key: 'discharge-times', title: 'Time allowed for a discharge', group: 'Care', table: 'discharge_target', permission: 'masters.manage', orderBy: 'payer_group',
+    intro: 'Minutes allowed from fit for discharge to leaving the gate.',
+    columns: ['payer_group', 'target_minutes'],
+    fields: [
+      { name: 'payer_group', label: 'Patients', type: 'select', required: true, options: [{ value: 'cash', label: 'Cash' }, { value: 'cashless', label: 'Cashless' }] },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

@@ -199,7 +199,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `discharge.planned` | Marked for tomorrow at the evening round | `admission_id`, `planned_on` |
 | `discharge.marked` | The consultant marks fit for discharge. Starts the clock | `discharge_case_id`, `admission_id`, `discharge_type` (`routine`, `against_advice`, `referred_out`, `death`) |
 | `discharge.step.started` | A step's clock starts | `discharge_case_id`, `step_code` |
-| `discharge.step.completed` | A step is done | `discharge_case_id`, `step_code`, `seconds_taken` |
+| `discharge.step.completed` | A step is done or marked not needed | `discharge_case_id`, `step_code`, `skipped`, `seconds_taken` |
 | `discharge.step.delayed` | A step passes its target | `discharge_case_id`, `step_code`, `reason_code` |
 | `discharge.summary.signed` | The summary is signed | `discharge_case_id` |
 | `pharmacy.cleared` | Medicines and returns are cleared | `discharge_case_id` |

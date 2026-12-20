@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 4, slice 1: discharge board and step clocks
+
+Built:
+
+- `0044_discharge.sql`: discharge steps as a Settings list (11 steps from section 9 of the plan, each with its desk, minutes, whether it is for all, cash or cashless patients, and the step it waits for); the overall time allowed (cash 2 hours, cashless 4 hours); planning a discharge for a day; "fit for discharge", which starts the clock and gives each desk its step as a task; steps done or marked not needed with a reason; dependent steps start when the step before them finishes; "patient has left", which is refused while any step is open, ends the stay, clears the patient's flags and sends the bed for cleaning. Against advice, referred out and death use a short list. Permissions to mark and to work discharges; pharmacy and the diagnostics desk can now see the boards.
+- Screens: **Discharge** board (in discharge now with the running clock and the step being waited on; planned; left today), **one discharge** with each step's clock, and a **Discharge** section on the patient's stay. My work opens the discharge from a step's task. Staff guide: `docs/guides/phase-4-discharge.md`.
+
+How it was tested: 14 database checks across two rolled-back runs (past date refused; planning twice keeps one case; a cash patient gets 10 steps and 120 minutes with 7 started and 3 waiting; marking twice refused; an insured patient gets 11 steps and 240 minutes; leaving with open steps refused; returns done starts the bill for billing; skip without a reason refused; all closed; left ends the stay, frees the bed for cleaning with a task, and the patient leaves the in-patient board; plan after discharge refused; leaving twice refused; against advice gets the 5-step short list; events). Then a browser walk at phone width from a direct admission through plan, fit, a dependent step starting, a skip with a reason, the board, all steps, patient has left, the bed in cleaning and the timeline.
+
+Test leftovers, all switched off: one practice person (`H1-00000865`; `861` to `864` were drawn by rolled-back tests) with a stay and its discharge. The next real person gets `H1-00000866`.
+
+Stubbed or not built: family WhatsApp updates at each stage; the one exit message with summary, bill and follow-up date; delay reasons per step; Medical Director notice for against-advice, referral and death; orders for discharge patients going to the top of the diagnostics queue; bill amounts (the steps record that the bill is ready and paid, not how much); evening-before preparation list; step time reports.
+
 ## 20 Dec 2026 — Phase 3, slice 5: lab and radiology status, diagnostics queue, critical results
 
 Built:

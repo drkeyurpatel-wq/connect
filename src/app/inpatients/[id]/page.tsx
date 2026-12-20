@@ -8,6 +8,8 @@ import { ADMISSION_TYPE, PAYER_LABEL } from '@/lib/beds';
 import { ageFrom, dayLine, type StayRow } from '@/lib/stay';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { ORDER_STATUS, URGENCY } from '@/lib/orders';
+import { addDays } from '@/lib/appointments';
+import { FitForm, PlanDischargeForm } from '../../discharge/DischargeForms';
 import { OrderForm, OrderStepButton } from '../../diagnostics/OrderForms';
 import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm } from '../StayForms';
 
@@ -46,6 +48,9 @@ export default async function StayPage({ params }: { params: { id: string } }) {
   const roundRows = (rounds.data ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[];
   const openComplaints = (complaintRows.data ?? []) as { id: string; department: string; detail: string | null; origin: string; created_at: string }[];
   const canService = permissions.has('stay.service');
+  const { data: dc } = await crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', s.id).is('deleted_at', null).maybeSingle();
+  const discharge = dc as { id: string; status: string; planned_on: string | null } | null;
+  const canMark = permissions.has('discharge.mark');
   const { data: orderRows } = permissions.has('order.view')
     ? await crm.from('order_live').select('id, order_kind, test_name, urgency, status, ordered_at, is_critical, seconds_left').eq('admission_id', s.id).neq('status', 'cancelled').order('ordered_at', { ascending: false }).limit(50)
     : { data: [] };
@@ -106,6 +111,26 @@ export default async function StayPage({ params }: { params: { id: string } }) {
             <div className="mt-2"><RaiseFlagForm key={open.length} admissionId={s.id} flags={flagOptions} /></div>
           </details>
         ) : null}
+      </section>
+
+      <section id="discharge" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Discharge</h2>
+        {discharge && discharge.status !== 'planned' ? (
+          <Link href={`/discharge/${discharge.id}`} className="mt-2 flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Discharge in progress: open the steps</Link>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-slate-700">{discharge?.planned_on ? `Planned for ${formatDateIST(discharge.planned_on)}.` : 'Not planned yet.'}</p>
+            {canMark ? (
+              <div className="mt-3 space-y-4">
+                <PlanDischargeForm admissionId={s.id} today={today} tomorrow={addDays(today, 1)} current={discharge?.planned_on ?? ''} />
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Mark fit for discharge now</summary>
+                  <div className="mt-2"><FitForm admissionId={s.id} /></div>
+                </details>
+              </div>
+            ) : null}
+          </>
+        )}
       </section>
 
       {permissions.has('order.view') ? (

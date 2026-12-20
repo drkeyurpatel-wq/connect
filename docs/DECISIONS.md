@@ -165,3 +165,12 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **A critical result is a task for the nursing in-charge** with 15 minutes, escalating to the Medical Director. Nothing is sent to the doctor's phone until notices are connected.
 - **Every order is a task for the diagnostics desk**, so the patient's pending count and escalation work without extra rules.
 
+## Phase 4 (20 Dec 2026)
+
+- **Each discharge step's clock starts when it can be worked.** Steps with nothing before them start at "fit for discharge"; the bill starts after ward returns, payment and payer approval after the bill, the gate pass after payment.
+- **Cash or cashless is decided from who pays for the stay** (insurance, corporate, PMJAY and other schemes are cashless) and sets both the steps and the overall time.
+- **"Patient has left" is refused while a step is open.** A step that does not apply is marked "not needed" with a reason, so nothing is skipped silently.
+- **Follow-up and feedback are steps to tick for now**; booking the follow-up visit and the survey itself come in the next slices.
+- **Leaving ends the stay and clears the patient's flags**; the bed goes to "Being cleaned" with the usual 30-minute task.
+- **Other kinds of discharge use a fixed short list of six steps.** Their own checklists with mandatory fields come later.
+
