@@ -39,6 +39,14 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
     rows = (data ?? []) as Row[];
     if (rows.length > 0) await crm.rpc('log_read', { p_table: 'admission_case', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
   }
+  const ready = new Map<string, { readiness_percent: number; items_late: number; items_blocked: number; admit_on: string }>();
+  if (rows.length > 0 && view !== 'lost') {
+    const { data: sums } = await createClient().schema('crm').from('checklist_summary')
+      .select('admission_case_id, readiness_percent, items_late, items_blocked, admit_on').in('admission_case_id', rows.map((r) => r.id));
+    for (const x of (sums ?? []) as { admission_case_id: string; readiness_percent: number; items_late: number; items_blocked: number; admit_on: string }[]) ready.set(x.admission_case_id, x);
+  }
+  const soon = new Date(Date.now() + 5.5 * 3600_000 + 2 * 86400_000).toISOString().slice(0, 10);
+  const notReady = rows.filter((r) => { const x = ready.get(r.id); return x && x.admit_on <= soon && (x.items_late > 0 || x.items_blocked > 0); });
   const card = (r: Row) => (
     <li key={r.id}>
       <Link href={`/cases/${r.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
@@ -59,6 +67,12 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
             </>
           )}
         </div>
+        {ready.has(r.id) ? (
+          <div className={`mt-1 text-sm ${ready.get(r.id)!.items_late + ready.get(r.id)!.items_blocked > 0 ? 'font-semibold text-red-800' : 'text-slate-700'}`}>
+            Ready for admission: {ready.get(r.id)!.readiness_percent}%
+            {ready.get(r.id)!.items_late > 0 ? ` · ${ready.get(r.id)!.items_late} late` : ''}{ready.get(r.id)!.items_blocked > 0 ? ` · ${ready.get(r.id)!.items_blocked} stuck` : ''}
+          </div>
+        ) : null}
         {view !== 'lost' && r.next_task ? (
           <div className={`mt-1 text-sm ${r.colour === 'red' ? 'font-semibold text-red-800' : r.colour === 'amber' ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
             {r.colour === 'red' ? 'Late: ' : ''}{r.next_task}
@@ -86,7 +100,14 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
             <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
               {view === 'lost' ? 'No case has been closed as lost.' : 'No open cases. A case opens by itself when an OPD visit ends with "Admission advised" or "Procedure or surgery advised".'}
             </p>
-          ) : view === 'lost' ? <ul className="mt-4 space-y-2">{rows.map(card)}</ul> : (
+          ) : view === 'lost' ? <ul className="mt-4 space-y-2">{rows.map(card)}</ul> : (<>
+            {notReady.length > 0 ? (
+              <section className="mt-5 rounded-xl border border-red-300 bg-red-50 p-3">
+                <h2 className="text-base font-semibold text-red-900">Admission in the next 2 days and not ready · {notReady.length}</h2>
+                <ul className="mt-2 space-y-2">{notReady.map(card)}</ul>
+              </section>
+            ) : null}
+            {
             STAGES.map(([code, name]) => {
               const group = rows.filter((r) => r.stage_code === code);
               const value = group.reduce((sum, r) => sum + (r.estimate_amount_paise ?? 0), 0);
@@ -96,8 +117,8 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
                   {group.length === 0 ? <p className="mt-2 text-sm text-slate-500">None.</p> : <ul className="mt-2 space-y-2">{group.map(card)}</ul>}
                 </section>
               );
-            })
-          )}
+            })}
+          </>)}
         </>
       )}
     </StaffShell>

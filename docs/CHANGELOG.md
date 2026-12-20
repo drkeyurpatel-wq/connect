@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 2, slice 3: pre-admission checklist
+
+Built:
+
+- `0035_checklist.sql`: checklist templates and their items, picked by procedure, then payer, then centre; a standard list of 24 items in seven groups and a short emergency list of 4, taken from section 7.1 of the plan. When an admission date is booked the checklist starts by itself: each item gets an owner role and a due time counted back from 8 am on the admission day, and is a task on that role's work list. Items are done, marked not needed or stuck (both with a reason), or put back. Moving the date moves the open items. A closed case cancels its open items. Permission "Tick off pre-admission checklist items".
+- Screens: the **checklist** for a case with its readiness score; a **Before admission** card on the case; readiness on every pipeline card and a red box for admissions in the next 2 days that are not ready; My work opens the checklist from an item's task. Settings lists for checklists and their items.
+
+How it was tested: 10 database checks, rolled back (no checklist before a date; 22 items for an insured patient with the cash and PMJAY items left out; due time 48 hours before 8 am; waiving without a reason refused; readiness after done, not needed and stuck; date moved and due times with it; all ticked gives 100% and the "ready" event; one put back; case closed cancels tasks; ticking on a closed case refused). Then a browser walk at phone width: a self-pay case got 19 items with the deposit item and no pre-authorisation items; Done, Not needed with a reason, and Stuck with a reason; "2 of 19 ready (11%) · 1 stuck"; the red box on the pipeline; an item's task on My work opened the checklist; put back.
+
+Test leftovers, all switched off: one test doctor and one practice person (`H1-00000842`) with a lead, a visit, a case and its checklist.
+
+Stubbed or not built: version history of a list; limiting an item to certain payers from Settings; uploading the documents themselves; the evening-before WhatsApp instructions are an item to tick, not a message sent; red items on the unit head's and Medical Director's home screens (they are on the Admissions screen and escalate as late tasks).
+
 ## 19 Dec 2026 — Phase 2, slice 2: admission case, estimates, counsellor pipeline, discount approval
 
 Built:

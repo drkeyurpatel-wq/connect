@@ -35,9 +35,27 @@ When an OPD visit ends with **Admission advised** or **Procedure or surgery advi
 
 A discount request appears on your work list as **Decide a discount request**, due in 4 hours. Open it, then **Approve** (all of it, or a smaller amount) or **Refuse** with a note. The case then shows the approved discount and the amount to pay.
 
-## 5. What is not there yet
+## 5. Before admission: the checklist
 
-- The pre-admission checklist that starts when a date is booked (next part of Phase 2).
+![Checklist](img/p2-checklist.png)
+
+When an admission date is booked, a checklist starts by itself. Open it from the case with **Open checklist**.
+
+- The items are in seven groups: identity and documents, money, clinical readiness, consent, theatre readiness, room, instructions to the patient.
+- Each item shows **who does it** and **when it is due**, counted back from 8 am on the admission day. Each item is also a task on that role's work list.
+- Items depend on who pays: a self-pay patient gets the deposit item, an insured patient gets the pre-authorisation items.
+- **Done** ticks an item in one tap. **Not needed** and **Stuck** ask for a reason. A ticked item can be put back.
+- The top of the screen shows how ready the patient is, for example "12 of 19 ready (63%)", with late and stuck items in red.
+- If the admission date changes, the due times of the open items move with it.
+- **Admissions** shows a red box, "Admission in the next 2 days and not ready", for cases with a late or stuck item.
+
+Emergency admissions use a short list of four items.
+
+**For admins.** The lists are in Settings → **Pre-admission checklists** and **Items on pre-admission checklists**. A change applies to cases whose date is booked afterwards.
+
+## 6. What is not there yet
+
+- On the checklist: a past version of a list cannot be looked up, and an item cannot yet be limited to certain payers from the Settings screen (the starting list already is).
 - Starting an estimate from a package price: the price list is in Settings → Package prices, but the estimate form does not fill from it yet.
 - The estimate is queued for WhatsApp but not delivered until WhatsApp is connected. It is a page, not a PDF.
 - The payer check by the cashless desk, the EMI and second-opinion offers, and marking a case **Admitted** (Phase 3).

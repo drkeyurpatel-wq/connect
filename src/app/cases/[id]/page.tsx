@@ -33,13 +33,14 @@ export default async function CasePage({ params }: { params: { id: string } }) {
   const canWork = permissions.has('case.work') && open;
   const canApprove = permissions.has('discount.approve') && open;
 
-  const [versions, contacts, discounts, reasons, procedures] = await Promise.all([
+  const [versions, contacts, discounts, reasons, procedures, checklist] = await Promise.all([
     crm.from('estimate_version').select('id, version_no, kind, room_type, payer_type, lines, total_paise, change_percent, note, shared_at, sharer:shared_by(full_name), estimate:estimate_id!inner(admission_case_id)')
       .eq('estimate.admission_case_id', c.id).order('version_no', { ascending: false }).limit(30),
     crm.from('case_contact').select('id, kind, note, decision, contacted_at, staff:staff_id(full_name)').eq('admission_case_id', c.id).is('deleted_at', null).order('contacted_at', { ascending: false }).limit(60),
     crm.from('discount_request').select('id, amount_paise, reason, status, approved_paise, decision_note, created_at, asker:requested_by(full_name)').eq('admission_case_id', c.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
     canWork ? crm.from('lost_reason').select('code, name').eq('applies_to', 'admission_case').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
     canWork ? crm.from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(500) : Promise.resolve({ data: [] }),
+    crm.from('checklist_summary').select('items_total, items_ok, items_blocked, items_late, readiness_percent').eq('admission_case_id', c.id).maybeSingle(),
     crm.rpc('log_read', { p_table: 'admission_case', p_row_id: c.id, p_person_id: c.person_id, p_centre_id: c.centre_id }),
   ]);
   type Version = { id: string; version_no: number; kind: string; room_type: string | null; payer_type: string | null; lines: { label: string; amount_paise: string | number }[]; total_paise: number; change_percent: number | null; note: string | null; shared_at: string; sharer: { full_name: string } | null };
@@ -48,6 +49,7 @@ export default async function CasePage({ params }: { params: { id: string } }) {
   const contactRows = (contacts.data ?? []) as unknown as { id: string; kind: string; note: string | null; decision: string | null; contacted_at: string; staff: { full_name: string } | null }[];
   const discountRows = (discounts.data ?? []) as unknown as { id: string; amount_paise: number; reason: string; status: string; approved_paise: number | null; decision_note: string | null; created_at: string; asker: { full_name: string } | null }[];
   const pending = discountRows.find((d) => d.status === 'pending');
+  const ready = checklist.data as { items_total: number; items_ok: number; items_blocked: number; items_late: number; readiness_percent: number } | null;
   const net = c.estimate_amount_paise !== null ? c.estimate_amount_paise - c.discount_approved_paise : null;
   const facts = [
     ['Advised', c.procedure_name], ['How urgent', URGENCY[String(c.urgency)]], ['Expected stay', c.expected_stay_days !== null ? `${c.expected_stay_days} days` : null],
@@ -141,6 +143,13 @@ export default async function CasePage({ params }: { params: { id: string } }) {
           </Card>
         </div>
         <div className="space-y-4">
+          {ready ? (
+            <Card title="Before admission">
+              <p className="text-base font-semibold">{ready.items_ok} of {ready.items_total} ready ({ready.readiness_percent}%)</p>
+              {ready.items_late + ready.items_blocked > 0 ? <p className="mt-1 text-sm font-semibold text-red-800">{ready.items_late} late · {ready.items_blocked} stuck</p> : null}
+              <Link href={`/cases/${c.id}/checklist`} className="mt-3 flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Open checklist</Link>
+            </Card>
+          ) : null}
           {canWork ? <Card title="Admission date"><DateForm caseId={c.id} current={c.planned_admission_on ?? ''} min={todayIST()} /></Card> : null}
           {canWork && c.counsellor_staff_id !== profile.staff_id ? <Card title="Counsellor"><TakeForm caseId={c.id} me={profile.staff_id} /></Card> : null}
           <Card title="Discount">

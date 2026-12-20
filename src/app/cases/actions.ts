@@ -131,3 +131,14 @@ export async function decideDiscount(_prev: CaseState, formData: FormData): Prom
   if (error) return { error: plain(error.code, error.message) };
   return done(parsed.data.id, parsed.data.decision === 'approve' ? 'Discount approved.' : 'Discount refused.');
 }
+
+/** Ticks a pre-admission item done, marks it not needed or stuck (with a reason), or puts it back. */
+export async function setChecklistItem(_prev: CaseState, formData: FormData): Promise<CaseState> {
+  const parsed = z.object({ item: uuid, id: uuid, status: z.enum(['done', 'waived', 'blocked', 'pending']), note: z.string().trim().max(300) })
+    .safeParse({ item: formData.get('item_id'), id: formData.get('case_id'), status: formData.get('status'), note: String(formData.get('note') ?? '') });
+  if (!parsed.success) return { error: 'Pick what happened with this item.' };
+  const { error } = await createClient().schema('crm').rpc('checklist_item_set', { p_item: parsed.data.item, p_status: parsed.data.status, p_note: parsed.data.note || null });
+  if (error) return { error: plain(error.code, error.message) };
+  revalidatePath(`/cases/${parsed.data.id}/checklist`);
+  return done(parsed.data.id, 'Saved.');
+}

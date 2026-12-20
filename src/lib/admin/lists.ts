@@ -347,6 +347,33 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'checklists', title: 'Pre-admission checklists', group: 'Journeys and target times', table: 'checklist_template', permission: 'journey.manage', orderBy: 'name',
+    intro: 'The lists of things to get ready before a patient is admitted. The most exact match is used: procedure first, then who pays, then centre.',
+    columns: ['name', 'code', 'procedure_id', 'payer_type', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'procedure_id', label: 'Only for this procedure', type: 'lookup', lookup: { table: 'procedure', label: 'name' }, emptyLabel: 'Any procedure' },
+      { name: 'payer_type', label: 'Only when this pays', type: 'select', emptyLabel: 'Anyone', options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { ...centre(false), help: 'Leave as All centres to use it everywhere.' },
+      { name: 'for_emergency', label: 'Short list for emergency and direct admissions', type: 'boolean' },
+      { name: 'version', label: 'Version', type: 'number', required: true, min: 1, max: 999, initial: '1', help: 'Raise this by one when you change the list, so old cases show which version they used.' },
+      active,
+    ],
+  },
+  {
+    key: 'checklist-items', title: 'Items on pre-admission checklists', group: 'Journeys and target times', table: 'checklist_item_template', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'Each item has a group, an owner and how many hours before admission it is due. Changes apply to cases whose date is booked afterwards.',
+    columns: ['name', 'checklist_template_id', 'group_code', 'owner_role_id', 'due_hours_before', 'active'],
+    fields: [
+      { name: 'checklist_template_id', label: 'Checklist', type: 'lookup', required: true, lookup: { table: 'checklist_template', label: 'name' } },
+      { name: 'group_code', label: 'Group', type: 'select', required: true, options: [{ value: 'identity', label: 'Identity and documents' }, { value: 'money', label: 'Money' }, { value: 'clinical', label: 'Clinical readiness' }, { value: 'consent', label: 'Consent and counselling' }, { value: 'theatre', label: 'Theatre readiness' }, { value: 'room', label: 'Room' }, { value: 'instructions', label: 'Instructions to the patient' }] },
+      { name: 'name', label: 'What must be ready', type: 'text', required: true },
+      role('owner_role_id', 'Who does it'),
+      { name: 'due_hours_before', label: 'Due this many hours before 8 am on the admission day', type: 'number', required: true, min: 0, max: 720, initial: '24' },
+      order, active,
+    ],
+  },
+  {
     key: 'labels', title: 'Screen labels', group: 'Words on screen', table: 'translation', permission: 'masters.manage', orderBy: 'key',
     intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English.',
     columns: ['en', 'gu', 'hi', 'reviewed'],

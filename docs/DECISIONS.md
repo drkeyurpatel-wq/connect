@@ -129,4 +129,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **An approved discount is shown beside the estimate**, not folded into a new version, so the original estimate stays as shared.
 - **Follow-up calls are counted from the first estimate**, on day 1, 3, 7, 15 and 30, and stop when a date is booked.
 - **The estimate is a page to print or show**, not a PDF: no extra library, and it prints from any phone.
+- **Every checklist item is a task.** This keeps one work list per person; the checklist screen is a second view of the same items.
+- **Due times count back from 8 am on the admission day**, and are never set sooner than 2 hours from now, so a next-day admission does not start with everything already late.
+- **The starting checklist is the plan's section 7.1 list**, with money items chosen by who pays. Admins can change it in Settings.
+- **The checklist starts when a date is booked**, not when the patient "decides"; a case with no date has no checklist.
 
