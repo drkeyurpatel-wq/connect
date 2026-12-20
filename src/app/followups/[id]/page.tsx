@@ -40,7 +40,14 @@ export default async function FollowupPage({ params }: { params: { id: string } 
 
       <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
         {f.status === 'due' ? (
-          permissions.has('followup.work') ? <FollowupForm followupId={f.id} kind={f.kind} minDate={todayIST()} /> : <p className="text-sm text-slate-600">Waiting for the follow-up desk.</p>
+          permissions.has('followup.work') ? (
+            <>
+              {f.kind === 'survey' && permissions.has('survey.take') ? (
+                <Link href={`/surveys/new?followup=${f.id}`} className="mb-4 flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Patient answered: take the feedback score</Link>
+              ) : null}
+              <FollowupForm followupId={f.id} kind={f.kind} minDate={todayIST()} />
+            </>
+          ) : <p className="text-sm text-slate-600">Waiting for the follow-up desk.</p>
         ) : (
           <>
             <p className={`text-base font-semibold ${f.red_flag ? 'text-red-800' : ''}`}>{f.status === 'missed' ? 'Missed: no answer after 3 tries' : OUTCOME[f.outcome ?? ''] ?? 'Closed'}{f.visit_on ? ` · visit on ${formatDateIST(f.visit_on)}` : ''}</p>

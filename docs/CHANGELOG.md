@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 4, slice 3: feedback scores, service recovery, Google review link
+
+Built:
+
+- `0046_surveys.sql`: feedback from 0 to 10 with reasons (a Settings list) and the patient's words, taken at discharge and on the day 30 call, once per stay at each; a score of 6 or lower opens a service recovery case with a 24-hour task for the unit head, escalating to the CMD, and needs a note to close; Google review links as a Settings list, per centre or per doctor. Saving discharge feedback ticks the discharge step; saving day 30 feedback closes the follow-up (as a concern when the score is low). Permissions to see feedback, to record it and to close a recovery case.
+- Screens: **Feedback** (average, counts, unhappy patients waiting for a call, all feedback), the **feedback form**, and **one piece of feedback** with the review link and the recovery case. Links from the discharge step and the day 30 follow-up. My work opens the case from its task. Staff guide: `docs/guides/phase-4-feedback.md`.
+
+How it was tested: 7 database checks, rolled back (score out of range refused; a good score keeps only known reasons, carries the review link, opens no case and ticks the discharge step; a second survey for the same stay refused; a low day 30 score opens a case with a 24-hour task for the unit head and closes the follow-up as a concern; closing with a two-letter note refused; closed with a note; events). Then a browser walk at phone width: the day 30 follow-up, the form stopping a save without a score, a score of 4 with two reasons and a comment, the case on the Feedback screen, a short closing note stopped, the case closed, the Settings list.
+
+Test leftovers, all switched off: one practice person (`H1-00000869`; `868` was drawn by a rolled-back test) with a stay, follow-ups, one piece of feedback and its case; one practice review link.
+
+Stubbed or not built: surveys the patient fills in on their own phone from a WhatsApp link (staff ask and enter the score for now); sending the review link by WhatsApp; scores per ward, department and coordinator on dashboards; day 90, 180 and 365 outcome questionnaires.
+
 ## 20 Dec 2026 — Phase 4, slice 2: follow-up plans and the follow-up desk's list
 
 Built:

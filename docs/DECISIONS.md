@@ -179,4 +179,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Three tries with no answer marks a follow-up missed.**
 - **A concern is a task for the patient coordinator**, not the consultant, so one desk carries it to the doctor's team.
 - **The phone number is not shown on the follow-up screen.** The desk opens the patient screen, where the contact permission and the audit log apply.
+- **Feedback is asked by staff and entered by them** until patients can answer on their own phone from a signed link.
+- **One question, 0 to 10**, "How likely are you to recommend Health1", with reasons to tick. 6 or lower opens service recovery, as the plan says.
+- **The Google review link is not shown for a low score until the recovery case is closed.** The plan says every patient gets the link; asking an unhappy patient for a review before the call would work against the hospital.
+- **Service recovery belongs to the unit head** and goes to the CMD if it is not closed in time.
 

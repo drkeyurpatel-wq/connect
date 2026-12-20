@@ -286,6 +286,26 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'feedback-reasons', title: 'Reasons for a feedback score', group: 'Care', table: 'survey_reason_tag', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What a patient can say their score is about.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'review-links', title: 'Google review links', group: 'Care', table: 'review_link', permission: 'masters.manage', orderBy: 'created_at',
+    intro: 'The Google review link shown after feedback is taken. Add one per centre; add one for a doctor to use theirs instead.',
+    columns: ['url', 'active'],
+    fields: [
+      { name: 'centre_id', label: 'Centre', type: 'lookup', required: true, lookup: { table: 'centre', label: 'name' } },
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', lookup: { table: 'consultant', label: 'full_name' }, emptyLabel: 'Whole centre' },
+      { name: 'url', label: 'Link (starts with https://)', type: 'text', required: true },
+      active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

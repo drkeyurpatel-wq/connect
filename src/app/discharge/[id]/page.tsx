@@ -67,7 +67,9 @@ export default async function DischargeCasePage({ params }: { params: { id: stri
                   : left !== null && left >= 0 ? `${formatDuration(left)} left of ${s.target_minutes} min` : `${formatDuration(-(left ?? 0))} late`}</p>
               {canWork && s.status === 'pending' ? (
                 <div className="mt-3 space-y-2">
-                  <StepDoneButton stepId={s.id} />
+                  {s.code === 'FEEDBACK' && permissions.has('survey.take') ? (
+                    <Link href={`/surveys/new?admission=${c.admission_id}`} className="flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Take feedback now</Link>
+                  ) : <StepDoneButton stepId={s.id} />}
                   <details>
                     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Not needed for this patient</summary>
                     <div className="mt-2"><StepSkipForm stepId={s.id} /></div>
