@@ -71,6 +71,8 @@ export default async function HomePage() {
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`
         : t.subject_type === 'checklist_item' && t.subject_id ? `/cases/checklist/${t.subject_id}`
         : t.subject_type === 'opd_visit' && t.subject_id ? `/opd/${t.subject_id}`
+        : t.subject_type === 'admission' ? '/admissions'
+        : t.subject_type === 'bed' && t.subject_id ? `/beds/${t.subject_id}`
         : t.person_id ? `/people/${t.person_id}` : null,
     };
   });

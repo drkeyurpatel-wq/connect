@@ -73,7 +73,7 @@ export default async function CasePage({ params }: { params: { id: string } }) {
           {c.discount_approved_paise > 0 && net !== null ? <span className="text-base font-normal text-slate-700"> · discount {formatRupees(c.discount_approved_paise)} approved · to pay {formatRupees(net)}</span> : null}
         </p>
         <p className="mt-1 text-sm text-slate-700">
-          {open ? (c.days_open === 0 ? 'Advised today' : `${c.days_open} ${c.days_open === 1 ? 'day' : 'days'} since advice`) : `Closed: ${String(c.lost_reason_name ?? '')}${c.lost_to ? `, went to ${String(c.lost_to)}` : ''}`}
+          {open ? (c.days_open === 0 ? 'Advised today' : `${c.days_open} ${c.days_open === 1 ? 'day' : 'days'} since advice`) : c.lost_reason_name ? `Closed: ${String(c.lost_reason_name)}${c.lost_to ? `, went to ${String(c.lost_to)}` : ''}` : 'Admitted'}
           {c.planned_admission_on ? ` · admission on ${formatDateIST(`${c.planned_admission_on}T12:00:00+05:30`)}` : ''}
         </p>
         {open && c.next_task ? <p className={`mt-1 text-sm ${c.colour === 'red' ? 'font-semibold text-red-800' : c.colour === 'amber' ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>{c.colour === 'red' ? 'Late: ' : 'Next: '}{c.next_task}</p> : null}

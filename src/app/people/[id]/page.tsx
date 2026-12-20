@@ -96,6 +96,9 @@ export default async function PersonPage({ params }: { params: { id: string } })
           {person.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice record</span> : null}
         </div>
         <p className="mt-1 text-sm text-slate-700">{facts.join(' · ')}</p>
+        {permissions.has('admission.manage') && !person.merged_into_id && !person.deleted_at ? (
+          <Link href={`/admissions/direct?person=${person.id}`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Admit now (emergency or direct)</Link>
+        ) : null}
         <p className="mt-1 text-sm text-slate-700">
           Mobile {person.mobile_masked ?? 'not on record'} · First contact {formatDateIST(person.created_at)}
         </p>

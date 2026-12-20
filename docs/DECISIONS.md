@@ -134,3 +134,14 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The starting checklist is the plan's section 7.1 list**, with money items chosen by who pays. Admins can change it in Settings.
 - **The checklist starts when a date is booked**, not when the patient "decides"; a case with no date has no checklist.
 
+## Phase 3 (20 Dec 2026)
+
+- **The patient is admitted at the moment they are put in a bed.** Arrival is recorded separately, so arrival-to-bed time is measured without anyone typing it.
+- **Admission closes the admission case** (stage Admitted) and moves the lead to Admitted. The pre-admission checklist stays open so late items can still be ticked; only a case closed as lost cancels it.
+- **Bed state lives on the bed, with a log of every change.** Staff never type a state: holding, admitting, moving and cleaning set it.
+- **A move asks the ward to receive the patient again**, even inside the same ward, so the receiving nurse always confirms.
+- **Emergency and direct admissions need a ready bed at once** and use the 4-item emergency checklist, due after admission.
+- **A held bed can only be released or used for its patient.** It cannot be blocked while held.
+- **"Patient arrived" shows only on or after the admission date**, so tomorrow's patients cannot be marked by mistake.
+- **Arrivals and Beds are two menu entries**; "Admissions" stays the counsellor's pipeline.
+

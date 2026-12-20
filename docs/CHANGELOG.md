@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 3, slice 1: beds and admission
+
+Built:
+
+- `0036_beds_admission.sql`: every bed has a live state (ready, held, patient in bed, being cleaned, blocked, under repair) with a log of each change; the stay (`admission`) from arrival to bed; the history of beds a patient has been in. Rules: hold a ready bed for a case with a date; arrival starts a 30-minute task for the admission desk; putting the patient in a bed is the admission and moves the case and the lead to Admitted; the ward gets a 15-minute task to receive the patient; a move sends the old bed for cleaning with a 30-minute task for the room coordinator; blocking needs a reason; an occupied or held bed cannot be blocked; emergency and direct admission makes the person, case, stay and bed in one step with the short checklist. Permissions "See the bed board and admissions", "Hold, block, release and clean beds; move patients", "Mark arrival, admit to a bed, accept in the ward".
+- `0037_checklist_after_admission.sql`: a checklist stays open after admission; only a case closed as lost cancels it.
+- Screens: **Beds** (board by ward, counts that filter, wall screen with initials only), **one bed** (the actions for its state, recent changes), **Arrivals** (expected, waiting for a bed, ward to receive, admitted today), **Emergency or direct admission**. "Admit now" on the patient screen. My work opens Arrivals or the bed from their tasks. Staff guide: `docs/guides/phase-3-beds-admission.md`.
+
+How it was tested: 23 database checks, rolled back (hold; block refused on a held bed, on an occupied bed and without a reason; arrival and its task; arriving twice gives the same stay; a bed under repair refused; admission moves case and lead to Admitted and clears the hold; checklist still open and tickable after admission; ward receive; move, old bed to cleaning, clean task done on ready; same-bed move refused; emergency admission with the 4-item list; second admission of the same person refused; views; events). Then a browser walk at phone width: a walk-in advised admission with a date today; bed held; another bed put under repair; Patient arrived with the held bed already chosen; admitted; received in ward; moved to another bed; old bed cleaned; emergency admission with a bad mobile number refused and then accepted; the short list ticked after admission; the wall screen showed "Z. B. W." and no full name; the patient timeline showed all five steps. The security advisor shows 0 findings on `crm` and `crm_private`.
+
+Found and fixed: the case screen said "Closed:" with no reason for an admitted patient (now "Admitted"); the checklist screen hid its buttons after admission; the Lost list included admitted cases.
+
+Test leftovers, all switched off: one test ward with three beds, one test doctor, two practice people (`H1-00000847`, `H1-00000848`) with their leads, a visit, cases and stays. `H1-00000843` to `846` were drawn by rolled-back tests and are unused. The next real person gets `H1-00000849`.
+
+Stubbed or not built: no wards or beds exist yet, so the board is empty until an admin adds them; discharge and releasing a bed at exit (Phase 4); wristband and label printing; the welcome WhatsApp message; arrival tap by security at the gate; room upgrade requests with the tariff difference; occupancy forecast; expected discharge date (comes with the daily plan).
+
 ## 20 Dec 2026 — Phase 2, slice 3: pre-admission checklist
 
 Built:

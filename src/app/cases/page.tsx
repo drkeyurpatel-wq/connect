@@ -29,7 +29,7 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
     let query = crm.from('admission_case_live')
       .select('id, full_name, health1_id, consultant_name, procedure_name, counsellor_name, urgency, stage_code, stage_name, days_open, estimate_amount_paise, planned_admission_on, colour, next_task, discount_waiting, is_training, lost_reason_name, lost_to')
       .order('advised_at', { ascending: false }).limit(500);
-    query = view === 'lost' ? query.not('closed_at', 'is', null) : query.is('closed_at', null);
+    query = view === 'lost' ? query.not('lost_reason_name', 'is', null) : query.is('closed_at', null);
     if (view === 'mine') query = query.eq('counsellor_staff_id', profile.staff_id);
     if (filters.centre) query = query.eq('centre_id', filters.centre);
     if (filters.speciality) query = query.eq('speciality_id', filters.speciality);

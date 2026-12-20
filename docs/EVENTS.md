@@ -145,8 +145,8 @@ Every event has these fields. The payload tables below list only what is specifi
 | `preauth.approved` | Approval arrives | `admission_case_id`, `approved_amount_paise` |
 | `preauth.queried` | The payer asks a question | `admission_case_id`, `query_code` |
 | `preauth.rejected` | Approval is refused | `admission_case_id`, `reason_code` |
-| `bed.reserved` | A bed is held | `bed_id`, `admission_case_id`, `from_at` |
-| `patient.arrived` | The patient reaches the gate or desk | `admission_case_id` |
+| `bed.reserved` | A bed is held | `bed_id`, `admission_case_id` |
+| `patient.arrived` | The patient reaches the gate or desk | `admission_id`, `admission_case_id` |
 | `admission.completed` | Registration is done | `admission_id`, `admission_case_id`, `admission_type` (`planned`, `emergency`, `direct`, `day_care`) |
 | `bed.assigned` | The patient is given a bed | `bed_id`, `admission_id`, `ward_id` |
 | `ward.handover.accepted` | The ward nurse accepts | `admission_id`, `arrival_to_bed_seconds` |
@@ -156,7 +156,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `bed.transferred` | The patient moves bed | `admission_id`, `from_bed_id`, `to_bed_id` |
-| `bed.blocked` | A bed is taken out of use | `bed_id`, `reason_code` |
+| `bed.blocked` | A bed is taken out of use | `bed_id`, `status` |
 | `bed.unblocked` | A bed returns to use | `bed_id` |
 | `room.change.requested` | Upgrade or downgrade asked for | `admission_id`, `to_room_type_code`, `tariff_difference_paise` |
 | `daily_plan.recorded` | The plan is entered at rounds | `admission_id`, `plan_date`, `expected_discharge_on` |

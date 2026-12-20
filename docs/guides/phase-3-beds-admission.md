@@ -1,0 +1,54 @@
+# Beds and admission
+
+For room coordinators, the admission desk, nursing in-charges and patient coordinators. This is the first part of Phase 3.
+
+## 1. Beds
+
+![Beds](img/p3-beds-board.png)
+
+**Beds** in the top menu shows every bed, ward by ward. The six boxes at the top count beds in each state; tap a box to see only those beds.
+
+| Colour | Meaning |
+| --- | --- |
+| Green | Ready: can take a patient |
+| Blue | Held for a patient who is coming |
+| White | A patient is in the bed |
+| Amber | Being cleaned; turns red after 30 minutes |
+| Red | Blocked or under repair, with the reason |
+
+The screen refreshes by itself. **Wall screen** opens a large view for the nursing station that shows bed numbers and initials only.
+
+## 2. One bed
+
+![One bed](img/p3-bed-one.png)
+
+Tap a bed to open it. What you can do depends on its state:
+
+- **Ready**: hold it for a patient who has an admission date, or take it out of use (a reason is needed).
+- **Held**: release the hold.
+- **Patient in bed**: open the patient, open the paperwork list, press **Patient received in ward**, or move the patient to another ready bed.
+- **Being cleaned**: press **Bed is clean and ready**.
+- **Blocked or under repair**: press **Put bed back in use**.
+
+When a patient moves, the old bed goes to "Being cleaned" by itself and the room coordinator gets a 30-minute task.
+
+## 3. Arrivals
+
+![Arrivals](img/p3-arrivals.png)
+
+**Arrivals** is the admission desk's day, in three lists:
+
+1. **Expected today and tomorrow**: patients with an admission date, with how ready their paperwork is and whether a bed is held. Press **Patient arrived** when they reach the hospital. The 30-minute clock to the bed starts.
+2. **Arrived, waiting for a bed**: pick a bed and press **Admit to this bed**. A held bed is already chosen for you. This is the moment the patient is admitted.
+3. **In bed, ward to receive**: the ward nurse presses **Patient received in ward**. The time from arrival to bed is saved.
+
+## 4. Emergency or direct admission
+
+Press **Emergency or direct** on Arrivals (or **Admit now** on a patient's screen). Enter the name and mobile number, pick the doctor and a ready bed, and press **Admit now**. The patient goes straight to the bed. A short paperwork list of four items opens next and can be finished after the patient is settled.
+
+## 5. Things to know
+
+- An admin adds wards and beds in **Settings** before the bed board shows anything.
+- A bed with a patient in it cannot be blocked. Move or discharge the patient first.
+- A patient can have only one stay open at a time.
+- The pre-admission checklist stays open after admission, so late items can still be ticked.

@@ -18,9 +18,9 @@ export default async function ChecklistPage({ params }: { params: { id: string }
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
   const crm = createClient().schema('crm');
-  const { data: c } = await crm.from('admission_case_live').select('id, centre_id, person_id, full_name, health1_id, procedure_name, consultant_name, planned_admission_on, closed_at').eq('id', params.id).maybeSingle();
+  const { data: c } = await crm.from('admission_case_live').select('id, centre_id, person_id, full_name, health1_id, procedure_name, consultant_name, planned_admission_on, lost_reason_name').eq('id', params.id).maybeSingle();
   if (!c) notFound();
-  const k = c as { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; procedure_name: string | null; consultant_name: string; planned_admission_on: string | null; closed_at: string | null };
+  const k = c as { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; procedure_name: string | null; consultant_name: string; planned_admission_on: string | null; lost_reason_name: string | null };
   const [summary, items] = await Promise.all([
     crm.from('checklist_summary').select('items_total, items_ok, items_blocked, items_late, readiness_percent, cleared_at').eq('admission_case_id', k.id).maybeSingle(),
     crm.from('checklist_item_live').select('id, group_code, name, owner_role_id, owner_role_name, due_at, status, note, done_at, done_by_name, is_late').eq('admission_case_id', k.id).order('display_order').limit(200),
@@ -28,7 +28,7 @@ export default async function ChecklistPage({ params }: { params: { id: string }
   ]);
   const s = summary.data as { items_total: number; items_ok: number; items_blocked: number; items_late: number; readiness_percent: number } | null;
   const rows = (items.data ?? []) as Item[];
-  const canWork = permissions.has('checklist.work') && !k.closed_at;
+  const canWork = permissions.has('checklist.work') && !k.lost_reason_name;
   const mine = role?.role_id;
 
   return (
