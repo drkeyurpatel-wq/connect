@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Phase 6, slice 1 (not yet tested): the cockpit and the consultant grid
+
+Built:
+
+- `0055_cockpits.sql`: two reporting functions and one permission; no new tables. `consultant_grid` gives one row per consultant (today, pipeline, stay, discharge and after); `centre_cockpit` gives one row per centre (funnel, beds, discharge, what needs attention). A consultant sees only their own row; the CMD, unit heads, team leads and the Medical Director see their centres. Practice records are left out.
+- Screens: **Cockpit** (a card per centre), **Consultants** (a card per consultant, with an order-by choice), **one consultant**, **Late tasks**. Every count opens the list behind it: the link sets the centre and consultant in the shared filters and opens the matching list screen.
+
+How it was tested: **not yet.** The migration is applied and typecheck, lint, build and the 27 unit tests pass, but the database checks did not run (the test held a delete inside a rolled-back block, Supabase asked the owner to confirm it and the question got no answer) and there has been no browser walk. This entry will be replaced once both are done.
+
+Stubbed or not built: revenue and payer mix (no bill amounts yet); team pages (teams have no specialities yet); a consultant's "status now"; 12-month trends; compare mode; targets; export to Excel; the morning brief and the 8 pm summary (need WhatsApp).
+
 ## 21 Dec 2026 — Phase 5, slice 4: the leads behind each marketing number, campaigns that need a look, and reviews
 
 Built:
