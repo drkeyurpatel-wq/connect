@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 3, slice 5: lab and radiology status, diagnostics queue, critical results
+
+Built:
+
+- `0043_diagnostics.sql`: the status of each lab and radiology order for an in-patient (ordered, sample taken or patient sent, done, reported), with a time limit by kind and urgency (Settings → Time allowed for tests); each order is a task for the diagnostics desk; a critical result makes a 15-minute task for the nursing in-charge to tell the doctor. Permissions to see orders, place them and update them.
+- Screens: **Lab and radiology** (the queue, most urgent first, tabs for lab and radiology, one button per step) and a **Tests** section on the patient's stay to order and cancel. My work opens the queue from an order task and the stay from a critical-result task. Staff guide: `docs/guides/phase-3-diagnostics.md`.
+
+How it was tested: 10 database checks, rolled back (bad kind and missing test name refused; queue order stat, urgent, routine with 45, 120 and 240 minutes; the task and its desk; out-of-order step refused; reported closes the task; critical result makes the nursing task; cancel closes the task; no step after cancel; events). Then a browser walk at phone width: three tests ordered from a stay, the queue in the right order, an order taken through to a critical result, the radiology tab, the critical task under the patient's pending work, an order cancelled, the Settings list. I ran my own access checks on the database (every table has row-level security and a policy, views run with the caller's rights, no function is open without sign-in beyond the five intended ones, every function has a fixed search path): no findings.
+
+Test leftovers, all switched off: one practice person (`H1-00000860`; `859` was drawn by a rolled-back test) with a stay and three orders. The next real person gets `H1-00000861`.
+
+Stubbed or not built: Lab1 and PACS connectors (the desk marks status by hand until then); orders for discharge patients going to the top (Phase 4); portering requests; pharmacy orders; orders for OPD patients; alerting the consultant directly on a critical result (the nurse's task covers it for now).
+
 ## 20 Dec 2026 — Phase 3, slice 4: service requests, bedside rounds, complaints
 
 Built:

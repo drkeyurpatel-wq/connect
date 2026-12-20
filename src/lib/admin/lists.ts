@@ -229,6 +229,17 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'test-times', title: 'Time allowed for tests', group: 'Care', table: 'order_target', permission: 'masters.manage', orderBy: 'order_kind',
+    intro: 'Minutes allowed from ordering a test to its report, for lab and radiology, by how urgent it is.',
+    columns: ['order_kind', 'urgency', 'target_minutes'],
+    fields: [
+      { name: 'order_kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'lab', label: 'Lab' }, { value: 'radiology', label: 'Radiology' }] },
+      { name: 'urgency', label: 'Urgency', type: 'select', required: true, options: [{ value: 'routine', label: 'Routine' }, { value: 'urgent', label: 'Urgent' }, { value: 'stat', label: 'At once' }] },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

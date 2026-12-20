@@ -65,7 +65,7 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
-      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint',
+      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order',
       href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}`
         : t.subject_type === 'conversation' && t.subject_id ? `/inbox/${t.subject_id}`
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`
@@ -75,6 +75,8 @@ export default async function HomePage() {
         : t.subject_type === 'bed' && t.subject_id ? `/beds/${t.subject_id}`
         : t.subject_type === 'service_request' && t.subject_id ? `/requests/${t.subject_id}`
         : t.subject_type === 'complaint' && t.subject_id ? `/complaints/${t.subject_id}`
+        : t.subject_type === 'order' ? '/diagnostics'
+        : t.subject_type === 'critical_result' && t.subject_id ? `/inpatients/${t.subject_id}#tests`
         : t.person_id ? `/people/${t.person_id}` : null,
     };
   });

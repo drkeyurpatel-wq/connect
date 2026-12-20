@@ -7,6 +7,8 @@ import { todayIST } from '@/lib/appointments';
 import { ADMISSION_TYPE, PAYER_LABEL } from '@/lib/beds';
 import { ageFrom, dayLine, type StayRow } from '@/lib/stay';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { ORDER_STATUS, URGENCY } from '@/lib/orders';
+import { OrderForm, OrderStepButton } from '../../diagnostics/OrderForms';
 import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm } from '../StayForms';
 
 type Stay = StayRow & {
@@ -44,6 +46,11 @@ export default async function StayPage({ params }: { params: { id: string } }) {
   const roundRows = (rounds.data ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[];
   const openComplaints = (complaintRows.data ?? []) as { id: string; department: string; detail: string | null; origin: string; created_at: string }[];
   const canService = permissions.has('stay.service');
+  const { data: orderRows } = permissions.has('order.view')
+    ? await crm.from('order_live').select('id, order_kind, test_name, urgency, status, ordered_at, is_critical, seconds_left').eq('admission_id', s.id).neq('status', 'cancelled').order('ordered_at', { ascending: false }).limit(50)
+    : { data: [] };
+  const orders = (orderRows ?? []) as { id: string; order_kind: string; test_name: string; urgency: string; status: string; ordered_at: string; is_critical: boolean; seconds_left: number | null }[];
+  const openOrders = orders.filter((o) => o.status !== 'reported').length;
   const roundToday = roundRows[0] && formatDateIST(roundRows[0].done_at) === formatDateIST(new Date().toISOString());
   const DEPT: Record<string, string> = { doctor: 'Doctor', nursing: 'Nursing', room: 'Room', food: 'Food', billing: 'Billing', other: 'Other' };
   const planRows = (plans.data ?? []) as { id: string; plan_date: string; plan_text: string; expected_discharge_on: string | null }[];
@@ -100,6 +107,33 @@ export default async function StayPage({ params }: { params: { id: string } }) {
           </details>
         ) : null}
       </section>
+
+      {permissions.has('order.view') ? (
+        <section id="tests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="text-base font-semibold">Tests ({openOrders} waiting)</h2>
+          {orders.length > 0 ? (
+            <ul className="mt-2 space-y-2">
+              {orders.map((o) => {
+                const late = o.seconds_left !== null && o.seconds_left < 0;
+                return (
+                  <li key={o.id} className={`rounded-lg px-3 py-2 ${o.is_critical ? 'bg-red-50' : o.status === 'reported' ? 'bg-slate-50' : 'bg-amber-50'}`}>
+                    <p className="text-sm"><span className="font-medium">{o.test_name}</span> · {o.order_kind === 'lab' ? 'Lab' : 'Radiology'}{o.urgency !== 'routine' ? ` · ${URGENCY[o.urgency]}` : ''}</p>
+                    <p className={`text-xs ${late || o.is_critical ? 'font-semibold text-red-800' : 'text-slate-600'}`}>{ORDER_STATUS[o.order_kind][o.status]}{o.is_critical ? ' · critical result' : ''} · ordered {formatDateTimeIST(o.ordered_at)}
+                      {o.seconds_left === null ? '' : o.seconds_left >= 0 ? ` · ${formatDuration(o.seconds_left)} left` : ` · ${formatDuration(-o.seconds_left)} late`}</p>
+                    {permissions.has('order.manage') && (o.status === 'ordered' || o.status === 'collected') ? <div className="mt-2 sm:w-56"><OrderStepButton orderId={o.id} step="cancelled" label="Cancel this order" tone="quiet" /></div> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {permissions.has('order.place') ? (
+            <details className="mt-3">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Order a test</summary>
+              <div className="mt-2"><OrderForm key={orders.length} admissionId={s.id} /></div>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
 
       <section id="requests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold">Requests ({openRequests.length} open)</h2>

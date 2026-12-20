@@ -160,4 +160,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Housekeeping and repair requests go to the room coordinator** until those desks have their own roles.
 - **A complaint needs a note to close**, and the "Complaint open" flag follows the complaints; nobody sets it by hand.
 - **Requests are raised by staff for now.** The bedside QR page for patients needs signed links, which come with the patient-facing pages.
+- **The test name is typed**, not picked from a test master. A master comes with the Lab1 and PACS connectors.
+- **"Sample taken" (lab) and "Patient sent" (radiology) are the same step** under two names; it can be skipped when the test is done at the bedside.
+- **A critical result is a task for the nursing in-charge** with 15 minutes, escalating to the Medical Director. Nothing is sent to the doctor's phone until notices are connected.
+- **Every order is a task for the diagnostics desk**, so the patient's pending count and escalation work without extra rules.
 
