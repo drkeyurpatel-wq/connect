@@ -95,6 +95,8 @@ const LABELS: Record<string, string> = {
   'recall.due': 'Due to be called back for a review',
   'readmission.detected': 'Came back within 30 days',
   'programme.registration.created': 'Registered for an event',
+  'review.received': 'Public review added',
+  'review.replied': 'Reply to a review recorded',
   'landing_page.created': 'Page made',
   'landing_page.published': 'Page put live',
   'landing_page.unpublished': 'Page taken down',

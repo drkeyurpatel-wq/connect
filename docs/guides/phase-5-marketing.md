@@ -34,3 +34,36 @@ On the campaign screen, enter each amount spent with its date: hoarding rent, pr
 The **Marketing** screen shows, for the days you choose, each campaign and each source with: times opened, leads, spoken to, appointments, OPD visits and admissions, the spend entered, and the cost per lead and per admission. Leads that came with no campaign are shown under their source.
 
 Practice records are left out of these numbers.
+
+## 6. The leads behind a number
+
+Any number shown in green and underlined can be tapped. It opens the list of leads behind it: the leads of one campaign, those spoken to, those with an appointment, an OPD visit or an admission. Tap a lead to open it.
+
+![Leads behind a number](img/p5-marketing-leads.png)
+
+"Opened" cannot be tapped: a scan is counted, but nothing is kept about who scanned.
+
+## 7. Needs a look
+
+A red box at the top of **Marketing** lists campaigns that need attention:
+
+![Needs a look](img/p5-marketing-alerts.png)
+
+- **Over the budget**: spend entered is more than the budget.
+- **Close to the budget**: spend is 90% of the budget or more.
+- **No leads in the last 2 days**: the campaign is running and has spend or scans, but brought no lead in 48 hours.
+
+Tap a line to open that campaign.
+
+## 8. Reviews
+
+**Marketing → Reviews** keeps the public reviews of each centre and doctor: Google, Practo, Justdial, Facebook.
+
+![Reviews](img/p5-reviews.png)
+
+- **Add review**: pick the centre, the stars and the day; add what they wrote. Reviews are added by hand until Google is connected.
+- A review of **3 stars or fewer** gives the marketing head a task to reply within 24 hours. If it is not done, it goes up to the unit head.
+- **Reply**: post your reply on Google (or the other site) first, then paste it on the review's screen and press **Record the reply**. That closes the task.
+- The top shows each centre's average and how many low reviews are waiting.
+
+![One review](img/p5-review.png)

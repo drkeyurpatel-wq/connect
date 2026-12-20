@@ -13,3 +13,5 @@ export const CAMPAIGN_KIND: Record<string, string> = {
 export function costPer(spendPaise: number, count: number): string {
   return spendPaise > 0 && count > 0 ? formatRupees(Math.round(spendPaise / count)) : '—';
 }
+
+export const REVIEW_PLATFORM: Record<string, string> = { google: 'Google', practo: 'Practo', justdial: 'Justdial', facebook: 'Facebook', other: 'Other' };

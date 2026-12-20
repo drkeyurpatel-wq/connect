@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Phase 5, slice 4: the leads behind each marketing number, campaigns that need a look, and reviews
+
+Built:
+
+- `0054_marketing_drill_alerts_reviews.sql`: a function that gives the leads counted in one marketing number, with the same rules as the numbers so the list always matches; a function that lists campaigns over or close to their budget and running campaigns with no lead in 48 hours; the reviews table with rules to add a review (3 stars or fewer makes a 24-hour task for the marketing head, then the unit head) and to record the reply that was posted (closes the task); views for the list and for each centre's average. New permission to add reviews and record replies.
+- Screens: every lead number on **Marketing** opens its list of leads; a **Needs a look** box; **Reviews** (each centre's average, waiting and all), **Add review**, **one review** with its reply. A low review's task on My work opens the review. Staff guide: sections 6 to 8 of `docs/guides/phase-5-marketing.md`.
+
+How it was tested: 12 database checks, rolled back (over budget, close to budget and no-leads alerts; the list equals the number; five stars makes no task and two stars makes one for the marketing head due in 24 hours; six stars, a future day, a short reply, a second reply and a direct insert refused; the task is done after the reply; the centre summary; events written; a visitor cannot read reviews). Then a 12-step browser walk at phone width: a campaign at 95% of its budget shown under Needs a look, its Leads number opened the one lead behind it and the lead's screen, the total opened the full list, a review added (a bad link refused with the stars kept), the centre average, the reply recorded and the waiting list emptied. Typecheck, lint, build and 27 tests pass. My own access checks: every table has row-level security and a policy, and every view runs with the caller's rights.
+
+Test leftovers, all switched off: one practice campaign with its spend, one practice person (`H1-00000886`; `885` was drawn by a rolled-back test) and one practice review. The next real person gets `H1-00000887`.
+
+Stubbed or not built: reviews arriving by themselves and replies posted from the app (need the Google Business Profile connection); alerts are shown on the screen, not sent as a message; budget is one figure per campaign, not a monthly plan per centre and speciality; the review's task was checked in the database, not on My work, because the test login is not the marketing head.
+
 ## 20 Dec 2026 — Phase 5, slice 3: landing pages built from blocks, with an enquiry form or an event registration form
 
 Built:

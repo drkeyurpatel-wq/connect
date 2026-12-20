@@ -93,7 +93,8 @@ Every event has these fields. The payload tables below list only what is specifi
 | `sms.sent`, `email.sent` | A fallback message leaves | `message_id`, `template_code?` |
 | `conversation.assigned` | A chat gets an owner | `conversation_id`, `owner_staff_id` |
 | `social.message.received` | A DM, comment or mention arrives | `social_message_id`, `platform`, `post_id?` |
-| `review.received` | A Google review arrives | `review_id`, `rating`, `consultant_id?` |
+| `review.received` | A public review arrives or is added by hand | `review_id`, `rating`, `consultant_id?` |
+| `review.replied` | The reply posted on the platform is recorded | `review_id`, `rating` |
 
 ## 6. Convert: appointments and OPD
 

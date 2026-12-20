@@ -208,3 +208,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **A page cannot go live without a form, a call button or a WhatsApp button.**
 - **Someone who registers for an event from its page waits for approval**; staff registrations are confirmed at once.
 - **Only a public talk or a camp turns a registration into a lead.** Conference and workshop delegates are doctors, not patients.
+- **A lead list behind a marketing number uses the same rules as the number**, in one database function, so the two cannot drift apart.
+- **"Close to the budget" is 90% or more of the budget.**
+- **"No leads in 2 days" is raised only for a campaign with spend or scans**, so an idle campaign with nothing spent does not raise it.
+- **Reviews are entered by hand, and a reply is a record of what staff posted on the platform**, until Google Business Profile is connected.
+- **A low review's task goes to the marketing head, then the unit head.** Unit heads can also add reviews and record replies.
