@@ -97,6 +97,8 @@ const LABELS: Record<string, string> = {
   'programme.registration.created': 'Registered for an event',
   'review.received': 'Public review added',
   'review.replied': 'Reply to a review recorded',
+  'referral.received': 'Patient sent by a referring doctor',
+  'referrer.visit.logged': 'Visit to a referring doctor logged',
   'landing_page.created': 'Page made',
   'landing_page.published': 'Page put live',
   'landing_page.unpublished': 'Page taken down',

@@ -221,3 +221,10 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Usual time to leave" is the median** from "fit for discharge" to leaving.
 - **The consultant grid checks access itself** (cockpit right for the centre, or the doctor's own row) and reads with the owner's rights, so a doctor's own numbers do not depend on what lists the doctor may open.
 - **Who sees the cockpit**: CMD, unit heads, team leads, Medical Director, App admin. Marketing head does not.
+- **Camps are events of the kind "Camp"** in the Events tab, with the same registration page and check-in. No separate camp tables.
+- **A referred patient is added by staff for now**, and becomes a lead with "Referring doctor" as the source.
+- **"Stopped sending" means the referrer sent at least one patient before and none in the last 90 days.**
+- **A contract is "ending soon" within 60 days of its end date.**
+- **Sharing a patient's status with the referrer needs a tick that the patient agreed**, stored as consent for that purpose.
+- **Location on a visit is optional.** A visit can be logged when the phone gives no location.
+- **No field-team role exists yet**; marketing heads and unit heads log visits.

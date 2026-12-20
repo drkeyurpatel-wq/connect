@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Phase 6, slice 2: Network (referring doctors, field visits, referred patients, corporate accounts)
+
+Built:
+
+- `0057_network.sql`: referrers, their visits (with the place when the phone gives one) and the patients they sent; corporate accounts and their contracts; a corporate account on a lead. Rules to log a visit, to add a referred patient (the patient becomes a lead with "Referring doctor" as the source; the patient's agreement to share their status is recorded as consent) and to add an enquiry through an account. Views for the referrer list (visit due, stopped sending in 90 days), for each referred patient's progress (seen, admitted, went home) and for accounts (contract ending within 60 days or ended, enquiries, admissions). **No fee, commission or payout column exists anywhere in these tables.**
+- Screens: **Network** with two lists, **add and change a referrer**, **one referrer** with visits and patients sent, **add and change an account**, **one account** with contracts and enquiries. Staff guide: `docs/guides/phase-6-network.md`.
+
+How it was tested: 15 database checks, rolled back (a referrer added; an empty visit note and a past next-visit date refused; a visit with its place; visit due; a bad mobile refused; a referred patient with the right lead source and a consent record; referral counts; a direct insert refused; a contract ending before it starts refused; an account marked "ends soon" with its enquiry counted; events written; an unknown login and a visitor see nothing and cannot add; a check that no money column exists). Then a 13-step browser walk at phone width covering every action above, including the referred patient appearing in the lead inbox. Typecheck, lint, build and 27 tests pass. My own access checks: every table has row-level security and a policy, and every view runs with the caller's rights.
+
+Test leftovers, all switched off: one practice referrer with a visit and a referral, one practice account with a contract, and two practice people (`H1-00000891`, `892`; `889` and `890` were drawn by rolled-back tests). The next real person gets `H1-00000893`.
+
+Stubbed or not built: the referrer's own link to send a patient and see status; thank-you and status messages to the referrer; visit plans and coverage by area; a task when a contract nears its end; camp screening capture (camps themselves run from Events); revenue by referrer and account; a doctor delegate becoming a referrer by itself; "Add my location" was not exercised in the walk (the test browser has no location).
+
 ## 21 Dec 2026 — Phase 6, slice 1: the cockpit and the consultant grid
 
 Built:
@@ -11,7 +24,7 @@ How it was tested: 11 database checks across three rolled-back runs (a doctor's 
 
 Found and fixed: a consultant's own login could not read the tables behind the grid, so their row came back empty (`0056`). My first database test held a delete; Supabase asked the owner to confirm it and it timed out with nothing run.
 
-Still open, found in testing: a login with only the consultant role cannot read the list of doctors, so some list screens a doctor opens from "My numbers" may be empty. This needs the access rules for doctors reviewed; not changed in this slice.
+Checked afterwards: a doctor's login with a live role reads its centre's doctors, patients and lists normally. The empty result in my first test came from the test itself, which borrowed a role row that was already switched off. One real gap remains and is not changed here: a doctor sees every patient of their centre on the list screens, not only their own, although the plan says "a consultant sees own patients".
 
 Test leftovers, all switched off: one practice person (`H1-00000888`; `887` was drawn by a rolled-back test) with a lead and an OPD visit. The next real person gets `H1-00000889`.
 
