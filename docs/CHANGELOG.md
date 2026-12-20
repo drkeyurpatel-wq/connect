@@ -1,5 +1,23 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Phase 6, slice 3: a doctor sees their own patients; five reports
+
+Built:
+
+- `0058_consultant_own_patients.sql`: someone whose only roles are "own" in scope (a consultant) reads only the rows of their own consultant record on appointments, OPD visits, admission cases, admissions, theatre bookings, follow-ups and feedback. Anyone with a wider role as well is not limited. This is a database rule, so it holds on every screen.
+- `0059_reports.sql`, `0060`: seven reporting functions, no new tables: OPD per doctor and the outcome mix; advice-to-admission per doctor and lost reasons; discharge steps (usual time, slow cases, over the time allowed); work finished in time per desk and person; and records to tidy.
+- Screen: **Reports**, opened from the cockpit, with five tabs. Counts open the list behind them. Guide: sections 5 and 6 of `docs/guides/phase-6-cockpit.md`.
+
+How it was tested: 4 database checks on the own-patients rule (an app admin sees both doctors' rows; a doctor-only login sees only their own visit and case and can still read patients and the list of doctors; a consultant role with no doctor record sees none; a doctor who is also app admin sees all). 9 database checks on the reports (OPD counts with new and returning patients and a 30-minute usual wait; outcome mix; conversion with one lost and one deciding and their values; lost reasons; tasks; six tidy counts; nothing for an unknown login or a visitor). Then a browser walk at phone width: the OPD report, a count opening the OPD list with the patient, the other four tabs, a tidy line opening the lead list, other days. Typecheck, lint, build and 27 tests pass. The new screens were also opened on a production build as first loads, all fine.
+
+Found: in development mode only, the first load of the cockpit after the server starts fails once and then works; it does not happen on a production build.
+
+Known limits: the "Work done in time" report still counts some work left over from testing that has no patient on it; test data needs clearing before go-live. A doctor-only login still sees every patient in the Patients search and on lists that carry no doctor (leads, requests, lab orders).
+
+Test leftovers, switched off: one practice person (`H1-00000894`; `893` was drawn by a rolled-back test) with a lead and an OPD visit. The next real person gets `H1-00000895`.
+
+Stubbed or not built: reports for the call centre, beds, theatre, experience, follow-up and the network; period against the previous period and against target; charts; export to Excel.
+
 ## 21 Dec 2026 — Phase 6, slice 2: Network (referring doctors, field visits, referred patients, corporate accounts)
 
 Built:

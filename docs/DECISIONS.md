@@ -228,3 +228,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Sharing a patient's status with the referrer needs a tick that the patient agreed**, stored as consent for that purpose.
 - **Location on a visit is optional.** A visit can be logged when the phone gives no location.
 - **No field-team role exists yet**; marketing heads and unit heads log visits.
+- **A doctor sees their own patients by a database rule**, not by a screen filter: only for people whose every role is "own" in scope. A doctor with a wider role sees the centre.
+- **Reports are tabs on one Reports screen**, opened from the cockpit, with the same days and centre filter as the cockpit.
+- **"Slow cases" in the discharge report is the time 9 in 10 cases beat** (90th percentile).
+- **"Things to tidy" is as of now**, not for the days chosen.

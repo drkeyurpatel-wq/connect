@@ -53,3 +53,27 @@ Tapping a number opens the usual list (OPD, In-patients, Admissions, Discharge a
 - What each doctor is doing right now (in OPD, in theatre).
 - Twelve-month trends, comparing two doctors or periods, and export to Excel.
 - The 8 am brief and the 8 pm summary on WhatsApp.
+
+## 5. Reports
+
+On the cockpit, press **Reports**. Pick the days and the centre, then one of five reports.
+
+![OPD report](img/p6-report-opd.png)
+
+| Report | What it shows |
+| --- | --- |
+| OPD | Per doctor: visits, new patients and those who came before, walk-ins, the usual wait to be called, visits with no outcome, appointments and those who did not come. At the top, what the visits ended in. |
+| OPD to admission | Per doctor: admissions advised, admitted, still deciding and lost, the usual days from advice to admission, and the value of the estimates. At the top, why patients were lost. |
+| Discharge steps | Per step: how often it was done, the usual time, the slow cases, and how many went over the time allowed. |
+| Work done in time | Per desk and per person: work finished, the share finished in time, and what is late and still open. |
+| Things to tidy | Records that are incomplete right now. Tap a line to open the list and fix them. |
+
+![Work done in time](img/p6-report-tasks.png)
+
+![Things to tidy](img/p6-report-quality.png)
+
+Green, underlined numbers open the list behind them, set to that centre and doctor.
+
+## 6. What a doctor sees
+
+A doctor whose only role is "Consultant" sees their own patients on Appointments, OPD, Admissions, In-patients, Theatre, Follow-ups and Feedback. A doctor who also holds a wider role, such as Medical Director, sees the whole centre.
