@@ -80,3 +80,19 @@ Three flags appear by themselves and cannot be cleared by hand; they go when the
 | No plan entered today | Today's plan is saved |
 | No expected discharge date | A date is entered with the plan |
 | Stay longer than expected | A new expected discharge date is entered |
+
+## 8. Requests, bedside rounds and complaints
+
+![Requests, round and complaints](img/p3-stay-service.png)
+
+These are on each patient's stay screen (In-patients → tap the patient).
+
+**Requests.** When the patient or family asks for something, open **Raise a request**, tap what is needed (housekeeping, a nurse, food, a repair, a billing question, a question for the doctor) and add a note. The request goes to the right desk as a task with a time limit. Press **Done** when it is finished.
+
+**Bedside round.** Once a day, ask the patient or family for five ratings from 1 (poor) to 5 (very good): doctor, nursing, room, food and billing clarity. Add a comment if they have one and press **Save round**.
+
+**Complaints.** Any rating of 3 or lower opens a complaint by itself, with a 4-hour task for the patient coordinator. A complaint can also be opened by hand. To close one, write what was done; a complaint cannot be closed without it.
+
+While a complaint is open the patient carries a **Complaint open** flag on the board. It goes when the last complaint is closed.
+
+On the In-patients board each row now also shows the last round score, open requests, and "No round today" until the day's round is done.

@@ -14,6 +14,8 @@ type Row = StayRow & {
   pending_tasks: number; late_tasks: number; is_training: boolean;
 };
 
+type Experience = { admission_id: string; open_requests: number; last_round_score: number | null; round_done_today: boolean };
+
 /** The live patient board: every admitted patient, today's plan, what is pending and any flags. */
 export default async function InpatientsPage({ searchParams }: { searchParams: { show?: string } }) {
   const { profile, role, permissions } = await requireStaff();
@@ -22,6 +24,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
   const centre = filters.centre ?? role?.centre_id ?? profile.home_centre_id ?? null;
   const flaggedOnly = searchParams.show === 'flagged';
   let rows: Row[] = [];
+  const experience = new Map<string, Experience>();
   if (canView) {
     const crm = createClient().schema('crm');
     let q = crm.from('inpatient_live')
@@ -32,6 +35,10 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
     if (filters.consultant) q = q.eq('consultant_id', filters.consultant);
     const { data } = await q;
     rows = (data ?? []) as Row[];
+    if (rows.length > 0) {
+      const { data: ex } = await crm.from('stay_experience_live').select('admission_id, open_requests, last_round_score, round_done_today').in('admission_id', rows.map((r) => r.id));
+      for (const e of (ex ?? []) as Experience[]) experience.set(e.admission_id, e);
+    }
     if (rows.length > 0) await crm.rpc('log_read', { p_table: 'admission', p_row_id: null, p_person_id: null, p_centre_id: centre });
   }
   const flagged = rows.filter((r) => flagNames(r).length > 0);
@@ -67,6 +74,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
                 {shown.filter((r) => (r.ward_id ?? '') === wardId).map((r) => {
                   const flags = flagNames(r);
                   const age = ageFrom(r.date_of_birth);
+                  const ex = experience.get(r.id);
                   return (
                     <li key={r.id}>
                       <Link href={`/inpatients/${r.id}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -78,6 +86,9 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
                           <span className="mt-1 block break-words text-sm text-slate-800">{r.plan_is_today && r.plan_text ? r.plan_text : <span className="text-slate-500">No plan entered today</span>}</span>
                           <span className="mt-2 flex flex-wrap gap-1">
                             {r.pending_tasks > 0 ? <span className={`rounded px-2 py-1 text-xs font-medium ${r.late_tasks > 0 ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}>{r.pending_tasks} pending{r.late_tasks > 0 ? ` · ${r.late_tasks} late` : ''}</span> : null}
+                            {ex && ex.open_requests > 0 ? <span className="rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900">{ex.open_requests} {ex.open_requests === 1 ? 'request' : 'requests'}</span> : null}
+                            {ex && ex.last_round_score !== null ? <span className={`rounded px-2 py-1 text-xs font-medium ${ex.last_round_score <= 3 ? 'bg-red-100 text-red-900' : 'bg-emerald-100 text-emerald-900'}`}>Round {ex.last_round_score} of 5</span> : null}
+                            {ex && !ex.round_done_today ? <span className="rounded bg-slate-200 px-2 py-1 text-xs font-medium">No round today</span> : null}
                             {flags.map((f) => <span key={f} className="rounded bg-red-100 px-2 py-1 text-xs font-medium text-red-900">{f}</span>)}
                           </span>
                         </span>

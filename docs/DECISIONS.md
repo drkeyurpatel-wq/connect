@@ -155,4 +155,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Late" means more than 15 minutes past the booked start.** The reason is asked at the "in theatre" tap, so it is captured by doing the work.
 - **An emergency case may overlap another case**; it carries an Emergency tag so the coordinator sees the clash.
 - **A case can be booked before admission** for a patient with an admission date, so the pre-admission checklist's theatre item can be met.
+- **Round ratings are 1 to 5**, and 3 or lower opens a complaint, as the plan says. One open complaint per area per stay; a repeat low rating does not open a second.
+- **A service request's time limit comes from its type**, not from one shared target, so a nurse call (10 minutes) and a repair (60 minutes) are timed differently.
+- **Housekeeping and repair requests go to the room coordinator** until those desks have their own roles.
+- **A complaint needs a note to close**, and the "Complaint open" flag follows the complaints; nobody sets it by hand.
+- **Requests are raised by staff for now.** The bedside QR page for patients needs signed links, which come with the patient-facing pages.
 

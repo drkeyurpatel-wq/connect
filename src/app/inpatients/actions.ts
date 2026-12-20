@@ -34,3 +34,60 @@ export async function setFlag(_prev: StayState, formData: FormData): Promise<Sta
   revalidatePath('/inpatients'); revalidatePath(`/inpatients/${parsed.data.id}`);
   return {};
 }
+
+function refreshStay(id: string) {
+  revalidatePath('/inpatients'); revalidatePath(`/inpatients/${id}`); revalidatePath('/');
+}
+
+/** A request from the patient, family or nurse: housekeeping, food, a nurse, a repair, a billing or doctor question. */
+export async function raiseRequest(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, code: z.string().trim().min(2).max(40), note: z.string().trim().max(300).optional() })
+    .safeParse({ id: formData.get('admission_id'), code: formData.get('type_code'), note: formData.get('note') ?? undefined });
+  if (!parsed.success) return { error: 'Pick what is needed.' };
+  const { error } = await createClient().schema('crm').rpc('service_request_raise', { p_admission: parsed.data.id, p_type_code: parsed.data.code, p_note: parsed.data.note || null });
+  if (error) return { error: plain(error.code, error.message) };
+  refreshStay(parsed.data.id);
+  return { saved: true };
+}
+
+export async function closeRequest(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, request: uuid }).safeParse({ id: formData.get('admission_id'), request: formData.get('request_id') });
+  if (!parsed.success) return { error: 'Request not found.' };
+  const { error } = await createClient().schema('crm').rpc('service_request_close', { p_request: parsed.data.request, p_note: null });
+  if (error) return { error: plain(error.code, error.message) };
+  refreshStay(parsed.data.id);
+  return {};
+}
+
+/** The daily bedside round: five ratings from 1 to 5 and a comment. A rating of 3 or lower opens a complaint. */
+export async function recordRound(_prev: StayState, formData: FormData): Promise<StayState> {
+  const rating = z.coerce.number().int().min(1).max(5);
+  const parsed = z.object({ id: uuid, doctor: rating, nursing: rating, room: rating, food: rating, billing: rating, comment: z.string().trim().max(500).optional() })
+    .safeParse({ id: formData.get('admission_id'), doctor: formData.get('doctor'), nursing: formData.get('nursing'), room: formData.get('room'), food: formData.get('food'), billing: formData.get('billing'), comment: formData.get('comment') ?? undefined });
+  if (!parsed.success) return { error: 'Give all five ratings.' };
+  const { id, ...ratings } = parsed.data;
+  const { error } = await createClient().schema('crm').rpc('round_record', { p_admission: id, p: ratings });
+  if (error) return { error: plain(error.code, error.message) };
+  refreshStay(id);
+  return { saved: true };
+}
+
+export async function openComplaint(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, department: z.enum(['doctor', 'nursing', 'room', 'food', 'billing', 'other']), detail: z.string().trim().min(2).max(500) })
+    .safeParse({ id: formData.get('admission_id'), department: formData.get('department'), detail: formData.get('detail') });
+  if (!parsed.success) return { error: 'Pick what the complaint is about and write what it is.' };
+  const { error } = await createClient().schema('crm').rpc('complaint_open', { p_admission: parsed.data.id, p_department: parsed.data.department, p_detail: parsed.data.detail });
+  if (error) return { error: plain(error.code, error.message) };
+  refreshStay(parsed.data.id);
+  return { saved: true };
+}
+
+export async function closeComplaint(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, complaint: uuid, note: z.string().trim().min(2).max(500) })
+    .safeParse({ id: formData.get('admission_id'), complaint: formData.get('complaint_id'), note: formData.get('note') });
+  if (!parsed.success) return { error: 'Write what was done before closing the complaint.' };
+  const { error } = await createClient().schema('crm').rpc('complaint_close', { p_complaint: parsed.data.complaint, p_note: parsed.data.note });
+  if (error) return { error: plain(error.code, error.message) };
+  refreshStay(parsed.data.id);
+  return {};
+}

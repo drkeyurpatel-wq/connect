@@ -218,6 +218,17 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'request-types', title: 'Service requests', group: 'Care', table: 'service_request_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What a patient, family member or nurse can ask for, which desk does it and how many minutes it may take.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

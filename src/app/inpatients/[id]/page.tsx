@@ -7,7 +7,7 @@ import { todayIST } from '@/lib/appointments';
 import { ADMISSION_TYPE, PAYER_LABEL } from '@/lib/beds';
 import { ageFrom, dayLine, type StayRow } from '@/lib/stay';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { ClearFlagButton, PlanForm, RaiseFlagForm } from '../StayForms';
+import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm } from '../StayForms';
 
 type Stay = StayRow & {
   id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; date_of_birth: string | null; gender: string | null;
@@ -29,12 +29,25 @@ export default async function StayPage({ params }: { params: { id: string } }) {
   await crm.rpc('log_read', { p_table: 'admission', p_row_id: s.id, p_person_id: s.person_id, p_centre_id: s.centre_id });
   const [plans, flags, types, tasks] = await Promise.all([
     crm.from('daily_plan').select('id, plan_date, plan_text, expected_discharge_on').eq('admission_id', s.id).is('deleted_at', null).order('plan_date', { ascending: false }).limit(30),
-    crm.from('flag').select('id, note, raised_at, flag_type:flag_type_id(code, name)').eq('admission_id', s.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
+    crm.from('flag').select('id, note, raised_at, flag_type:flag_type_id(code, name, is_automatic)').eq('admission_id', s.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
     crm.from('flag_type').select('code, name').eq('active', true).eq('is_automatic', false).is('deleted_at', null).order('display_order'),
     crm.from('task_live').select('id, title, colour, seconds_left').eq('person_id', s.person_id).eq('status', 'open').order('due_at', { nullsFirst: false }).limit(50),
   ]);
+  const [reqTypes, reqs, rounds, complaintRows] = await Promise.all([
+    crm.from('service_request_type').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
+    crm.from('service_request').select('id, note, created_at, type:service_request_type_id(name)').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
+    crm.from('round_entry').select('id, done_at, rating_doctor, rating_nursing, rating_room, rating_food, rating_billing, comment').eq('admission_id', s.id).is('deleted_at', null).order('done_at', { ascending: false }).limit(10),
+    crm.from('complaint').select('id, department, detail, origin, created_at').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
+  ]);
+  const typeOptions = ((reqTypes.data ?? []) as { code: string; name: string }[]).map((t) => ({ value: t.code, label: t.name }));
+  const openRequests = (reqs.data ?? []) as unknown as { id: string; note: string | null; created_at: string; type: { name: string } | null }[];
+  const roundRows = (rounds.data ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[];
+  const openComplaints = (complaintRows.data ?? []) as { id: string; department: string; detail: string | null; origin: string; created_at: string }[];
+  const canService = permissions.has('stay.service');
+  const roundToday = roundRows[0] && formatDateIST(roundRows[0].done_at) === formatDateIST(new Date().toISOString());
+  const DEPT: Record<string, string> = { doctor: 'Doctor', nursing: 'Nursing', room: 'Room', food: 'Food', billing: 'Billing', other: 'Other' };
   const planRows = (plans.data ?? []) as { id: string; plan_date: string; plan_text: string; expected_discharge_on: string | null }[];
-  const open = (flags.data ?? []) as unknown as { id: string; note: string | null; raised_at: string; flag_type: { code: string; name: string } | null }[];
+  const open = (flags.data ?? []) as unknown as { id: string; note: string | null; raised_at: string; flag_type: { code: string; name: string; is_automatic: boolean } | null }[];
   const openCodes = new Set(open.map((f) => f.flag_type?.code));
   const flagOptions = ((types.data ?? []) as { code: string; name: string }[]).filter((t) => !openCodes.has(t.code)).map((t) => ({ value: t.code, label: t.name }));
   const pending = (tasks.data ?? []) as { id: string; title: string; colour: string; seconds_left: number | null }[];
@@ -75,7 +88,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
             {open.map((f) => (
               <li key={f.id} className="flex items-center gap-3 rounded-lg bg-red-50 px-3 py-2">
                 <span className="min-w-0 flex-1 text-sm text-red-900"><span className="font-medium">{f.flag_type?.name}</span>{f.note ? <span className="break-words"> · {f.note}</span> : null}<span className="block text-xs text-red-800">Since {formatDateTimeIST(f.raised_at)}</span></span>
-                {canFlag && f.flag_type ? <ClearFlagButton admissionId={s.id} code={f.flag_type.code} /> : null}
+                {canFlag && f.flag_type && !f.flag_type.is_automatic ? <ClearFlagButton admissionId={s.id} code={f.flag_type.code} /> : null}
               </li>
             ))}
           </ul>
@@ -84,6 +97,62 @@ export default async function StayPage({ params }: { params: { id: string } }) {
           <details className="mt-3">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Raise a flag</summary>
             <div className="mt-2"><RaiseFlagForm key={open.length} admissionId={s.id} flags={flagOptions} /></div>
+          </details>
+        ) : null}
+      </section>
+
+      <section id="requests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Requests ({openRequests.length} open)</h2>
+        {openRequests.length > 0 ? (
+          <ul className="mt-2 space-y-2">
+            {openRequests.map((q) => (
+              <li key={q.id} className="flex items-center gap-3 rounded-lg bg-amber-50 px-3 py-2">
+                <span className="min-w-0 flex-1 text-sm"><span className="font-medium">{q.type?.name}</span>{q.note ? <span className="break-words"> · {q.note}</span> : null}<span className="block text-xs text-slate-600">Raised {formatDateTimeIST(q.created_at)}</span></span>
+                {canService ? <CloseRequestButton admissionId={s.id} requestId={q.id} /> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {canService ? (
+          <details className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Raise a request</summary>
+            <div className="mt-2"><RequestForm key={openRequests.length} admissionId={s.id} types={typeOptions} /></div>
+          </details>
+        ) : null}
+      </section>
+
+      <section id="round" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Bedside round</h2>
+        {roundRows[0] ? (
+          <p className="mt-1 text-sm text-slate-700">Last round {formatDateTimeIST(roundRows[0].done_at)}: doctor {roundRows[0].rating_doctor}, nursing {roundRows[0].rating_nursing}, room {roundRows[0].rating_room}, food {roundRows[0].rating_food}, billing {roundRows[0].rating_billing}{roundRows[0].comment ? ` · “${roundRows[0].comment}”` : ''}</p>
+        ) : <p className="mt-1 text-sm text-slate-600">No round done yet.</p>}
+        {canService ? (
+          roundToday ? (
+            <details className="mt-3">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Today’s round is done. Do another</summary>
+              <div className="mt-2"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
+            </details>
+          ) : <div className="mt-3"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
+        ) : null}
+      </section>
+
+      <section id="complaints" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Complaints ({openComplaints.length} open)</h2>
+        {openComplaints.length > 0 ? (
+          <ul className="mt-2 space-y-3">
+            {openComplaints.map((k) => (
+              <li key={k.id} className="rounded-lg bg-red-50 px-3 py-2">
+                <p className="text-sm text-red-900"><span className="font-medium">{DEPT[k.department]}</span>{k.detail ? <span className="break-words"> · {k.detail}</span> : null}</p>
+                <p className="text-xs text-red-800">Opened {formatDateTimeIST(k.created_at)}{k.origin === 'round' ? ' from the bedside round' : ''}</p>
+                {canService ? <CloseComplaintForm admissionId={s.id} complaintId={k.id} /> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {canService ? (
+          <details className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Open a complaint</summary>
+            <div className="mt-2"><ComplaintForm key={openComplaints.length} admissionId={s.id} /></div>
           </details>
         ) : null}
       </section>

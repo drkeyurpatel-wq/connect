@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 3, slice 4: service requests, bedside rounds, complaints
+
+Built:
+
+- `0041_requests_rounds.sql`, `0042`: six kinds of service request (Settings → Service requests), each with the desk that does it and the minutes allowed; a request is a task for that desk. The bedside round: five ratings from 1 to 5 and a comment. A rating of 3 or lower opens a complaint for that area with a 4-hour task for the patient coordinator; complaints can also be opened by hand and need a note to close. The "Complaint open" flag is set and cleared by complaints. Permission "Raise and close service requests, do rounds, handle complaints".
+- Screens: three new sections on the patient's stay (Requests, Bedside round, Complaints); the In-patients board shows the last round score, open requests and "No round today". My work opens the stay from a request or complaint task. This replaces Health1 Rounds for the daily round.
+
+How it was tested: 14 database checks, rolled back (unknown request type refused; the task goes to the right desk with the right minutes; close twice is safe; ratings out of range or missing refused; a good round opens nothing; low ratings open one complaint each with a task and the flag; a second low rating does not add a second complaint for the same area; complaint without detail refused; close without a note refused; flag stays while any complaint is open and goes with the last; events). Then a browser walk at phone width covering a request raised and done, a round with a low nursing rating, the complaint and flag it opened, the board chips, closing with a note, a complaint opened by hand and the Settings list. I could not see the task on My work in the walk because the test login's role is not the owning desk; the task and its owner were checked in the database.
+
+Test leftovers, all switched off: one practice person (`H1-00000858`; `857` was drawn by a rolled-back test) with a stay, a request, a round and two complaints. The next real person gets `H1-00000859`.
+
+Stubbed or not built: requests from the patient's own phone by bedside QR or WhatsApp (staff raise them for now); photo on a round; offline capture; the daily WhatsApp update to the family; complaints from social media and reviews.
+
 ## 20 Dec 2026 — Phase 3, slice 3: theatre and cath lab board, case clock
 
 Built:
