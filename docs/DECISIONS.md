@@ -144,4 +144,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **A held bed can only be released or used for its patient.** It cannot be blocked while held.
 - **"Patient arrived" shows only on or after the admission date**, so tomorrow's patients cannot be marked by mistake.
 - **Arrivals and Beds are two menu entries**; "Admissions" stays the counsellor's pipeline.
-
+- **One plan per patient per day.** Saving again on the same day replaces that day's plan; earlier days are kept.
+- **The expected discharge date is asked with every plan**, so it is set from day 1 and reviewed at each round.
+- **Three flags are worked out, never typed**: no plan today, no expected discharge date, stay longer than expected. The other flags are raised by staff until billing, theatre and discharge data can raise them.
+- **"Pending" on the board counts every open task for the patient**, whichever desk owns it.
+- **In-patient screens use the same permission as the bed board** ("See the bed board and admissions").
+- **Tasks that stand for a physical action have no Done button on My work**; the action on its own screen closes them.

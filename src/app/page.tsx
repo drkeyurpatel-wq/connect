@@ -65,7 +65,7 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
-      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item',
+      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed',
       href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}`
         : t.subject_type === 'conversation' && t.subject_id ? `/inbox/${t.subject_id}`
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`

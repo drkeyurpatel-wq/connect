@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 3, slice 2: live patient board, daily plan, flags
+
+Built:
+
+- `0038_in_stay.sql`, `0039`: the daily plan (one per patient per day) with the expected discharge date, which is needed every time and can be changed; a list of flags (Settings → Flags on in-patients) and the flags raised on a stay; the view behind the board with day of stay against expected stay, today's plan, open and late tasks, and three flags worked out by the system (no plan today, no expected discharge date, stay longer than expected). Permissions "Enter the daily plan and expected discharge date" and "Raise and clear flags on in-patients".
+- Screens: **In-patients** (board by ward, "With a flag" view, filter by centre, speciality and doctor, wall screen with initials only) and **one patient's stay** (plan, flags, everything pending for the patient, plans so far).
+- My work no longer offers a Done button on "admit to a bed", "accept the handover" and "clean the bed" tasks; they open the screen where the work is done, so a task cannot be ticked without the action.
+
+How it was tested: 11 database checks, rolled back (short plan, missing date and past date refused; a second save on the same day changes the one row; automatic flags cannot be raised by hand; raising the same flag twice keeps one; clear; long stay after the date passes; events; audit rows). Then a browser walk at phone width: a direct admission appeared on the board with "No plan entered today" and "No expected discharge date"; the form stopped a plan without a date; plan and date saved and both flags went; VIP raised with a note, shown under "With a flag", then cleared; the wall screen showed "Z. S. W." and no full name; the Settings list showed 11 flags.
+
+Test leftovers, all switched off: one practice person (`H1-00000850`; `849` was drawn by a rolled-back test) with a lead, case, stay, plan and flag. The next real person gets `H1-00000851`.
+
+Stubbed or not built: bill so far against estimate, happiness score and pending items split by department (they come with billing totals, rounds and the department queues); flags for bill over estimate, ICU days, return to theatre and re-admission are raised by hand for now; shift handover list; cross-consult, diet and physiotherapy requests.
+
 ## 20 Dec 2026 — Phase 3, slice 1: beds and admission
 
 Built:

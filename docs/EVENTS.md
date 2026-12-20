@@ -161,6 +161,8 @@ Every event has these fields. The payload tables below list only what is specifi
 | `room.change.requested` | Upgrade or downgrade asked for | `admission_id`, `to_room_type_code`, `tariff_difference_paise` |
 | `daily_plan.recorded` | The plan is entered at rounds | `admission_id`, `plan_date`, `expected_discharge_on` |
 | `expected_discharge.changed` | The expected date moves | `admission_id`, `from_date`, `to_date` |
+| `flag.raised` | Staff raise a flag on a stay | `admission_id`, `flag_code` |
+| `flag.cleared` | Staff clear a flag | `admission_id`, `flag_code` |
 | `ot.slot.booked` | A theatre or cath lab slot is booked | `ot_booking_id`, `theatre_id`, `slot_start`, `duration_minutes`, `procedure_id` |
 | `ot.slot.changed` | The slot moves | `ot_booking_id`, `from_slot_start`, `to_slot_start`, `reason_code` |
 | `ot.slot.cancelled` | The case is cancelled | `ot_booking_id`, `reason_code` |

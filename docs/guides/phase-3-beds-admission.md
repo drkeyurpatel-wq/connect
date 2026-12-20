@@ -52,3 +52,31 @@ Press **Emergency or direct** on Arrivals (or **Admit now** on a patient's scree
 - A bed with a patient in it cannot be blocked. Move or discharge the patient first.
 - A patient can have only one stay open at a time.
 - The pre-admission checklist stays open after admission, so late items can still be ticked.
+
+## 6. In-patients
+
+![In-patients](img/p3-inpatients.png)
+
+**In-patients** in the top menu is the live patient board: one row for every admitted patient, ward by ward. Each row shows the bed, the patient, the doctor, the day of stay, today's plan, how many things are pending and any flags.
+
+- Tap **With a flag** to see only patients who need attention.
+- **Wall screen** shows the same board with initials only, for the nursing station or command room.
+- The filter bar narrows the board to one centre, speciality or doctor.
+
+## 7. One patient's stay
+
+![One stay](img/p3-stay.png)
+
+Tap a patient to open their stay.
+
+- **Today's plan**: at the doctor's round, write the plan for the day and the **expected discharge date**. The date is needed every time and can be changed on any day.
+- **Flags**: raise a flag such as VIP or "Deposit running short", with a note. Press **Clear** when it no longer applies.
+- **Pending for this patient**: every open task for the patient, whoever it belongs to, with the time left.
+
+Three flags appear by themselves and cannot be cleared by hand; they go when the cause is fixed:
+
+| Flag | Goes when |
+| --- | --- |
+| No plan entered today | Today's plan is saved |
+| No expected discharge date | A date is entered with the plan |
+| Stay longer than expected | A new expected discharge date is entered |

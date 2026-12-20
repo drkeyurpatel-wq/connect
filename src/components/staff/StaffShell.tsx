@@ -63,6 +63,7 @@ export async function StaffShell({ profile, activeRole, children }: {
             <>
               <Link href="/admissions" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.arrivals', 'Arrivals')}</Link>
               <Link href="/beds" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.beds', 'Beds')}</Link>
+              <Link href="/inpatients" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.inpatients', 'In-patients')}</Link>
             </>
           ) : null}
           <Link href="/board" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.board', 'Board')}</Link>

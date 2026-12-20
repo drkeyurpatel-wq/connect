@@ -200,6 +200,15 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'flags', title: 'Flags on in-patients', group: 'Care', table: 'flag_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Flags staff can raise on an admitted patient. The ones marked automatic are worked out by the system and cannot be raised by hand.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],
