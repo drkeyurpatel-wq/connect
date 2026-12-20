@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 20 Dec 2026 — Phase 4, slice 2: follow-up plans and the follow-up desk's list
+
+Built:
+
+- `0045_followup.sql`: follow-up plans and their steps as Settings lists, with a standard plan (day 1 call, day 3 check-in, day 7 visit, day 30 call) and room for a plan per speciality; a plan is set by itself when a patient leaves (not after a death or a referral out); each step becomes a task for the follow-up desk on the day it falls due, released by a job that runs every 10 minutes; outcomes: fine, concern (needs a note and makes a 1-hour task for the patient coordinator, escalating to the Medical Director), no answer (missed after three tries), visit booked (needs a date) or declined. Permissions to see and to work follow-ups.
+- Screens: **Follow-ups** (to do now, next 7 days, closed today, and today's day 1 call completion) and **one follow-up** with one tap for what happened. My work opens the follow-up from its task. Staff guide: `docs/guides/phase-4-followups.md`.
+
+How it was tested: 13 database checks, rolled back (four steps set at exit with the right days; nothing released before its day; one task on the day, for the follow-up desk; releasing again adds nothing; concern without a note refused; "booked" on a call refused; two no-answers keep it due; concern closes it with a red flag and a task for the patient coordinator; logging on a closed follow-up refused; three no-answers mark it missed; booked without a date refused; visit booked; events). Then a browser walk at phone width: the list with a day 1 call due, no answer, a concern with a note, 100% day 1 completion, the closed view, a visit booked ahead of its day, the Settings list.
+
+Found and fixed: the confirmation after "No answer" vanished because the form was rebuilt on refresh.
+
+Test leftovers, all switched off: one practice person (`H1-00000867`; `866` was drawn by a rolled-back test) with a stay, a discharge and four follow-ups. The next real person gets `H1-00000868`.
+
+Stubbed or not built: the day 3 check-in on WhatsApp (it is a call until WhatsApp is connected); booking the follow-up visit as an appointment from this screen (the date is recorded only); surveys with a 0 to 10 score, service recovery and the Google review link; day 90, 180 and 365 outcome questionnaires; follow-up plans for OPD-only patients; re-admission within 30 days; recall rules; home care handover.
+
 ## 20 Dec 2026 — Phase 4, slice 1: discharge board and step clocks
 
 Built:

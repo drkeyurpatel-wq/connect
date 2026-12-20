@@ -263,6 +263,29 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'followup-plans', title: 'Follow-up plans', group: 'Care', table: 'followup_plan_template', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Plans of calls and visits after discharge. A plan with a speciality is used for that speciality; the plan with none is used for everyone else.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'All specialities' },
+      order, active,
+    ],
+  },
+  {
+    key: 'followup-steps', title: 'Follow-up plan steps', group: 'Care', table: 'followup_step_template', permission: 'masters.manage', orderBy: 'day_offset',
+    intro: 'Each call or visit in a follow-up plan and the day after discharge it falls due.',
+    columns: ['title', 'day_offset', 'active'],
+    fields: [
+      { name: 'followup_plan_template_id', label: 'Plan', type: 'lookup', required: true, lookup: { table: 'followup_plan_template', label: 'name' } },
+      { name: 'title', label: 'What to do', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'day_offset', label: 'Days after discharge', type: 'number', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'call', label: 'Call' }, { value: 'visit', label: 'Follow-up visit' }, { value: 'survey', label: 'Outcome and feedback call' }] },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],

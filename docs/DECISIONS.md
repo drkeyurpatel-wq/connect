@@ -173,4 +173,10 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Follow-up and feedback are steps to tick for now**; booking the follow-up visit and the survey itself come in the next slices.
 - **Leaving ends the stay and clears the patient's flags**; the bed goes to "Being cleaned" with the usual 30-minute task.
 - **Other kinds of discharge use a fixed short list of six steps.** Their own checklists with mandatory fields come later.
+- **A follow-up plan starts when the patient leaves**, counted from the day they left. No plan after a death or a referral out.
+- **Follow-ups reach the work list on their day**, not before, so the desk's list shows only what can be done today.
+- **The day 3 check-in is a call for now.** It becomes the automatic WhatsApp check-in when WhatsApp is connected.
+- **Three tries with no answer marks a follow-up missed.**
+- **A concern is a task for the patient coordinator**, not the consultant, so one desk carries it to the doctor's team.
+- **The phone number is not shown on the follow-up screen.** The desk opens the patient screen, where the contact permission and the audit log apply.
 
