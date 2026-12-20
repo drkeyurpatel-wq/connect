@@ -1,13 +1,19 @@
 # H1 Connect — changelog
 
-## 21 Dec 2026 — Phase 6, slice 1 (not yet tested): the cockpit and the consultant grid
+## 21 Dec 2026 — Phase 6, slice 1: the cockpit and the consultant grid
 
 Built:
 
-- `0055_cockpits.sql`: two reporting functions and one permission; no new tables. `consultant_grid` gives one row per consultant (today, pipeline, stay, discharge and after); `centre_cockpit` gives one row per centre (funnel, beds, discharge, what needs attention). A consultant sees only their own row; the CMD, unit heads, team leads and the Medical Director see their centres. Practice records are left out.
-- Screens: **Cockpit** (a card per centre), **Consultants** (a card per consultant, with an order-by choice), **one consultant**, **Late tasks**. Every count opens the list behind it: the link sets the centre and consultant in the shared filters and opens the matching list screen.
+- `0055_cockpits.sql`: two reporting functions and one permission; no new tables. `consultant_grid` gives one row per consultant (today, pipeline, stay, discharge and after); `centre_cockpit` gives one row per centre (funnel, beds, discharge, what needs attention). Practice records are left out. `0056`: the grid applies its own access rule, so a consultant gets exactly their own row.
+- Screens: **Cockpit** (a card per centre), **Consultants** (a card per consultant, with an order-by choice), **one consultant**, **Late tasks**. A consultant's menu shows **My numbers**. Every count opens the list behind it: the link sets the centre and consultant in the shared filters and opens the matching list screen; only known list screens are allowed as targets. Staff guide: `docs/guides/phase-6-cockpit.md`.
 
-How it was tested: **not yet.** The migration is applied and typecheck, lint, build and the 27 unit tests pass, but the database checks did not run (the test held a delete inside a rolled-back block, Supabase asked the owner to confirm it and the question got no answer) and there has been no browser walk. This entry will be replaced once both are done.
+How it was tested: 11 database checks across three rolled-back runs (a doctor's row counts today's visit, an open case advised 10 days ago with its estimate value, and a review; the speciality filter; the centre row; six centres for a unit head with all-centre rights; nothing for an unknown login or a visitor; a doctor gets one row, their own, no centre cards, and nothing when asking for another doctor). Then a 10-step browser walk at phone width: the cockpit with six centre cards, the OPD number opening the OPD list with the patient, the consultant grid, "Waiting now" opening that doctor's OPD list, ordering, one consultant, late tasks, a bad link target refused, other days. Typecheck, lint, build and 27 tests pass.
+
+Found and fixed: a consultant's own login could not read the tables behind the grid, so their row came back empty (`0056`). My first database test held a delete; Supabase asked the owner to confirm it and it timed out with nothing run.
+
+Still open, found in testing: a login with only the consultant role cannot read the list of doctors, so some list screens a doctor opens from "My numbers" may be empty. This needs the access rules for doctors reviewed; not changed in this slice.
+
+Test leftovers, all switched off: one practice person (`H1-00000888`; `887` was drawn by a rolled-back test) with a lead and an OPD visit. The next real person gets `H1-00000889`.
 
 Stubbed or not built: revenue and payer mix (no bill amounts yet); team pages (teams have no specialities yet); a consultant's "status now"; 12-month trends; compare mode; targets; export to Excel; the morning brief and the 8 pm summary (need WhatsApp).
 

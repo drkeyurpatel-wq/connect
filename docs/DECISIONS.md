@@ -213,3 +213,11 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"No leads in 2 days" is raised only for a campaign with spend or scans**, so an idle campaign with nothing spent does not raise it.
 - **Reviews are entered by hand, and a reply is a record of what staff posted on the platform**, until Google Business Profile is connected.
 - **A low review's task goes to the marketing head, then the unit head.** Unit heads can also add reviews and record replies.
+
+## Phase 6 (21 Dec 2026)
+
+- **A cockpit number opens the existing list screen with the centre and doctor set in the shared filters**, not a separate list per number. One list per kind of work, as everywhere else.
+- **The cockpit opens on this month to date.**
+- **"Usual time to leave" is the median** from "fit for discharge" to leaving.
+- **The consultant grid checks access itself** (cockpit right for the centre, or the doctor's own row) and reads with the owner's rights, so a doctor's own numbers do not depend on what lists the doctor may open.
+- **Who sees the cockpit**: CMD, unit heads, team leads, Medical Director, App admin. Marketing head does not.

@@ -13,8 +13,10 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
   const { profile, role, permissions } = await requireStaff();
   const crm = createClient().schema('crm');
   if (!permissions.has('cockpit.view')) {
-    const { data: me } = await crm.from('consultant').select('id').eq('staff_id', profile.staff_id).is('deleted_at', null).limit(1).maybeSingle();
-    if (me) redirect(`/cockpit/consultants/${(me as { id: string }).id}`);
+    // A consultant's own numbers: the grid gives a doctor only their own row.
+    const { data: mine } = await crm.rpc('consultant_grid', { p_from: todayIST(), p_to: todayIST(), p_centre: null, p_speciality: null, p_consultant: null });
+    const me = ((mine ?? []) as { consultant_id: string }[])[0];
+    if (me) redirect(`/cockpit/consultants/${me.consultant_id}`);
   }
   const today = todayIST();
   const to = searchParams.to ? readDay(searchParams.to) : today;

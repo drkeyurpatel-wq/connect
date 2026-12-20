@@ -1,0 +1,55 @@
+# Cockpit: staff guide
+
+The cockpit shows where each centre and each doctor stands, today and for the days you choose. Every green, underlined number can be tapped to see the patients behind it.
+
+Who can open it: CMD, unit heads, team leads, the Medical Director and App admin see the cockpit for their centres. A doctor sees **My numbers**: their own numbers only.
+
+## 1. The cockpit
+
+Top menu → **Cockpit**. There is one card for each centre.
+
+![Cockpit](img/p6-cockpit.png)
+
+| Block | What it shows |
+| --- | --- |
+| Funnel | Leads, how many were spoken to, appointments, OPD visits, admissions advised and admitted, for the days chosen |
+| Beds and stay | Beds in use, occupancy, in-patients, and patients staying longer than expected, right now |
+| Discharge | Expected to go today, being discharged now, discharges for the days chosen, and the usual time from "fit" to leaving |
+| Needs attention | Late tasks, tasks sent up the chain, open complaints, low reviews with no reply, and the feedback score |
+
+A red tag on the card says how many things need attention.
+
+Change **From** and **To** to see other days. It opens on this month.
+
+## 2. Consultants
+
+**All consultants**, or **Consultants** on a centre's card, shows one card per doctor.
+
+![Consultants](img/p6-consultants.png)
+
+- **Today**: OPD booked, seen, waiting now, in-patients, theatre cases, discharges done.
+- **Pipeline**: appointments and how many came, OPD visits, admissions advised and admitted, patients still deciding with the value of their estimates, and those advised more than 7 days ago.
+- **Stay**: patients staying longer than expected, open complaints, bedside round score.
+- **Discharge and after**: discharges, usual time to leave, how often "fit" was marked before 10 am, follow-ups missed, feedback score and public reviews.
+
+**Order by** puts the doctors in order of any main number. The centre and speciality filters at the top work as on every other screen.
+
+Tap a doctor's name for that doctor alone.
+
+![One consultant](img/p6-consultant.png)
+
+## 3. Tapping a number
+
+Tapping a number opens the usual list (OPD, In-patients, Admissions, Discharge and so on) already set to that centre and doctor. The filter stays set as you move on; use **Clear** on the filter bar to see everyone again.
+
+## 4. Late tasks
+
+**Late tasks** on a centre's card lists every piece of work past its time, oldest first, with who has it and how late it is.
+
+## Not there yet
+
+- Money: billed amounts, targets and payer mix. Bills are not in the app yet.
+- Team pages for Alpha and Bravo. The teams have no specialities set.
+- What each doctor is doing right now (in OPD, in theatre).
+- Twelve-month trends, comparing two doctors or periods, and export to Excel.
+- The 8 am brief and the 8 pm summary on WhatsApp.
