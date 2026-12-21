@@ -142,3 +142,35 @@ export async function setChecklistItem(_prev: CaseState, formData: FormData): Pr
   revalidatePath(`/cases/${parsed.data.id}/checklist`);
   return done(parsed.data.id, 'Saved.');
 }
+
+export type QueuedTickResult = { ok: true } | { ok: false; retry: boolean; reason: string };
+
+/**
+ * Takes a checklist tick that was saved on a phone (with or without network at the time). Sent only under the sign-in of the person
+ * who made it. If the item was changed on the server after the tick, the newer change stands and the phone is told so.
+ */
+export async function sendQueuedTick(item: unknown): Promise<QueuedTickResult> {
+  const parsed = z.object({
+    client_ref: uuid, staff_id: uuid, item_id: uuid, case_id: uuid, status: z.enum(['done', 'waived', 'blocked', 'pending']),
+    note: z.string().max(300), changed_at: z.string().datetime(),
+  }).safeParse(item);
+  if (!parsed.success) return { ok: false, retry: false, reason: 'This tick was not complete.' };
+  if ((parsed.data.status === 'waived' || parsed.data.status === 'blocked') && !parsed.data.note.trim()) return { ok: false, retry: false, reason: 'A reason is needed.' };
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, retry: true, reason: 'Sign in to send the ticks saved on this phone.' };
+  const { data: me } = await supabase.schema('crm').rpc('my_profile');
+  if ((me as { staff_id?: string } | null)?.staff_id !== parsed.data.staff_id) {
+    return { ok: false, retry: true, reason: 'This tick was made by someone else on this phone. It will be sent when they sign in.' };
+  }
+  const { data, error } = await supabase.schema('crm').rpc('checklist_item_set_offline', {
+    p_item: parsed.data.item_id, p_status: parsed.data.status, p_note: parsed.data.note.trim() || null, p_changed_at: parsed.data.changed_at,
+  });
+  if (error) {
+    if (!error.code || /^(08|53|57|PGRST3)/.test(error.code)) return { ok: false, retry: true, reason: 'The server could not be reached.' };
+    return { ok: false, retry: false, reason: plain(error.code, error.message) };
+  }
+  revalidatePath(`/cases/${parsed.data.case_id}/checklist`); revalidatePath(`/cases/${parsed.data.case_id}`);
+  if (data === 'newer') return { ok: false, retry: false, reason: 'Someone changed this item after you did, so their change stands.' };
+  return { ok: true };
+}

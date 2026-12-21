@@ -279,3 +279,5 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **One typeface family for three languages** (Hind Vadodara and Hind).
 - **The house style lives in `globals.css`** (`card`, `page-title`, button and field states), so a later change of look is made once, not on 150 screens.
 - **Doctors see only their own patients everywhere** (owner, 21 Dec 2026). "Own" means an appointment, visit, case, stay or theatre case under them, or an opinion asked of them.
+- **Offline now covers bedside rounds and pre-admission checklists.** The phone keeps only those screens; nothing else with patient data is kept.
+- **When an offline checklist tick meets a newer change on the server, the newer change wins** and the person who ticked is told.

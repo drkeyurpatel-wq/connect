@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { ItemActions } from '../../ChecklistForms';
+import { ChecklistSync, ItemActions } from '../../ChecklistForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GROUPS: [string, string][] = [
@@ -42,6 +42,7 @@ export default async function ChecklistPage({ params }: { params: { id: string }
         </p>
       ) : (
         <>
+          {canWork ? <ChecklistSync caseId={k.id} /> : null}
           <section className="mt-3 card p-4">
             <p className="text-lg font-semibold">{s.items_ok} of {s.items_total} ready ({s.readiness_percent}%)</p>
             <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200" aria-hidden><div className="h-full bg-brand" style={{ width: `${s.readiness_percent}%` }} /></div>
@@ -71,7 +72,7 @@ export default async function ChecklistPage({ params }: { params: { id: string }
                             : it.status === 'blocked' ? 'stuck' : `${it.is_late ? 'late, was due' : 'due'} ${formatDateTimeIST(it.due_at)}`}
                         </div>
                         {it.note ? <div className="mt-0.5 text-sm text-slate-700">Reason: {it.note}</div> : null}
-                        {canWork ? <ItemActions itemId={it.id} caseId={k.id} status={it.status} /> : null}
+                        {canWork ? <ItemActions itemId={it.id} caseId={k.id} status={it.status} label={it.name} staffId={profile.staff_id} /> : null}
                       </li>
                     );
                   })}

@@ -15,7 +15,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
 - **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
 - **Events:** RoboLapCon 2026 (822 delegates) and new events, registration page, QR check-in, badges, certificates, wall screen.
-- **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, audit log on patient data, money hidden from roles without the right (event log closed today).
+- **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, bedside rounds and pre-admission checklists work with no network, audit log on patient data, money hidden from roles without the right (event log closed today).
 
 ## 2. Built but waiting on something outside the app
 
@@ -34,7 +34,6 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 
 ## 3. Not built yet (no outside wait)
 
-- Offline mode for the pre-admission checklist (rounds already work offline).
 - Outcome-score report by doctor; patients answering outcome questions on their own phone.
 - Changing a questionnaire's days and the certificate signature names on screen.
 - A task when a corporate contract is about to end.

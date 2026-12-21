@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Pre-admission checklist works with no network
+
+The pre-admission checklist now works like bedside rounds when the network drops on a ward or in a counselling room:
+
+- The phone keeps the last copy of each checklist opened, so it opens with no network (`public/sw.js`). The copies are thrown away at the sign-in screen, as for Rounds.
+- Every tap (Done, Not needed, Stuck, Put back) is saved on the phone first and then sent. A bar at the top says whether the network is on and how many ticks are waiting, with **Send now**; each waiting item says "Saved on this phone" with **Undo**. Ticks are also sent from any screen when the network returns, and every minute.
+- A tick is sent only under the sign-in of the person who made it. If someone changed the same item on the server after the tick, the newer change stands and the phone shows "Someone changed this item after you did" (`0082_checklist_offline.sql`). Sending the same tick twice changes nothing. A later tick on the same item replaces an earlier one still waiting.
+
+How it was tested: rolled-back database checks (a fresh tick saves; the same tick again changes nothing; an older tick after a newer server change is dropped; "Stuck" without a reason and a call-centre login are refused). In a browser on a production build: the checklist was opened, the network cut, the page reloaded from the phone's copy, an item ticked ("Saved on this phone"), the network restored; the tick was sent by itself and the checklist moved to 1 of 19 ready. A new unit test covers the phone's waiting list (`tests/checklist-queue.test.ts`). Typecheck, lint, build and 45 tests pass.
+
 ## 21 Dec 2026 — Daily huddle screen
 
 `/huddle` (menu: Numbers → Daily huddle; also from the cockpit), one page per centre for the 9 am meeting:
