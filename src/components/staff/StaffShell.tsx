@@ -1,16 +1,19 @@
 import Link from 'next/link';
 import { switchRole } from '@/app/actions';
 import { getPermissions, roleLabel, type StaffProfile, type StaffRole } from '@/lib/staff';
-import { getLabels } from '@/lib/labels';
+import { getLabels, getScreenWords } from '@/lib/labels';
+import { ScreenWords } from './ScreenWords';
+import { LanguageSwitch } from './LanguageSwitch';
 
 /** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
 export async function StaffShell({ profile, activeRole, children }: {
   profile: StaffProfile; activeRole: StaffRole | null; children: React.ReactNode;
 }) {
-  const [permissions, t] = await Promise.all([getPermissions(), getLabels()]);
+  const [permissions, t, screenWords] = await Promise.all([getPermissions(), getLabels(), getScreenWords()]);
   const settings = ['masters.manage', 'staff.manage', 'journey.manage'].some((p) => permissions.has(p));
   return (
     <div className="min-h-screen bg-slate-50">
+      {screenWords ? <ScreenWords lang={screenWords.lang} words={screenWords.words} /> : null}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <div className="flex items-center gap-2 text-base font-semibold">
@@ -32,7 +35,8 @@ export async function StaffShell({ profile, activeRole, children }: {
             ) : activeRole ? (
               <span className="text-sm text-slate-600">{roleLabel(activeRole)}</span>
             ) : null}
-            <span className="mr-auto text-sm font-medium sm:mr-0">{profile.full_name}</span>
+            <span className="mr-auto text-sm font-medium sm:mr-0" data-keep-words>{profile.full_name}</span>
+            <LanguageSwitch current={profile.preferred_language} />
             <form action="/auth/sign-out" method="post">
               <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">{t('nav.sign_out', 'Sign out')}</button>
             </form>

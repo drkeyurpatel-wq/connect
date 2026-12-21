@@ -1,5 +1,26 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Gujarati and Hindi labels on the staff screens
+
+Built:
+
+- A language switch in the header of every staff screen (EN, ગુ, हि). It saves the person's own choice (`0070_my_language.sql`: `my_language_set`) and loads the screen again.
+- `src/components/staff/ScreenWords.tsx`: for a person working in Gujarati or Hindi, every label on the screen whose whole text is in `crm.translation` is shown in that language. This covers all staff screens at once, with no change to the screens themselves. Names, numbers, typed notes and anything not in the table stay as they are; `data-keep-words` on an element leaves everything inside it alone.
+- `supabase/seed/translations.tsv` (and `translations.sql` made from it): 301 labels in English, Gujarati and Hindi: the whole menu, the 27 task names, and the headings, buttons, status words and questions of Beds, Arrivals, In-patients, Discharge, Theatre, Lab and radiology, OPD today, Follow-ups, Feedback and the badge scanner. 298 were new; the table now holds 314.
+- Staff guide `docs/guides/languages.md`.
+
+How it was tested: a browser walk on a production build at phone width: switch to Gujarati (menu, page language, own name left alone), seven floor screens opened and checked for their Gujarati headings and buttons, no sideways scroll, switch to Hindi, back to English with no Gujarati or Hindi left. Typecheck, lint, build and 32 tests pass.
+
+Found and fixed in the walk: the switch changed the language only from the next screen opened; it now loads the current screen again at once.
+
+Limits, stated plainly:
+
+- **The Gujarati and Hindi wording is mine and unchecked.** Every row is marked not reviewed. A native speaker should go through Settings → Screen labels before staff rely on it.
+- Labels are swapped in the browser just after the screen appears, so English shows for a moment first.
+- A sentence with a name or a number inside it (for example "3 of 5 calls scored") is not translated. Office screens are mostly English. Error messages from the database are English.
+- The test browser had no Gujarati or Hindi fonts, so I checked the text, not how it looks; there is no screenshot in the guide.
+- The words were loaded into the live table through the app's own sign-in from the seed file, not by a migration, because the list is data that admins edit. `translations.sql` reproduces it on a new database.
+
 ## 21 Dec 2026 — Events: scan check-in, badges, certificates, delegate download, wall screen
 
 Built:

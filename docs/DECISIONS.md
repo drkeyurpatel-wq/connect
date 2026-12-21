@@ -253,4 +253,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **A certificate goes to a registered delegate who was checked in at the gate at least once.** Food and kit scans do not count.
 - **Downloading a delegate list needs "Download lists"**, which the app admin does not hold; unit heads and the CMD do.
 - **The gate records a badge once while it stays in view**, and again only after it has been away for 2 seconds.
+- **Screen labels are translated by their English text**, from `crm.translation`, in the browser. One word list covers every staff screen; a label not in the list stays in English. Chosen over editing each of 147 screens because it reaches all of them now and lets an admin add or correct wording without a release.
+- **Each staff member picks their own screen language**; it is saved on their staff record.
+- **The first Gujarati and Hindi wording is unreviewed** and marked so, until a native speaker checks it.
 

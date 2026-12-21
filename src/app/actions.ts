@@ -43,3 +43,11 @@ export async function closeEscalation(_prev: CloseState, formData: FormData): Pr
   return {};
 }
 
+
+/** Changes the language of the signed-in person's own screens. */
+export async function setLanguage(formData: FormData): Promise<void> {
+  const lang = String(formData.get('lang') ?? '');
+  if (!['en', 'gu', 'hi'].includes(lang)) return;
+  await createClient().schema('crm').rpc('my_language_set', { p_lang: lang });
+  revalidatePath('/', 'layout');
+}

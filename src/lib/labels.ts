@@ -18,3 +18,22 @@ export const getLabels = cache(async (): Promise<Labels> => {
   }
   return (key, fallback) => map.get(key) ?? fallback;
 });
+
+export type ScreenWords = { lang: 'gu' | 'hi'; words: Record<string, string> } | null;
+
+/**
+ * Every English label that has Gujarati or Hindi wording, for the signed-in person's language.
+ * Nothing is returned for English. The screen swaps labels that match exactly; anything not in the table stays in English.
+ */
+export const getScreenWords = cache(async (): Promise<ScreenWords> => {
+  const profile = await getStaffProfile();
+  const lang = profile?.preferred_language ?? 'en';
+  if (lang !== 'gu' && lang !== 'hi') return null;
+  const { data } = await createClient().schema('crm').from('translation').select('en, gu, hi').is('deleted_at', null).limit(3000);
+  const words: Record<string, string> = {};
+  for (const row of (data ?? []) as { en: string; gu: string | null; hi: string | null }[]) {
+    const to = lang === 'gu' ? row.gu : row.hi;
+    if (to && to !== row.en) words[row.en] = to;
+  }
+  return { lang, words };
+});
