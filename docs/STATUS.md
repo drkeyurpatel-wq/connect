@@ -32,7 +32,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 | Gujarati and Hindi wording | A native speaker's check |
 | Outcome questions | The Medical Director's sign-off on the questions |
 | Team pages for Alpha and Bravo | Their specialities (left empty by your choice) |
-| The patient opening a document from their link | The server key `SUPABASE_SERVICE_ROLE_KEY` set in Vercel (please confirm; this session cannot read Vercel settings) |
+| **The preview website reading any data** (sign-in, public links, every screen) | In Vercel → Settings → Environment Variables, tick **Preview** for `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Checked 21 Dec 2026: the preview's log says "supabaseUrl is required". |
 | Online payment for events | A payment gateway (a paid service needs your approval) |
 
 ## 3. Not built yet (no outside wait)

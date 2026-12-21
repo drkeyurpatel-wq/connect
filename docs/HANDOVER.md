@@ -79,4 +79,6 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 
 ## 6. Deploys
 
+- **21 Dec 2026: the Preview environment in Vercel has no Supabase settings.** Every data screen on the preview fails with "supabaseUrl is required" (seen in Vercel runtime errors). The owner must add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to Preview and redeploy. This session cannot read or change Vercel settings (403). The preview can be fetched with the Vercel tool `web_fetch_vercel_url`.
+
 Vercel builds a preview for every push to the pull request; all have been "Ready" so far. Nothing has been walked on the preview by a person. `main` still holds the prototype; do not merge until the owner has seen the preview and says so.
