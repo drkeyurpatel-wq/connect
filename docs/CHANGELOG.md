@@ -14,7 +14,7 @@ Found and fixed:
 - **Public pages could show an out-of-date answer.** The server reused an earlier reply from the database for the same call, so an answered feedback link still showed the form in a fresh browser. The public database client now asks afresh every time. This also covers the landing pages, the enquiry form, event registration and the lead API, which use the same client; on those it could have kept a taken-down page showing and under-counted visits.
 - Staff could read the scrambled form of a link (`0067`).
 
-Test leftovers, switched off: one practice person (`H1-00000910`; `908` and `909` were drawn by rolled-back tests) with a stay, three links, a request and three answers. The next real person gets `H1-00000911`.
+Test leftovers, switched off: one practice person (`H1-00000909`; `908` was drawn by a rolled-back test) with a stay, four links, a request and three answers. The next real person gets `H1-00000910`.
 
 Stubbed or not built: a complaint raised from the bedside page (requests only); sending the links on WhatsApp; request type names are shown as entered, not translated; a patient's answer does not tick the discharge "feedback" step or close a follow-up; the Gujarati and Hindi wording needs a native speaker's check; the outcome questionnaires at day 90, 180 and 365.
 
