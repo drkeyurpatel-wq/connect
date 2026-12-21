@@ -13,7 +13,7 @@ type View = (typeof VIEWS)[number]['key'];
 type Row = {
   id: string; full_name: string | null; health1_id: string | null; person_id: string | null; lead_id: string | null; staff_name: string | null; agent_ref: string | null;
   direction: 'in' | 'out'; status: string; started_at: string; duration_seconds: number | null; party_masked: string | null; match_status: string;
-  waiting_for_call_back: boolean; centre_name: string; provider: string;
+  waiting_for_call_back: boolean; centre_name: string; provider: string; has_recording: boolean; score_total: number | null; score_critical: boolean | null;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OUTCOME: Record<string, string> = { answered: 'Spoke', missed: 'Missed', not_answered: 'No answer', failed: 'Did not connect' };
@@ -31,7 +31,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
   if (canView) {
     const crm = createClient().schema('crm');
     let query = crm.from('call_live')
-      .select('id, full_name, health1_id, person_id, lead_id, staff_name, agent_ref, direction, status, started_at, duration_seconds, party_masked, match_status, waiting_for_call_back, centre_name, provider')
+      .select('id, full_name, health1_id, person_id, lead_id, staff_name, agent_ref, direction, status, started_at, duration_seconds, party_masked, match_status, waiting_for_call_back, centre_name, provider, has_recording, score_total, score_critical')
       .order('started_at', { ascending: false }).limit(300);
     if (view === 'waiting') query = query.eq('waiting_for_call_back', true);
     if (view === 'in' || view === 'out') query = query.eq('direction', view);
@@ -50,9 +50,15 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Calls</h1>
-        {permissions.has('call.import') ? (
-          <Link href="/calls/import" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload call log</Link>
-        ) : null}
+        <div className="ml-auto flex flex-wrap gap-2">
+          {canView ? <Link href="/calls/agents" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Agents</Link> : null}
+          {permissions.has('call.import') ? (
+            <>
+              <Link href="/calls/import" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload call log</Link>
+              <Link href="/calls/recordings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload recordings</Link>
+            </>
+          ) : null}
+        </div>
       </div>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include calls.</p>
@@ -77,7 +83,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
           ) : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => {
-                const href = r.lead_id ? `/leads/${r.lead_id}` : r.person_id ? `/people/${r.person_id}` : null;
+                const href = `/calls/${r.id}`;
                 const body = (
                   <>
                     <span className="min-w-0 flex-1">
@@ -90,16 +96,18 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
                         {' · '}{r.staff_name ?? (r.agent_ref ? `${r.agent_ref} (agent not matched)` : 'no agent')}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
-                        {formatDateTimeIST(r.started_at)} · {r.centre_name}{r.match_status === 'several' ? ' · more than one person on this number' : ''}{r.provider === 'manual' ? ' · logged by hand' : ''}
+                        {formatDateTimeIST(r.started_at)} · {r.centre_name}{r.match_status === 'several' ? ' · more than one person on this number' : ''}{r.provider === 'manual' ? ' · logged by hand' : ''}{r.has_recording ? ' · recording' : ''}
                       </span>
                     </span>
                     {r.waiting_for_call_back ? <span className="shrink-0 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-800">Call back</span> : null}
+                    {r.score_total !== null ? (
+                      <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${r.score_critical || r.score_total < 60 ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}>Score {r.score_total}</span>
+                    ) : null}
                   </>
                 );
                 return (
                   <li key={r.id}>
-                    {href ? <Link href={href} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">{body}</Link>
-                      : <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">{body}</div>}
+                    <Link href={href} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">{body}</Link>
                   </li>
                 );
               })}

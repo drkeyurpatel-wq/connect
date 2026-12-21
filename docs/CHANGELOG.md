@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Call centre: recordings, scorecard, call scores with override, agent cards
+
+Built:
+
+- `0068_call_quality.sql`: a private storage bucket `call-recordings` (50 MB, audio only) with two access rules on `storage.objects` for that bucket alone (add: only someone who may upload the call log at that centre, for a call with no recording; read: only someone who may see the call). Tables `call_scorecard`, `call_scorecard_item`, `call_score`. Rules to start, edit and put into use a scorecard version; to score a call; to change a score with a reason (the first score stays on the row); to tie a file to a call; to log each play. Views `call_score_live`, `call_live` (now with the score). `call_agent_cards` for the Agents screen. Permissions `call.score` (call centre head, unit head, app admin) and `call.scorecard` (call centre head, app admin). Scorecard 1 seeded from the module scope's draft.
+- Screens: **a call** (`/calls/<id>`: details, player, score with each line, score form, change-the-score form, recording upload); **Calls → Agents**; **Calls → Upload recordings** (batch, matched by the phone system's call id in the file name); **Settings → Call scorecard**. The Calls list now opens the call and shows its score.
+- Files go from the browser straight to the store through a one-time upload link made on the server; playing goes through `/calls/<id>/recording`, which checks access, writes the play to the audit log and hands out a link that works for 2 minutes.
+
+How it was tested: 25 database checks, rolled back (a missing line, an own call, a missed call and an older score refused; Yes/Partly/No give 100 and 83 on hand-worked cases; a critical fail gives 0 and keeps the points; an override keeps the first score; a version in use cannot be edited; weights of 90 refused; an old score keeps its version; a file path for another centre or a call that already has a recording refused; a play writes one audit row; a login that is not staff sees no score, no call and no file). A 24-step browser walk on a production build at phone width: one recording uploaded and played back (the same 8,044 bytes), a batch of two files (one matched, one skipped), score, change, score again with a critical fail, own and missed calls, agent cards, a new scorecard version edited and put into use, and a visitor without sign-in sent to sign-in and refused by the store (400). Typecheck, lint, build and 27 tests pass.
+
+Not checked: an agent-only login (the test login is an app admin; the agent rule was checked in the database with a login that is not staff, not with a real agent); files near 50 MB; real DialShree file names.
+
+Test leftovers: two 8 KB test audio files remain in the private bucket, tied to removed practice calls (removing a stored file needs a delete, which the owner must approve). Scorecard versions 2 and 3 were made in testing and are switched off and renumbered, so the next real version is 2. Four practice calls and one practice agent are switched off. No person was created; the next real person still gets `H1-00000910`.
+
+Stubbed or not built: transcripts, summaries, outcomes and automatic scores (they wait for the speech-to-text engine; `call_score.source` already allows `auto`); a retention period for recordings; replacing or removing a recording; the calls-to-admissions funnel by agent; automatic sync from DialShree; the after-hours rule for missed calls.
+
 ## 21 Dec 2026 — Patient pages without sign-in: bedside QR requests and a feedback link
 
 Built:

@@ -242,3 +242,11 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The bedside page shows the bed number, not the patient's name**, since the QR code may be seen by visitors.
 - **A patient's own low score opens service recovery exactly as a staff-recorded one does.**
 - **The public database client never reuses an earlier reply**, so a page taken down or a link already used cannot look live.
+- **Call scores are Yes, Partly or No per line**: full weight, half weight, nothing. A critical fail makes the score 0 but the points earned are kept.
+- **Nobody scores their own call**, whatever their role.
+- **A scorecard version in use is never edited.** A change is a new version; old scores keep the version they were made with.
+- **Scoring is by hand until transcripts exist.** Automatic scores will be rows with source `auto` beside the same override.
+- **Recordings: one per call, never replaced or removed from the app**, in a private store. Playing is allowed to whoever may see the call, through a 2-minute link, and every play is logged. A retention period is still to be set by the owner.
+- **A batch of recordings is matched by the phone system's call id inside the file name.** To be checked against real DialShree file names when a sample arrives.
+- **"Booked" on an agent card is appointments the agent booked divided by calls the agent answered** in the same days, capped at 100%.
+

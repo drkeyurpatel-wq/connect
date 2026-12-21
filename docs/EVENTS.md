@@ -87,6 +87,9 @@ Every event has these fields. The payload tables below list only what is specifi
 | `call.started` | A call begins | `call_id`, `direction`, `lead_id?` |
 | `call.ended` | A call ends | `call_id`, `duration_seconds`, `disposition_code`, `recording_id?` |
 | `call.missed` | An inbound call is missed or abandoned | `call_id`, `number_dialled` |
+| `call.recording.attached` | A recording is tied to a call | `call_id` |
+| `call.scored` | A call is scored against the scorecard in use | `call_id`, `score_id`, `scorecard_version`, `total`, `critical_fail`, `source` |
+| `call.score.overridden` | A supervisor changes a score, with a reason | `call_id`, `score_id`, `from_total`, `to_total` |
 | `whatsapp.message.received` | A WhatsApp message arrives | `message_id`, `conversation_id` |
 | `whatsapp.message.sent` | A WhatsApp message leaves | `message_id`, `template_code?` |
 | `whatsapp.message.failed` | Delivery fails | `message_id`, `error_code` |
