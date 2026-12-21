@@ -12,7 +12,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Admission:** admission case, estimates with versions, discount approval, pre-admission checklist, arrivals, admission, ward handover.
 - **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), cross-consults, shift handover.
 - **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days.
-- **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
+- **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
 - **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
 - **Events:** RoboLapCon 2026 (822 delegates) and new events, registration page, QR check-in, badges, certificates, wall screen.
 - **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, audit log on patient data, money hidden from roles without the right (event log closed today).
@@ -58,7 +58,6 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 
 Each is optional; none needs an outside service unless marked.
 
-- **Daily huddle screen:** one page for the 9 am meeting per centre, with yesterday's numbers, today's expected admissions and discharges, and the open red items, which closes the loop with the morning list.
 - **Insurance and TPA tracker:** each insurer's pending approvals, query letters and turnaround time (works by hand before ClaimOne).
 - **Package catalogue:** fixed-price packages by procedure and room type, used by the estimate, landing pages and call scripts.
 - **Ambulance and transfer-in log:** calls received, vehicle sent, arrival time, source hospital.

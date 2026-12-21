@@ -28,7 +28,8 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title">Cockpit</h1>
-        {permissions.has('cockpit.view') ? <Link href="/cockpit/digest" className="ml-auto flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Morning list</Link> : null}
+         {permissions.has('cockpit.view') ? <Link href="/huddle" className="ml-auto flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Daily huddle</Link> : null}
+        {permissions.has('cockpit.view') ? <Link href="/cockpit/digest" className="flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Morning list</Link> : null}
         {permissions.has('cockpit.view') ? <Link href={`/reports?${days}`} className="flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Reports</Link> : null}
         {permissions.has('cockpit.view') ? <Link href={`/cockpit/consultants?${days}`} className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">All consultants</Link> : null}
       </div>

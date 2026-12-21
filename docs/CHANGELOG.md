@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Daily huddle screen
+
+`/huddle` (menu: Numbers → Daily huddle; also from the cockpit), one page per centre for the 9 am meeting:
+
+- **Yesterday** against the day before: new leads, seen in OPD, advised admission, admitted, went home, usual time from fit to leaving.
+- **Today, now:** beds free, in-patients, admissions booked today, expected to go home, theatre cases, OPD appointments. Numbers open their lists with the centre set.
+- **Needs a decision:** late tasks (and how many at each desk), escalations still open, complaints open, long stays, low reviews without a reply; red when above zero.
+- **Actions:** what, who and by when (today 1 pm, today 6 pm, tomorrow 1 pm, within a week). `0081_huddle.sql` makes each action an ordinary task (type "Action from the daily huddle", sent up to the unit head an hour after it is late), so it shows in the owner's My work and in the reports. The list shows the last week's open actions and today's finished ones.
+- **Wall view** for the meeting-room TV: large type, refreshes every minute, no patient names anywhere on the page.
+
+For unit heads, the medical director, team leads, the CMD and the app admin (the cockpit right). A group role picks the centre once; it is remembered like the other filters.
+
+How it was tested: rolled-back database checks (an action is added as a task for the right person with the right due time; a blank action, an owner from outside the centre, a time in the past and a front-desk login are refused). On a production build: the centre was picked, an action was added, it appeared on the huddle and in the owner's My work with its Done button, and the wall view loaded at TV width. The screen also found a leftover late "clean the bed" task from the journey walk, now cancelled, along with the test action. Typecheck, lint, build and 42 tests pass.
+
 ## 21 Dec 2026 — Doctors see only their own patients
 
 On the owner's word ("Own patients only"):

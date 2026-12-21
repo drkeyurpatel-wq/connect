@@ -248,6 +248,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | --- | --- | --- |
 | `referral.received` | A referrer sends a patient (staff screen, or the doctor's own link) | `referral_id`, `referrer_id`, `raised_via` (`referrer_link` when sent from the link) |
 | `referral.status.shared` | The referrer is told the status, with consent | `referral_id`, `status_code` |
+| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
 | `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
 | `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |
 | `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
