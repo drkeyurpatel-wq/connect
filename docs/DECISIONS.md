@@ -249,4 +249,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Recordings: one per call, never replaced or removed from the app**, in a private store. Playing is allowed to whoever may see the call, through a 2-minute link, and every play is logged. A retention period is still to be set by the owner.
 - **A batch of recordings is matched by the phone system's call id inside the file name.** To be checked against real DialShree file names when a sample arrives.
 - **"Booked" on an agent card is appointments the agent booked divided by calls the agent answered** in the same days, capped at 100%.
+- **A delegate's QR code holds only the registration id.** It is useless without a staff sign-in that may manage the event.
+- **A certificate goes to a registered delegate who was checked in at the gate at least once.** Food and kit scans do not count.
+- **Downloading a delegate list needs "Download lists"**, which the app admin does not hold; unit heads and the CMD do.
+- **The gate records a badge once while it stays in view**, and again only after it has been away for 2 seconds.
 

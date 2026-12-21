@@ -60,3 +60,42 @@ Open a delegate.
 - Sending a message to all delegates.
 - Export to Excel.
 - A wall screen with the live count.
+
+## 7. Scan badges at the gate
+
+![Scanning a badge](img/event-scan.png)
+
+Open the event and press **Scan badges**. Allow the camera when the phone asks.
+
+1. Pick what you are recording: **Entry**, **Food** or **Kit**.
+2. Hold the badge's QR code in front of the camera. The screen shows the delegate's name and one of:
+   - **Recorded** (green)
+   - **Already recorded today** (amber)
+   - **Not a registered delegate**, **This badge is for another event** or **Code not known** (red): send the person to the help desk.
+3. A badge is recorded once while it stays in view. Take it away before showing the next one.
+
+No camera, or a damaged code: type the registration number under the camera and press **Record**.
+
+## 8. Badges
+
+![Badges ready to print](img/event-badges.png)
+
+**Print badges** shows the registered delegates by name, four to an A4 sheet, 40 at a time. Each badge carries the event, the name, the hospital and city, the category and the QR code the gate scans. Use **Find by name** for a few, or **Print the badge** on a delegate's own page for one (for example a spot registration).
+
+## 9. Certificates
+
+![A certificate](img/event-certificate.png)
+
+**Certificates** shows how many registered delegates were checked in at the gate and have no certificate yet.
+
+1. Enter the CME hours if they should be printed, or leave the box empty.
+2. Press **Issue certificates**. Each gets a number. Pressing again later issues only to delegates who came since; nobody gets two.
+3. Open a certificate and press **Print this certificate** (A4, on its side).
+
+The names under the signature lines come from the event. If none are set, the organiser's name is shown.
+
+## 10. Wall screen and the delegate list
+
+- **Wall screen** shows how many have arrived today, in large numbers with no names. It refreshes by itself.
+- **Download the delegate list** gives a file that opens in Excel: name, Health1 ID, status, category, hospital, city, days checked in and certificate number. Only roles with "Download lists" (unit head, CMD) see it, the mobile number is included only for roles that may see contact details, and every download is written to the log.
+

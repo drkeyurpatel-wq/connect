@@ -73,6 +73,16 @@ export default async function EventPage({ params, searchParams }: { params: { id
         {permissions.has('marketing.manage') ? <Link href={regPage ? `/marketing/pages/${regPage}` : `/marketing/pages/new?event=${ev.id}`} className="ml-2 mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{regPage ? 'Registration page' : 'Make a registration page'}</Link> : null}
       </section>
 
+      {canManage ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href={`/events/${ev.id}/scan`} className="flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">Scan badges</Link>
+          <Link href={`/events/${ev.id}/badges`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Print badges</Link>
+          <Link href={`/events/${ev.id}/certificates`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Certificates</Link>
+          <Link href={`/events/${ev.id}/wall`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Wall screen</Link>
+          {permissions.has('export.bulk') ? <a href={`/events/${ev.id}/export`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Download the delegate list</a> : null}
+        </div>
+      ) : null}
+
       <nav aria-label="Inside this event" className="mt-4 flex flex-wrap gap-2">
         {[{ key: 'delegates', label: 'Delegates' }, ...EVENT_TABS].map((t) => (
           <Link key={t.key} href={`/events/${ev.id}?tab=${t.key}`} aria-current={t.key === tabKey ? 'page' : undefined}

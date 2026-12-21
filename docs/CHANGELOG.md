@@ -1,5 +1,30 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Events: scan check-in, badges, certificates, delegate download, wall screen
+
+Built:
+
+- `0069_event_extras.sql` (functions only): `programme_scan` (a scanned or typed code to a check-in, answering recorded / already / not registered / other event / not known), `programme_certificates_due`, `programme_certificates_issue` (numbered, one per delegate who was checked in at the gate, an event per certificate), `programme_export` (needs `programme.manage` and `export.bulk`, mobile only with `contact.view`, writes an `export` row to the audit log).
+- Screens on an event: **Scan badges** (phone camera, Entry / Food / Kit, typed number as a fallback), **Print badges** (four to an A4 sheet, QR code on each; one badge from a delegate's page), **Certificates** (issue, list, a printable A4 landscape certificate), **Wall screen** (arrived today, no names), **Download the delegate list** (CSV that opens in Excel).
+- A delegate's QR code is `H1EV:` followed by the registration id. It only works for signed-in staff who may manage the event.
+- New free library `jsqr` reads QR codes from the camera picture in the browser; nothing is sent to an outside service. `src/lib/csv.ts` gained the rules for download files, with 5 tests.
+
+How it was tested: 15 database checks, rolled back (each scan answer, a typed registration number, a badge of another event, a pending delegate, certificates issued once and numbered in name order, 500 CME hours refused, the download refused without "Download lists" and logged with it, a login that is not staff refused everywhere). A browser walk on a production build at phone width with a simulated camera showing a real delegate QR code: scan, the same badge held in view, Food, a typed id, a wrong code, badges on screen and in print layout, certificates issued and opened, wall screen, and the download refused for an admin without the right. Typecheck, lint, build and 32 tests pass.
+
+Found and fixed in the walk:
+
+- A badge left in front of the camera was sent again every 4 seconds. It is now sent once until it has been out of view for 2 seconds.
+- A typed number was dropped if a scan was being sent at that moment. A typed number is now always sent.
+- While a typed number was being sent, the badge in view was taken for a new one and re-sent.
+
+My own slip, caught by typecheck before commit: I overwrote `src/lib/csv.ts` (the reader used by the lead and call uploads) with the new writer; restored from git and added the new functions to it.
+
+Not checked: a real phone camera (the test used Chromium's simulated camera; iPhone Safari is untested); the download as a role that has the right, in the browser (checked in the database); printing on paper.
+
+Test leftovers, switched off: one practice event with two practice people (`H1-00000918`, `919`; `910` to `917` were drawn by rolled-back tests). The next real person gets `H1-00000920`.
+
+Stubbed or not built: sending certificates and badges on WhatsApp or email; a badge print is not written to "Badges and prints"; per-session scanning (the gate records entry, food and kit per day); certificates for faculty; editing the signature names on screen (they are read from the event's settings); a certificate design with the event's own artwork; issuing for RoboLapCon was not run (344 delegates would qualify; the old system already printed 334).
+
 ## 21 Dec 2026 — Call centre: recordings, scorecard, call scores with override, agent cards
 
 Built:

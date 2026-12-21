@@ -144,3 +144,33 @@ export async function checkInDelegate(_prev: EventState, formData: FormData): Pr
   revalidatePath(`/events/${parsed.data.event}`, 'layout');
   return { saved: true };
 }
+
+export type ScanResult = {
+  result: 'ok' | 'already' | 'not_found' | 'other_event' | 'not_registered' | 'refused';
+  name?: string; organisation?: string | null; city?: string | null; category?: string | null; registration_id?: string;
+};
+
+/** Records a check-in from a scanned QR code or a typed registration number, and says in one word what happened. */
+export async function scanCode(eventId: string, code: string, kind: 'checkin' | 'food' | 'gift'): Promise<ScanResult> {
+  if (!uuid.safeParse(eventId).success || typeof code !== 'string' || code.length > 200 || !['checkin', 'food', 'gift'].includes(kind)) return { result: 'not_found' };
+  const { data, error } = await createClient().schema('crm').rpc('programme_scan', { p_programme: eventId, p_code: code, p_scan_type: kind });
+  if (error || !data) return { result: 'refused' };
+  const out = data as ScanResult;
+  if (out.result === 'ok') revalidatePath(`/events/${eventId}`, 'layout');
+  return out;
+}
+
+export type IssueState = { error?: string; issued?: number };
+
+/** Issues a numbered certificate to every delegate who came and has none yet. */
+export async function issueCertificates(_prev: IssueState, formData: FormData): Promise<IssueState> {
+  const eventId = uuid.safeParse(formData.get('event_id'));
+  if (!eventId.success) return { error: 'Event not found.' };
+  const raw = String(formData.get('cme_hours') ?? '').trim();
+  const hours = raw ? Number(raw) : null;
+  if (hours !== null && (!Number.isFinite(hours) || hours < 0 || hours > 100)) return { error: 'CME hours must be a number from 0 to 100, or left empty.' };
+  const { data, error } = await createClient().schema('crm').rpc('programme_certificates_issue', { p_programme: eventId.data, p_cme_hours: hours });
+  if (error) return { error: plain(error.code, error.message) };
+  revalidatePath(`/events/${eventId.data}`, 'layout');
+  return { issued: Number(data ?? 0) };
+}

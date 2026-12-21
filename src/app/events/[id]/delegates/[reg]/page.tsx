@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import QRCode from 'qrcode';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
@@ -48,6 +49,18 @@ export default async function DelegatePage({ params }: { params: { id: string; r
         {r.notes ? <p className="mt-1 break-words text-sm text-slate-700">{r.notes}</p> : null}
         <Link href={`/people/${r.person_id}`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Person screen</Link>
       </section>
+
+      {canManage && r.status === 'registered' ? (
+        <section className="mt-4 flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={await QRCode.toDataURL(`H1EV:${r.id}`, { margin: 1, width: 200 })} alt="This delegate's QR code" width={96} height={96} />
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Badge</h2>
+            <p className="text-sm text-slate-600">The gate scans this code to check the delegate in.</p>
+            <Link href={`/events/${params.id}/badges?reg=${r.id}`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Print the badge</Link>
+          </div>
+        </section>
+      ) : null}
 
       {canManage && r.status === 'registered' ? (
         <section className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-white p-4">

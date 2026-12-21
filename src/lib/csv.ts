@@ -24,3 +24,16 @@ export function parseCsv(text: string): string[][] {
   if (row.some((c) => c.trim() !== '')) rows.push(row);
   return rows;
 }
+
+/** One cell of a downloaded list: quotes doubled, and never something Excel would run as a formula. Phone numbers may start with +. */
+export function csvCell(value: unknown, opts: { phone?: boolean } = {}): string {
+  if (value === null || value === undefined) return '';
+  let text = String(value);
+  if (/^[=@\-\t\r]/.test(text) || (text.startsWith('+') && !(opts.phone && /^\+[0-9 ]+$/.test(text)))) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** A whole file that Excel opens with the right letters (Gujarati and Hindi included). */
+export function csvFile(header: string[], rows: string[][]): string {
+  return `\uFEFF${[header.map((h) => csvCell(h)).join(','), ...rows.map((r) => r.join(','))].join('\r\n')}\r\n`;
+}
