@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — New look, home dashboard, complaints list, app-wide check
+
+- **Menu:** the wall of 22 buttons above every screen is replaced by a menu grouped in the order a patient moves (Today, Before admission, In hospital, After going home, Growth, Numbers), with the current screen marked. On a phone, a bar at the bottom holds My work, Patients and Menu; Menu opens the full list.
+- **Home dashboard:** above My work, today's numbers along the patient journey (enquiries, OPD, in hospital, going home, after), for the role's centre and only for what the role may see. Each number opens the list behind it with the centre filter set. My work shows how many tasks are late, due soon and on time, and each task has a coloured edge for its state.
+- **Typeface:** Hind Vadodara (Latin and Gujarati in one design) with Hind for Hindi, so the three languages read as one.
+- **Complaints list** (`/complaints`, open and closed). The cockpit's "Complaints open" number used to open the in-patient board; it now opens this list.
+- **App-wide check:** a crawl signed in as the app admin opened 242 screens (184 kinds) on a production build at phone width, failing on any error page, server error, browser console error or broken link. Two pages answered "not found" when opened without a patient (`/appointments/new`, `/surveys/new`); they now go to Patients and Feedback. Nothing else failed. The code has no placeholder screens and no button without an action. Lead, appointment, OPD, stay and discharge detail screens were not reached because the live database has no such records yet; see the journey walk.
+- New menu and dashboard words added to the word list in Gujarati and Hindi (first draft, unreviewed).
+
 ## 21 Dec 2026 — Referring doctor's own link
 
 - `0077_referrer_link.sql`: on a referrer's page, "Make the doctor's link" shows a link and QR code once (good for 180 days; making a new one or "Stop the link" ends the old one). The doctor opens `/r/<link>` on their phone without signing in and can send a patient with a short note, ticking that the patient agreed to share updates. Each patient becomes a lead from source "Referrer" and a referral, the same as when staff add one. The page lists the patients the doctor sent in the last six months, first name and initial only. Progress (in touch, appointment, seen, admitted, went home, with dates) shows only where the patient agreed and has not withdrawn. No diagnosis and no amounts are shown. Limits: 10 patients an hour and 30 a day per link; the same number sent twice in a day is taken once.

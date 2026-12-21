@@ -73,7 +73,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
                     <Block title="Needs attention">
                       <Num n={c.late_tasks} label="Late tasks" href={go('/cockpit/late')} warn={c.late_tasks > 0} />
                       <Num n={c.escalated_tasks} label="Sent up the chain" href={go('/cockpit/late')} warn={c.escalated_tasks > 0} />
-                      <Num n={c.open_complaints} label="Complaints open" href={go('/inpatients')} warn={c.open_complaints > 0} />
+                      <Num n={c.open_complaints} label="Complaints open" href={go('/complaints')} warn={c.open_complaints > 0} />
                       <Num n={c.low_reviews_waiting} label="Low reviews, no reply" href={go('/marketing/reviews')} warn={c.low_reviews_waiting > 0} />
                       <Num n={c.feedback_score === null ? '—' : `${Number(c.feedback_score).toFixed(1)} of 10`} label={`Feedback (${c.feedback_count})`} href={c.feedback_count > 0 ? go('/surveys') : undefined} />
                     </Block>

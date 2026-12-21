@@ -27,7 +27,7 @@ export function minutes(m: number | null): string {
 }
 
 /** Screens a cockpit number may open. Anything else is refused. */
-export const OPEN_TARGETS = ['/appointments', '/opd', '/inpatients', '/ot', '/discharge', '/cases', '/surveys', '/followups', '/beds', '/marketing/reviews', '/marketing', '/cockpit/consultants', '/cockpit/late', '/reports'] as const;
+export const OPEN_TARGETS = ['/appointments', '/opd', '/inpatients', '/ot', '/discharge', '/cases', '/surveys', '/followups', '/beds', '/marketing/reviews', '/marketing', '/complaints', '/cockpit/consultants', '/cockpit/late', '/reports'] as const;
 
 /** A link that sets the centre or consultant filter and then opens a list screen. */
 export function openLink(to: string, pick: { centre?: string; consultant?: string }): string {

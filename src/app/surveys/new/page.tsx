@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { StaffShell } from '@/components/staff/StaffShell';
@@ -12,7 +12,7 @@ export default async function SurveyNewPage({ searchParams }: { searchParams: { 
   const { profile, role, permissions } = await requireStaff();
   const admission = searchParams.admission && uuid.test(searchParams.admission) ? searchParams.admission : '';
   const followup = searchParams.followup && uuid.test(searchParams.followup) ? searchParams.followup : '';
-  if (!admission && !followup) notFound();
+  if (!admission && !followup) redirect('/surveys'); // Feedback is taken from a discharge or a follow-up.
   const crm = createClient().schema('crm');
   let name = ''; let back = '/surveys';
   if (followup) {

@@ -274,3 +274,6 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **This session's work is on its own branch with its own draft pull request, based on the earlier session's branch**, because this session can push only to its own branch. Merge the earlier pull request first.
 - **A referring doctor sees first name and initial only** of patients they sent, so a forwarded link exposes little. Progress is shown only with the patient's standing agreement.
 - **A referring doctor's link lasts 180 days** and is replaced, not shown again; staff make a new one when needed.
+- **The menu follows the patient's journey**, not the order screens were built. Phones get a bottom bar with My work, Patients and Menu.
+- **The home dashboard uses the centre cockpit's counts for today**, read with the person's own rights, so nobody sees a number they could not open.
+- **One typeface family for three languages** (Hind Vadodara and Hind).

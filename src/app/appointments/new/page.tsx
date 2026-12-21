@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST } from '@/lib/format';
@@ -18,7 +18,7 @@ export default async function NewAppointmentPage({ searchParams }: {
   const { profile, role, permissions } = await requireStaff();
   const leadId = searchParams.lead && uuid.test(searchParams.lead) ? searchParams.lead : null;
   const personParam = searchParams.person && uuid.test(searchParams.person) ? searchParams.person : null;
-  if (!leadId && !personParam) notFound();
+  if (!leadId && !personParam) redirect('/people'); // A booking starts from a patient or a lead.
   const crm = createClient().schema('crm');
 
   type Who = { person_id: string; full_name: string; health1_id: string; centre_id: string | null; speciality_name: string | null };

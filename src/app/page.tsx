@@ -4,6 +4,10 @@ import { getActiveRole, getStaffProfile } from '@/lib/staff';
 import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { getLabels } from '@/lib/labels';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { JourneyRail, type RailStage } from '@/components/staff/JourneyRail';
+import { getPermissions } from '@/lib/staff';
+import { todayIST } from '@/lib/appointments';
+import { minutes, openLink, percent, type CentreRow } from '@/lib/cockpit';
 import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from '@/components/staff/TaskRow';
 
 type TaskLive = {
@@ -25,7 +29,47 @@ export default async function HomePage() {
   let escalations: Esc[] = [];
   let people = new Map<string, { full_name: string; health1_id: string }>();
   let loadError = false;
+  let stages: RailStage[] = [];
   if (role) {
+    const permissions = await getPermissions();
+    const has = (p: string) => permissions.has(p);
+    if (['lead.view', 'appointment.view', 'opd.view', 'case.view', 'bed.view', 'cockpit.view', 'survey.view'].some(has)) {
+      const today = todayIST();
+      const { data: cockpit } = await createClient().schema('crm').rpc('centre_cockpit', { p_from: today, p_to: today, p_centre: role.centre_id ?? null });
+      const rows = (cockpit ?? []) as CentreRow[];
+      if (rows.length > 0) {
+        const sum = (k: keyof CentreRow) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+        const go = (path: string) => (role.centre_id ? openLink(path, { centre: role.centre_id }) : path);
+        const fb = rows.filter((r) => r.feedback_count > 0);
+        const fbCount = sum('feedback_count');
+        const fbScore = fbCount > 0 ? fb.reduce((a, r) => a + Number(r.feedback_score) * r.feedback_count, 0) / fbCount : null;
+        const beds = sum('beds');
+        const raw: RailStage[] = [
+          { label: t('home.rail.find', 'Enquiries'), stops: [
+            ...(has('lead.view') ? [{ key: 'leads', label: t('home.rail.leads', 'New leads today'), value: String(sum('leads')), sub: sum('leads') > 0 ? `${percent(sum('leads_contacted'), sum('leads'))} ${t('home.rail.spoken', 'spoken to')}` : undefined, href: '/leads' }] : []),
+            ...(has('appointment.view') ? [{ key: 'appts', label: t('home.rail.appts', 'Appointments today'), value: String(sum('appointments')), href: go('/appointments') }] : []),
+          ] },
+          { label: t('home.rail.opd', 'OPD'), stops: [
+            ...(has('opd.view') ? [{ key: 'opd', label: t('home.rail.seen', 'Seen today'), value: String(sum('opd_visits')), href: go('/opd') }] : []),
+            ...(has('case.view') ? [{ key: 'advised', label: t('home.rail.advised', 'Advised admission'), value: String(sum('advised')), href: go('/cases') }] : []),
+          ] },
+          { label: t('home.rail.stay', 'In hospital'), stops: has('bed.view') ? [
+            { key: 'beds', label: t('home.rail.beds', 'Beds in use'), value: beds > 0 ? `${sum('beds_occupied')}/${beds}` : '0', sub: beds > 0 ? percent(sum('beds_occupied'), beds) : t('home.rail.no_beds', 'No beds set up yet'), href: go('/beds') },
+            { key: 'ip', label: t('home.rail.inpatients', 'In-patients'), value: String(sum('inpatients')), sub: sum('long_stay') > 0 ? `${sum('long_stay')} ${t('home.rail.long', 'staying longer than expected')}` : undefined, tone: sum('long_stay') > 0 ? 'warn' as const : undefined, href: go('/inpatients') },
+          ] : [] },
+          { label: t('home.rail.home', 'Going home'), stops: has('bed.view') ? [
+            { key: 'due', label: t('home.rail.due', 'Expected to go today'), value: String(sum('discharges_due_today')), href: go('/inpatients') },
+            { key: 'dis', label: t('home.rail.discharging', 'Being discharged now'), value: String(sum('discharges_in_progress')), sub: rows[0]?.discharge_median_minutes ? `${t('home.rail.usual', 'usually')} ${minutes(rows[0].discharge_median_minutes)}` : undefined, href: go('/discharge') },
+          ] : [] },
+          { label: t('home.rail.after', 'After'), stops: [
+            ...(has('survey.view') ? [{ key: 'fb', label: t('home.rail.feedback', 'Feedback today'), value: fbScore === null ? '—' : `${fbScore.toFixed(1)}/10`, sub: `${fbCount} ${t('home.rail.answers', 'answers')}`, href: fbCount > 0 ? go('/surveys') : undefined }] : []),
+            ...(has('cockpit.view') ? [{ key: 'late', label: t('home.rail.late', 'Late tasks at the centre'), value: String(sum('late_tasks')), tone: sum('late_tasks') > 0 ? 'late' as const : undefined, href: go('/cockpit/late') }] : []),
+          ] },
+        ];
+        stages = raw.filter((st) => st.stops.length > 0);
+      }
+    }
+
     const supabase = createClient();
     // Tasks given to me by name always show. Tasks nobody owns show for the role and centre I am working in.
     const unowned = ['owner_staff_id.is.null', `owner_role_id.eq.${role.role_id}`, ...(role.centre_id ? [`centre_id.eq.${role.centre_id}`] : [])].join(',');
@@ -106,8 +150,24 @@ export default async function HomePage() {
           </ul>
         </section>
       ) : null}
-      <h1 className="text-xl font-semibold">{t('home.title', 'My work')}</h1>
-      <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
+      {stages.length > 0 ? (
+        <div className="mb-6">
+          <JourneyRail title={`${t('home.rail.title', 'Today')}${role?.centre_name ? ` at ${role.centre_name}` : ''}`} note={t('home.rail.note', 'Tap a number to see the patients behind it.')} stages={stages} />
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <div>
+          <h1 className="text-xl font-semibold">{t('home.title', 'My work')}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
+        </div>
+        {rows.length > 0 ? (
+          <p className="ml-auto flex gap-3 text-sm font-medium">
+            <span className="text-red-800">{rows.filter((r) => r.colour === 'red').length} {words.red.toLowerCase()}</span>
+            <span className="text-amber-800">{rows.filter((r) => r.colour === 'amber').length} {words.amber.toLowerCase()}</span>
+            <span className="text-emerald-800">{rows.filter((r) => r.colour === 'green').length} {words.green.toLowerCase()}</span>
+          </p>
+        ) : null}
+      </div>
 
       {!role ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
