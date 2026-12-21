@@ -32,6 +32,16 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 - **A known staff mobile can still be locked out by a stranger** typing wrong PINs. That is the price of a lock per account; a supervisor's PIN link clears it.
 - **A 6-digit PIN remains guessable over a long time** across many accounts (about 20 tries a day per account now). Longer PINs or a second factor for group roles are the real answer; that is an owner decision.
 - **Public forms can be called directly**, skipping the hidden spam field; the limit is 30 a minute per campaign. Campaign click counts can be inflated.
-- **Old `public` schema** (website and prototype): the advisor lists seven prototype functions callable without sign-in, nine with a changeable search path and two chatbot tables with no policy. They are outside this build and I may not change `public` without the owner's word.
 - **Project settings I cannot see from here**: whether email sign-up is switched off in Supabase Auth (it should be: staff accounts are made by the app), and leaked-password protection (the advisor says it is off).
-- **The prototype API files** are switched off, not deleted; deleting files outside `src/app/leads` needs the owner's go-ahead.
+
+## Follow-up the same day, on the owner's word
+
+- **Prototype API files deleted**: `src/app/api/leads/**` and `src/app/api/dashboard/**` (ten route files). The middleware still answers 410 on those paths.
+- **Old `public` schema** (`0074_public_advisor_fixes.sql`): a fixed search path on eight functions, and three trigger functions no longer callable through the API. Settings and grants only; no table, policy or function body was changed. Checked before and after in rolled-back transactions: a website visitor's appointment is accepted and reaches the lead relay; visitors still read doctors, centres and specialities; a new sign-in account is still made; the prototype triggers still run.
+- **The advisor went from 30 findings to 15, and the 15 are left on purpose**:
+  - `is_admin`, `is_manager`, `has_centre_access`, `is_lead_owner` (eight findings) stay callable. The access rules on the website's own tables call them for every visitor, so removing the right would break the website. They only answer true or false about the caller.
+  - `chat_messages` and `chat_sessions` have row-level security with no policy, which means only the server can use them. That is the safe state.
+  - `pg_trgm`, `moddatetime` and `pg_net` stay in `public`; moving them could break the website's lead relay and search.
+  - `h1t_set_updated_at` belongs to another tool.
+  - Leaked-password protection is a project setting in the Supabase dashboard.
+- **Noted, not changed**: a trigger from the prototype (`handle_new_auth_user`) gives every new sign-in account a row in the prototype's `agents` table, as an agent with no centre. With no centre it sees none of the prototype's leads (there are none), so it is harmless today; it should go when the prototype tables are retired.

@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Prototype API deleted; advisor findings in the old public schema
+
+On the owner's word ("Do both"):
+
+- Deleted the earlier prototype's API: `src/app/api/leads/**` and `src/app/api/dashboard/**` (ten route files that wrote with full database rights). Nothing in the app called them.
+- `0074_public_advisor_fixes.sql`: fixed search path on eight `public` functions; three trigger functions no longer callable through the API. Settings and grants only.
+
+How it was tested: the same checks run before and after the change, in rolled-back transactions, against the live database: a website visitor's appointment is accepted and queued to the lead relay; visitors read doctors, centres, specialities and leads as before; a new sign-in account is created; a change to a prototype table writes its audit rows; a signed-in prototype user reads as before. Supabase's advisor went from 30 findings to 15; the 15 are left on purpose and listed with reasons in `docs/SECURITY_REVIEW.md`. Typecheck, lint, build and 39 tests pass.
+
+Not changed: `src/lib/auth.ts` and `src/lib/audit.ts` (prototype helpers, now unused), the old webhooks under `src/app/api/webhooks/` and `src/app/api/public/`, which the website may still call.
+
 ## 21 Dec 2026 — Security review and fixes
 
 Three independent reviews (public surface, database rules, staff-side code) and the Supabase security advisor. Twelve findings fixed: one high, six medium, five low. The full list, what was checked and found sound, and what is still open are in `docs/SECURITY_REVIEW.md`.
