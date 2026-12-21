@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST, formatRupees } from '@/lib/format';
 import { todayIST } from '@/lib/appointments';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { InsurancePanel } from '@/components/staff/InsurancePanel';
 import { AdviceForm, ContactForm, DateForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, LostForm, TakeForm } from '../CaseForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,6 +153,7 @@ export default async function CasePage({ params }: { params: { id: string } }) {
           ) : null}
           {canWork ? <Card title="Admission date"><DateForm caseId={c.id} current={c.planned_admission_on ?? ''} min={todayIST()} /></Card> : null}
           {canWork && c.counsellor_staff_id !== profile.staff_id ? <Card title="Counsellor"><TakeForm caseId={c.id} me={profile.staff_id} /></Card> : null}
+          {permissions.has('cashless.view') ? <InsurancePanel caseId={c.id} payerType={c.payer_type ? String(c.payer_type) : null} canManage={permissions.has('cashless.manage')} /> : null}
           <Card title="Discount">
             {discountRows.length === 0 ? <p className="mb-3 text-sm text-slate-600">No discount has been asked for.</p> : (
               <ul className="mb-3 space-y-2 text-sm">

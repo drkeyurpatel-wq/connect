@@ -28,7 +28,7 @@ export async function StaffShell({ profile, activeRole, children }: {
       ...item(has('bed.view'), '/admissions', 'nav.arrivals', 'Arrivals'), ...item(has('bed.view'), '/beds', 'nav.beds', 'Beds'),
       ...item(has('bed.view'), '/inpatients', 'nav.inpatients', 'In-patients'), ...item(has('bed.view') && has('stay.service'), '/rounds', 'nav.rounds', 'Rounds'),
       ...item(has('ot.view'), '/ot', 'nav.ot', 'Theatre'), ...item(has('order.view'), '/diagnostics', 'nav.diagnostics', 'Lab and radiology'),
-      ...item(has('bed.view'), '/complaints', 'nav.complaints', 'Complaints'), ...item(has('bed.view'), '/discharge', 'nav.discharge', 'Discharge'),
+      ...item(has('cashless.view'), '/cashless', 'nav.cashless', 'Insurance'), ...item(has('bed.view'), '/complaints', 'nav.complaints', 'Complaints'), ...item(has('bed.view'), '/discharge', 'nav.discharge', 'Discharge'),
     ] },
     { label: t('nav.group.after', 'After going home'), items: [
       ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),

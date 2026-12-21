@@ -281,3 +281,5 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Doctors see only their own patients everywhere** (owner, 21 Dec 2026). "Own" means an appointment, visit, case, stay or theatre case under them, or an opinion asked of them.
 - **Offline now covers bedside rounds and pre-admission checklists.** The phone keeps only those screens; nothing else with patient data is kept.
 - **When an offline checklist tick meets a newer change on the server, the newer change wins** and the person who ticked is told.
+- **Insurance approvals are kept by hand in one table** that the ClaimOne connector will later fill, so screens do not change when it is connected.
+- **The app admin does not see insurance amounts**, matching how money is hidden from that role.

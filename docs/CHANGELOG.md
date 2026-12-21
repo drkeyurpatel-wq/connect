@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Insurance approvals (the cashless desk)
+
+`/cashless` (menu: In hospital → Insurance), kept by hand until the ClaimOne connector feeds the same records (`0083_insurance_approvals.sql`):
+
+- **Requests:** pre-authorisation (from the admission case), more approval during the stay and final approval at discharge (from the stay), for any insurer, TPA or scheme set up under Settings → Payers. Each moves: to send → with the insurer → (insurer asked a question → answered) → approved, partly approved or refused, or withdrawn. Approving less than was asked is recorded as partly approved. Only one open request of each kind per patient.
+- **Tasks on the usual engine:** "Send the request" within 1 hour; "Chase the insurer" after 6 hours (pre-authorisation), 4 hours (more approval) or 3 hours (final approval); "Answer the query" within 2 hours. Late work goes to the unit head after an hour. Tasks show in My work and open the request.
+- **The desk's screen:** waiting on us (to send, questions to answer), waiting on the insurer (longest first, red when it is time to chase), decided in the last 30 days, and a table by insurer: open now, usual time to answer, how many asked a question, how many refused.
+- **One request's screen:** where it stands, amounts asked and approved, what happened when, and the next step. The admission case and the stay show their requests and **Start a request** (not for self-pay).
+- **Who sees it:** new rights "See insurance and scheme approvals" (cashless desk, counsellor, billing, unit head, CMD) and "Record insurance and scheme approvals" (cashless desk, unit head, CMD). The app admin has neither, as with other money. A doctor's login sees only their own patients' requests.
+
+How it was tested: rolled-back database checks as the cashless desk (each step opens the right task; approving less becomes partly approved; a closed request leaves no task; a duplicate, more approval before admission and "sent" without an amount are refused; the app admin sees nothing and cannot record). In the browser at phone width with a practice insurer: started from the case, the "Send the pre-authorisation" task appeared in My work, then sent, question, answered and decided (₹70,000 of ₹85,000, partly approved), with each step under "What happened", the decided list and the by-insurer table. Supabase's advisor reports nothing in `crm`. Typecheck, lint, build and 45 tests pass. The practice insurer and request were removed afterwards.
+
+Not yet: insurers are added by an admin under Settings → Payers (only PMJAY and Self-pay exist today); documents sent to the insurer are not stored; the bill-near-approval alert waits for bill figures.
+
 ## 21 Dec 2026 — Pre-admission checklist works with no network
 
 The pre-admission checklist now works like bedside rounds when the network drops on a ward or in a counselling room:

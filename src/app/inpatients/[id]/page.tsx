@@ -1,3 +1,4 @@
+import { InsurancePanel } from '@/components/staff/InsurancePanel';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -229,6 +230,10 @@ export default async function StayPage({ params }: { params: { id: string } }) {
           </details>
         ) : null}
       </section>
+
+      {permissions.has('cashless.view') ? (
+        <div className="mt-4"><InsurancePanel stayId={s.id} caseId={s.admission_case_id ?? undefined} payerType={s.payer_type} canManage={permissions.has('cashless.manage')} /></div>
+      ) : null}
 
       <section id="complaints" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Complaints ({openComplaints.length} open)</h2>

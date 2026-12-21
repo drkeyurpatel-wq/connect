@@ -10,7 +10,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Call centre:** call-log upload and matching, missed-call tasks, recordings (every play logged), call scorecards, agent cards.
 - **Appointments and OPD:** booking, check-in, token, queue, waiting-room screen, visit outcome.
 - **Admission:** admission case, estimates with versions, discount approval, pre-admission checklist, arrivals, admission, ward handover.
-- **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), cross-consults, shift handover.
+- **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), insurance approvals for the cashless desk (new), cross-consults, shift handover.
 - **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days.
 - **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
 - **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
@@ -46,7 +46,6 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 These are in `docs/BUILD_PLAN.md` but have no screens yet:
 
 - **Phase 7 connectors:** ClaimOne (cashless approvals), HRMS staff sync (a stub today), pharmacy, Lab1, PACS, MedPay, h1cares, the patient app, and the HMIS itself.
-- **Cashless / PMJAY desk:** pre-authorisation and approval queue.
 - **Billing and pharmacy queues** beyond the discharge steps they already tick.
 - **Social media calendar and social inbox.**
 - **A/B landing pages** and pictures on landing pages.
@@ -57,7 +56,6 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 
 Each is optional; none needs an outside service unless marked.
 
-- **Insurance and TPA tracker:** each insurer's pending approvals, query letters and turnaround time (works by hand before ClaimOne).
 - **Package catalogue:** fixed-price packages by procedure and room type, used by the estimate, landing pages and call scripts.
 - **Ambulance and transfer-in log:** calls received, vehicle sent, arrival time, source hospital.
 - **Patient documents:** upload and share reports, discharge summary and bills on a signed link (storage is already in place).
