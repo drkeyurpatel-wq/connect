@@ -5,6 +5,7 @@ import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { getLabels } from '@/lib/labels';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { JourneyRail, type RailStage } from '@/components/staff/JourneyRail';
+import { DoctorDay, type DoctorWords } from '@/components/staff/DoctorDay';
 import { getPermissions } from '@/lib/staff';
 import { todayIST } from '@/lib/appointments';
 import { minutes, openLink, percent, type CentreRow } from '@/lib/cockpit';
@@ -30,10 +31,14 @@ export default async function HomePage() {
   let people = new Map<string, { full_name: string; health1_id: string }>();
   let loadError = false;
   let stages: RailStage[] = [];
+  let doctor: { id: string; full_name: string } | null = null;
   if (role) {
     const permissions = await getPermissions();
     const has = (p: string) => permissions.has(p);
-    if (['lead.view', 'appointment.view', 'opd.view', 'case.view', 'bed.view', 'cockpit.view', 'survey.view'].some(has)) {
+    // A doctor's own day replaces the centre numbers on their home screen.
+    const { data: me } = await createClient().schema('crm').from('consultant').select('id, full_name').eq('staff_id', profile.staff_id).is('deleted_at', null).eq('active', true).limit(1).maybeSingle();
+    doctor = (me as { id: string; full_name: string } | null) ?? null;
+    if (!doctor && ['lead.view', 'appointment.view', 'opd.view', 'case.view', 'bed.view', 'cockpit.view', 'survey.view'].some(has)) {
       const today = todayIST();
       const { data: cockpit } = await createClient().schema('crm').rpc('centre_cockpit', { p_from: today, p_to: today, p_centre: role.centre_id ?? null });
       const rows = (cockpit ?? []) as CentreRow[];
@@ -100,6 +105,15 @@ export default async function HomePage() {
     }
   }
 
+  const doctorWords: DoctorWords = {
+    title: t('doctor.title', 'My day'), numbers: t('doctor.numbers', 'My numbers'), opd: t('doctor.opd', 'OPD today'), withYou: t('doctor.with_you', 'With you'),
+    waiting: t('doctor.waiting', 'Waiting'), notHere: t('doctor.not_here', 'Not here yet'), seen: t('doctor.seen', 'Seen'), noOpd: t('doctor.no_opd', 'No OPD patient for you today.'),
+    needOutcome: t('doctor.need_outcome', 'Outcome needed'), inpatients: t('doctor.inpatients', 'My in-patients'), noInpatients: t('doctor.no_inpatients', 'None of your patients is admitted.'),
+    day: t('doctor.day', 'Day'), of: t('doctor.of', 'of'), noPlan: t('doctor.no_plan', 'No plan today'), longStay: t('doctor.long_stay', 'Long stay'), noDate: t('doctor.no_date', 'No discharge date'),
+    theatre: t('doctor.theatre', 'Theatre today'), noTheatre: t('doctor.no_theatre', 'No theatre case today.'), deciding: t('doctor.deciding', 'Still deciding about admission'),
+    noDeciding: t('doctor.no_deciding', 'Nobody is waiting to decide.'), daysOpen: t('doctor.days_open', 'days'), token: t('doctor.token', 'Token'), waited: t('doctor.waited', 'waited'), late: t('doctor.late', 'Late'),
+  };
+
   const rows: TaskRowData[] = tasks.map((t) => {
     const p = t.person_id ? people.get(t.person_id) : undefined;
     const left = t.seconds_left;
@@ -149,6 +163,11 @@ export default async function HomePage() {
             {sentUp.map((e) => <EscalationRow key={e.id} item={e} />)}
           </ul>
         </section>
+      ) : null}
+      {doctor ? (
+        <div className="mb-6">
+          <DoctorDay consultantId={doctor.id} name={doctor.full_name} w={doctorWords} />
+        </div>
       ) : null}
       {stages.length > 0 ? (
         <div className="mb-6">

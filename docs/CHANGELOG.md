@@ -1,5 +1,22 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Doctor's phone home ("My day")
+
+For anyone linked to a doctor record, the home screen opens with **My day** instead of the centre numbers:
+
+- Three counts at the top (waiting for you, your in-patients, theatre today) that jump to their lists.
+- **OPD today**, in the order a doctor needs it: the patient with you now, then those waiting with token and wait time (amber after 20 minutes, red after 45), then those booked but not here yet, then those seen. A visit marked "consult over" without an outcome shows "Outcome needed".
+- **My in-patients** by ward and bed, with the day of stay, and a tag where today's plan is missing, the stay is longer than expected, or there is no discharge date.
+- **Theatre today** with time, procedure, theatre and its state, or "Late".
+- **Still deciding about admission**: the doctor's open admission cases with their stage and days open.
+- **My numbers** opens the doctor's own numbers page. My work stays below.
+
+Every row opens the visit, appointment, stay, theatre list or case. The lists are filtered to the doctor even if they also hold a wider role, on top of the database rule that limits a doctor's login to their own patients. Words added in Gujarati and Hindi (first draft).
+
+How it was tested: the practice doctor linked to the test login with the doctor's role at Shilaj, on a production build at phone width: My day showed the walk's patient as seen with "Admission advised", the empty lists showed their messages, and every link on the screen opened without error. Typecheck, lint, build and 42 tests pass. Not tried with live data in the in-patient and theatre lists (no admitted patient or theatre case exists); they use the same rows as the OPD list. Test rows and the test role were removed afterwards.
+
+Noticed: a doctor's login sees every patient's name on the Patients screen, as before this change; see `docs/SECURITY_REVIEW.md`.
+
 ## 21 Dec 2026 — Restyle of every screen
 
 The new look now reaches every staff screen and the public pages, through shared rules rather than screen-by-screen edits:

@@ -27,6 +27,7 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 
 ## Still open
 
+- **A doctor's login sees every patient's name and Health1 ID on the Patients screen** of their centre (`crm.person` is read by centre, not by the doctor's own patients). Their visits, cases, stays and timelines are limited to their own patients. Narrowing the person list needs a decision: front-desk work by a doctor (registering a new patient, finding a family member) depends on seeing it. Found 21 Dec 2026; not changed.
 - **The journey engine does not compare a journey's centre with the event's centre.** With fix 1 no staff member can raise an arbitrary event any more, so this is a second line of defence, not an open door.
 - **A known staff mobile can still be locked out by a stranger** typing wrong PINs. That is the price of a lock per account; a supervisor's PIN link clears it.
 - **A 6-digit PIN remains guessable over a long time** across many accounts (about 20 tries a day per account now). Longer PINs or a second factor for group roles are the real answer; that is an owner decision.

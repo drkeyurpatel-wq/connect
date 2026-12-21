@@ -345,3 +345,27 @@ home.rail.after	After	પછી	बाद में
 home.rail.feedback	Feedback today	આજનો પ્રતિભાવ	आज का फीडबैक
 home.rail.answers	answers	જવાબો	जवाब
 home.rail.late	Late tasks at the centre	કેન્દ્રનાં મોડાં કામ	केंद्र के देर वाले काम
+doctor.title	My day	મારો દિવસ	मेरा दिन
+doctor.numbers	My numbers	મારા આંકડા	मेरे आँकड़े
+doctor.opd	OPD today	આજની ઓપીડી	आज की ओपीडी
+doctor.with_you	With you	તમારી પાસે	आपके पास
+doctor.waiting	Waiting	રાહ જુએ છે	इंतज़ार में
+doctor.not_here	Not here yet	હજી આવ્યા નથી	अभी नहीं आए
+doctor.seen	Seen	જોઈ લીધા	देख लिया
+doctor.no_opd	No OPD patient for you today.	આજે તમારા માટે ઓપીડીમાં કોઈ દર્દી નથી.	आज आपके लिए ओपीडी में कोई मरीज़ नहीं है।
+doctor.need_outcome	Outcome needed	પરિણામ લખવાનું બાકી	नतीजा लिखना बाकी
+doctor.inpatients	My in-patients	મારા દાખલ દર્દીઓ	मेरे भर्ती मरीज़
+doctor.no_inpatients	None of your patients is admitted.	તમારો કોઈ દર્દી દાખલ નથી.	आपका कोई मरीज़ भर्ती नहीं है।
+doctor.day	Day	દિવસ	दिन
+doctor.of	of	માંથી	में से
+doctor.no_plan	No plan today	આજનો પ્લાન નથી	आज का प्लान नहीं
+doctor.long_stay	Long stay	લાંબું રોકાણ	लंबा रुकना
+doctor.no_date	No discharge date	રજાની તારીખ નથી	छुट्टी की तारीख नहीं
+doctor.theatre	Theatre today	આજનું ઓપરેશન થિયેટર	आज का ऑपरेशन थिएटर
+doctor.no_theatre	No theatre case today.	આજે કોઈ ઓપરેશન નથી.	आज कोई ऑपरेशन नहीं है।
+doctor.deciding	Still deciding about admission	દાખલ થવા વિશે હજી નક્કી કરે છે	भर्ती के बारे में अभी तय कर रहे हैं
+doctor.no_deciding	Nobody is waiting to decide.	કોઈ નિર્ણય બાકી નથી.	कोई फ़ैसला बाकी नहीं है।
+doctor.days_open	days	દિવસ	दिन
+doctor.token	Token	ટોકન	टोकन
+doctor.waited	waited	રાહ જોઈ	इंतज़ार किया
+doctor.late	Late	મોડું	देर
