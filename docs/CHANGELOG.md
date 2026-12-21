@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Doctors see only their own patients
+
+On the owner's word ("Own patients only"):
+
+- `0079_consultant_own_people.sql`: a doctor's login (every role of theirs limited to own patients) now sees only their own patients on the Patients screen and everywhere a patient's name shows: leads, WhatsApp chats, lab orders, discharges, follow-ups, feedback and event delegate lists. A patient is the doctor's own when the doctor has an appointment, OPD visit, admission case, stay or theatre case for them, or has been asked for an opinion on them. The same rule covers the patient's phone numbers, ID documents and consent records. The bed board still shows a bed as taken, without the name of another doctor's patient. Nobody else is affected.
+- `0080_own_patient_ids.sql`: speed. The first version checked each patient one by one (about 1 second for a doctor on 870 patients); the doctor's list is now worked out once per query (8 ms).
+
+How it was tested: rolled-back checks as the test login, first as app admin (870 patients, as before), then as a doctor with one patient (1 patient, 1 phone number, no other patient, no ID documents of others). On a production build at phone width as the doctor: Patients lists only the doctor's patient; opening another patient's address directly shows "This page is not here"; home, leads, appointments, OPD, cases, in-patients, beds, follow-ups, feedback, events, board and cockpit all open without error. Supabase's advisor reports nothing in `crm`. Test rows and the test role were removed afterwards.
+
+Known effect: a doctor can no longer find or register a patient who is not yet theirs (doctors do not hold the right to register patients today). A doctor asked for an opinion sees the patient's record, but the stay screen itself is still limited to the admitting doctor, as before.
+
 ## 21 Dec 2026 — Doctor's phone home ("My day")
 
 For anyone linked to a doctor record, the home screen opens with **My day** instead of the centre numbers:

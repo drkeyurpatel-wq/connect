@@ -278,3 +278,4 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The home dashboard uses the centre cockpit's counts for today**, read with the person's own rights, so nobody sees a number they could not open.
 - **One typeface family for three languages** (Hind Vadodara and Hind).
 - **The house style lives in `globals.css`** (`card`, `page-title`, button and field states), so a later change of look is made once, not on 150 screens.
+- **Doctors see only their own patients everywhere** (owner, 21 Dec 2026). "Own" means an appointment, visit, case, stay or theatre case under them, or an opinion asked of them.
