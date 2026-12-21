@@ -1,5 +1,29 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Install on a phone, and bedside rounds without network
+
+Built:
+
+- The app can be added to a phone's home screen: `src/app/manifest.ts`, two icons in `public/`, and a service worker `public/sw.js` switched on from the root layout (`PwaSetup`). The tab title now reads "Health1 Connect".
+- **Rounds** (`/rounds`, in the menu for roles that do rounds): every in-patient of the centre on one screen; tap, five ratings, save. Each round is saved on the phone first (`src/lib/round-queue.ts`) and then sent; with no network it waits and is sent by itself when the network returns, from any screen, or with **Send now**.
+- `0071_round_offline.sql`: `round_entry.client_ref` and a changed `round_record` so a round sent twice is stored once, and the time the round was taken on the phone is kept (ignored if in the future or more than 48 hours old).
+- What the phone keeps: the app's own code files and the last copy of the Rounds screen, nothing else. No other screen is kept, so no other patient data sits on the phone. Signing out removes the kept Rounds screen. Any other screen opened without network shows a plain "No network right now" page.
+- The middleware lets the manifest, icons, service worker and the no-network page load without sign-in. They hold no data.
+- 12 more Gujarati and Hindi labels for the Rounds screen (the table now holds 326).
+
+How it was tested: 9 database checks, rolled back (same round twice gives one row and one event; phone time kept; future and five-day-old times replaced; a low rating opens one complaint; a patient who went home is refused; a round already stored still answers after discharge). A 16-step browser walk on a production build at phone width with the browser's network switched off and on: Rounds reloads from the phone with no network; a round saved offline waits; another screen shows the no-network page; the round is sent when the network returns and reached the database marked as saved offline; a round the server refuses is shown with its reason and can be removed; after sign-out no copy of Rounds is left. Typecheck, lint, build and 32 tests pass.
+
+Not checked: installing on a real Android phone or iPhone (the test browser cannot press "Add to Home screen"); a real ward's patchy network; a phone left offline for days.
+
+Limits:
+
+- **Only rounds work offline.** Checklists and every other screen need the network; the plan also asks for offline checklists, which is not built.
+- Waiting rounds live in that phone's browser storage. Clearing the browser's data or uninstalling loses them.
+- The kept patient list (names, beds) stays on the phone until sign-out. On a shared phone, staff must sign out.
+- No push notifications.
+
+Test leftovers, switched off: one practice person (`H1-00000920`) with a cancelled stay, two rounds and a complaint. The next real person gets `H1-00000921`.
+
 ## 21 Dec 2026 — Gujarati and Hindi labels on the staff screens
 
 Built:

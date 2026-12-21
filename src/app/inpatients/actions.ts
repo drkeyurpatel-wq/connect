@@ -131,3 +131,26 @@ export async function makePatientLink(_prev: LinkState, formData: FormData): Pro
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
   return { url, qr, kind: parsed.data.purpose };
 }
+
+export type QueuedRoundResult = { ok: true } | { ok: false; retry: boolean; reason: string };
+
+/**
+ * Takes a bedside round that was saved on a phone (with or without network at the time).
+ * The phone's own reference makes a repeat harmless. "retry" tells the phone to keep it and try again later.
+ */
+export async function sendQueuedRound(item: unknown): Promise<QueuedRoundResult> {
+  const rating = z.number().int().min(1).max(5);
+  const parsed = z.object({ client_ref: uuid, admission_id: uuid, done_at: z.string().datetime(), doctor: rating, nursing: rating, room: rating, food: rating, billing: rating, comment: z.string().max(500) }).safeParse(item);
+  if (!parsed.success) return { ok: false, retry: false, reason: 'This round was not complete.' };
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, retry: true, reason: 'Sign in to send the rounds saved on this phone.' };
+  const { admission_id, ...rest } = parsed.data;
+  const { error } = await supabase.schema('crm').rpc('round_record', { p_admission: admission_id, p: rest });
+  if (error) {
+    if (!error.code || /^(08|53|57|PGRST3)/.test(error.code)) return { ok: false, retry: true, reason: 'The server could not be reached.' };
+    return { ok: false, retry: false, reason: plain(error.code, error.message) };
+  }
+  refreshStay(admission_id);
+  return { ok: true };
+}

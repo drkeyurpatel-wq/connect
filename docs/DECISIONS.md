@@ -256,4 +256,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Screen labels are translated by their English text**, from `crm.translation`, in the browser. One word list covers every staff screen; a label not in the list stays in English. Chosen over editing each of 147 screens because it reaches all of them now and lets an admin add or correct wording without a release.
 - **Each staff member picks their own screen language**; it is saved on their staff record.
 - **The first Gujarati and Hindi wording is unreviewed** and marked so, until a native speaker checks it.
+- **Offline work is limited to bedside rounds for now.** The phone keeps only the app's code and the last Rounds screen; no other screen with patient data is kept on a phone.
+- **Every round goes through the phone's own waiting list**, online or not, so there is one path and a round is never lost between the tap and the server.
+- **A round keeps the time it was taken on the phone**, within the last 48 hours; outside that the server's time is used.
+- **Signing out clears the kept Rounds screen but not rounds still waiting to be sent.**
 

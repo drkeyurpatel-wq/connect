@@ -300,5 +300,17 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.d9359722ca1b59', 'Late', 'મોડું', 'देर', false),
   ('w.eb7bbb9ca97e8f', 'Find by name', 'નામથી શોધો', 'नाम से खोजें', false),
   ('w.ec53a8c4f07bae', 'Status', 'સ્થિતિ', 'स्थिति', false),
-  ('w.4994a8ffeba4ac', 'Language', 'ભાષા', 'भाषा', false)
+  ('w.4994a8ffeba4ac', 'Language', 'ભાષા', 'भाषा', false),
+  ('nav.rounds', 'Rounds', 'રાઉન્ડ', 'राउंड', false),
+  ('w.ce3478763c0323', 'Bedside rounds', 'બેડ પાસેના રાઉન્ડ', 'बेड के पास राउंड', false),
+  ('w.f5e615dea597a9', 'Round done today', 'આજનો રાઉન્ડ થઈ ગયો', 'आज का राउंड हो गया', false),
+  ('w.9f12e1bfb98bb9', 'Send now', 'હમણાં મોકલો', 'अभी भेजें', false),
+  ('w.95187870a5ea2f', 'Network is on.', 'નેટવર્ક ચાલુ છે.', 'नेटवर्क चालू है।', false),
+  ('w.965c0619471bf8', 'No network. Carry on: rounds are saved on this phone.', 'નેટવર્ક નથી. કામ ચાલુ રાખો: રાઉન્ડ આ ફોનમાં સચવાય છે.', 'नेटवर्क नहीं है। काम जारी रखें: राउंड इस फ़ोन में सेव होते हैं।', false),
+  ('w.d56ad85b9a44e0', 'Saved on this phone.', 'આ ફોનમાં સચવાયું.', 'इस फ़ोन में सेव हो गया।', false),
+  ('w.ee79a4ae661ff3', 'All rounds are sent.', 'બધા રાઉન્ડ મોકલાઈ ગયા.', 'सभी राउंड भेज दिए गए।', false),
+  ('w.a9012d4299479a', 'Find by name or bed', 'નામ અથવા બેડથી શોધો', 'नाम या बेड से खोजें', false),
+  ('w.1d1933736fb112', 'Billing clarity', 'બિલની સ્પષ્ટતા', 'बिल की स्पष्टता', false),
+  ('w.a8c408459a3368', 'Give all five ratings to save.', 'સાચવવા માટે પાંચેય રેટિંગ આપો.', 'सेव करने के लिए पाँचों रेटिंग दें।', false),
+  ('w.d2b308c87985af', 'Ask the patient or family. 1 is poor, 5 is very good.', 'દર્દી અથવા પરિવારને પૂછો. 1 એટલે નબળું, 5 એટલે ખૂબ સારું.', 'मरीज़ या परिवार से पूछें। 1 यानी ख़राब, 5 यानी बहुत अच्छा।', false)
 on conflict (key) do nothing;

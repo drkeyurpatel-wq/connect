@@ -69,6 +69,7 @@ export async function StaffShell({ profile, activeRole, children }: {
               <Link href="/beds" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.beds', 'Beds')}</Link>
               <Link href="/inpatients" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.inpatients', 'In-patients')}</Link>
               <Link href="/discharge" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.discharge', 'Discharge')}</Link>
+              {permissions.has('stay.service') ? <Link href="/rounds" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.rounds', 'Rounds')}</Link> : null}
             </>
           ) : null}
           {permissions.has('ot.view') ? (
