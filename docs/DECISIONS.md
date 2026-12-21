@@ -286,4 +286,11 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
 - **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
 - **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Loyalty cards (owner, 21 Dec 2026):** three tiers named Care, Care Plus and Care Premier; a card is bought for a year or earned by 12-month spend, whichever is higher; one card covers the household; benefits are discounts, free consults and health checks, priority and points.
+- **Loyalty starting values are placeholders** (₹999, ₹2,999 and ₹5,999 a year; Care Plus at ₹50,000 and Care Premier at ₹2,00,000 of 12-month spend; 10/15/20% off consults and tests; 1/2/4 free consults; 0/1/2 health checks; 1/2/3 points per ₹100; a point is worth ₹1; 4/6/8 people). Management sets the real ones in Settings.
+- **Bills are entered on the card by the desk** until the HMIS bill feed exists; the card works out the discount but does not change the HMIS bill.
+- **Cards only move up by spend, never down by themselves.** At renewal the family picks the tier; a card that moved up keeps the higher tier if renewed while still in use.
+- **Free visits count per card year; points do not expire** (an expiry rule can be added later if management wants one).
+- **Points corrections need both the loyalty right and the money right** (unit head, billing, CMD), with a reason.
+- **Tier percentages are whole numbers** in Settings.
 - **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.

@@ -31,7 +31,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 
 ## 3. Next steps, in order
 
-1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0087`.
+1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0088`.
 2. ~~Referring doctor's own link~~ Done 21 Dec 2026 (`0077`, page `/r/<link>`).
 3. ~~Offline checklists~~ Done 21 Dec 2026 (`0082`, `src/lib/checklist-queue.ts`).
 4. Other leftovers that need nobody: outcome-score report by doctor; patient self-answer for outcome questions; editing the days of a questionnaire and the certificate signature names on screen; a contract-ending task; camp screening capture; more office screens in the word list.
@@ -44,7 +44,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 **Database**
 
 - Supabase project `yqyfmnemvedpqnkfraro`. There is only this one database, and it is live for the website. All new work is in schema `crm` (API-exposed) and `crm_private` (security-definer workers). Thin `language sql` wrappers in `crm` call the workers.
-- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0087`.
+- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0088`.
 - **Never put DELETE or DROP in any SQL, even in a test that rolls back.** Supabase asks the owner to confirm, the prompt times out, and the tool is unusable for that turn. Use `create or replace`, `alter policy`, `revoke`/`grant`, and soft delete (`deleted_at`).
 - New table pattern: `id`, `centre_id`, `created_at`, `created_by`, `updated_at`, `deleted_at`; `touch_updated_at` trigger; row-level security on; policies; `revoke insert, update, delete … from authenticated` when writes go through functions (default privileges grant them otherwise); then `select crm_private.attach_audit();`.
 - Permission helpers: `crm_private.current_staff_id()`, `can(permission, centre)`, `can_any(permission)`, `sees_centre(centre)`. `can(p, null)` is true only for a group-level holder.
@@ -59,7 +59,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 - Test login (kept switched off between uses): staff id `4326fef0-f0cf-4a44-a8ef-07f9daf62120`, auth uid `39f409cb-a8bb-4117-98ad-5ebbb911a510`, mobile ending 0001, role app admin for all centres. Switch on with `update crm.staff set active = true …` and `update crm.staff_role set active = true where staff_id = … and deleted_at is null`; switch both off again after. Its PIN is not written here; issue a new PIN link with `crm_private.issue_pin_link(<staff id>)` and set one when needed. The app admin does not hold `export.bulk`.
 - Test doctor `be73eada-b650-4cc2-81cb-73e8f2a43945` (Anesthesia, Shilaj), ward `ZZW`, beds `ZZ-%`, theatre `ZZT1`: all switched off; switch on by UPDATE for a walk, off after.
 - Browser walks: the build machine cannot reach Supabase directly from the browser, so a 12-line Node relay on `localhost:54321` forwards to the project (run it with `NODE_USE_ENV_PROXY=1`); build with `NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321` and the publishable key from `.env.example`, `next start -p 3111`, and drive it with Playwright at a 390-pixel width. Use a production build, not dev mode. The relay and the walk scripts lived in the session's scratch folder and are gone; recreate them.
-- Clean up after every walk by UPDATE only: soft-delete practice rows, cancel their open tasks, switch the test login off. Then check `select last_value from crm.health1_id_seq` and write the next real Health1 ID in the changelog. It is at 926 now, so **the next real person gets `H1-00000927`**.
+- Clean up after every walk by UPDATE only: soft-delete practice rows, cancel their open tasks, switch the test login off. Then check `select last_value from crm.health1_id_seq` and write the next real Health1 ID in the changelog. It is at 931 now, so **the next real person gets `H1-00000932`**.
 
 **Code**
 

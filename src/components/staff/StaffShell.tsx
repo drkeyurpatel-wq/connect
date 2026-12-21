@@ -34,7 +34,7 @@ export async function StaffShell({ profile, activeRole, children }: {
       ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),
     ] },
     { label: t('nav.group.growth', 'Growth'), items: [
-      ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'),
+      ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'), ...item(has('loyalty.view'), '/loyalty', 'nav.loyalty', 'Loyalty cards'),
       ...item(true, '/events', 'nav.events', 'Events'),
     ] },
     { label: t('nav.group.numbers', 'Numbers'), items: [

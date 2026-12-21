@@ -260,6 +260,14 @@ Every event has these fields. The payload tables below list only what is specifi
 | `document.viewed` | The patient opens a document from their link (actor `patient`, source `patient_link`) | `document_id`, `by` |
 | `document.link.issued` | Staff make the patient's documents link (the old one stops) | `document_link_id` |
 | `document.link.revoked` | Staff stop the patient's documents link | (none) |
+| `loyalty.card.issued` | A loyalty card is issued | `loyalty_card_id`, `tier`, `fee_paise`, `members` |
+| `loyalty.card.renewed` | A card is renewed for a year | `loyalty_card_id`, `tier`, `fee_paise`, `ends_on` |
+| `loyalty.card.tier_changed` | A card moves tier, by staff or by spend | `loyalty_card_id`, `from`, `to`, `by` (`staff` or `spend`), `fee_paise` or `spend_12m_paise` |
+| `loyalty.card.cancelled` / `loyalty.card.expired` | A card is cancelled, or ends without renewal (nightly) | `loyalty_card_id` |
+| `loyalty.member.added` / `loyalty.member.removed` | A family member joins or leaves the card | `loyalty_card_id` |
+| `loyalty.bill.recorded` | A bill is saved on the card | `loyalty_card_id`, `ledger_id`, `area`, `amount_paise`, `discount_paise`, `free_used`, `points_redeemed`, `points_earned` |
+| `loyalty.points.adjusted` | Points are corrected | `loyalty_card_id`, `points` |
+| `loyalty.link.issued` | The family's card link is made | `loyalty_link_id` |
 | `package.prices.loaded` | An admin loads package prices from a sheet | `rows`, `procedures_added`, `prices_added`, `prices_updated`, `rows_skipped` |
 | `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
 | `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |

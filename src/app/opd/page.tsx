@@ -11,7 +11,7 @@ import { AutoRefresh } from '@/components/shared/AutoRefresh';
 import { CheckInButton, StepButton } from './OpdForms';
 
 type Visit = {
-  id: string; full_name: string; health1_id: string; consultant_name: string; token_no: number; is_walk_in: boolean; status: string;
+  id: string; full_name: string; health1_id: string; consultant_name: string; token_no: number; is_walk_in: boolean; status: string; loyalty_tier: string | null; loyalty_priority: number | null;
   arrived_at: string; waited_seconds: number | null; outcome_name: string | null; billing_done_at: string | null; is_training: boolean; centre_id: string;
 };
 type Expected = { id: string; full_name: string; health1_id: string; consultant_name: string; slot_start: string; type_name: string; is_training: boolean };
@@ -29,7 +29,7 @@ export default async function OpdPage() {
     const crm = createClient().schema('crm');
     const { from, to } = dayBounds(today);
     let vq = crm.from('opd_visit_live')
-      .select('id, full_name, health1_id, consultant_name, token_no, is_walk_in, status, arrived_at, waited_seconds, outcome_name, billing_done_at, is_training, centre_id')
+      .select('id, full_name, health1_id, consultant_name, token_no, is_walk_in, status, arrived_at, waited_seconds, outcome_name, billing_done_at, is_training, centre_id, loyalty_tier, loyalty_priority')
       .eq('visit_date', today).neq('status', 'cancelled').order('arrived_at').limit(500);
     let aq = crm.from('appointment_live').select('id, full_name, health1_id, consultant_name, slot_start, type_name, is_training')
       .eq('status', 'booked').gte('slot_start', from).lt('slot_start', to).order('slot_start').limit(500);
@@ -42,7 +42,12 @@ export default async function OpdPage() {
       await crm.rpc('log_read', { p_table: 'opd_visit', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
     }
   }
-  const here = visits.filter((v) => v.status !== 'left');
+  // Those waiting with a priority loyalty card come first (higher tier first), then everyone in order of arrival.
+  const waitingNow = (v: Visit) => v.status === 'waiting' || v.status === 'vitals_done';
+  const here = visits.filter((v) => v.status !== 'left').sort((a, b) => {
+    const pa = waitingNow(a) ? a.loyalty_priority ?? 0 : 0; const pb = waitingNow(b) ? b.loyalty_priority ?? 0 : 0;
+    return pb - pa;
+  });
   const done = visits.filter((v) => v.status === 'left');
   const wallCentre = filters.centre ?? role?.centre_id ?? profile.home_centre_id;
 
@@ -71,7 +76,7 @@ export default async function OpdPage() {
                     <Link href={`/opd/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg font-semibold">{v.token_no}</span>
                       <span className="min-w-0">
-                        <span className="block break-words text-base font-medium">{v.full_name}{v.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}</span>
+                        <span className="block break-words text-base font-medium">{v.full_name}{v.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}{v.loyalty_tier ? <span className={`ml-2 rounded px-2 py-0.5 text-xs font-semibold ${v.loyalty_priority ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'}`}>{v.loyalty_tier}{v.loyalty_priority ? ' · priority' : ''}</span> : null}</span>
                         <span className="block text-sm text-slate-600">{v.consultant_name}{v.is_walk_in ? ' · walk-in' : ''}</span>
                         <span className={`block text-sm ${waiting && (v.waited_seconds ?? 0) > 1800 ? 'font-semibold text-red-800' : 'text-slate-700'}`}>
                           {VISIT_STATUS[v.status]}{waiting && v.waited_seconds !== null ? ` · ${formatDuration(v.waited_seconds)}` : ''}{v.outcome_name ? ` · ${v.outcome_name}` : ''}

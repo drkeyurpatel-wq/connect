@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Loyalty cards (three tiers)
+
+- **Tiers:** Care, Care Plus and Care Premier, a settings list (Settings → Loyalty card tiers): yearly fee, the 12-month spend that moves a card up, family size, discount on consults, tests, hospital stays and medicines, free consults and health checks a year, points per ₹100 and what a point is worth, OPD priority, helpline, card colour. Starting values are placeholders for management.
+- **One card per family:** issued from the patient's page or Loyalty cards → Issue a card; family on the same record join, up to the tier's limit; members can be added or taken off.
+- **Getting and moving up:** bought for a year at any tier; moves up by itself when the family's spend in the last 12 months reaches a higher tier's level. Staff can move a card up or down.
+- **At the desk:** staff enter a bill (consult, tests, hospital stay, medicines, health check). The screen works out the tier's discount, a free consult or health check if asked, points spent, what the patient pays and points earned, then saves it on the card.
+- **Renewal and expiry:** a front-desk task 30 days before a card ends; the card ends on its date (nightly job); renewal opens 60 days ahead and runs a year from the end date.
+- **The family's phone:** a link with QR code (`/c/<link>`) showing the card with a QR of the card number, members' first names, what is left this year, points, discounts and recent visits, in English, Gujarati or Hindi.
+- **Across the app:** a card box on the patient's page (or "Give a loyalty card"); a tier badge in the OPD queue, with priority tiers first among those waiting; the renewal task opens the card from My work; card events in the patient's history.
+- **Loyalty screen** (`/loyalty`): families per tier, cards ending in 30 days, ended cards, members covered and money saved by families, each opening its list; search by name, Health1 ID or card number.
+- `0087_loyalty_cards.sql`: tiers, cards, members, terms, a ledger of fees, bills and points, links; rights "See loyalty cards" (front desk, billing, counsellors, coordinators, call centre, marketing head, unit head, CMD, follow-up desk) and "Issue, renew and change loyalty cards" (front desk, billing, unit head, CMD).
+
+How it was tested: rolled-back database checks as a front-desk login (issue with family; a second card for the family refused; 10% discount on a ₹1,000 consult; a free consult, and a second one refused when none was left; points earned and spent; moving up to Care Plus by spend; early renewal and points correction by the front desk refused; renewal task, renewal and expiry by the nightly job; the family's link without sign-in). In the browser at phone width: issued a Care Plus card to a practice family (wife joined by herself), worked out and saved a ₹12,000 test bill (₹1,800 off, 204 points) and a free consult, made the family's link and opened it without signing in, saw the card on the wife's page, and saw the card holder's wife put first in the OPD queue ahead of someone who came earlier. The nightly job's first run found a wrong author type for the "card ended" event; fixed before release. Practice records removed. Two new tests (`tests/loyalty.test.ts`). The whole app was opened again screen by screen before this slice: 244 screens, no errors, no broken links.
+
 ## 21 Dec 2026 — Patient documents on a link
 
 - **On the patient's page** (card "Documents"): staff add a PDF or photo (up to 20 MB) straight from the phone or computer, say what it is (test report, discharge summary, prescription, bill, letter, other), name it, and choose whether the patient sees it. Each document opens for staff in a new tab; every opening is written to the audit log. Staff can hide a document from the patient or take it off the record.
