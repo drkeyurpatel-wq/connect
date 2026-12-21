@@ -20,7 +20,7 @@ A label changes only when the whole of it is in the word list, so a screen can s
 The starting Gujarati and Hindi (about 300 labels) was written by the build assistant and has **not been checked by a native speaker**.
 
 1. **Settings → Screen labels** lists every label with its English, Gujarati and Hindi.
-2. Open a label, correct the wording, tick **Reviewed**, save.
+2. Open a label, correct the wording, tick **Checked by someone who speaks the language**, save.
 3. To translate a label that is still in English on a screen, add a row whose English is exactly the words on the screen, with the Gujarati and Hindi beside it. The key can be any short name in small letters, for example `w.my_new_label`.
 
 Changes show the next time a screen is opened.
