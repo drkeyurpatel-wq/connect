@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Patient screen gaps: change details, change mobile, consent, undo a merge
+
+Built:
+
+- `0062_person_edit_consent.sql` (with fixes `0063`, `0064`): rules to change a patient's name, date of birth, gender, city, area, pincode and language (an event lists the fields that changed; nothing is written when nothing changed); to change the main mobile number (the old one stays as a second number); and to record yes or no for each kind of message, where a "no" applies to every channel at once.
+- Screens: **Change details** on the patient screen; Yes and No buttons for five kinds of consent; **Records merged into this one** with **Undo this merge** (the undo rule already existed). Guide: new section at the end of `docs/guides/phase-0-foundation.md`.
+
+How it was tested: 20 database checks across two rolled-back runs (no change writes nothing; a change lists its fields and renews the name used for matching; an empty name, a future birth date, a bad pincode and a bad mobile refused; a new main mobile keeps the old one; going back to the old number adds nothing; the same consent twice writes one row; a withdrawal turns every channel off, and saying yes again turns on only "all"; an unknown purpose refused; a merged record cannot be changed; a merge undone gives the other record its lead back; events written; an unknown login refused). Then an 11-step browser walk on a production build at phone width covering every action, including the duplicate warning when adding a like name on the same mobile. Typecheck, lint, build and 27 tests pass.
+
+Found and fixed: the first version of the details rule failed on every change (`0063`); consent rows written close together could leave an old answer showing (`0064`).
+
+Test leftovers, switched off: two practice people (`H1-00000904`, `905`; `896` to `903` were drawn by rolled-back tests). The next real person gets `H1-00000906`.
+
+Stubbed or not built: removing a second mobile number; email addresses; ABHA, PMJAY and policy numbers; consent per channel from the screen (it shows them but sets "all"); changing which family a person belongs to.
+
 ## 21 Dec 2026 — Phase 6, slice 4: six more reports (call centre, beds and stay, theatre, patient experience, follow-up, referring doctors)
 
 Built:

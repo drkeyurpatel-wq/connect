@@ -97,3 +97,31 @@ To learn the screens without touching a real patient:
 1. Add a patient with **Practice record** ticked.
 2. On their screen, press **Start: Practice journey**.
 3. A task appears in **My work** for the App admin with 5 minutes on the clock. Press **Done** to move the patient to the next stage, or leave it to see it turn amber, then red, then appear under **Late work sent up to you**.
+
+## Changing a patient's details, consent, and undoing a merge
+
+These were added later and sit on the patient's screen.
+
+### Change details
+
+Open the patient and press **Change details**.
+
+![Change details](img/p0-person-edit.png)
+
+- Change the name, date of birth, gender, city, area, pincode or language, and press **Save changes**.
+- To change the mobile number, type the new one under **Mobile number**. The old number stays on the record as a second number.
+- The Health1 ID never changes.
+
+### Consent
+
+Under **Consent for messages** there is a Yes and a No for each kind of message: care messages, reminders, offers and health tips, using their story or photo, and telling their referring doctor how they are doing.
+
+![Consent](img/p0-person-consent.png)
+
+Press what the patient told you. The answer in use is shown filled in, with its date. A **No** stops that kind of message on every channel at once.
+
+### Undo a merge
+
+If two records were merged by mistake, open the record that was kept. Under **Records merged into this one**, press **Undo this merge**, then **Yes, undo the merge**. The other record comes back with everything that was moved from it.
+
+![Merged records](img/p0-person-merged.png)

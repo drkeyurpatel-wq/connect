@@ -113,3 +113,52 @@ export async function startPracticeJourney(_prev: StartState, formData: FormData
   return {};
 }
 
+
+export type PersonEditState = { error?: string; saved?: string; values?: Record<string, string> };
+const CONSENT_PURPOSES = ['care_communication', 'reminders', 'marketing', 'testimonial', 'referrer_status'] as const;
+
+/** Saves changes to a patient's name, date of birth, gender, address and language. */
+export async function savePersonDetails(_prev: PersonEditState, formData: FormData): Promise<PersonEditState> {
+  const keys = ['full_name', 'date_of_birth', 'gender', 'city', 'area', 'pincode', 'preferred_language'];
+  const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
+  const id = z.string().uuid().safeParse(formData.get('person'));
+  if (!id.success) return { error: 'Open the patient again and retry.', values };
+  if (values.full_name.trim().length < 2) return { error: 'Enter the patient\'s name.', values };
+  if (values.date_of_birth && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(values.date_of_birth)) return { error: 'Pick the date of birth from the calendar.', values };
+  const { data, error } = await createClient().schema('crm').rpc('person_update', { p_person: id.data, p: values });
+  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : error.message, values };
+  revalidatePath(`/people/${id.data}`); revalidatePath('/people');
+  return { saved: ((data ?? []) as string[]).length === 0 ? 'Nothing was changed.' : 'Saved.', values };
+}
+
+/** Changes the patient's main mobile number. The old number is kept on the record. */
+export async function setPersonMobile(_prev: PersonEditState, formData: FormData): Promise<PersonEditState> {
+  const raw = String(formData.get('mobile') ?? '');
+  const id = z.string().uuid().safeParse(formData.get('person'));
+  const mobile = normaliseMobile(raw);
+  if (!id.success) return { error: 'Open the patient again and retry.' };
+  if (!mobile) return { error: 'Enter a 10-digit mobile number.', values: { mobile: raw } };
+  const { error } = await createClient().schema('crm').rpc('person_set_mobile', { p_person: id.data, p_mobile: mobile });
+  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : error.message, values: { mobile: raw } };
+  revalidatePath(`/people/${id.data}`); revalidatePath('/people');
+  return { saved: 'Mobile number changed.' };
+}
+
+/** Records that the patient said yes or no to one kind of message. A "no" applies to every channel at once. */
+export async function setConsent(formData: FormData): Promise<void> {
+  const parsed = z.object({ person: z.string().uuid(), purpose: z.enum(CONSENT_PURPOSES), granted: z.enum(['yes', 'no']) })
+    .safeParse({ person: formData.get('person'), purpose: formData.get('purpose'), granted: formData.get('granted') });
+  if (!parsed.success) return;
+  await createClient().schema('crm').rpc('consent_set', { p_person: parsed.data.person, p_purpose: parsed.data.purpose, p_granted: parsed.data.granted === 'yes' });
+  revalidatePath(`/people/${parsed.data.person}`);
+}
+
+/** Reverses a merge: the other record comes back with everything that was moved from it. */
+export async function undoMerge(_prev: PersonEditState, formData: FormData): Promise<PersonEditState> {
+  const parsed = z.object({ log: z.string().uuid(), person: z.string().uuid() }).safeParse({ log: formData.get('log'), person: formData.get('person') });
+  if (!parsed.success) return { error: 'Open the patient again and retry.' };
+  const { error } = await createClient().schema('crm').rpc('person_unmerge', { p_merge_log_id: parsed.data.log });
+  if (error) return { error: error.code === '42501' ? 'Your role cannot undo a merge.' : error.message };
+  revalidatePath(`/people/${parsed.data.person}`); revalidatePath('/people');
+  return { saved: 'Merge undone.' };
+}

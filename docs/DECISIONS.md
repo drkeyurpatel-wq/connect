@@ -232,3 +232,5 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Reports are tabs on one Reports screen**, opened from the cockpit, with the same days and centre filter as the cockpit.
 - **"Slow cases" in the discharge report is the time 9 in 10 cases beat** (90th percentile).
 - **"Things to tidy" is as of now**, not for the days chosen.
+- **Consent on the patient screen is one Yes or No per kind of message**, for all channels. A "no" also switches off any channel that was separately on.
+- **Changing the mobile number keeps the old number** as a second number, since a family may still be reached on it.

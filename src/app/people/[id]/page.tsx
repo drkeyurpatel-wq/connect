@@ -7,6 +7,8 @@ import { eventDetail, eventLabel } from '@/lib/event-labels';
 import { AppointmentList, type AppointmentRow } from '@/components/staff/AppointmentList';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { MergeForm, StartJourneyForm } from './MergeForm';
+import { UndoMergeForm } from './PersonForms';
+import { setConsent } from '../actions';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -37,6 +39,11 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /** Patient 360: one screen per person, with the full timeline. Each desk sees the part its role allows. */
+const CONSENT_LABELS: [string, string][] = [
+  ['care_communication', 'Messages about their care'], ['reminders', 'Appointment and follow-up reminders'], ['marketing', 'Offers, camps and health tips'],
+  ['testimonial', 'Using their story or photo'], ['referrer_status', 'Telling their referring doctor how they are doing'],
+];
+
 export default async function PersonPage({ params }: { params: { id: string } }) {
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
@@ -83,6 +90,10 @@ export default async function PersonPage({ params }: { params: { id: string } })
   const openTasks = (tasks.data ?? []) as { id: string; title: string; colour: string; owner_role_name: string }[];
   const regs = (registrations.data ?? []) as unknown as { id: string; status: string; registered_at: string; needs_review: boolean; programme: { name: string } | null }[];
   const dupes = (duplicates.data ?? []) as Duplicate[];
+  const { data: mergeRows } = await crm.from('person_merge_log').select('id, reason, merged_at, other:merged_person_id(full_name, health1_id)').eq('kept_person_id', person.id).is('undone_at', null).is('deleted_at', null).order('merged_at', { ascending: false });
+  const merges = (mergeRows ?? []) as unknown as { id: string; reason: string; merged_at: string; other: { full_name: string; health1_id: string } | null }[];
+  const canEdit = permissions.has('person.edit') && !person.merged_into_id && !person.deleted_at;
+  const consentNow = (purpose: string) => consents.find((c) => c.purpose === purpose && c.channel === 'all');
   const facts = [age(person.date_of_birth), person.gender ? person.gender[0].toUpperCase() + person.gender.slice(1) : null, person.city, `Speaks ${LANGUAGE[person.preferred_language] ?? person.preferred_language}`].filter(Boolean);
 
   return (
@@ -102,6 +113,9 @@ export default async function PersonPage({ params }: { params: { id: string } })
         <p className="mt-1 text-sm text-slate-700">
           Mobile {person.mobile_masked ?? 'not on record'} · First contact {formatDateIST(person.created_at)}
         </p>
+        {permissions.has('person.edit') && !person.merged_into_id && !person.deleted_at ? (
+          <Link href={`/people/${person.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change details</Link>
+        ) : null}
         {person.merged_into_id ? (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             This record was merged into another one. <Link href={`/people/${person.merged_into_id}`} className="font-semibold underline">Open the record that was kept</Link>
@@ -186,17 +200,45 @@ export default async function PersonPage({ params }: { params: { id: string } })
           </Card>
 
           <Card title="Consent for messages">
-            {consents.length === 0 ? <p className="text-sm text-slate-600">No consent recorded yet.</p> : (
-              <ul className="space-y-1">
-                {consents.map((c) => (
-                  <li key={`${c.purpose}-${c.channel}`} className="text-sm">
-                    <span className="font-medium">{c.purpose.replace(/_/g, ' ')}</span> by {c.channel}: {c.granted ? 'Yes' : 'No'}
-                    <span className="text-slate-600"> · {formatDateIST(c.captured_at)}</span>
+            <ul className="space-y-3">
+              {CONSENT_LABELS.map(([purpose, label]) => {
+                const now = consentNow(purpose);
+                return (
+                  <li key={purpose} className="text-sm">
+                    <span className="block font-medium">{label}</span>
+                    <span className="block text-slate-700">{now ? `${now.granted ? 'Yes' : 'No'} · recorded ${formatDateIST(now.captured_at)}` : 'Not asked yet'}</span>
+                    {canEdit ? (
+                      <span className="mt-1 flex gap-2">
+                        {(['yes', 'no'] as const).map((answer) => (
+                          <form key={answer} action={setConsent}>
+                            <input type="hidden" name="person" value={person.id} /><input type="hidden" name="purpose" value={purpose} /><input type="hidden" name="granted" value={answer} />
+                            <button type="submit" disabled={now ? now.granted === (answer === 'yes') : false} className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium disabled:border-brand disabled:bg-brand disabled:text-brand-fg">{answer === 'yes' ? 'Yes' : 'No'}</button>
+                          </form>
+                        ))}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {consents.some((c) => c.channel !== 'all') ? (
+              <p className="mt-3 text-sm text-slate-600">By channel: {consents.filter((c) => c.channel !== 'all').map((c) => `${c.purpose.replace(/_/g, ' ')} by ${c.channel} ${c.granted ? 'yes' : 'no'}`).join('; ')}</p>
+            ) : null}
+          </Card>
+
+          {merges.length > 0 ? (
+            <Card title="Records merged into this one">
+              <ul className="space-y-3">
+                {merges.map((m) => (
+                  <li key={m.id} className="text-sm">
+                    <span className="block font-medium">{m.other ? `${m.other.full_name} · ${m.other.health1_id}` : 'Another record'}</span>
+                    <span className="block text-slate-700">Merged {formatDateIST(m.merged_at)} · {m.reason}</span>
+                    {permissions.has('person.merge') ? <UndoMergeForm logId={m.id} personId={person.id} /> : null}
                   </li>
                 ))}
               </ul>
-            )}
-          </Card>
+            </Card>
+          ) : null}
 
           {regs.length > 0 ? (
             <Card title="Events">
