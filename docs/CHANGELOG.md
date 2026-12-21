@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Insurer, TPA and scheme list
+
+`0084_payer_master.sql` fills the payer list the cashless desk picks from: 5 government schemes (PMJAY / MA Gujarat, MAA Yojana Rajasthan, CGHS, ESIC, ECHS), 33 insurance companies, 16 TPAs and 2 corporates, beside Self-pay.
+
+- **Sources:** Health1's own ClaimOne payer list (every TPA, scheme and corporate, and the insurers Health1 already works with, ordered by how often each was used there; Medi Assist leads with 101 claims), and the General Insurance Council's member list (gicouncil.in) for the remaining insurers and current names. Reinsurers, the crop and export-credit insurers and the agriculture insurer are left out.
+- **Current names:** insurers renamed recently carry the old name, for example "Bajaj General Insurance (formerly Bajaj Allianz)", "IndusInd General Insurance (formerly Reliance General)", "Generali Central Insurance (formerly Future Generali)".
+- **Kind:** each payer now says what it is (insurance company, TPA, government scheme, corporate, self-pay), shown and editable in Settings → Payers. How the patient pays (self-pay, insurance, corporate, PMJAY, other scheme) is unchanged everywhere; a TPA counts as insurance.
+- **Request form:** the insurer list is grouped by kind, busiest first, and "Through a TPA?" is now a list of the TPAs instead of free text.
+
+How it was tested: the list was checked in the database (57 payers, all in use); Settings → Payers and the request form were opened in the browser as the app admin and the cashless desk. Not found: the full official IRDAI list of TPAs (its published PDF has been removed and other copies did not load), so TPAs come from ClaimOne only; any other TPA is added in Settings → Payers.
+
 ## 21 Dec 2026 — Insurance approvals (the cashless desk)
 
 `/cashless` (menu: In hospital → Insurance), kept by hand until the ClaimOne connector feeds the same records (`0083_insurance_approvals.sql`):

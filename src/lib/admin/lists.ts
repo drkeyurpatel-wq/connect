@@ -377,11 +377,12 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',
-    intro: 'Who pays: self-pay, insurers, corporates and schemes.',
-    columns: ['name', 'payer_type', 'active'],
+    intro: 'Who pays: self-pay, insurers, TPAs, corporates and schemes. "Kind" is what the payer is; "Type" is how the patient pays (a TPA counts as insurance).',
+    columns: ['name', 'kind', 'payer_type', 'active'],
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'payer_type', label: 'Type', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'insurer', label: 'Insurance company' }, { value: 'tpa', label: 'TPA' }, { value: 'scheme', label: 'Government scheme' }, { value: 'corporate', label: 'Corporate' }, { value: 'self', label: 'Self-pay' }] },
       order, active,
     ],
   },

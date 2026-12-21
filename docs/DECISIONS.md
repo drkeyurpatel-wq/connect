@@ -283,3 +283,5 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **When an offline checklist tick meets a newer change on the server, the newer change wins** and the person who ticked is told.
 - **Insurance approvals are kept by hand in one table** that the ClaimOne connector will later fill, so screens do not change when it is connected.
 - **The app admin does not see insurance amounts**, matching how money is hidden from that role.
+- **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
+- **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.

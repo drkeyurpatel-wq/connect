@@ -21,7 +21,10 @@ const Msg = ({ s }: { s: CashlessState }) => (
 );
 
 /** Start a request. Pre-authorisation comes from an admission case; more approval and final approval from a stay. */
-export function NewRequestForm({ caseId, stayId, payers, kinds }: { caseId: string; stayId: string; payers: { id: string; name: string }[]; kinds: [string, string][] }) {
+const GROUPS: [string, string][] = [['scheme', 'Government schemes'], ['insurer', 'Insurance companies'], ['tpa', 'TPAs'], ['corporate', 'Corporates']];
+
+export function NewRequestForm({ caseId, stayId, payers, kinds }: { caseId: string; stayId: string; payers: { id: string; name: string; kind: string }[]; kinds: [string, string][] }) {
+  const tpas = payers.filter((p) => p.kind === 'tpa');
   const [state, action] = useFormState<CashlessState, FormData>(createRequest, {});
   const v = state.values ?? {};
   return (
@@ -32,10 +35,16 @@ export function NewRequestForm({ caseId, stayId, payers, kinds }: { caseId: stri
       <label className="block"><span className="mb-1 block text-sm font-medium">Insurer or scheme</span>
         <select name="payer" required defaultValue={v.payer ?? ''} className={control}>
           <option value="" disabled>Pick one</option>
-          {payers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {GROUPS.map(([k, label]) => {
+            const group = payers.filter((p) => p.kind === k);
+            return group.length ? <optgroup key={k} label={label}>{group.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup> : null;
+          })}
         </select></label>
-      <label className="block"><span className="mb-1 block text-sm font-medium">TPA, if any (optional)</span>
-        <input name="tpa" maxLength={120} defaultValue={v.tpa} placeholder="For example: MediAssist" className={control} /></label>
+      <label className="block"><span className="mb-1 block text-sm font-medium">Through a TPA? (optional)</span>
+        <select name="tpa" defaultValue={v.tpa ?? ''} className={control}>
+          <option value="">No TPA, direct with the insurer</option>
+          {tpas.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+        </select></label>
       <label className="block"><span className="mb-1 block text-sm font-medium">Amount to ask for, in rupees (optional now)</span>
         <input name="amount" inputMode="decimal" defaultValue={v.amount} placeholder="85000" className={control} /></label>
       <label className="block"><span className="mb-1 block text-sm font-medium">Note (optional)</span>

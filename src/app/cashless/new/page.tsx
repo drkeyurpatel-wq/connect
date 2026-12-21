@@ -17,10 +17,10 @@ export default async function NewCashlessPage({ searchParams }: { searchParams: 
   const [who, payers] = await Promise.all([
     stayId ? crm.from('inpatient_live').select('full_name, health1_id').eq('id', stayId).maybeSingle()
       : crm.from('admission_case_live').select('full_name, health1_id').eq('id', caseId).maybeSingle(),
-    crm.from('payer').select('id, name, payer_type').eq('active', true).is('deleted_at', null).neq('payer_type', 'cash').order('display_order').order('name'),
+    crm.from('payer').select('id, name, payer_type, kind').eq('active', true).is('deleted_at', null).neq('payer_type', 'cash').order('display_order').order('name'),
   ]);
   const person = who.data as { full_name: string; health1_id: string } | null;
-  const list = (payers.data ?? []) as { id: string; name: string }[];
+  const list = (payers.data ?? []) as { id: string; name: string; kind: string }[];
   const kinds: [string, string][] = stayId ? [['enhancement', 'More approval during the stay'], ['final', 'Final approval at discharge'], ['preauth', 'Pre-authorisation']] : [['preauth', 'Pre-authorisation']];
   const back = stayId ? `/inpatients/${stayId}` : `/cases/${caseId}`;
   return (

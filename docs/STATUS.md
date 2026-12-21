@@ -26,7 +26,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 | Call transcripts, summaries and automatic call scores | Choice of speech-to-text engine and its cost |
 | Ad spend sync, offline conversions, Google reviews sync | Meta, Google Ads and Google Business Profile access |
 | Revenue on any dashboard, interim bills, room upgrades, estimate PDF | Tariff master and bill figures (until the HMIS is live, a daily upload by billing) |
-| Real use at Shilaj | Real wards, beds, theatres, doctors and prices; today only test rows exist |
+| Real use at Shilaj | Real wards, beds, theatres, doctors and prices; today only test rows exist (insurers, TPAs and schemes are now loaded) |
 | Gujarati and Hindi wording | A native speaker's check |
 | Outcome questions | The Medical Director's sign-off on the questions |
 | Team pages for Alpha and Bravo | Their specialities (left empty by your choice) |
