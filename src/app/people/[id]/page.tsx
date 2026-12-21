@@ -9,6 +9,7 @@ import { StaffShell } from '@/components/staff/StaffShell';
 import { MergeForm, StartJourneyForm } from './MergeForm';
 import { UndoMergeForm } from './PersonForms';
 import { setConsent } from '../actions';
+import { DocumentsCard } from './documents/DocumentsCard';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -175,6 +176,10 @@ export default async function PersonPage({ params, searchParams }: { params: { i
               <AppointmentList rows={appts.data as AppointmentRow[]}
                 bookHref={permissions.has('appointment.manage') && !person.merged_into_id && !person.deleted_at ? `/appointments/new?person=${person.id}` : null} />
             </Card>
+          ) : null}
+
+          {permissions.has('documents.view') ? (
+            <DocumentsCard personId={person.id} centreId={person.centre_id} canManage={permissions.has('documents.manage')} open={!person.merged_into_id && !person.deleted_at} />
           ) : null}
 
           <Card title="Waiting to be done">

@@ -284,4 +284,6 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Insurance approvals are kept by hand in one table** that the ClaimOne connector will later fill, so screens do not change when it is connected.
 - **The app admin does not see insurance amounts**, matching how money is hidden from that role.
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
+- **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
+- **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
 - **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.

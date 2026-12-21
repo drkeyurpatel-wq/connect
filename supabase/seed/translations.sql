@@ -371,5 +371,21 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('doctor.late', 'Late', 'મોડું', 'देर', false),
   ('nav.huddle', 'Daily huddle', 'દૈનિક હડલ', 'दैनिक हडल', false),
   ('nav.cashless', 'Insurance', 'વીમો', 'बीमा', false),
-  ('nav.packages', 'Package prices', 'પેકેજ ભાવ', 'पैकेज दाम', false)
+  ('nav.packages', 'Package prices', 'પેકેજ ભાવ', 'पैकेज दाम', false),
+  ('w.f28128b38efbc6', 'Documents', 'દસ્તાવેજો', 'दस्तावेज़', false),
+  ('w.88b30df3b0a4b9', 'No documents yet.', 'હજુ કોઈ દસ્તાવેજ નથી.', 'अभी कोई दस्तावेज़ नहीं.', false),
+  ('w.4f7970f3080dce', 'Add a document', 'દસ્તાવેજ ઉમેરો', 'दस्तावेज़ जोड़ें', false),
+  ('w.3865382eec981d', 'Add the document', 'દસ્તાવેજ ઉમેરો', 'दस्तावेज़ जोड़ें', false),
+  ('w.fda5d38bbd076c', 'What is it', 'આ શું છે', 'यह क्या है', false),
+  ('w.cdfe0890196117', 'Name the patient will see', 'દર્દી જોશે તે નામ', 'मरीज़ को दिखने वाला नाम', false),
+  ('w.6a3c17541a52d8', 'Show it to the patient on their link', 'દર્દીને તેમની લિંક પર બતાવો', 'मरीज़ को उनकी लिंक पर दिखाएँ', false),
+  ('w.8efc77f7ca7567', 'Hide from patient', 'દર્દીથી છુપાવો', 'मरीज़ से छिपाएँ', false),
+  ('w.3a8c8ad08904e2', 'Show to patient', 'દર્દીને બતાવો', 'मरीज़ को दिखाएँ', false),
+  ('w.c936d3b0453a6a', 'Take off the record', 'રેકોર્ડમાંથી હટાવો', 'रिकॉर्ड से हटाएँ', false),
+  ('w.8432b1414d7b90', 'Test report', 'ટેસ્ટ રિપોર્ટ', 'टेस्ट रिपोर्ट', false),
+  ('w.edd82b56dd3515', 'Discharge summary', 'ડિસ્ચાર્જ સારાંશ', 'डिस्चार्ज सारांश', false),
+  ('w.54471bf800b035', 'Prescription', 'પ્રિસ્ક્રિપ્શન', 'पर्चा', false),
+  ('w.f6c20888b46745', 'Bill or receipt', 'બિલ અથવા રસીદ', 'बिल या रसीद', false),
+  ('w.54a2f4d58c4512', 'Letter or certificate', 'પત્ર અથવા પ્રમાણપત્ર', 'पत्र या प्रमाणपत्र', false),
+  ('w.d8bddba9b94c9c', 'Stop the link', 'લિંક બંધ કરો', 'लिंक बंद करें', false)
 on conflict (key) do nothing;

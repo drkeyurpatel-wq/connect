@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Patient documents on a link
+
+- **On the patient's page** (card "Documents"): staff add a PDF or photo (up to 20 MB) straight from the phone or computer, say what it is (test report, discharge summary, prescription, bill, letter, other), name it, and choose whether the patient sees it. Each document opens for staff in a new tab; every opening is written to the audit log. Staff can hide a document from the patient or take it off the record.
+- **The patient's link** (`/d/<link>`): made once with a QR code to send on WhatsApp or scan at the desk, works for 30 days, shows the shared documents in the patient's language (English, Gujarati or Hindi), and opens each one. Making a new link stops the old one; staff can stop it at any time. Each opening by the patient is written to the audit log and the patient's history.
+- `0086_patient_documents.sql`: private file store `patient-documents` (PDF, JPG, PNG, WEBP, 20 MB), document and link tables, rights "See patient documents" and "Add patient documents and share them with the patient", and the functions behind the screens. A doctor sees only their own patients' documents.
+
+How it was tested: rolled-back database checks (add, refuse a missing file and a one-letter name, open, link, list and open as the patient, hide, stop the link, events and audit rows). In the browser at phone width: a practice PDF was added to the practice patient, opened as staff (the file came back), the link was made with its QR code and opened without signing in, showing the document; a wrong link shows "no longer in use". **Not tested:** the patient's last step, the file itself opening from their link, needs the server key (`SUPABASE_SERVICE_ROLE_KEY`) which the test machine does not have; without it the patient sees a polite "could not be opened, please call the hospital" page. The practice document is removed. A test covers safe file names (`tests/documents.test.ts`).
+
 ## 21 Dec 2026 — Package price catalogue
 
 - **`/packages`** (menu: Before admission → Package prices), for the call centre, counsellors and front desk: find a procedure or speciality and see its price at each centre by room type and who pays, the usual stay, what the package includes and what it does not. Filter by centre (the shared filter) and by who pays.

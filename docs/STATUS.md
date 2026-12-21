@@ -13,6 +13,8 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), insurance approvals for the cashless desk (new), cross-consults, shift handover.
 - **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days.
 - **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
+- **Package prices** (new): procedure prices by centre, room and payer, loaded from a sheet; no real prices loaded yet.
+- **Patient documents** (new): reports, summaries and bills on the patient's record, shared with the patient on a 30-day link with a QR code.
 - **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
 - **Events:** RoboLapCon 2026 (822 delegates) and new events, registration page, QR check-in, badges, certificates, wall screen.
 - **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, bedside rounds and pre-admission checklists work with no network, audit log on patient data, money hidden from roles without the right (event log closed today).
@@ -30,6 +32,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 | Gujarati and Hindi wording | A native speaker's check |
 | Outcome questions | The Medical Director's sign-off on the questions |
 | Team pages for Alpha and Bravo | Their specialities (left empty by your choice) |
+| The patient opening a document from their link | The server key `SUPABASE_SERVICE_ROLE_KEY` set in Vercel (please confirm; this session cannot read Vercel settings) |
 | Online payment for events | A payment gateway (a paid service needs your approval) |
 
 ## 3. Not built yet (no outside wait)
@@ -57,7 +60,6 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 Each is optional; none needs an outside service unless marked.
 
 - **Ambulance and transfer-in log:** calls received, vehicle sent, arrival time, source hospital.
-- **Patient documents:** upload and share reports, discharge summary and bills on a signed link (storage is already in place).
 - **Birthday and anniversary greetings, vaccination and screening reminders** from the recall engine (WhatsApp provider).
 - **Referrer newsletter:** monthly note to referring doctors with their patients' outcomes, where patients agreed (WhatsApp or email).
 - **Staff duty roster per ward** so the right nurse in charge gets tasks by shift.
