@@ -44,7 +44,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const day = picked < today ? today : picked;
 
   const [events, reasons, slots] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'appointment').eq('subject_id', a.id).order('occurred_at', { ascending: false }).limit(50),
+    crm.rpc('timeline', { p_subject_type: 'appointment', p_subject_id: a.id, p_limit: 50 }),
     canChange ? crm.from('lost_reason').select('code, name').eq('applies_to', 'appointment').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
     canChange ? slotsFor(a.consultant_id, a.centre_id, day) : Promise.resolve([]),
     crm.rpc('log_read', { p_table: 'appointment', p_row_id: a.id, p_person_id: a.person_id, p_centre_id: a.centre_id }),

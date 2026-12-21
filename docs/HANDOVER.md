@@ -31,7 +31,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 
 ## 3. Next steps, in order
 
-1. **Close the event log** (the one open security item in our own code). `crm.event` and its monthly partitions are readable by any staff member of the centre (`sees_centre` only). Payloads carry estimate and discount amounts, and a consultant-only login can read other doctors' patients' events. No screen shows them, but the database API does. Plan: serve the Patient 360 timeline through a checked function that leaves money keys out for roles without `financial.view` and applies the consultant's own-patients rule; then narrow the table's read rule. Remember `crm_private.ensure_event_partition` creates the policy for each new partition, so change it too, and use `alter policy` on the existing partitions (never drop).
+1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0077`.
 2. **Referring doctor's own link**: a signed link (reuse the `crm.patient_link` pattern from `0066`) for a referrer to send a patient with a short note and see the status of patients they sent, only where the patient agreed (`referral` has the share-status tick).
 3. **Offline checklists** for the pre-admission checklist, the same way as rounds (`src/lib/round-queue.ts`, `public/sw.js`, `0071`).
 4. Other leftovers that need nobody: outcome-score report by doctor; patient self-answer for outcome questions; editing the days of a questionnaire and the certificate signature names on screen; a contract-ending task; camp screening capture; more office screens in the word list.
@@ -44,7 +44,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 **Database**
 
 - Supabase project `yqyfmnemvedpqnkfraro`. There is only this one database, and it is live for the website. All new work is in schema `crm` (API-exposed) and `crm_private` (security-definer workers). Thin `language sql` wrappers in `crm` call the workers.
-- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0075`.
+- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0077`.
 - **Never put DELETE or DROP in any SQL, even in a test that rolls back.** Supabase asks the owner to confirm, the prompt times out, and the tool is unusable for that turn. Use `create or replace`, `alter policy`, `revoke`/`grant`, and soft delete (`deleted_at`).
 - New table pattern: `id`, `centre_id`, `created_at`, `created_by`, `updated_at`, `deleted_at`; `touch_updated_at` trigger; row-level security on; policies; `revoke insert, update, delete … from authenticated` when writes go through functions (default privileges grant them otherwise); then `select crm_private.attach_audit();`.
 - Permission helpers: `crm_private.current_staff_id()`, `can(permission, centre)`, `can_any(permission)`, `sees_centre(centre)`. `can(p, null)` is true only for a group-level holder.

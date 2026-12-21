@@ -27,7 +27,6 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 
 ## Still open
 
-- **The event log is readable by any staff member of the centre.** Its payloads include estimate and discount amounts, which roles without the right to see money can therefore read through the database API (no screen shows them). A consultant-only login can read events of other doctors' patients the same way. Closing this needs the timeline to be served through a checked function; it is the next security item.
 - **The journey engine does not compare a journey's centre with the event's centre.** With fix 1 no staff member can raise an arbitrary event any more, so this is a second line of defence, not an open door.
 - **A known staff mobile can still be locked out by a stranger** typing wrong PINs. That is the price of a lock per account; a supervisor's PIN link clears it.
 - **A 6-digit PIN remains guessable over a long time** across many accounts (about 20 tries a day per account now). Longer PINs or a second factor for group roles are the real answer; that is an owner decision.
@@ -45,3 +44,7 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
   - `h1t_set_updated_at` belongs to another tool.
   - Leaked-password protection is a project setting in the Supabase dashboard.
 - **Noted, not changed**: a trigger from the prototype (`handle_new_auth_user`) gives every new sign-in account a row in the prototype's `agents` table, as an agent with no centre. With no centre it sees none of the prototype's leads (there are none), so it is harmless today; it should go when the prototype tables are retired.
+
+## Closed after the review
+
+- **The event log** (21 Dec 2026, `0075`, `0076`): timelines come through `crm.timeline()` with the centre rule, the consultant own-patients rule and money left out without "See amounts"; the raw table needs "See the audit log".

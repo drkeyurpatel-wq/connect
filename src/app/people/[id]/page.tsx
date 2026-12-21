@@ -57,8 +57,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
   const person = personRow as Person;
 
   const [events, family, consent, tasks, registrations, duplicates, appts] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload, is_override, override_reason')
-      .eq('person_id', person.id).order('occurred_at', { ascending: false }).limit(100),
+    crm.rpc('timeline', { p_person: person.id, p_limit: 100 }),
     person.household_id
       ? crm.from('person').select('id, full_name, health1_id, relationship').eq('household_id', person.household_id).neq('id', person.id).is('deleted_at', null)
       : Promise.resolve({ data: [] }),

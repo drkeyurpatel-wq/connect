@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Event log closed
+
+The last open security item in our own code.
+
+- `0075_event_log_closed.sql`: the Patient 360, lead and appointment timelines now come from `crm.timeline()`, which shows only events at the viewer's centres, only a consultant's own patients for a consultant-only login, and leaves money out (any `*_paise` amount and the estimate change percent) for anyone without "See amounts" at that centre. The raw event table is now readable only with "See the audit log" at that centre. Lead stage history (stage codes only) is served through a checked function and still works for lead staff. New monthly event tables get the same rule.
+- `0076_event_payload_money_keys.sql`: correction found in testing; `total`, `from_total` and `to_total` are call-score points, not money, so they stay visible.
+
+How it was tested: rolled-back checks on the live database as the test login in four roles. App admin: raw table and timelines work; the discount and lost-case amounts are hidden (the app admin does not hold "See amounts"). Front desk: raw table gives 0 rows; the timeline works with the discount amount left out and call scores kept; lead stage history works. CMD (holds "See amounts"): the amount shows. Consultant with no patients: a patient's timeline is empty. Not signed in: refused. Supabase's advisor reports nothing in `crm`. Typecheck, lint, build and 39 tests pass. Not walked in a browser.
+
+Not changed: the journey engine's centre check (second line of defence, still listed as open).
+
 ## 21 Dec 2026 — Prototype API deleted; advisor findings in the old public schema
 
 On the owner's word ("Do both"):

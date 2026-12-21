@@ -269,4 +269,6 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Locked" is told only to someone who typed the right PIN**, so the sign-in screen cannot be used to find out who works here.
 - **Closing the browser ends the working session** on that computer; the PIN is asked again.
 - **A public form never changes a consent choice that is already on record.**
-
+- **The raw event log is for audit only.** Staff screens read events through the checked timeline; reading the table itself needs the right to see the audit log.
+- **"Money" in an event means amounts in paise and the estimate change percent.** Call-score totals are not money and stay visible.
+- **This session's work is on its own branch with its own draft pull request, based on the earlier session's branch**, because this session can push only to its own branch. Merge the earlier pull request first.

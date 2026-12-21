@@ -37,7 +37,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
   const canAssign = permissions.has('lead.assign') && !lead.closed_at;
 
   const [events, touches, calls, reasons, staff, appts] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'lead').eq('subject_id', lead.id).order('occurred_at', { ascending: false }).limit(100),
+    crm.rpc('timeline', { p_subject_type: 'lead', p_subject_id: lead.id, p_limit: 100 }),
     crm.from('touch').select('id, occurred_at, kind, utm_source, utm_campaign, landing_page_url, source:source_id(name)').eq('lead_id', lead.id).order('occurred_at', { ascending: false }).limit(20),
     crm.from('call').select('id, started_at, disposition_code, note, staff:staff_id(full_name)').eq('lead_id', lead.id).order('started_at', { ascending: false }).limit(50),
     canWork ? crm.from('lost_reason').select('code, name, needs_date').eq('applies_to', 'lead').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
