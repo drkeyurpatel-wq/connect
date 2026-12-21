@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Grievance register (NABH)
+
+- **`/grievances`** (menu: In hospital → Grievance register): every complaint from a patient, family member or visitor, by any channel (desk, phone, email, WhatsApp, letter, feedback form, online review, ward). Each has a reference number (GRV-26-00001 onwards), what it is about (doctor, nursing, room, food, billing, waiting time, staff behaviour, cleanliness, building and equipment, patient safety, other) and a severity (minor, major, critical).
+- **Clocks on the usual engine:** acknowledge within 24 hours (patient coordinators); resolve within 3 days (minor), 7 days (major) or 2 days (critical, with the Medical Director told when late); review within 3 days. Each is a task in My work for the person handling it, and late ones go up as usual. The target times are ordinary target-time settings.
+- **Investigation and outcome:** root cause, corrective action and preventive action (the first two needed for major and critical), how it was resolved, whether the complainant was told and satisfied. Minor grievances close when resolved; major and critical ones are reviewed and closed by the unit head or Medical Director, who can also open one again.
+- **Ward complaints** (bedside rounds and stay screens) enter the register by themselves and close there when the ward closes them.
+- **Numbers for the quality committee:** open now and late, waiting for review, acknowledged in 24 hours, resolved in time, by kind and by severity, complainants told and satisfied, for any month; every number opens its list. **Download register (Excel)** for unit heads and the CMD; each download is logged.
+- `0088_grievance_register.sql` (with `0088b` for the "who resolves it" list and `0088c` so a centre's unit head can download their own centre's register).
+
+How it was tested: rolled-back database checks (record for a patient and for a visitor by name; no name refused; resolving before acknowledging refused; a major grievance refused without root cause; front desk refused review; unit head closed it; a minor one closed on resolve; download; a ward complaint entering the register and closing there). In the browser as a unit head at phone width: recorded a major billing grievance, acknowledged it, was refused without a root cause, resolved and closed it, saw the month's numbers and downloaded the register. The first download as a centre's unit head was refused (it asked for all centres); fixed in `0088c` and checked again. Practice rows removed and the numbering reset, so the first real grievance is GRV-26-00001 and the first real loyalty card H1C-001001.
+
 ## 21 Dec 2026 — Loyalty cards (three tiers)
 
 - **Tiers:** Care, Care Plus and Care Premier, a settings list (Settings → Loyalty card tiers): yearly fee, the 12-month spend that moves a card up, family size, discount on consults, tests, hospital stays and medicines, free consults and health checks a year, points per ₹100 and what a point is worth, OPD priority, helpline, card colour. Starting values are placeholders for management.

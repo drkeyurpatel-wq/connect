@@ -260,6 +260,8 @@ Every event has these fields. The payload tables below list only what is specifi
 | `document.viewed` | The patient opens a document from their link (actor `patient`, source `patient_link`) | `document_id`, `by` |
 | `document.link.issued` | Staff make the patient's documents link (the old one stops) | `document_link_id` |
 | `document.link.revoked` | Staff stop the patient's documents link | (none) |
+| `grievance.received` | A grievance is recorded, or a ward complaint enters the register | `grievance_id`, `ref_no`, `channel`, `category`, `severity` (`complaint_id` for ward complaints) |
+| `grievance.acknowledged` / `assigned` / `investigated` / `resolved` / `closed` / `reopened` | A step on a grievance | `grievance_id`, `ref_no`, `severity` |
 | `loyalty.card.issued` | A loyalty card is issued | `loyalty_card_id`, `tier`, `fee_paise`, `members` |
 | `loyalty.card.renewed` | A card is renewed for a year | `loyalty_card_id`, `tier`, `fee_paise`, `ends_on` |
 | `loyalty.card.tier_changed` | A card moves tier, by staff or by spend | `loyalty_card_id`, `from`, `to`, `by` (`staff` or `spend`), `fee_paise` or `spend_12m_paise` |

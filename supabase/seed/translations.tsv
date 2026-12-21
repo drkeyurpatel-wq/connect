@@ -419,3 +419,24 @@ nav.loyalty	Loyalty cards	લૉયલ્ટી કાર્ડ	लॉयल्�
 	Ending in 30 days	30 દિવસમાં પૂરા થતા	30 दिनों में खत्म होने वाले
 	Fee paid (₹)	ચૂકવેલી ફી (₹)	दी गई फ़ीस (₹)
 	Receipt number	રસીદ નંબર	रसीद नंबर
+nav.grievances	Grievance register	ફરિયાદ રજિસ્ટર	शिकायत रजिस्टर
+	Grievance register	ફરિયાદ રજિસ્ટર	शिकायत रजिस्टर
+	Record a grievance	ફરિયાદ નોંધો	शिकायत दर्ज करें
+	Save the grievance	ફરિયાદ સાચવો	शिकायत सहेजें
+	Acknowledge	સ્વીકાર કરો	स्वीकार करें
+	Acknowledged to the complainant	ફરિયાદીને સ્વીકાર જણાવ્યો	शिकायतकर्ता को स्वीकृति दी
+	Resolve	ઉકેલો	हल करें
+	Mark resolved	ઉકેલાયેલું નોંધો	हल हुआ दर्ज करें
+	Review and close	તપાસીને બંધ કરો	जाँचकर बंद करें
+	Close the grievance	ફરિયાદ બંધ કરો	शिकायत बंद करें
+	Open now	હાલ ખુલ્લી	अभी खुली
+	Waiting for review	તપાસની રાહમાં	जाँच की प्रतीक्षा में
+	How serious	કેટલું ગંભીર	कितना गंभीर
+	Minor	નાની	मामूली
+	Major	મોટી	बड़ी
+	Critical	ગંભીર	गंभीर
+	Root cause	મૂળ કારણ	मूल कारण
+	Corrective action	સુધારાત્મક પગલું	सुधार कार्रवाई
+	Preventive action	નિવારક પગલું	निवारक कार्रवाई
+	The person is not a registered patient	આ વ્યક્તિ નોંધાયેલ દર્દી નથી	यह व्यक्ति पंजीकृत मरीज़ नहीं है
+	Download register (Excel)	રજિસ્ટર ડાઉનલોડ કરો (Excel)	रजिस्टर डाउनलोड करें (Excel)

@@ -14,6 +14,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days.
 - **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
 - **Package prices** (new): procedure prices by centre, room and payer, loaded from a sheet; no real prices loaded yet.
+- **Grievance register** (new): every complaint by any channel with NABH clocks, root cause and actions, review, monthly numbers and Excel download.
 - **Loyalty cards** (new): Care, Care Plus and Care Premier for families, with discounts, free visits, points, OPD priority, renewals and the family's own card link.
 - **Patient documents** (new): reports, summaries and bills on the patient's record, shared with the patient on a 30-day link with a QR code.
 - **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
@@ -64,7 +65,6 @@ Each is optional; none needs an outside service unless marked.
 - **Birthday and anniversary greetings, vaccination and screening reminders** from the recall engine (WhatsApp provider).
 - **Referrer newsletter:** monthly note to referring doctors with their patients' outcomes, where patients agreed (WhatsApp or email).
 - **Staff duty roster per ward** so the right nurse in charge gets tasks by shift.
-- **Grievance register for NABH:** complaints, root cause and action, with the audit trail the inspectors ask for.
 
 ## 6. Decisions only you can make
 

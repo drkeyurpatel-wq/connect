@@ -34,7 +34,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <h1 className="page-title">Complaints</h1>
-      <p className="mt-1 text-sm text-slate-600">From patients in a bed. Open a complaint to see the stay and close it with a note.</p>
+      <p className="mt-1 text-sm text-slate-600">From patients in a bed. Open a complaint to see the stay and close it with a note. Each one is also in the <Link href="/grievances" className="font-medium text-brand">grievance register</Link>.</p>
       {!canView ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include in-patients.</p> : (
         <>
           <div className="mt-3"><FilterBar fields={['centre']} path="/complaints" /></div>
