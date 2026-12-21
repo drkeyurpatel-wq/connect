@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Whole-journey walk, and what it fixed
+
+A browser walk at phone width on a production build, as the app admin, along one practice patient's whole journey: clinic hours added in Settings → new lead → call logged → appointment booked → OPD check-in, vitals, consultation, outcome "admission advised", billing, left → admission case (advice, estimate of ₹85,000 with its print page, admission date, checklist) → Arrivals → admitted to a bed → received in the ward → today's plan and expected discharge → bedside round → fit for discharge → feedback at the bedside (which ticked its discharge step by itself) → all 10 discharge steps → patient left, bed to cleaning, follow-ups planned. Also the referring doctor's link: made on the referrer page, opened without signing in, a patient sent with consent, shown on both sides. The home dashboard counted each step as it happened. No server error, console error or broken link on any screen of the walk.
+
+Fixed from the walk:
+
+- The OPD visit screen did not lead to the admission case it started; it now has "Open admission case".
+- The patient's timeline was flooded with task and target bookkeeping, and its 100 rows cut off the enquiry and the visit. `0078_timeline_milestones.sql` adds `crm.timeline_milestones()` (same checks as `crm.timeline()`); the patient screen shows main events, with "Show every step, tasks included" for the full list.
+- Timeline wording: discharge steps and checklist groups now say which step ("final bill"), stage moves read "to date booked" instead of the raw code, and four events that showed their internal name now have labels. Test: `tests/event-labels.test.ts`.
+
+Not walked: theatre booking and case clock, lab and radiology orders, WhatsApp inbox, follow-up calls (the first is due tomorrow), service recovery, marketing screens beyond opening them, events check-in. These opened without error in the crawl.
+
+Practice rows from the walk are soft-deleted, their tasks cancelled, and the test doctor, ward, beds, theatre and login are switched off again. The rolled-back database tests used up two Health1 IDs, and the walk used two more. The next real person gets `H1-00000927`.
+
 ## 21 Dec 2026 — New look, home dashboard, complaints list, app-wide check
 
 - **Menu:** the wall of 22 buttons above every screen is replaced by a menu grouped in the order a patient moves (Today, Before admission, In hospital, After going home, Growth, Numbers), with the current screen marked. On a phone, a bar at the bottom holds My work, Patients and Menu; Menu opens the full list.

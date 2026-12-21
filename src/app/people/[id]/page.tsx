@@ -44,7 +44,7 @@ const CONSENT_LABELS: [string, string][] = [
   ['testimonial', 'Using their story or photo'], ['referrer_status', 'Telling their referring doctor how they are doing'],
 ];
 
-export default async function PersonPage({ params }: { params: { id: string } }) {
+export default async function PersonPage({ params, searchParams }: { params: { id: string }; searchParams: { steps?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
   const supabase = createClient();
@@ -57,7 +57,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
   const person = personRow as Person;
 
   const [events, family, consent, tasks, registrations, duplicates, appts] = await Promise.all([
-    crm.rpc('timeline', { p_person: person.id, p_limit: 100 }),
+    searchParams.steps === 'all' ? crm.rpc('timeline', { p_person: person.id, p_limit: 200 }) : crm.rpc('timeline_milestones', { p_person: person.id, p_limit: 100 }),
     person.household_id
       ? crm.from('person').select('id, full_name, health1_id, relationship').eq('household_id', person.household_id).neq('id', person.id).is('deleted_at', null)
       : Promise.resolve({ data: [] }),
@@ -125,6 +125,11 @@ export default async function PersonPage({ params }: { params: { id: string } })
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Timeline">
+            <p className="-mt-1 mb-3 text-sm">
+              {searchParams.steps === 'all'
+                ? <>Every step, tasks included. <Link href={`/people/${person.id}`} className="font-medium text-brand underline">Show main events only</Link></>
+                : <>Main events. <Link href={`/people/${person.id}?steps=all`} className="font-medium text-brand underline">Show every step, tasks included</Link></>}
+            </p>
             {timeline.length === 0 ? (
               <p className="text-sm text-slate-600">Nothing has happened on this record yet.</p>
             ) : (

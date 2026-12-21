@@ -85,6 +85,11 @@ const LABELS: Record<string, string> = {
   'order.critical': 'Critical test result',
   'discharge.planned': 'Discharge planned',
   'discharge.marked': 'Fit for discharge',
+  'discharge.step.started': 'Discharge step started',
+  'followup.due': 'Follow-up call due',
+  'programme.certificate.issued': 'Event certificate issued',
+  'referrer.link.issued': 'Referring doctor’s link made',
+  'referrer.link.revoked': 'Referring doctor’s link stopped',
   'discharge.step.completed': 'Discharge step done',
   'patient.left': 'Left the hospital',
   'bed.released': 'Bed released',
@@ -138,12 +143,19 @@ export function eventLabel(name: string): string {
   return LABELS[name] ?? name.replace(/[._]/g, ' ');
 }
 
+/** A code such as FINAL_BILL as plain words: "final bill". */
+function plainCode(code: unknown): string {
+  return String(code).toLowerCase().replace(/_/g, ' ');
+}
+
 /** A short second line for the timeline, built only from ids and codes in the payload. */
 export function eventDetail(name: string, payload: Record<string, unknown>): string | null {
   if (name === 'person.created' && typeof payload.entry_point === 'string') {
     return ENTRY[payload.entry_point] ?? payload.entry_point;
   }
-  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${String(payload.to_stage_code)}`;
+  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${plainCode(payload.to_stage_code)}`;
+  if (name.startsWith('discharge.step.') && payload.step_code) return plainCode(payload.step_code);
+  if (name.startsWith('checklist.item.') && payload.group_code) return plainCode(payload.group_code);
   if (name.startsWith('consent.') && payload.purpose) return `${String(payload.purpose).replace(/_/g, ' ')} by ${String(payload.channel ?? 'any channel')}`;
   if (name === 'call.ended' && payload.disposition_code) return String(payload.disposition_code).replace(/_/g, ' ');
   if (name === 'lead.scored' && payload.score !== undefined) return `score ${String(payload.score)}`;
