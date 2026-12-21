@@ -11,7 +11,7 @@ How it was tested: 13 database checks, rolled back (a discharged stay, a missing
 
 Not checked in the browser: picking a doctor of a different speciality (refused in the database test); the opinion task appearing on a consultant's own My work (the test login is not a consultant).
 
-Test leftovers, switched off: one practice person (`H1-00000907`; `906` was drawn by a rolled-back test) with a stay and an opinion. The next real person gets `H1-00000909` (`908` was drawn by a rolled-back test).
+Test leftovers, switched off: one practice person (`H1-00000907`; `906` was drawn by a rolled-back test) with a stay and an opinion. The next real person gets `H1-00000908`.
 
 Stubbed or not built: room upgrade and downgrade requests (need the tariff); the morning list sent on WhatsApp at 9 am; the family's daily update; diet, physiotherapy and attendant-pass requests as their own types (they can be added as request types in Settings); a notice to the requesting doctor when the opinion arrives.
 
