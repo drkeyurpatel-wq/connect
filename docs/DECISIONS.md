@@ -238,3 +238,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **One opinion per speciality can be waiting for a patient at a time.**
 - **The bed forecast counts a patient with no expected discharge date as staying**, and counts overdue discharges as going home today.
 - **The 9 am digest is a screen (Morning list) until WhatsApp is connected.**
+- **Patient pages open from a signed link, never an OTP.** The link is 36 random letters and digits; only its scrambled form is stored, so it is shown once when made and cannot be shown again, only replaced.
+- **The bedside page shows the bed number, not the patient's name**, since the QR code may be seen by visitors.
+- **A patient's own low score opens service recovery exactly as a staff-recorded one does.**
+- **The public database client never reuses an earlier reply**, so a page taken down or a link already used cannot look live.

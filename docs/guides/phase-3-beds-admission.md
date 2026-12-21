@@ -122,3 +122,32 @@ Only one opinion per speciality can be waiting at a time.
 ![Next 7 days](img/p3-forecast.png)
 
 This is only as good as the expected discharge dates. A patient with no date is counted as staying.
+
+## 12. Bedside QR code and feedback link
+
+On a patient's stay screen, under Requests, press **Bedside QR code and feedback link**.
+
+![Links for the patient](img/p3-patient-links.png)
+
+### Bedside QR code
+
+1. Press **Make the bedside QR code**. The code and its link are shown once: print it or show it to the patient before leaving the page.
+2. The patient or attendant scans it with the phone camera. No app, no sign-in and no SMS code.
+3. They tap what they need: housekeeping, a nurse, food, a repair, a question about the bill or for the doctor. The right desk gets the task at once, marked "asked by the patient".
+
+![The page the patient sees](img/p3-bedside-page.png)
+
+- The page shows the bed number, never the patient's name.
+- It is in the patient's language (English, Gujarati or Hindi).
+- It stops working when the patient goes home. Making a new code switches the old one off.
+- Treat the code like a key: give it only to the patient or their attendant.
+
+### Feedback link
+
+Press **Make the feedback link**, choose "the day they go home" or "30 days after", and send the link to the patient. They give a score from 0 to 10 themselves.
+
+![The feedback page](img/p4-feedback-page.png)
+
+- A score of 6 or lower opens a service recovery case for the unit head, as when staff record it.
+- The link takes one answer and works for 14 days.
+- Until WhatsApp is connected, the link has to be shared by hand (shown on the screen, or as a QR code).

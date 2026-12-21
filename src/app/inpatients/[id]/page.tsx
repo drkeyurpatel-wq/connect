@@ -171,6 +171,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
 
       <section id="requests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold">Requests ({openRequests.length} open)</h2>
+        <Link href={`/inpatients/${s.id}/links`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Bedside QR code and feedback link</Link>
         {openRequests.length > 0 ? (
           <ul className="mt-2 space-y-2">
             {openRequests.map((q) => (

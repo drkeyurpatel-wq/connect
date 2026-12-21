@@ -1,5 +1,23 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Patient pages without sign-in: bedside QR requests and a feedback link
+
+Built:
+
+- `0066_patient_links.sql`, `0067`: signed links for a patient (only a scrambled form is stored; staff cannot read it). Rules to make a link, for the bedside page to list the request types and what is already asked, for a patient to raise a request (same request twice answered as "already asked"; at most 5 in a minute and 8 open), and for a patient to give a feedback score once (6 or lower opens a service recovery case). A bedside link stops at discharge and lasts 30 days; a feedback link lasts 14 days. Making a new link switches the old one off.
+- Screens: staff page **Bedside QR code and feedback link** on a stay (makes a link and shows it once with its QR code; lists links made and how often they were opened). Public, no sign-in: `/b/<link>` (bedside requests) and `/s/<link>` (feedback), in the patient's language. The bedside page shows the bed, never the name. Guide: section 12 of `docs/guides/phase-3-beds-admission.md`.
+
+How it was tested: 17 database checks, rolled back (no bedside link for a discharged stay; a wrong link gives nothing; a request makes a task for the right desk marked as asked by the patient; the same request again is "already"; an unknown kind refused; the per-minute limit held on the sixth; a patient cannot read the links table; an old link stops when a new one is made; the survey takes one answer, drops unknown tags, and a score of 3 opens one recovery case for the unit head; a bedside link cannot be used on the survey; after discharge the bedside page says the stay has ended). Then a 15-step browser walk on a production build at phone width, as staff and as a patient in a separate browser with no sign-in, in Gujarati. Typecheck, lint, build and 27 tests pass.
+
+Found and fixed:
+
+- **Public pages could show an out-of-date answer.** The server reused an earlier reply from the database for the same call, so an answered feedback link still showed the form in a fresh browser. The public database client now asks afresh every time. This also covers the landing pages, the enquiry form, event registration and the lead API, which use the same client; on those it could have kept a taken-down page showing and under-counted visits.
+- Staff could read the scrambled form of a link (`0067`).
+
+Test leftovers, switched off: one practice person (`H1-00000910`; `908` and `909` were drawn by rolled-back tests) with a stay, three links, a request and three answers. The next real person gets `H1-00000911`.
+
+Stubbed or not built: a complaint raised from the bedside page (requests only); sending the links on WhatsApp; request type names are shown as entered, not translated; a patient's answer does not tick the discharge "feedback" step or close a follow-up; the Gujarati and Hindi wording needs a native speaker's check; the outcome questionnaires at day 90, 180 and 365.
+
 ## 21 Dec 2026 — Stay gaps: opinions from other specialities, shift handover, beds for the next 7 days, morning list
 
 Built:

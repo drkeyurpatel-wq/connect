@@ -113,3 +113,21 @@ export async function closeOpinion(_prev: StayState, formData: FormData): Promis
   revalidatePath(`/inpatients/${parsed.data.id}`); revalidatePath('/inpatients'); revalidatePath('/');
   return { saved: true };
 }
+
+export type LinkState = { error?: string; url?: string; qr?: string; kind?: string };
+
+/** Makes a new bedside or feedback link for a patient and shows it once, with its QR code. Making a new one switches the old one off. */
+export async function makePatientLink(_prev: LinkState, formData: FormData): Promise<LinkState> {
+  const parsed = z.object({ id: uuid, purpose: z.enum(['bedside', 'survey']), moment: z.enum(['discharge', 'day30']).or(z.literal('')) })
+    .safeParse({ id: formData.get('admission_id'), purpose: formData.get('purpose'), moment: formData.get('moment') ?? '' });
+  if (!parsed.success) return { error: 'Open the patient again and retry.' };
+  const { data, error } = await createClient().schema('crm').rpc('patient_link_issue', { p_admission: parsed.data.id, p_purpose: parsed.data.purpose, p_moment: parsed.data.moment || null });
+  if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
+  const { headers } = await import('next/headers');
+  const h = headers();
+  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}`;
+  const url = `${origin}/${parsed.data.purpose === 'bedside' ? 'b' : 's'}/${data as string}`;
+  const QRCode = (await import('qrcode')).default;
+  const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
+  return { url, qr, kind: parsed.data.purpose };
+}
