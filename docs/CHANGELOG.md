@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Referring doctor's own link
+
+- `0077_referrer_link.sql`: on a referrer's page, "Make the doctor's link" shows a link and QR code once (good for 180 days; making a new one or "Stop the link" ends the old one). The doctor opens `/r/<link>` on their phone without signing in and can send a patient with a short note, ticking that the patient agreed to share updates. Each patient becomes a lead from source "Referrer" and a referral, the same as when staff add one. The page lists the patients the doctor sent in the last six months, first name and initial only. Progress (in touch, appointment, seen, admitted, went home, with dates) shows only where the patient agreed and has not withdrawn. No diagnosis and no amounts are shown. Limits: 10 patients an hour and 30 a day per link; the same number sent twice in a day is taken once.
+
+How it was tested: rolled-back database checks. Staff made a link. Without signing in, the page opened and two patients were sent, one sharing and one not. A repeat was taken once and a bad entry was refused. The list showed status only for the sharing patient. Making a new link stopped the old one, and stopping ended the new one. Without signing in, nobody can make links or read the link table, and staff cannot read the scrambled key. Typecheck and lint pass. The screens are walked in the browser crawl that follows.
+
+Stubbed: the link is sent to the doctor by hand (copy or QR); sending it on WhatsApp waits for the WhatsApp provider.
+
 ## 21 Dec 2026 — Event log closed
 
 The last open security item in our own code.

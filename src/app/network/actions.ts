@@ -137,3 +137,27 @@ export async function addCorporateLead(_prev: NetState, formData: FormData): Pro
   revalidatePath('/network', 'layout'); revalidatePath('/leads');
   return { saved: true };
 }
+
+export type ReferrerLinkState = { error?: string; url?: string; qr?: string; stopped?: boolean };
+
+/** Makes the referring doctor's own link and shows it once with a QR code. Making a new one stops the old one. */
+export async function makeReferrerLink(_prev: ReferrerLinkState, formData: FormData): Promise<ReferrerLinkState> {
+  const id = uuid.safeParse(formData.get('referrer_id'));
+  if (!id.success) return { error: 'Open the referrer again and retry.' };
+  const crm = createClient().schema('crm');
+  if (formData.get('stop') === 'yes') {
+    const { error } = await crm.rpc('referrer_link_revoke', { p_referrer: id.data });
+    if (error) return { error: plain(error.code, error.message) };
+    revalidatePath(`/network/referrers/${id.data}`);
+    return { stopped: true };
+  }
+  const { data, error } = await crm.rpc('referrer_link_issue', { p_referrer: id.data });
+  if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
+  const { headers } = await import('next/headers');
+  const h = headers();
+  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/r/${data as string}`;
+  const QRCode = (await import('qrcode')).default;
+  const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
+  revalidatePath(`/network/referrers/${id.data}`);
+  return { url, qr };
+}

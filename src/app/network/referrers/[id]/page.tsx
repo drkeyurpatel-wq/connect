@@ -7,6 +7,7 @@ import { todayIST } from '@/lib/appointments';
 import { REFERRER_KIND } from '@/lib/network';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { ReferralForm, VisitForm } from '../../NetForms';
+import { ReferrerLinkForm } from '../../ReferrerLinkForm';
 
 type R = { id: string; centre_name: string; kind: string; full_name: string; clinic_name: string | null; speciality_text: string | null; area: string | null; city: string | null; mobile: string | null; clinic_timings: string | null; tier: string; owner_name: string | null; notes: string | null; active: boolean; last_visit_at: string | null; next_visit_on: string | null; visit_due: boolean; referrals: number; referrals_90_days: number; stopped_sending: boolean };
 type Visit = { id: string; visited_at: string; notes: string; next_visit_on: string | null; latitude: number | null; longitude: number | null; by: { full_name: string } | null };
@@ -20,10 +21,12 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
   const { data } = await crm.from('referrer_live').select('id, centre_name, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_name, notes, active, last_visit_at, next_visit_on, visit_due, referrals, referrals_90_days, stopped_sending').eq('id', params.id).maybeSingle();
   const r = data as R | null;
   if (!r) notFound();
-  const [v, s] = await Promise.all([
+  const [v, s, lk] = await Promise.all([
     crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, by:visited_by(full_name)').eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(50),
     crm.from('referral_live').select('id, person_id, full_name, health1_id, note, referred_on, share_status, seen_on, admitted_at, discharged_at, is_training').eq('referrer_id', r.id).order('referred_on', { ascending: false }).limit(200),
+    crm.from('referrer_link').select('created_at, last_used_at, uses, expires_at').eq('referrer_id', r.id).is('revoked_at', null).is('deleted_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
+  const live = lk.data as { created_at: string; last_used_at: string | null; uses: number; expires_at: string } | null;
   const visits = (v.data ?? []) as unknown as Visit[]; const sent = (s.data ?? []) as Sent[];
   const can = permissions.has('network.manage');
   const reached = (x: Sent) => (x.discharged_at ? `Went home ${day(x.discharged_at)}` : x.admitted_at ? `Admitted ${day(x.admitted_at)}` : x.seen_on ? `Seen in OPD ${day(x.seen_on)}` : 'Not seen yet');
@@ -46,6 +49,15 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
         {can ? <Link href={`/network/referrers/${r.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change details</Link> : null}
       </section>
 
+
+      {can && r.active ? (
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="text-base font-semibold">The doctor’s own link</h2>
+          <p className="mt-1 text-sm text-slate-700">A page the doctor opens on their phone without signing in, to send a patient with a note and see how patients they sent are doing (only where the patient agreed).</p>
+          <p className="mt-1 text-sm text-slate-600">{live ? `Link working since ${formatDateTimeIST(live.created_at)}, until ${day(live.expires_at)} · ${live.uses ? `opened ${live.uses} times, last ${formatDateTimeIST(live.last_used_at ?? live.created_at)}` : 'not opened yet'}` : 'No link working now.'}</p>
+          <div className="mt-3 max-w-md"><ReferrerLinkForm referrerId={r.id} live={live} /></div>
+        </section>
+      ) : null}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="text-base font-semibold">Visits ({visits.length})</h2>

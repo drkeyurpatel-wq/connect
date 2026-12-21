@@ -272,3 +272,5 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The raw event log is for audit only.** Staff screens read events through the checked timeline; reading the table itself needs the right to see the audit log.
 - **"Money" in an event means amounts in paise and the estimate change percent.** Call-score totals are not money and stay visible.
 - **This session's work is on its own branch with its own draft pull request, based on the earlier session's branch**, because this session can push only to its own branch. Merge the earlier pull request first.
+- **A referring doctor sees first name and initial only** of patients they sent, so a forwarded link exposes little. Progress is shown only with the patient's standing agreement.
+- **A referring doctor's link lasts 180 days** and is replaced, not shown again; staff make a new one when needed.

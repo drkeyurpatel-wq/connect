@@ -246,8 +246,10 @@ Every event has these fields. The payload tables below list only what is specifi
 
 | Event | Raised when | Payload |
 | --- | --- | --- |
-| `referral.received` | A referrer sends a patient | `referral_id`, `referrer_id` |
+| `referral.received` | A referrer sends a patient (staff screen, or the doctor's own link) | `referral_id`, `referrer_id`, `raised_via` (`referrer_link` when sent from the link) |
 | `referral.status.shared` | The referrer is told the status, with consent | `referral_id`, `status_code` |
+| `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
+| `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |
 | `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
 | `camp.registration.created` | Someone registers at a camp | `camp_registration_id`, `camp_id` |
 | `corporate.contract.expiring` | A contract nears its end date | `corporate_account_id`, `expires_on` |

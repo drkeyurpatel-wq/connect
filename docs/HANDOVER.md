@@ -31,8 +31,8 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 
 ## 3. Next steps, in order
 
-1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0077`.
-2. **Referring doctor's own link**: a signed link (reuse the `crm.patient_link` pattern from `0066`) for a referrer to send a patient with a short note and see the status of patients they sent, only where the patient agreed (`referral` has the share-status tick).
+1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0078`.
+2. ~~Referring doctor's own link~~ Done 21 Dec 2026 (`0077`, page `/r/<link>`).
 3. **Offline checklists** for the pre-admission checklist, the same way as rounds (`src/lib/round-queue.ts`, `public/sw.js`, `0071`).
 4. Other leftovers that need nobody: outcome-score report by doctor; patient self-answer for outcome questions; editing the days of a questionnaire and the certificate signature names on screen; a contract-ending task; camp screening capture; more office screens in the word list.
 5. Things that need the owner or others (ask once, do not block on them): WhatsApp provider and numbers; DialShree API and a sample call-log export; speech-to-text engine and its cost; Meta/Google/Google Business Profile access; call centre working hours; real wards, beds, theatres, doctors and prices for Shilaj; a native speaker for the labels; the Medical Director for the outcome questions; longer PINs or a second step for group roles; in Supabase Auth, confirm email sign-up is off and switch on leaked-password protection; the `prototype-v0` tag on commit `e094916` and making the repository private (this session cannot push tags).
@@ -44,7 +44,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 **Database**
 
 - Supabase project `yqyfmnemvedpqnkfraro`. There is only this one database, and it is live for the website. All new work is in schema `crm` (API-exposed) and `crm_private` (security-definer workers). Thin `language sql` wrappers in `crm` call the workers.
-- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0077`.
+- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0078`.
 - **Never put DELETE or DROP in any SQL, even in a test that rolls back.** Supabase asks the owner to confirm, the prompt times out, and the tool is unusable for that turn. Use `create or replace`, `alter policy`, `revoke`/`grant`, and soft delete (`deleted_at`).
 - New table pattern: `id`, `centre_id`, `created_at`, `created_by`, `updated_at`, `deleted_at`; `touch_updated_at` trigger; row-level security on; policies; `revoke insert, update, delete … from authenticated` when writes go through functions (default privileges grant them otherwise); then `select crm_private.attach_audit();`.
 - Permission helpers: `crm_private.current_staff_id()`, `can(permission, centre)`, `can_any(permission)`, `sees_centre(centre)`. `can(p, null)` is true only for a group-level holder.
