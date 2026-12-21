@@ -9,7 +9,7 @@ const ITEMS: [keyof Ratings, string][] = [['doctor', 'Doctor'], ['nursing', 'Nur
 type Ratings = { doctor: number; nursing: number; room: number; food: number; billing: number };
 
 /** Bedside rounds for the whole ward on one screen. Every round is saved on the phone first, then sent, so a dead network loses nothing. */
-export function RoundsBoard({ patients, loadedAt }: { patients: RoundPatient[]; loadedAt: string }) {
+export function RoundsBoard({ patients, loadedAt, staffId }: { patients: RoundPatient[]; loadedAt: string; staffId: string }) {
   const [queue, setQueue] = useState<QueuedRound[]>([]);
   const [online, setOnline] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function RoundsBoard({ patients, loadedAt }: { patients: RoundPatient[]; 
   async function save(p: RoundPatient) {
     if (!complete) return;
     const item: QueuedRound = {
-      client_ref: crypto.randomUUID(), admission_id: p.id, label: `${p.bed ? `Bed ${p.bed} · ` : ''}${p.name}`, done_at: new Date().toISOString(),
+      client_ref: crypto.randomUUID(), staff_id: staffId, admission_id: p.id, label: `${p.bed ? `Bed ${p.bed} · ` : ''}${p.name}`, done_at: new Date().toISOString(),
       ...(ratings as Ratings), comment: comment.trim().slice(0, 500),
     };
     addToQueue(item);

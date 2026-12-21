@@ -69,7 +69,7 @@ export function PageBlocks({ blocks, lang, form }: { blocks: Block[]; lang: Lang
             return (
               <section key={i}>{heading}
                 <p className="mt-2 whitespace-pre-line text-base">{str(b.address)}</p>
-                {str(b.map_url) ? <a href={str(b.map_url)} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-14 items-center justify-center rounded-lg border border-brand px-4 text-lg font-semibold text-brand">{w.directions}</a> : null}
+                {/^https:\/\//i.test(str(b.map_url)) ? <a href={str(b.map_url)} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-14 items-center justify-center rounded-lg border border-brand px-4 text-lg font-semibold text-brand">{w.directions}</a> : null}
               </section>
             );
           case 'call':

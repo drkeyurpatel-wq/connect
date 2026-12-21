@@ -140,12 +140,18 @@ export type QueuedRoundResult = { ok: true } | { ok: false; retry: boolean; reas
  */
 export async function sendQueuedRound(item: unknown): Promise<QueuedRoundResult> {
   const rating = z.number().int().min(1).max(5);
-  const parsed = z.object({ client_ref: uuid, admission_id: uuid, done_at: z.string().datetime(), doctor: rating, nursing: rating, room: rating, food: rating, billing: rating, comment: z.string().max(500) }).safeParse(item);
+  const parsed = z.object({ client_ref: uuid, staff_id: uuid, admission_id: uuid, done_at: z.string().datetime(), doctor: rating, nursing: rating, room: rating, food: rating, billing: rating, comment: z.string().max(500) }).safeParse(item);
   if (!parsed.success) return { ok: false, retry: false, reason: 'This round was not complete.' };
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, retry: true, reason: 'Sign in to send the rounds saved on this phone.' };
-  const { admission_id, ...rest } = parsed.data;
+  // A round is sent only under the sign-in of the person who took it, never under whoever uses the phone next.
+  const { data: me } = await supabase.schema('crm').rpc('my_profile');
+  if ((me as { staff_id?: string } | null)?.staff_id !== parsed.data.staff_id) {
+    return { ok: false, retry: true, reason: 'This round was taken by someone else on this phone. It will be sent when they sign in.' };
+  }
+  const { admission_id, staff_id: _taker, ...rest } = parsed.data;
+  void _taker;
   const { error } = await supabase.schema('crm').rpc('round_record', { p_admission: admission_id, p: rest });
   if (error) {
     if (!error.code || /^(08|53|57|PGRST3)/.test(error.code)) return { ok: false, retry: true, reason: 'The server could not be reached.' };

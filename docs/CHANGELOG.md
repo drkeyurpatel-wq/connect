@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Security review and fixes
+
+Three independent reviews (public surface, database rules, staff-side code) and the Supabase security advisor. Twelve findings fixed: one high, six medium, five low. The full list, what was checked and found sound, and what is still open are in `docs/SECURITY_REVIEW.md`.
+
+- `0073_security_review_fixes.sql`: `raise_event` limited to practice journeys; direct writes to patient tables closed; role and permission changes limited to group-level holders; delegates' typed mobile numbers closed; public forms no longer overturn a consent withdrawal; sign-in lock that grows and no longer reveals staff mobiles.
+- Code: redirects after sign-in stay inside the app (`safePath`, with tests); a missing idle marker counts as idle; the prototype API answers 410; the old Google webhook fails closed; map links must be https; a waiting round is sent only by the person who took it. Next.js 14.2.15 to 14.2.35.
+
+How it was tested: 20 database checks, rolled back, one per fix including that the legitimate path still works (a practice journey still starts; a unit head can still give a ward role and reset an ordinary PIN; consent set on the patient screen still records). A browser walk on a production build: the four redirect cases, the switched-off routes, the idle marker, and ordinary screens that touch the changed tables (patient edit, event and delegate, rounds, staff roles). Typecheck, lint, build and 39 tests pass.
+
+Side effects staff will notice: closing the browser now asks for the PIN again; a unit head can no longer edit roles or their rights (a group admin does); after five wrong PINs the screen keeps saying the PIN is wrong until the right one is typed, which then shows how long the lock has left.
+
+Test leftovers, switched off: one practice person (`H1-00000922`). The next real person gets `H1-00000923`.
+
 ## 21 Dec 2026 — Outcome questions at day 90, 180 and 365
 
 Built:

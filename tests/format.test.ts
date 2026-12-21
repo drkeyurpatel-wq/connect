@@ -69,3 +69,17 @@ describe('parseRupees', () => {
     expect(parseRupees('')).toBeNull();
   });
 });
+
+import { safePath } from '@/lib/session';
+
+describe('where sign-in may send someone', () => {
+  it('keeps paths inside the app', () => {
+    expect(safePath('/leads?view=open')).toBe('/leads?view=open');
+    expect(safePath('/')).toBe('/');
+  });
+  it('turns anything that could leave the app into the home screen', () => {
+    for (const bad of ['https://evil.example/login', '//evil.example', '/\\evil.example', 'evil.example', '', null, undefined, '/ok\nSet-Cookie: x']) {
+      expect(safePath(bad)).toBe('/');
+    }
+  });
+});

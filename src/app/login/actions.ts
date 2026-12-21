@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
 import { SEEN_COOKIE } from '@/lib/staff';
+import { safePath } from '@/lib/session';
 
 export type SignInState = { error?: string };
 
@@ -41,5 +42,5 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
 
   cookies().set(SEEN_COOKIE, String(Date.now()), { httpOnly: true, sameSite: 'lax', secure: true, path: '/' });
   const next = parsed.data.next;
-  redirect(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+  redirect(safePath(next));
 }

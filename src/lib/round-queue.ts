@@ -1,6 +1,8 @@
 // Bedside rounds waiting on this phone to be sent. Browser only.
 export type QueuedRound = {
   client_ref: string; admission_id: string; label: string; done_at: string;
+  /** Who took the round. Only that person's sign-in sends it. */
+  staff_id: string;
   doctor: number; nursing: number; room: number; food: number; billing: number; comment: string;
   /** Set when the server refused it for good (for example the patient has gone home). */
   refused?: string;

@@ -38,7 +38,7 @@ export default async function RoundsPage() {
         <>
           <p className="mt-1 text-sm text-slate-600">Tap a patient, give the five ratings, save. Open this screen once at the start of the shift; after that it works even where there is no network.</p>
           <div className="mt-3"><FilterBar fields={['centre']} path="/rounds" /></div>
-          <RoundsBoard patients={patients} loadedAt={formatDateTimeIST(new Date().toISOString())} />
+          <RoundsBoard patients={patients} staffId={profile.staff_id} loadedAt={formatDateTimeIST(new Date().toISOString())} />
         </>
       )}
     </StaffShell>

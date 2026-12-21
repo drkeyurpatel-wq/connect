@@ -265,4 +265,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Outcome questionnaires are chosen by the speciality of the stay**, since procedures are not yet recorded on every admission.
 - **An outcome score is out of 100, 100 best**: each answer is turned to 0 to 10 with the good end at 10, and averaged.
 - **Outcome follow-ups reuse the follow-up desk's list and rules** (three tries, concern goes to the doctor's team) instead of a separate queue.
+- **Roles and what each role may do are group-wide settings**, changed only by someone with a group-level role. Unit heads give centre roles to their own staff.
+- **"Locked" is told only to someone who typed the right PIN**, so the sign-in screen cannot be used to find out who works here.
+- **Closing the browser ends the working session** on that computer; the PIN is asked again.
+- **A public form never changes a consent choice that is already on record.**
 

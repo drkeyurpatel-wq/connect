@@ -11,6 +11,10 @@ export async function middleware(request: NextRequest) {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return NextResponse.next();
   }
+  // The earlier prototype's own API. Nothing in the app calls it any more, and it wrote with full database rights, so it is switched off.
+  if (pathname === '/api/leads' || pathname.startsWith('/api/leads/') || pathname.startsWith('/api/dashboard/')) {
+    return NextResponse.json({ error: 'gone', message: 'This endpoint is no longer in use.' }, { status: 410 });
+  }
   if (PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
@@ -52,7 +56,8 @@ export async function middleware(request: NextRequest) {
     // Shared desktops: a screen left alone for too long asks for the PIN again.
     const seen = Number(request.cookies.get(SEEN_COOKIE)?.value ?? 0);
     const now = Date.now();
-    if (seen && now - seen > IDLE_MINUTES * 60_000) {
+    // A missing marker counts as idle too: it goes when the browser is closed, and it must not be possible to skip the PIN by removing it.
+    if (!seen || now - seen > IDLE_MINUTES * 60_000) {
       const outUrl = request.nextUrl.clone();
       outUrl.pathname = '/auth/sign-out';
       outUrl.search = '?reason=idle';
