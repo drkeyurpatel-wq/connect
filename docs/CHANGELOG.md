@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Contract renewal reminders and outcome scores by doctor
+
+- **Corporate contracts:** 60 days before a contract ends, the account's owner (or the marketing head) gets "Renew the contract with <company> (ends <date>)" in My work, due 14 days before the end and opening the corporate account. A nightly job raises it once per contract; none is raised when a newer contract has already been entered. Late ones go to the unit head.
+- **Reports → Outcome scores:** the outcome answers taken at 90, 180 and 365 days after discharge, by doctor, questionnaire and day: how many answered, the average, best and worst score, with the Excel download every report has. Doctors see their own patients' answers.
+- `0089_contract_ending_and_outcome_report.sql`.
+
+How it was tested: rolled-back database checks (a practice contract ending in 30 days gave one task for the marketing head due 14 days before the end; a second run made no duplicate; entering the renewal stopped further tasks; two outcome answers for a doctor gave 2 answers, average 69, best 70, worst 68). In the browser: the new report tab, its empty message and its download.
+
 ## 21 Dec 2026 — Grievance register (NABH)
 
 - **`/grievances`** (menu: In hospital → Grievance register): every complaint from a patient, family member or visitor, by any channel (desk, phone, email, WhatsApp, letter, feedback form, online review, ward). Each has a reference number (GRV-26-00001 onwards), what it is about (doctor, nursing, room, food, billing, waiting time, staff behaviour, cleanliness, building and equipment, patient safety, other) and a severity (minor, major, critical).
