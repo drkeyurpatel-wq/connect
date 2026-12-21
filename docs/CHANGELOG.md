@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Package price catalogue
+
+- **`/packages`** (menu: Before admission → Package prices), for the call centre, counsellors and front desk: find a procedure or speciality and see its price at each centre by room type and who pays, the usual stay, what the package includes and what it does not. Filter by centre (the shared filter) and by who pays.
+- **Load prices from a sheet** (`/packages/import`, for admins who manage settings): one CSV row per price with Procedure, Speciality, Centre (or All), Room type, Who pays, Price in rupees (Indian commas are fine), Stay days, Includes, Excludes, Note. New procedures are added; a price for the same procedure, centre, room and payer is updated, not doubled; rows that cannot be used are listed with the reason. `0085_package_catalogue.sql` adds stay days, includes, excludes and note to package prices, the catalogue view and the loader.
+- The same prices still start an estimate on the admission case, as before.
+
+How it was tested: rolled-back database checks (a price for All centres becomes six; a bad payer and an unknown centre are refused with the reason; loading again updates six prices instead of adding; a front-desk login cannot change prices and sees only its centre's prices). In the browser: the empty screen points to the loader; a practice sheet of four rows loaded 8 prices and 2 procedures and named the bad row; the search, the centre table, includes and excludes, and the Insurance filter all showed correctly. A new test covers the sheet reader (`tests/package-sheet.test.ts`). The practice prices were removed. No real prices are loaded yet.
+
 ## 21 Dec 2026 — Insurer, TPA and scheme list
 
 `0084_payer_master.sql` fills the payer list the cashless desk picks from: 5 government schemes (PMJAY / MA Gujarat, MAA Yojana Rajasthan, CGHS, ESIC, ECHS), 33 insurance companies, 16 TPAs and 2 corporates, beside Self-pay.

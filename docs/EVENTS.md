@@ -254,6 +254,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `insurance.request.answered` | The question is answered | same |
 | `insurance.request.decided` | The insurer approves, approves part or refuses | same |
 | `insurance.request.withdrawn` | The request is withdrawn | same |
+| `package.prices.loaded` | An admin loads package prices from a sheet | `rows`, `procedures_added`, `prices_added`, `prices_updated`, `rows_skipped` |
 | `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
 | `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
 | `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |

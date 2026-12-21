@@ -56,7 +56,6 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 
 Each is optional; none needs an outside service unless marked.
 
-- **Package catalogue:** fixed-price packages by procedure and room type, used by the estimate, landing pages and call scripts.
 - **Ambulance and transfer-in log:** calls received, vehicle sent, arrival time, source hospital.
 - **Patient documents:** upload and share reports, discharge summary and bills on a signed link (storage is already in place).
 - **Birthday and anniversary greetings, vaccination and screening reminders** from the recall engine (WhatsApp provider).

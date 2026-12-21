@@ -370,5 +370,6 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('doctor.waited', 'waited', 'રાહ જોઈ', 'इंतज़ार किया', false),
   ('doctor.late', 'Late', 'મોડું', 'देर', false),
   ('nav.huddle', 'Daily huddle', 'દૈનિક હડલ', 'दैनिक हडल', false),
-  ('nav.cashless', 'Insurance', 'વીમો', 'बीमा', false)
+  ('nav.cashless', 'Insurance', 'વીમો', 'बीमा', false),
+  ('nav.packages', 'Package prices', 'પેકેજ ભાવ', 'पैकेज दाम', false)
 on conflict (key) do nothing;
