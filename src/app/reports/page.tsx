@@ -8,6 +8,8 @@ import { minutes, openLink, percent } from '@/lib/cockpit';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { Block, DayRange, Num } from '../cockpit/Parts';
+import { compare, previousDays, REPORT_TABS, type Change } from '@/lib/reports';
+import { formatDateIST as day } from '@/lib/format';
 
 const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
 const QUALITY: Record<string, { label: string; to: string }> = {
@@ -47,6 +49,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
   const days = `from=${from}&to=${to}`;
   const card = 'rounded-xl border border-slate-200 bg-white p-4';
   const none = (text: string) => <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{text}</p>;
+
+  // The headline numbers of this tab against the same number of days just before.
+  const prev = previousDays(from, to);
+  const headline = REPORT_TABS[tab]?.headline;
+  let changes: Change[] = [];
+  if (can && headline) {
+    const [nowRows, beforeRows] = await Promise.all([
+      get<Record<string, unknown>>(headline.fn),
+      get<Record<string, unknown>>(headline.fn, { p_from: prev.from, p_to: prev.to, p_centre: filters.centre ?? null }),
+    ]);
+    changes = compare(headline, nowRows, beforeRows);
+  }
 
   let body: React.ReactNode = null;
   if (tab === 'opd') {
@@ -368,6 +382,27 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
           </nav>
           <DayRange from={from} to={to} today={today}><input type="hidden" name="tab" value={tab} /></DayRange>
           <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Practice records are left out.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <a href={`/reports/export?tab=${tab}&${days}`} className="flex h-11 items-center rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Download for Excel</a>
+            <span className="text-xs text-slate-500">The same days and centre as on screen. Each download is written to the log.</span>
+          </div>
+          {changes.length > 0 ? (
+            <section className={`mt-3 ${card}`}>
+              <h2 className="text-base font-semibold">Against the {prev.days === 1 ? 'day' : `${prev.days} days`} before</h2>
+              <p className="text-xs text-slate-500">{day(prev.from)}{prev.from !== prev.to ? ` to ${day(prev.to)}` : ''}</p>
+              <ul className="mt-2 divide-y divide-slate-100">
+                {changes.map((c) => (
+                  <li key={c.label} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span className="min-w-0">{c.label}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="font-semibold">{c.now}</span> <span className="text-slate-500">was {c.before}</span>{' '}
+                      <span className={`font-semibold ${c.tone === 'good' ? 'text-emerald-700' : c.tone === 'bad' ? 'text-red-700' : 'text-slate-600'}`}>{c.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {body}
         </>
       )}

@@ -260,4 +260,6 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Every round goes through the phone's own waiting list**, online or not, so there is one path and a round is never lost between the tap and the server.
 - **A round keeps the time it was taken on the phone**, within the last 48 hours; outside that the server's time is used.
 - **Signing out clears the kept Rounds screen but not rounds still waiting to be sent.**
+- **A report is compared with the same number of days just before it**, not with the same dates last month, so any range the user picks has a fair comparison.
+- **Downloading a report needs only the right to see reports** (figures, no patient lists), and is logged. Downloading a list of people still needs "Download lists".
 

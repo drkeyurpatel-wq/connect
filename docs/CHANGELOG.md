@@ -1,5 +1,19 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Reports: compared with the days before, and a download for Excel
+
+Built:
+
+- `src/lib/reports.ts`: one description of every Reports tab (what it reads, which numbers are compared, the columns of its download), and the rules for "the same number of days just before" and for whether a change is good news.
+- Reports screen: a box **Against the days before** on ten tabs, and a **Download for Excel** button on all eleven (`/reports/export`), for the same days and centre as on screen. The download writes an `export` row to the audit log.
+- No database change.
+
+How it was tested: 5 new unit tests (previous days across a month end and for one day; sums; direction and tone of a change; no percentage from zero; every compared number exists in its tab's source). A browser walk on a production build at phone width: all eleven tabs load with their comparison (ten) and a download that answers 200 with the right header rows; a wrong tab gives 404; a visitor is sent to sign-in; 11 downloads made 11 audit rows. Typecheck, lint, build and 37 tests pass.
+
+Not checked with real figures: the live database has almost no reportable activity, so every comparison read "0 was 0" except Work done in time ("2 was 0, up 2"), which counts tasks left over from testing. The arithmetic is covered by the unit tests.
+
+Limits: the comparison is of totals only (not per doctor or per agent, and not averages or percentages); no targets, since none are entered yet; no charts; the Things to tidy download shows short codes in its first column, not the sentences on screen.
+
 ## 21 Dec 2026 — Install on a phone, and bedside rounds without network
 
 Built:

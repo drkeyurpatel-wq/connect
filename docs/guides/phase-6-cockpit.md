@@ -91,3 +91,12 @@ On the cockpit, press **Morning list**. For the centre chosen it shows, in one p
 ![Morning list](img/p6-morning-list.png)
 
 It can be printed from the browser. Sending it on WhatsApp at 9 am waits for WhatsApp to be connected.
+
+## 8. Reports: against the days before, and a file for Excel
+
+![A report with its comparison](img/reports-compare.png)
+
+Every report tab (except Things to tidy) now starts with a box **Against the days before**. It takes the same number of days just before the ones you chose: for 1 to 21 December, that is 10 to 30 November. Each line shows the number now, what it was, and the change. Green means the move is good news, red means it is not.
+
+**Download for Excel** gives the tab as a file for the same days and centre as on screen. Amounts are in whole rupees. Each download is written to the log with your name.
+
