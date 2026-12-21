@@ -83,3 +83,11 @@ Green, underlined numbers open the list behind them, set to that centre and doct
 ## 6. What a doctor sees
 
 A doctor whose only role is "Consultant" sees their own patients on Appointments, OPD, Admissions, In-patients, Theatre, Follow-ups and Feedback. A doctor who also holds a wider role, such as Medical Director, sees the whole centre.
+
+## 7. Morning list
+
+On the cockpit, press **Morning list**. For the centre chosen it shows, in one page: late work, patients staying longer than expected, open complaints, who is expected to go home today, and who is coming in today and tomorrow with how ready each is.
+
+![Morning list](img/p6-morning-list.png)
+
+It can be printed from the browser. Sending it on WhatsApp at 9 am waits for WhatsApp to be connected.

@@ -234,3 +234,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Things to tidy" is as of now**, not for the days chosen.
 - **Consent on the patient screen is one Yes or No per kind of message**, for all channels. A "no" also switches off any channel that was separately on.
 - **Changing the mobile number keeps the old number** as a second number, since a family may still be reached on it.
+- **An opinion task goes to the named doctor when one is picked and that doctor has a login; otherwise to any consultant at the centre.** It goes up to the Medical Director if not answered.
+- **One opinion per speciality can be waiting for a patient at a time.**
+- **The bed forecast counts a patient with no expected discharge date as staying**, and counts overdue discharges as going home today.
+- **The 9 am digest is a screen (Morning list) until WhatsApp is connected.**

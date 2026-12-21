@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormState, useFormStatus } from 'react-dom';
-import { closeComplaint, closeRequest, openComplaint, raiseRequest, recordRound, setFlag, setPlan, type StayState } from './actions';
+import { askOpinion, closeComplaint, closeOpinion, closeRequest, openComplaint, raiseRequest, recordRound, setFlag, setPlan, type StayState } from './actions';
 
 type Option = { value: string; label: string };
 const control = 'w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
@@ -180,6 +180,53 @@ export function CloseComplaintForm({ admissionId, complaintId }: { admissionId: 
         <input name="note" required minLength={2} maxLength={500} className={`${control} h-12`} />
       </label>
       <Go label="Close complaint" tone="quiet" wide />
+      <Problem state={state} />
+    </form>
+  );
+}
+
+/** Ask a doctor of another speciality to see the patient. */
+export function OpinionForm({ admissionId, specialities, doctors }: { admissionId: string; specialities: Option[]; doctors: (Option & { speciality: string })[] }) {
+  const [state, action] = useFormState<StayState, FormData>(askOpinion, {});
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="admission_id" value={admissionId} />
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">Which speciality</span>
+        <select name="speciality_id" required defaultValue="" className={`${control} h-12`}>
+          <option value="" disabled>Pick one</option>
+          {specialities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">A named doctor (optional)</span>
+        <select name="consultant_id" defaultValue="" className={`${control} h-12`}>
+          <option value="">Any doctor of that speciality</option>
+          {doctors.map((o) => <option key={o.value} value={o.value}>{o.label} · {o.speciality}</option>)}
+        </select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">Why is the opinion needed?</span>
+        <textarea name="reason" required minLength={3} maxLength={500} rows={2} className={`${control} py-2`} />
+      </label>
+      <Go label="Ask for the opinion" tone="quiet" wide />
+      <Problem state={state} />
+    </form>
+  );
+}
+
+export function CloseOpinionForm({ admissionId, consultId }: { admissionId: string; consultId: string }) {
+  const [state, action] = useFormState<StayState, FormData>(closeOpinion, {});
+  return (
+    <form action={action} className="mt-2 space-y-2">
+      <input type="hidden" name="admission_id" value={admissionId} />
+      <input type="hidden" name="consult_id" value={consultId} />
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium">The opinion</span>
+        <textarea name="note" required minLength={3} maxLength={1000} rows={2} className={`${control} py-2`} />
+      </label>
+      <Go label="Record the opinion" tone="quiet" wide />
+      <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="cancel" value="yes" className="h-6 w-6" /><span>No longer needed (the note above says why)</span></label>
       <Problem state={state} />
     </form>
   );

@@ -91,3 +91,25 @@ export async function closeComplaint(_prev: StayState, formData: FormData): Prom
   refreshStay(parsed.data.id);
   return {};
 }
+
+/** Asks a doctor of another speciality to see the patient. They get a task with a 4-hour limit. */
+export async function askOpinion(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, speciality: uuid, consultant: uuid.or(z.literal('')), reason: z.string().trim().min(3).max(500) })
+    .safeParse({ id: formData.get('admission_id'), speciality: formData.get('speciality_id'), consultant: formData.get('consultant_id') ?? '', reason: formData.get('reason') });
+  if (!parsed.success) return { error: 'Pick the speciality and write why the opinion is needed.' };
+  const { error } = await createClient().schema('crm').rpc('cross_consult_request', { p_admission: parsed.data.id, p_speciality: parsed.data.speciality, p_consultant: parsed.data.consultant || null, p_reason: parsed.data.reason });
+  if (error) return { error: plain(error.code, error.message) };
+  revalidatePath(`/inpatients/${parsed.data.id}`); revalidatePath('/inpatients'); revalidatePath('/');
+  return { saved: true };
+}
+
+/** Records the other doctor's opinion, or cancels the request with a reason. */
+export async function closeOpinion(_prev: StayState, formData: FormData): Promise<StayState> {
+  const parsed = z.object({ id: uuid, consult: uuid, note: z.string().trim().min(3).max(1000) })
+    .safeParse({ id: formData.get('admission_id'), consult: formData.get('consult_id'), note: formData.get('note') });
+  if (!parsed.success) return { error: 'Write the opinion, or why it is no longer needed.' };
+  const { error } = await createClient().schema('crm').rpc('cross_consult_close', { p_consult: parsed.data.consult, p_note: parsed.data.note, p_cancel: formData.get('cancel') === 'yes' });
+  if (error) return { error: plain(error.code, error.message) };
+  revalidatePath(`/inpatients/${parsed.data.id}`); revalidatePath('/inpatients'); revalidatePath('/');
+  return { saved: true };
+}

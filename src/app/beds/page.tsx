@@ -44,7 +44,8 @@ export default async function BedsPage({ searchParams }: { searchParams: { statu
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Beds</h1>
-        {canView && centre ? <Link href={`/beds/wall?centre=${centre}`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
+        {canView ? <Link href="/beds/forecast" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Next 7 days</Link> : null}
+        {canView && centre ? <Link href={`/beds/wall?centre=${centre}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
         {canView ? <Link href="/admissions" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Arrivals</Link> : null}
       </div>
       {!canView ? (

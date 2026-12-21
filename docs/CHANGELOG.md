@@ -1,5 +1,20 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Stay gaps: opinions from other specialities, shift handover, beds for the next 7 days, morning list
+
+Built:
+
+- `0065_cross_consult_forecast.sql`: cross-consults (a request for a doctor of another speciality to see an in-patient) with a task for that doctor or any consultant, a 4-hour target and escalation to the Medical Director; rules to ask, to record the opinion and to cancel; and a forecast function giving expected arrivals, expected discharges and beds in use at the end of each of the next days.
+- Screens: an **Opinions from other specialities** section on the stay screen; **Shift handover** (per ward: plan, flags, opinions awaited, pending work; printable); **Beds → Next 7 days**; **Cockpit → Morning list** (late work, long stays, open complaints, going home today, coming in today and tomorrow with readiness). The opinion task on My work opens the patient's stay. Guides: sections 9 to 11 of `docs/guides/phase-3-beds-admission.md` and section 7 of `docs/guides/phase-6-cockpit.md`.
+
+How it was tested: 13 database checks, rolled back (a discharged stay, a missing reason and a doctor of another speciality refused; the task goes to a consultant with 240 minutes; a second ask while one is waiting refused; an empty answer refused; answered closes the task and cancelled cancels it; events written; the forecast for four days added up by hand as 1, 2, 2, 3 of 3 beds; a direct insert refused; an unknown login sees and does nothing). Then a 9-step browser walk on a production build at phone width with a made-up in-patient: ask, a second ask refused, the handover list showing the awaited opinion and pending work, the opinion recorded, the forecast, the morning list, a bad link, no overflow. Typecheck, lint, build and 27 tests pass.
+
+Not checked in the browser: picking a doctor of a different speciality (refused in the database test); the opinion task appearing on a consultant's own My work (the test login is not a consultant).
+
+Test leftovers, switched off: one practice person (`H1-00000907`; `906` was drawn by a rolled-back test) with a stay and an opinion. The next real person gets `H1-00000909` (`908` was drawn by a rolled-back test).
+
+Stubbed or not built: room upgrade and downgrade requests (need the tariff); the morning list sent on WhatsApp at 9 am; the family's daily update; diet, physiotherapy and attendant-pass requests as their own types (they can be added as request types in Settings); a notice to the requesting doctor when the opinion arrives.
+
 ## 21 Dec 2026 — Patient screen gaps: change details, change mobile, consent, undo a merge
 
 Built:

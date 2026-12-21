@@ -99,6 +99,8 @@ const LABELS: Record<string, string> = {
   'review.replied': 'Reply to a review recorded',
   'referral.received': 'Patient sent by a referring doctor',
   'referrer.visit.logged': 'Visit to a referring doctor logged',
+  'cross_consult.requested': 'Opinion asked from another speciality',
+  'cross_consult.responded': 'Opinion from another speciality given',
   'landing_page.created': 'Page made',
   'landing_page.published': 'Page put live',
   'landing_page.unpublished': 'Page taken down',

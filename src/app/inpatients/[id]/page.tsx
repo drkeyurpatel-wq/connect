@@ -11,7 +11,7 @@ import { ORDER_STATUS, URGENCY } from '@/lib/orders';
 import { addDays } from '@/lib/appointments';
 import { FitForm, PlanDischargeForm } from '../../discharge/DischargeForms';
 import { OrderForm, OrderStepButton } from '../../diagnostics/OrderForms';
-import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm } from '../StayForms';
+import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm, CloseOpinionForm, OpinionForm } from '../StayForms';
 
 type Stay = StayRow & {
   id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; date_of_birth: string | null; gender: string | null;
@@ -47,6 +47,15 @@ export default async function StayPage({ params }: { params: { id: string } }) {
   const openRequests = (reqs.data ?? []) as unknown as { id: string; note: string | null; created_at: string; type: { name: string } | null }[];
   const roundRows = (rounds.data ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[];
   const openComplaints = (complaintRows.data ?? []) as { id: string; department: string; detail: string | null; origin: string; created_at: string }[];
+  const [ccRows, spRows, docRows] = await Promise.all([
+    crm.from('cross_consult').select('id, reason, status, created_at, answered_at, answer_note, speciality:to_speciality_id(name), doctor:to_consultant_id(full_name), task:task_id(due_at)').eq('admission_id', s.id).neq('status', 'cancelled').is('deleted_at', null).order('created_at', { ascending: false }).limit(30),
+    crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
+    crm.from('consultant').select('id, full_name, speciality:speciality_id(name)').eq('centre_id', s.centre_id).eq('active', true).is('deleted_at', null).order('full_name'),
+  ]);
+  const opinions = (ccRows.data ?? []) as unknown as { id: string; reason: string; status: string; created_at: string; answered_at: string | null; answer_note: string | null; speciality: { name: string } | null; doctor: { full_name: string } | null; task: { due_at: string | null } | null }[];
+  const openOpinions = opinions.filter((o) => o.status === 'open');
+  const specialityOptions = ((spRows.data ?? []) as { id: string; name: string }[]).map((x) => ({ value: x.id, label: x.name }));
+  const doctorOptions = ((docRows.data ?? []) as unknown as { id: string; full_name: string; speciality: { name: string } | null }[]).map((x) => ({ value: x.id, label: x.full_name, speciality: x.speciality?.name ?? '' }));
   const canService = permissions.has('stay.service');
   const { data: dc } = await crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', s.id).is('deleted_at', null).maybeSingle();
   const discharge = dc as { id: string; status: string; planned_on: string | null } | null;
@@ -192,6 +201,31 @@ export default async function StayPage({ params }: { params: { id: string } }) {
               <div className="mt-2"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
             </details>
           ) : <div className="mt-3"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
+        ) : null}
+      </section>
+
+      <section id="opinions" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Opinions from other specialities ({openOpinions.length} waiting)</h2>
+        {opinions.length > 0 ? (
+          <ul className="mt-2 space-y-3">
+            {opinions.map((o) => {
+              const late = o.status === 'open' && o.task?.due_at ? new Date(o.task.due_at).getTime() < Date.now() : false;
+              return (
+                <li key={o.id} className={`rounded-lg px-3 py-2 ${o.status === 'open' ? (late ? 'bg-red-50' : 'bg-amber-50') : 'bg-slate-50'}`}>
+                  <p className="text-sm"><span className="font-medium">{o.speciality?.name ?? 'Speciality'}</span>{o.doctor ? ` · ${o.doctor.full_name}` : ''}<span className="break-words"> · {o.reason}</span></p>
+                  <p className="text-xs text-slate-700">Asked {formatDateTimeIST(o.created_at)}{o.status === 'open' ? (late ? ' · past the 4 hours allowed' : ' · waiting') : o.answered_at ? ` · answered ${formatDateTimeIST(o.answered_at)}` : ''}</p>
+                  {o.status === 'answered' && o.answer_note ? <p className="mt-1 whitespace-pre-line break-words text-sm">{o.answer_note}</p> : null}
+                  {o.status === 'open' && canPlan ? <CloseOpinionForm admissionId={s.id} consultId={o.id} /> : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {canPlan ? (
+          <details className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Ask for an opinion</summary>
+            <div className="mt-2"><OpinionForm key={opinions.length} admissionId={s.id} specialities={specialityOptions} doctors={doctorOptions} /></div>
+          </details>
         ) : null}
       </section>
 

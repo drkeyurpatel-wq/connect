@@ -50,7 +50,8 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
       <AutoRefresh seconds={10} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">In-patients</h1>
-        {canView && centre ? <Link href={`/inpatients/wall?centre=${centre}`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
+        {canView ? <Link href="/inpatients/handover" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Shift handover</Link> : null}
+        {canView && centre ? <Link href={`/inpatients/wall?centre=${centre}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
       </div>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include in-patients.</p>

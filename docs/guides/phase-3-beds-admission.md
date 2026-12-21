@@ -96,3 +96,29 @@ These are on each patient's stay screen (In-patients → tap the patient).
 While a complaint is open the patient carries a **Complaint open** flag on the board. It goes when the last complaint is closed.
 
 On the In-patients board each row now also shows the last round score, open requests, and "No round today" until the day's round is done.
+
+## 9. Opinion from another speciality
+
+On a patient's stay screen, under **Opinions from other specialities**:
+
+![Opinion](img/p3-opinion.png)
+
+1. Press **Ask for an opinion**, pick the speciality, optionally a named doctor, and write why.
+2. That doctor (or any doctor of the speciality) gets a task with 4 hours to answer. If it is not answered, it goes up to the Medical Director.
+3. The doctor opens the task from **My work**, writes the opinion and presses **Record the opinion**. Tick "No longer needed" to cancel instead.
+
+Only one opinion per speciality can be waiting at a time.
+
+## 10. Shift handover
+
+**In-patients → Shift handover** lists every patient of a ward with the plan for today, flags, opinions awaited and everything still pending. Read it out at the change of shift, or print it from the browser.
+
+![Shift handover](img/p3-handover.png)
+
+## 11. Beds for the next 7 days
+
+**Beds → Next 7 days** shows, for each day, how many patients are coming in (admission dates booked), how many are going home (expected discharge dates) and how many beds would be in use at the end of the day. A day that would be short of beds is shown in red.
+
+![Next 7 days](img/p3-forecast.png)
+
+This is only as good as the expected discharge dates. A patient with no date is counted as staying.
