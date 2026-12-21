@@ -20,7 +20,7 @@ export default async function EventEditPage({ params }: { params: { id: string }
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/events/${params.id}`} className="text-sm font-medium text-brand">‹ {String(e.name)}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Change event details</h1>
+      <h1 className="mt-2 page-title">Change event details</h1>
       <EventForm centres={((cs ?? []) as { id: string; name: string }[]).map((c) => ({ value: c.id, label: c.name }))} types={Object.entries(EVENT_TYPE).map(([value, label]) => ({ value, label }))} initial={initial} />
     </StaffShell>
   );

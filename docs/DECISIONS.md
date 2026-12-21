@@ -277,3 +277,4 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The menu follows the patient's journey**, not the order screens were built. Phones get a bottom bar with My work, Patients and Menu.
 - **The home dashboard uses the centre cockpit's counts for today**, read with the person's own rights, so nobody sees a number they could not open.
 - **One typeface family for three languages** (Hind Vadodara and Hind).
+- **The house style lives in `globals.css`** (`card`, `page-title`, button and field states), so a later change of look is made once, not on 150 screens.

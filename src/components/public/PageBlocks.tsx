@@ -29,7 +29,7 @@ export function PageBlocks({ blocks, lang, form }: { blocks: Block[]; lang: Lang
               <section key={i}>{heading}
                 <ul className="mt-3 space-y-3">
                   {rows(b.items).map((d, j) => (
-                    <li key={j} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <li key={j} className="card p-4">
                       <span className="block text-lg font-semibold">{d[0]}</span>
                       {d[1] ? <span className="block text-sm text-slate-600">{d[1]}</span> : null}
                       {d[2] ? <span className="mt-1 block text-base">{d.slice(2).join(' | ')}</span> : null}
@@ -40,7 +40,7 @@ export function PageBlocks({ blocks, lang, form }: { blocks: Block[]; lang: Lang
             );
           case 'package':
             return (
-              <section key={i} className="rounded-xl border border-slate-200 bg-white p-5">
+              <section key={i} className="card p-5">
                 <h2 className="text-xl font-semibold">{str(b.name)}</h2>
                 {typeof b.price_paise === 'number' ? <p className="mt-1 text-3xl font-semibold text-brand">{formatRupees(b.price_paise)}</p> : null}
                 {str(b.note) ? <p className="mt-1 text-sm text-slate-600">{str(b.note)}</p> : null}
@@ -57,7 +57,7 @@ export function PageBlocks({ blocks, lang, form }: { blocks: Block[]; lang: Lang
               <section key={i}>{heading}
                 <div className="mt-3 space-y-2">
                   {rows(b.items).map((q, j) => (
-                    <details key={j} className="rounded-xl border border-slate-200 bg-white p-4">
+                    <details key={j} className="card p-4">
                       <summary className="cursor-pointer text-base font-semibold">{q[0]}</summary>
                       <p className="mt-2 text-base text-slate-800">{q.slice(1).join(' | ')}</p>
                     </details>

@@ -50,7 +50,7 @@ export default async function OpdPage() {
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={10} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">OPD today</h1>
+        <h1 className="page-title">OPD today</h1>
         {canView && wallCentre ? <Link href={`/opd/wall?centre=${wallCentre}`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Waiting-room screen</Link> : null}
         {canManage ? <Link href="/opd/walk-in" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Walk-in</Link> : null}
       </div>
@@ -61,13 +61,13 @@ export default async function OpdPage() {
           <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/opd" /></div>
 
           <h2 className="mt-5 text-base font-semibold">Here now ({here.length})</h2>
-          {here.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nobody is in OPD right now.</p> : (
+          {here.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is in OPD right now.</p> : (
             <ul className="mt-2 space-y-2">
               {here.map((v) => {
                 const next = nextStep(v.status, Boolean(v.outcome_name), Boolean(v.billing_done_at));
                 const waiting = v.status === 'waiting' || v.status === 'vitals_done';
                 return (
-                  <li key={v.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                  <li key={v.id} className="flex items-center gap-3 card p-4">
                     <Link href={`/opd/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg font-semibold">{v.token_no}</span>
                       <span className="min-w-0">
@@ -88,10 +88,10 @@ export default async function OpdPage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">Expected today, not here yet ({expected.length})</h2>
-          {expected.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No one else is booked for today.</p> : (
+          {expected.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No one else is booked for today.</p> : (
             <ul className="mt-2 space-y-2">
               {expected.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                <li key={a.id} className="flex items-center gap-3 card p-4">
                   <span className="w-20 shrink-0 text-base font-semibold">{formatTimeIST(a.slot_start)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-base font-medium">{a.full_name} <span className="font-normal text-slate-600">{a.health1_id}</span>{a.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}</span>
@@ -104,11 +104,11 @@ export default async function OpdPage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">Seen and left ({done.length})</h2>
-          {done.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No visit has finished yet today.</p> : (
+          {done.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No visit has finished yet today.</p> : (
             <ul className="mt-2 space-y-2">
               {done.map((v) => (
                 <li key={v.id}>
-                  <Link href={`/opd/${v.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 text-sm hover:border-brand">
+                  <Link href={`/opd/${v.id}`} className="block card p-4 text-sm hover:border-brand">
                     <span className="font-medium">Token {v.token_no} · {v.full_name}</span>
                     <span className="text-slate-600"> · {v.consultant_name} · {v.outcome_name ?? ''}{v.waited_seconds !== null ? ` · waited ${formatDuration(v.waited_seconds)}` : ''}</span>
                   </Link>

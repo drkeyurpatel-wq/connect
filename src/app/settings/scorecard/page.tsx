@@ -27,13 +27,13 @@ export default async function ScorecardPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/settings" className="text-sm font-medium text-brand">← Settings</Link>
-      <h1 className="mt-2 text-xl font-semibold">Call scorecard</h1>
+      <h1 className="mt-2 page-title">Call scorecard</h1>
       {!can ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change the scorecard.</p>
       ) : (
         <>
           <p className="mt-1 text-sm text-slate-600">What each answered call is checked against. Every score remembers the version it was made with.</p>
-          <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-4 card p-4">
             <h2 className="text-base font-semibold">In use now{active ? `: version ${active.version}` : ''}</h2>
             {active ? (
               <>
@@ -49,7 +49,7 @@ export default async function ScorecardPage() {
             ) : <p className="mt-2 text-sm text-slate-600">No version is in use. Calls cannot be scored until one is.</p>}
           </section>
 
-          <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-4 card p-4">
             <h2 className="text-base font-semibold">{draft ? `Next version: ${draft.version} (not in use yet)` : 'Change the scorecard'}</h2>
             {draft ? (
               <>

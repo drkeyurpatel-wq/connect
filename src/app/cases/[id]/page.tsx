@@ -14,7 +14,7 @@ const DECISION: Record<string, string> = { date_given: 'Gave a date', thinking: 
 const CONTACT: Record<string, string> = { counselling: 'Counselling', follow_up: 'Follow-up call', consultant_callback: 'Doctor called' };
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="mb-3 text-base font-semibold">{title}</h2>{children}</section>;
+  return <section className="card p-4"><h2 className="mb-3 text-base font-semibold">{title}</h2>{children}</section>;
 }
 
 /** One advised admission: the advice, the estimates, every contact, the decision and the date. */
@@ -61,9 +61,9 @@ export default async function CasePage({ params }: { params: { id: string } }) {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/cases" className="text-sm font-medium text-brand">‹ Advised admissions</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{c.full_name}</h1>
+          <h1 className="break-words page-title">{c.full_name}</h1>
           <span className="text-base text-slate-600">{c.health1_id}</span>
           <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">{c.stage_name}</span>
           {c.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}

@@ -40,14 +40,14 @@ export default async function CampaignPage({ params }: { params: { id: string } 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing" className="text-sm font-medium text-brand">‹ Marketing</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h1 className="break-words text-xl font-semibold">{c.name}</h1>
+      <section className="mt-2 card p-4">
+        <h1 className="break-words page-title">{c.name}</h1>
         <p className="text-sm text-slate-700">{CAMPAIGN_KIND[c.kind] ?? c.kind} · leads counted under {c.source?.name}{c.starts_on ? ` · from ${formatDateIST(c.starts_on)}` : ''}{c.ends_on ? ` to ${formatDateIST(c.ends_on)}` : ''}</p>
         {c.note ? <p className="mt-1 break-words text-sm text-slate-700">{c.note}</p> : null}
       </section>
 
       {link && qr ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">QR code and short link</h2>
           <p className="mt-1 text-sm text-slate-700">Print this code on the hoarding, ad or banner. {livePage ? 'It opens this campaign\'s landing page.' : c.target_url ? 'It opens the page you chose.' : 'It opens the Health1 enquiry form.'} Every scan and every enquiry is counted for this campaign.</p>
           <div className="mt-3 w-64 max-w-full rounded-lg border border-slate-200 bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} />
@@ -56,7 +56,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
         </section>
       ) : null}
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">What it has brought in since {formatDateIST(from)}</h2>
         <div className="mt-2 grid grid-cols-3 gap-3 text-sm">
           {[['Opened', n.clicks], ['Leads', n.leads], ['Spoken to', n.contacted], ['Appointments', n.appointments], ['OPD visits', n.visits], ['Admissions', n.admissions]].map(([label, v]) => (
@@ -66,7 +66,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
         <p className="mt-3 text-sm text-slate-800">Spend {formatRupees(spent)}{c.budget_paise ? ` of ${formatRupees(Number(c.budget_paise))} budget` : ''} · per lead {costPer(spent, n.leads)} · per admission {costPer(spent, n.admissions)}</p>
       </section>
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="mb-3 text-base font-semibold">Spend</h2>
         {permissions.has('marketing.manage') ? <SpendForm campaignId={c.id} today={today} /> : null}
         {spends.length === 0 ? <p className="mt-3 text-sm text-slate-600">No spend entered yet.</p> : (

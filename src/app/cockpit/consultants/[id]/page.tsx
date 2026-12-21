@@ -21,11 +21,11 @@ export default async function ConsultantPage({ params, searchParams }: { params:
   return (
     <StaffShell profile={profile} activeRole={role}>
       {permissions.has('cockpit.view') ? <Link href={`/cockpit/consultants?from=${from}&to=${to}`} className="text-sm font-medium text-brand">‹ Consultants</Link> : null}
-      <h1 className="mt-2 break-words text-xl font-semibold">{r.consultant_name}</h1>
+      <h1 className="mt-2 break-words page-title">{r.consultant_name}</h1>
       <p className="text-sm text-slate-600">{r.speciality_name} · {r.centre_name}{r.is_visiting ? ' · visiting' : ''}</p>
       <DayRange from={from} to={to} today={today} />
-      <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Tap any green number to see the patients behind it.</p>
-      <section className="mt-3 rounded-xl border border-slate-200 bg-white p-4"><ConsultantBlocks r={r} /></section>
+      <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Tap any teal number to see the patients behind it.</p>
+      <section className="mt-3 card p-4"><ConsultantBlocks r={r} /></section>
     </StaffShell>
   );
 }

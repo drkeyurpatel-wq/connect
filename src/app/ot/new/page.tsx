@@ -32,7 +32,7 @@ export default async function OtNewPage({ searchParams }: { searchParams: { cent
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/ot" className="text-sm font-medium text-brand">‹ Theatre and cath lab</Link>
-      <h1 className="mt-2 text-xl font-semibold">Book a case</h1>
+      <h1 className="mt-2 page-title">Book a case</h1>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot book theatre slots. Ask the OT coordinator.</p>
       ) : (

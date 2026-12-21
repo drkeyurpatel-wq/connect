@@ -157,7 +157,7 @@ export default async function HomePage() {
       ) : null}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div>
-          <h1 className="text-xl font-semibold">{t('home.title', 'My work')}</h1>
+          <h1 className="page-title">{t('home.title', 'My work')}</h1>
           <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
         </div>
         {rows.length > 0 ? (
@@ -178,7 +178,7 @@ export default async function HomePage() {
           The work list could not be loaded. Refresh the page. If it keeps happening, tell your supervisor.
         </p>
       ) : rows.length === 0 ? (
-        <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">
+        <p className="mt-5 card p-6 text-base text-slate-700">
           {t('home.empty', 'Nothing is waiting on you right now.')}
         </p>
       ) : (

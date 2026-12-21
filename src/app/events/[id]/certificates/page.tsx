@@ -31,9 +31,9 @@ export default async function CertificatesPage({ params, searchParams }: { param
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/events/${ev.id}`} className="text-sm font-medium text-brand">‹ {ev.name}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Certificates</h1>
+      <h1 className="mt-2 page-title">Certificates</h1>
       {can ? (
-        <section className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-3 card p-4">
           <h2 className="text-base font-semibold">Issue certificates</h2>
           <p className="mt-1 text-sm text-slate-700">
             {waiting === 0 ? 'Every registered delegate who was checked in at the gate already has a certificate.'
@@ -47,11 +47,11 @@ export default async function CertificatesPage({ params, searchParams }: { param
         <button type="submit" className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Show</button>
       </form>
       <p className="mt-3 text-sm text-slate-700">{total} issued{pages > 1 ? ` · page ${page} of ${pages}` : ''}</p>
-      {certs.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{q ? 'No certificate matches.' : 'No certificates have been issued for this event.'}</p> : (
+      {certs.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">{q ? 'No certificate matches.' : 'No certificates have been issued for this event.'}</p> : (
         <ul className="mt-2 space-y-2">
           {certs.map((c) => (
             <li key={c.id}>
-              <Link href={`/events/${ev.id}/certificates/${c.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+              <Link href={`/events/${ev.id}/certificates/${c.id}`} className="block card p-4 hover:border-brand">
                 <span className="block break-words text-base font-medium">{c.recipient_name}</span>
                 <span className="block text-sm text-slate-700">No. {c.certificate_number}{c.role_label ? ` · ${c.role_label}` : ''}{c.cme_hours ? ` · ${c.cme_hours} CME hours` : ''}{c.issued_at ? ` · ${formatDateIST(c.issued_at)}` : ''}</span>
                 <span className="mt-1 block text-sm font-medium text-brand">Open to print</span>

@@ -51,7 +51,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/beds" className="text-sm font-medium text-brand">‹ Beds</Link>
       <div className={`mt-2 rounded-xl border p-4 ${st.box}`}>
-        <h1 className="text-xl font-semibold">Bed {bed.code}</h1>
+        <h1 className="page-title">Bed {bed.code}</h1>
         <p className="text-sm text-slate-700">{bed.ward_name} · {bed.room_type}</p>
         <p className="mt-2 text-base font-semibold">{st.label}{bed.status === 'cleaning' ? ` · ${formatDuration(bed.cleaning_seconds ?? 0)}` : ''}</p>
         {bed.status_note && bed.status !== 'occupied' ? <p className="break-words text-sm text-slate-700">{bed.status_note}</p> : null}
@@ -59,7 +59,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
       </div>
 
       {bed.status === 'occupied' && stay ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">Patient</h2>
           <Link href={`/people/${stay.person_id}`} className="mt-1 block break-words text-lg font-medium text-brand">{bed.full_name}</Link>
           <p className="text-sm text-slate-700">{bed.health1_id} · {bed.consultant_name}{bed.payer_type ? ` · ${PAYER_LABEL[bed.payer_type] ?? bed.payer_type}` : ''}</p>
@@ -77,7 +77,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
       ) : null}
 
       {bed.status === 'reserved' ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">Held for</h2>
           {bed.reserved_case_id ? <Link href={`/cases/${bed.reserved_case_id}`} className="mt-1 block break-words text-lg font-medium text-brand">{bed.reserved_for_name}</Link> : null}
           {bed.reserved_for_date ? <p className="text-sm text-slate-700">Coming {formatDateIST(bed.reserved_for_date)}</p> : null}
@@ -90,11 +90,11 @@ export default async function BedPage({ params }: { params: { id: string } }) {
 
       {canManage && bed.status === 'ready' ? (
         <>
-          <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-4 card p-4">
             <h2 className="mb-3 text-base font-semibold">Hold for a planned admission</h2>
             {caseOptions.length === 0 ? <p className="text-sm text-slate-600">No patient has an admission date booked right now.</p> : <ReserveForm bedId={bed.id} cases={caseOptions} />}
           </section>
-          <details className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <details className="mt-4 card p-4">
             <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">Take this bed out of use</summary>
             <div className="mt-3"><BedOutOfUseForm bedId={bed.id} /></div>
           </details>

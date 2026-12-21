@@ -17,7 +17,7 @@ export default async function AccountEdit({ params }: { params: { id: string } }
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/network/accounts/${params.id}`} className="text-sm font-medium text-brand">‹ {current.name}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Change details</h1>
+      <h1 className="mt-2 page-title">Change details</h1>
       {permissions.has('network.manage') ? <AccountForm centres={centres} staff={staff} current={current} /> : <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change accounts.</p>}
     </StaffShell>
   );

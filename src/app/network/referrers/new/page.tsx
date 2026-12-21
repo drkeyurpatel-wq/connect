@@ -11,7 +11,7 @@ export default async function ReferrerNew() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/network" className="text-sm font-medium text-brand">‹ Network</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add referrer</h1>
+      <h1 className="mt-2 page-title">Add referrer</h1>
       {permissions.has('network.manage') ? <ReferrerForm centres={centres} staff={staff} /> : <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add referrers.</p>}
     </StaffShell>
   );

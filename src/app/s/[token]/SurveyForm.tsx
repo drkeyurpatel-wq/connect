@@ -15,7 +15,7 @@ export function SurveyForm({ token, tags, w }: { token: string; tags: { code: st
       <div className="space-y-4">
         <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-lg text-emerald-900">{state.already ? w.surveyDone : w.thanks}</p>
         {state.reviewUrl ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="card p-4">
             <p className="text-base">{w.review}</p>
             <a href={state.reviewUrl} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-14 items-center justify-center rounded-lg border-2 border-brand px-4 text-lg font-semibold text-brand">{w.reviewButton}</a>
           </div>

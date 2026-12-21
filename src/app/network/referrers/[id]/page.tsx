@@ -35,7 +35,7 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
       <Link href="/network" className="text-sm font-medium text-brand">‹ Network</Link>
       <section className={`mt-2 rounded-xl border bg-white p-4 ${r.visit_due || r.stopped_sending ? 'border-red-300' : 'border-slate-200'}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-words text-xl font-semibold">{r.full_name}</h1>
+          <h1 className="break-words page-title">{r.full_name}</h1>
           <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">{r.tier}</span>
           {!r.active ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">No longer in touch</span> : null}
           {r.visit_due ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Visit due</span> : null}
@@ -51,7 +51,7 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
 
 
       {can && r.active ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">The doctor’s own link</h2>
           <p className="mt-1 text-sm text-slate-700">A page the doctor opens on their phone without signing in, to send a patient with a note and see how patients they sent are doing (only where the patient agreed).</p>
           <p className="mt-1 text-sm text-slate-600">{live ? `Link working since ${formatDateTimeIST(live.created_at)}, until ${day(live.expires_at)} · ${live.uses ? `opened ${live.uses} times, last ${formatDateTimeIST(live.last_used_at ?? live.created_at)}` : 'not opened yet'}` : 'No link working now.'}</p>
@@ -59,7 +59,7 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
         </section>
       ) : null}
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className="card p-4">
           <h2 className="text-base font-semibold">Visits ({visits.length})</h2>
           {can ? <div className="mt-3"><VisitForm referrerId={r.id} today={todayIST()} /></div> : null}
           {visits.length === 0 ? <p className="mt-3 text-sm text-slate-600">No visit logged yet.</p> : (
@@ -76,7 +76,7 @@ export default async function ReferrerPage({ params }: { params: { id: string } 
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className="card p-4">
           <h2 className="text-base font-semibold">Patients sent ({sent.length})</h2>
           {can ? <div className="mt-3"><ReferralForm referrerId={r.id} referrerName={r.full_name} /></div> : null}
           {sent.length === 0 ? <p className="mt-3 text-sm text-slate-600">No patient recorded yet.</p> : (

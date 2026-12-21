@@ -4,6 +4,7 @@ import { getPermissions, roleLabel, type StaffProfile, type StaffRole } from '@/
 import { getLabels, getScreenWords } from '@/lib/labels';
 import { ScreenWords } from './ScreenWords';
 import { LanguageSwitch } from './LanguageSwitch';
+import { BrandMark } from '@/components/shared/BrandMark';
 import { NavMenu, type NavGroup } from './NavMenu';
 
 /** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
@@ -46,10 +47,7 @@ export async function StaffShell({ profile, activeRole, children }: {
       {screenWords ? <ScreenWords lang={screenWords.lang} words={screenWords.words} /> : null}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 text-lg font-semibold text-brand">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-sm font-bold text-brand-fg" aria-hidden>H1</span>
-            <span><span className="text-slate-900">Health1</span> Connect</span>
-          </Link>
+          <Link href="/" aria-label="Health1 Connect, My work"><BrandMark /></Link>
           <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
             {profile.roles.length > 1 ? (
               <form action={switchRole} className="flex w-full items-center gap-2 sm:w-auto">
@@ -66,13 +64,22 @@ export async function StaffShell({ profile, activeRole, children }: {
               <span className="text-sm text-slate-600">{roleLabel(activeRole)}</span>
             ) : null}
             <span className="mr-auto text-sm font-medium sm:mr-0" data-keep-words>{profile.full_name}</span>
-            <LanguageSwitch current={profile.preferred_language} />
-            <form action="/auth/sign-out" method="post">
-              <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">{t('nav.sign_out', 'Sign out')}</button>
-            </form>
+            <div className="hidden items-center gap-3 md:flex">
+              <LanguageSwitch current={profile.preferred_language} />
+              <form action="/auth/sign-out" method="post">
+                <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">{t('nav.sign_out', 'Sign out')}</button>
+              </form>
+            </div>
           </div>
         </div>
-        <NavMenu groups={groups} menuLabel={t('nav.menu', 'Menu')} closeLabel={t('nav.close', 'Close')} />
+        <NavMenu groups={groups} menuLabel={t('nav.menu', 'Menu')} closeLabel={t('nav.close', 'Close')} extras={(
+          <div className="flex flex-wrap items-center gap-3">
+            <LanguageSwitch current={profile.preferred_language} />
+            <form action="/auth/sign-out" method="post" className="ml-auto">
+              <button type="submit" className="h-11 rounded-lg border border-slate-300 px-4 text-base font-medium">{t('nav.sign_out', 'Sign out')}</button>
+            </form>
+          </div>
+        )} />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
     </div>

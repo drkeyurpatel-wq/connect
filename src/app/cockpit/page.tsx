@@ -27,7 +27,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Cockpit</h1>
+        <h1 className="page-title">Cockpit</h1>
         {permissions.has('cockpit.view') ? <Link href="/cockpit/digest" className="ml-auto flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Morning list</Link> : null}
         {permissions.has('cockpit.view') ? <Link href={`/reports?${days}`} className="flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Reports</Link> : null}
         {permissions.has('cockpit.view') ? <Link href={`/cockpit/consultants?${days}`} className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">All consultants</Link> : null}
@@ -37,14 +37,14 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
       ) : (
         <>
           <DayRange from={from} to={to} today={today} />
-          <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Tap any green number to see the patients behind it. Practice records are left out.</p>
-          {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No centre to show.</p> : (
+          <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Tap any teal number to see the patients behind it. Practice records are left out.</p>
+          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No centre to show.</p> : (
             <ul className="mt-4 space-y-3">
               {rows.map((c) => {
                 const go = (path: string) => openLink(path, { centre: c.centre_id });
                 const red = c.late_tasks + c.open_complaints + c.low_reviews_waiting;
                 return (
-                  <li key={c.centre_id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <li key={c.centre_id} className="card p-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-semibold">{c.centre_name}</h2>
                       {red > 0 ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">{red} need attention</span> : null}

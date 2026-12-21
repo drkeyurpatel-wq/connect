@@ -18,7 +18,7 @@ export default async function PageNew({ searchParams }: { searchParams: { event?
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing/pages" className="text-sm font-medium text-brand">‹ Pages</Link>
-      <h1 className="mt-2 text-xl font-semibold">Make a page</h1>
+      <h1 className="mt-2 page-title">Make a page</h1>
       <p className="mt-1 text-sm text-slate-700">The page starts as a draft with sample lines marked ✎. Change them, then put the page live.</p>
       {!permissions.has('marketing.manage') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot make pages. Ask the marketing head.</p>

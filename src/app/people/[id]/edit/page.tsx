@@ -19,14 +19,14 @@ export default async function PersonEdit({ params }: { params: { id: string } })
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/people/${p.id}`} className="text-sm font-medium text-brand">‹ {p.full_name}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Change details</h1>
+      <h1 className="mt-2 page-title">Change details</h1>
       <p className="text-sm text-slate-600">{p.health1_id}. The Health1 ID never changes.</p>
       {!permissions.has('person.edit') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change patient records. Ask the front desk or your supervisor.</p>
       ) : (
         <>
-          <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4"><DetailsForm personId={p.id} current={current} today={todayIST()} /></section>
-          <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-4 card p-4"><DetailsForm personId={p.id} current={current} today={todayIST()} /></section>
+          <section className="mt-4 card p-4">
             <h2 className="text-base font-semibold">Mobile number</h2>
             <p className="mt-1 text-sm text-slate-700">Now: {p.mobile_masked ?? 'not on record'}. The old number stays on the record as a second number.</p>
             <div className="mt-3"><MobileForm personId={p.id} /></div>

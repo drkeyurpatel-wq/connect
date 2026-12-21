@@ -23,7 +23,7 @@ export function EventForm({ centres, types, initial }: { centres: Option[]; type
   const v = state.values ?? initial;
   const isNew = !initial.id;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="id" value={initial.id ?? ''} />
       <Field label="Name of the event"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Kind of event">
@@ -59,7 +59,7 @@ export function RowForm({ eventId, tab, rowId, fields, initial }: { eventId: str
   const [state, action] = useFormState<EventState, FormData>(saveRow, {});
   const v = state.values ?? initial;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="event_id" value={eventId} /><input type="hidden" name="tab" value={tab} /><input type="hidden" name="row_id" value={rowId} />
       {fields.map((f) => f.type === 'boolean' ? (
         <label key={f.name} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={f.name} defaultChecked={rowId ? initial[f.name] === 'true' : true} className="h-5 w-5" /> {f.label}</label>
@@ -83,7 +83,7 @@ export function DelegateForm({ eventId, categories }: { eventId: string; categor
   const [state, action] = useFormState<EventState, FormData>(registerDelegate, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="event_id" value={eventId} />
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>
       <Field label="Mobile number"><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>

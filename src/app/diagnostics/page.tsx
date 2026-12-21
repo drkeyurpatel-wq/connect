@@ -38,7 +38,7 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={10} />
-      <h1 className="text-xl font-semibold">Lab and radiology</h1>
+      <h1 className="page-title">Lab and radiology</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include lab and radiology orders.</p>
       ) : (
@@ -46,12 +46,12 @@ export default async function DiagnosticsPage({ searchParams }: { searchParams: 
           <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/diagnostics" /></div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {tabs.map(([value, label, n]) => (
-              <Link key={label} href={value ? `/diagnostics?kind=${value}` : '/diagnostics'} className={`rounded-xl border border-slate-200 bg-white p-3 ${kind === value ? 'ring-2 ring-brand' : ''}`}>
+              <Link key={label} href={value ? `/diagnostics?kind=${value}` : '/diagnostics'} className={`card p-3 ${kind === value ? 'ring-2 ring-brand' : ''}`}>
                 <span className="block text-2xl font-semibold">{n}</span><span className="block text-sm">{label}</span>
               </Link>
             ))}
           </div>
-          {shown.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No order is waiting.</p> : (
+          {shown.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No order is waiting.</p> : (
             <ul className="mt-4 space-y-2">
               {shown.map((r) => {
                 const late = r.seconds_left !== null && r.seconds_left < 0;

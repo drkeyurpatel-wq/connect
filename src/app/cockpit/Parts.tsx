@@ -4,16 +4,16 @@ import { minutes, openLink, percent, type GridRow } from '@/lib/cockpit';
 
 /** One number with its label. With a link, tapping it opens the list behind it. */
 export function Num({ n, label, href, warn }: { n: number | string; label: string; href?: string; warn?: boolean }) {
-  const figure = <span className={`block text-lg font-semibold ${warn ? 'text-red-700' : href ? 'text-brand' : ''} ${href ? 'underline' : ''}`}>{n}</span>;
-  const body = <>{figure}<span className="block text-xs text-slate-600">{label}</span></>;
-  return href ? <Link href={href} className="rounded-lg hover:bg-slate-100">{body}</Link> : <span>{body}</span>;
+  const figure = <span className={`block text-2xl font-semibold leading-none ${warn ? 'text-red-700' : href ? 'text-brand' : 'text-slate-900'}`}>{n}</span>;
+  const body = <>{figure}<span className="mt-1 block text-xs leading-snug text-slate-600">{label}</span></>;
+  return href ? <Link href={href} className="-mx-2 rounded-lg px-2 py-1.5 hover:bg-teal-50">{body}</Link> : <span className="py-1.5">{body}</span>;
 }
 
 export function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>
-      <div className="mt-1 grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-6">{children}</div>
+    <div className="mt-4 border-t border-slate-100 pt-3">
+      <p className="text-sm font-semibold text-slate-700">{title}</p>
+      <div className="mt-1 grid grid-cols-3 gap-x-3 gap-y-1 sm:grid-cols-6">{children}</div>
     </div>
   );
 }

@@ -1,15 +1,13 @@
+import { BrandMark } from '@/components/shared/BrandMark';
 import Link from 'next/link';
 import { SetPinForm } from './SetPinForm';
 
 export default function SetPinPage({ searchParams }: { searchParams: { token?: string } }) {
   const token = searchParams.token ?? '';
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-1 flex items-center gap-2 text-lg font-semibold">
-          <span className="inline-block h-6 w-6 rounded bg-brand" aria-hidden />
-          Health1 Connect
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
+      <div className="w-full max-w-sm card p-6 shadow-sm">
+        <div className="mb-2"><BrandMark /></div>
         <p className="mb-5 text-sm text-slate-600">Set your PIN</p>
         {token.length >= 10 ? (
           <>

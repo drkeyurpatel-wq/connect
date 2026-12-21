@@ -12,7 +12,7 @@ export default async function EventNewPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/events" className="text-sm font-medium text-brand">‹ Events</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add event</h1>
+      <h1 className="mt-2 page-title">Add event</h1>
       {!permissions.has('programme.manage') ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add events. Ask the marketing head or the unit head.</p>
         : <EventForm centres={centres} types={Object.entries(EVENT_TYPE).map(([value, label]) => ({ value, label }))} initial={{ centre_id: role?.centre_id ?? profile.home_centre_id ?? '' }} />}
     </StaffShell>

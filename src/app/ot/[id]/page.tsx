@@ -37,7 +37,7 @@ export default async function OtCasePage({ params }: { params: { id: string } })
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/ot?date=${c.slot_date}`} className="text-sm font-medium text-brand">‹ Theatre and cath lab</Link>
       <section className={`mt-2 rounded-xl border p-4 ${c.is_late ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-        <h1 className="break-words text-xl font-semibold">{c.procedure_text}</h1>
+        <h1 className="break-words page-title">{c.procedure_text}</h1>
         <p className="text-base">{c.theatre_name} · {formatDateIST(c.slot_start)} · {formatTimeIST(c.slot_start)} to {formatTimeIST(c.slot_end)}</p>
         <p className={`mt-1 text-base font-semibold ${c.is_late ? 'text-red-800' : ''}`}>{OT_STATUS[c.status]}{c.is_late ? ' · late' : ''}{c.status === 'out' && c.out_to ? ` · to ${OUT_TO[c.out_to]}` : ''}
           {c.is_emergency ? <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Emergency</span> : null}
@@ -51,14 +51,14 @@ export default async function OtCasePage({ params }: { params: { id: string } })
       </section>
 
       {canManage && steps.length > 0 ? (
-        <section className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 space-y-3 card p-4">
           <h2 className="text-base font-semibold">Next step</h2>
           {steps.map((s) => <StepForm key={s.step} bookingId={c.id} step={s.step} label={s.label} tone={s.tone} reasons={s.step === 'in_ot' && c.is_late ? reasons : undefined} />)}
         </section>
       ) : null}
-      {canManage && c.status === 'ended' ? <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4"><OutForm bookingId={c.id} /></section> : null}
+      {canManage && c.status === 'ended' ? <section className="mt-4 card p-4"><OutForm bookingId={c.id} /></section> : null}
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Case clock</h2>
         <ol className="mt-2 space-y-1 text-sm">
           {clock.map(([label, at]) => (
@@ -71,11 +71,11 @@ export default async function OtCasePage({ params }: { params: { id: string } })
 
       {canManage && beforeTheatre ? (
         <>
-          <details className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <details className="mt-4 card p-4">
             <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">Move to another time</summary>
             <div className="mt-3"><MoveForm bookingId={c.id} date={c.slot_date} time={istTime} minutes={c.duration_minutes} minDate={todayIST()} /></div>
           </details>
-          <details className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <details className="mt-4 card p-4">
             <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">Cancel this case</summary>
             <div className="mt-3"><CancelForm bookingId={c.id} reasons={reasons} /></div>
           </details>

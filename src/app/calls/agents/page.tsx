@@ -29,7 +29,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: { fro
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/calls" className="text-sm font-medium text-brand">← Calls</Link>
-      <h1 className="mt-2 text-xl font-semibold">Agents</h1>
+      <h1 className="mt-2 page-title">Agents</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include calls.</p>
       ) : (
@@ -39,11 +39,11 @@ export default async function AgentsPage({ searchParams }: { searchParams: { fro
           <div className="mt-3"><FilterBar fields={['centre']} path="/calls/agents" /></div>
           {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The cards could not be loaded. Try again.</p> : null}
           {cards.length === 0 && !failed ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">No answered calls in these days.</p>
+            <p className="mt-4 card p-5 text-sm text-slate-600">No answered calls in these days.</p>
           ) : (
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {cards.map((c) => (
-                <li key={c.staff_id} className="rounded-xl border border-slate-200 bg-white p-4">
+                <li key={c.staff_id} className="card p-4">
                   <div className="text-base font-semibold">{c.staff_name}</div>
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div><dt className="text-xs text-slate-600">Calls handled</dt><dd className="text-2xl font-semibold">{c.calls_handled}</dd></div>

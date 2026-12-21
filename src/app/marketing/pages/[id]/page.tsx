@@ -27,7 +27,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing/pages" className="text-sm font-medium text-brand">‹ Pages</Link>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h1 className="break-words text-xl font-semibold">{page.title}</h1>
+        <h1 className="break-words page-title">{page.title}</h1>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${live ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>{live ? 'Live' : 'Draft'}</span>
       </div>
       <p className="mt-1 break-all text-sm text-slate-700">Address: /p/{page.slug}{page.programme ? ` · registration page for ${page.programme.name}` : ''}</p>
@@ -40,7 +40,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           {can ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="card p-4">
               <h2 className="text-base font-semibold">{live ? 'This page is live' : 'This page is a draft'}</h2>
               <p className="mt-1 text-sm text-slate-700">{live ? 'Anyone with the address can open it. Changes you save show at once.' : 'Nobody outside can open it yet.'}</p>
               {!live && hasSample(blocks) ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Lines that start with {SAMPLE.trim()} are samples. Change or remove them before putting the page live.</p> : null}
@@ -48,7 +48,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
             </section>
           ) : null}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
+          <section className="card p-4">
             <h2 className="text-base font-semibold">Blocks, from top to bottom</h2>
             {blocks.length === 0 ? <p className="mt-2 text-sm text-slate-600">No blocks yet. Add one below.</p> : (
               <ol className="mt-3 space-y-2">
@@ -84,7 +84,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
           </section>
 
           {can ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="card p-4">
               <h2 className="mb-3 text-base font-semibold">Title and language</h2>
               <PageDetailsForm id={page.id} title={page.title} language={page.language} languages={languages} />
             </section>

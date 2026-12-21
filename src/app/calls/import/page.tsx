@@ -24,12 +24,12 @@ export default async function CallImportPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/calls" className="text-sm font-medium text-brand">‹ Calls</Link>
-      <h1 className="mt-2 text-xl font-semibold">Upload call log</h1>
+      <h1 className="mt-2 page-title">Upload call log</h1>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot upload the call log. Ask the call centre head.</p>
       ) : (
         <>
-          <div className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+          <div className="mt-2 card p-4 text-sm text-slate-700">
             <p>Export the day&apos;s calls from the telephony system and save the file as CSV. Three columns are needed: the <span className="font-medium">date and time</span>, the <span className="font-medium">phone number</span> and the <span className="font-medium">direction</span> (inbound or outbound).</p>
             <p className="mt-1">Also read when present: call id, status, agent, campaign or queue, talk time, wait time.</p>
             <p className="mt-1">Each call is attached to its patient or lead. A caller we do not know becomes a new lead. A missed call nobody returned becomes a call-back task. Uploading the same file again adds nothing.</p>
@@ -41,7 +41,7 @@ export default async function CallImportPage() {
               <ul className="mt-2 space-y-2">
                 {earlier.map((b) => (
                   <li key={b.id}>
-                    <Link href={`/calls/import/${b.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 text-sm hover:border-brand">
+                    <Link href={`/calls/import/${b.id}`} className="block card p-4 text-sm hover:border-brand">
                       <span className="font-medium">{b.file_name}</span>
                       <span className="text-slate-600"> · {formatDateTimeIST(b.created_at)} · {b.rows_new} new of {b.rows_total}{b.finished_at ? '' : ' · not finished'}</span>
                     </Link>

@@ -33,7 +33,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: {
   const now = Date.now();
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Complaints</h1>
+      <h1 className="page-title">Complaints</h1>
       <p className="mt-1 text-sm text-slate-600">From patients in a bed. Open a complaint to see the stay and close it with a note.</p>
       {!canView ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include in-patients.</p> : (
         <>
@@ -43,12 +43,12 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: {
             <Link href="/complaints?show=closed" aria-current={closed ? 'page' : undefined} className={`flex h-11 items-center rounded-lg border px-4 text-sm font-medium ${closed ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>Closed</Link>
           </div>
           {rows.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-base text-slate-700">{closed ? 'No closed complaint yet.' : 'No open complaint. Complaints are opened from a patient’s stay or a bedside round.'}</p>
+            <p className="mt-4 card p-5 text-base text-slate-700">{closed ? 'No closed complaint yet.' : 'No open complaint. Complaints are opened from a patient’s stay or a bedside round.'}</p>
           ) : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/inpatients/${r.admission_id}#complaints`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                  <Link href={`/inpatients/${r.admission_id}#complaints`} className="block card p-4 hover:border-brand">
                     <span className="block text-base font-semibold">{DEPARTMENT[r.department] ?? r.department}{r.person ? ` · ${r.person.full_name} (${r.person.health1_id})` : ''}</span>
                     {r.detail ? <span className="block break-words text-sm text-slate-800">{r.detail}</span> : null}
                     <span className="block text-sm text-slate-600">

@@ -36,17 +36,17 @@ export default async function MarketingLeads({ searchParams }: { searchParams: {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={back} className="text-sm font-medium text-brand">‹ Marketing</Link>
-      <h1 className="mt-2 break-words text-xl font-semibold">{STEPS[step]}: {(searchParams.name ?? '').slice(0, 120) || 'all campaigns and sources'}</h1>
+      <h1 className="mt-2 break-words page-title">{STEPS[step]}: {(searchParams.name ?? '').slice(0, 120) || 'all campaigns and sources'}</h1>
       <p className="mt-1 text-sm text-slate-700">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)} · {total} {total === 1 ? 'lead' : 'leads'}{total > rows.length ? ` · showing ${rows.length} you may see` : ''}. Practice records are left out.</p>
       {!permissions.has('marketing.view') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include marketing numbers.</p>
       ) : rows.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No leads here for these days.</p>
+        <p className="mt-4 card p-4 text-sm text-slate-600">No leads here for these days.</p>
       ) : (
         <ul className="mt-4 space-y-2">
           {rows.map((l) => (
             <li key={l.id}>
-              <Link href={`/leads/${l.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+              <Link href={`/leads/${l.id}`} className="block card p-4 hover:border-brand">
                 <span className="block break-words text-base font-semibold">{l.full_name}</span>
                 <span className="block text-sm text-slate-600">{l.health1_id}{l.mobile_masked ? ` · ${l.mobile_masked}` : ''} · {l.centre_name}</span>
                 <span className="block text-sm text-slate-800">{l.stage_name} · {l.source_name} · came {formatDateTimeIST(l.created_at)}{l.owner_name ? ` · with ${l.owner_name}` : ''}</span>

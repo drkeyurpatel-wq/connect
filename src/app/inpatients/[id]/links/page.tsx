@@ -23,19 +23,19 @@ export default async function PatientLinks({ params }: { params: { id: string } 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/inpatients/${a.id}`} className="text-sm font-medium text-brand">‹ {a.person?.full_name ?? 'Patient'}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Links for the patient</h1>
+      <h1 className="mt-2 page-title">Links for the patient</h1>
       <p className="text-sm text-slate-700">{a.person?.health1_id}. The patient opens these on their own phone, with no sign-in and no code by SMS. Treat a link like a key: give it only to the patient or their attendant.</p>
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Bedside QR code</h2>
         <p className="mt-1 text-sm text-slate-700">The patient or attendant scans it to ask for housekeeping, a nurse, food, a repair, or to ask about the bill or the doctor. It stops working when the patient goes home.</p>
         {canBed ? <div className="mt-3"><LinkForm admissionId={a.id} purpose="bedside" label="Make the bedside QR code" /></div> : <p className="mt-2 text-sm text-slate-600">{a.status === 'admitted' ? 'Your role cannot make this.' : 'The patient is not in a bed.'}</p>}
       </section>
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Feedback link</h2>
         <p className="mt-1 text-sm text-slate-700">The patient gives a score from 0 to 10 themselves. A score of 6 or lower opens a service recovery case, as when staff record it. The link takes one answer and works for 14 days.</p>
         {canSurvey ? <div className="mt-3"><LinkForm admissionId={a.id} purpose="survey" label="Make the feedback link" withMoment /></div> : <p className="mt-2 text-sm text-slate-600">Your role cannot make this.</p>}
       </section>
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Links made so far ({links.length})</h2>
         {links.length === 0 ? <p className="mt-1 text-sm text-slate-600">None yet.</p> : (
           <ul className="mt-2 space-y-2">

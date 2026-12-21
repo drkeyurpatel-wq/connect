@@ -45,7 +45,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Appointments</h1>
+      <h1 className="page-title">Appointments</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include appointments.</p>
       ) : (
@@ -65,14 +65,14 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
           </p>
           {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : null}
           {rows.length === 0 && !failed ? (
-            <p className="mt-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            <p className="mt-3 card p-5 text-sm text-slate-600">
               No appointments on this day. To book one, open a lead or a patient and tap Book appointment.
             </p>
           ) : (
             <ul className="mt-3 space-y-2">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/appointments/${r.id}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                  <Link href={`/appointments/${r.id}`} className="flex items-center gap-3 card p-4 hover:border-brand">
                     <span className="w-20 shrink-0 text-base font-semibold">{formatTimeIST(r.slot_start)}</span>
                     <span className="min-w-0 flex-1">
                       <span className={`block break-words text-base font-medium ${r.status === 'cancelled' ? 'text-slate-500 line-through' : ''}`}>

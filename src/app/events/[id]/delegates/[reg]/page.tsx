@@ -38,8 +38,8 @@ export default async function DelegatePage({ params }: { params: { id: string; r
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/events/${params.id}`} className="text-sm font-medium text-brand">‹ {(ev.data as { name: string } | null)?.name ?? 'Event'}</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h1 className="break-words text-xl font-semibold">{r.full_name}</h1>
+      <section className="mt-2 card p-4">
+        <h1 className="break-words page-title">{r.full_name}</h1>
         <p className="text-sm text-slate-700">{r.health1_id}{r.mobile_masked ? ` · mobile ${r.mobile_masked}` : ''}</p>
         {facts.length ? <p className="break-words text-sm text-slate-700">{facts.join(' · ')}</p> : null}
         <p className={`mt-2 text-base font-semibold ${r.status === 'registered' ? '' : 'text-amber-900'}`}>{REG_STATUS[r.status] ?? r.status}{r.category_name ? ` · ${r.category_name}` : ''}</p>
@@ -51,7 +51,7 @@ export default async function DelegatePage({ params }: { params: { id: string; r
       </section>
 
       {canManage && r.status === 'registered' ? (
-        <section className="mt-4 flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 flex items-center gap-4 card p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={await QRCode.toDataURL(`H1EV:${r.id}`, { margin: 1, width: 200 })} alt="This delegate's QR code" width={96} height={96} />
           <div className="min-w-0">
@@ -63,7 +63,7 @@ export default async function DelegatePage({ params }: { params: { id: string; r
       ) : null}
 
       {canManage && r.status === 'registered' ? (
-        <section className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 space-y-3 card p-4">
           <h2 className="text-base font-semibold">At the venue today</h2>
           <CheckInButton eventId={params.id} registrationId={r.id} kind="checkin" label="Check in" />
           <div className="grid grid-cols-2 gap-2">
@@ -74,7 +74,7 @@ export default async function DelegatePage({ params }: { params: { id: string; r
       ) : null}
 
       {canManage ? (
-        <details className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <details className="mt-4 card p-4">
           <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">Change status</summary>
           <div className="mt-3"><StatusForm eventId={params.id} registrationId={r.id} current={r.status} statuses={['pending', 'registered', 'cancelled', 'no_show', 'rejected'].map((v) => ({ value: v, label: REG_STATUS[v] }))} /></div>
         </details>
@@ -82,7 +82,7 @@ export default async function DelegatePage({ params }: { params: { id: string; r
 
       <section className="mt-5">
         <h2 className="text-base font-semibold">Check-ins ({scanRows.length})</h2>
-        {scanRows.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Not checked in yet.</p> : (
+        {scanRows.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Not checked in yet.</p> : (
           <ul className="mt-2 space-y-1 text-sm">{scanRows.map((k) => <li key={k.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2">{SCAN[k.scan_type] ?? k.scan_type}{k.day_number ? ` · day ${k.day_number}` : ''} · {formatDateTimeIST(k.scanned_at)}{k.scanned_by_name ? ` · by ${k.scanned_by_name}` : ''}</li>)}</ul>
         )}
       </section>

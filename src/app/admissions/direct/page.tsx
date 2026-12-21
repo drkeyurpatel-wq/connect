@@ -33,7 +33,7 @@ export default async function DirectAdmissionPage({ searchParams }: { searchPara
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/admissions" className="text-sm font-medium text-brand">‹ Arrivals</Link>
-      <h1 className="mt-2 text-xl font-semibold">Emergency or direct admission</h1>
+      <h1 className="mt-2 page-title">Emergency or direct admission</h1>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot admit patients. Ask the admission desk.</p>
       ) : (

@@ -38,7 +38,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
       <Link href="/surveys" className="text-sm font-medium text-brand">‹ Feedback</Link>
       <section className={`mt-2 rounded-xl border p-4 ${low ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
         <p className={`text-3xl font-semibold ${low ? 'text-red-800' : ''}`}>{s.score} <span className="text-base font-normal text-slate-700">of 10</span></p>
-        <h1 className="mt-1 break-words text-xl font-semibold">{s.full_name}</h1>
+        <h1 className="mt-1 break-words page-title">{s.full_name}</h1>
         <p className="text-sm text-slate-700">{s.health1_id}{s.consultant_name ? ` · ${s.consultant_name}` : ''} · {s.moment === 'day30' ? 'Day 30' : 'At discharge'} · {formatDateTimeIST(s.taken_at)}</p>
         {s.tags.length ? <p className="mt-1 break-words text-sm text-slate-800">About: {s.tags.map((c) => names.get(c) ?? c).join(', ')}</p> : null}
         {s.comment ? <p className="mt-1 break-words text-base">“{s.comment}”</p> : null}
@@ -46,7 +46,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
       </section>
 
       {s.review_url && (!low || s.recovery_status === 'closed') ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">Google review</h2>
           <p className="mt-1 text-sm text-slate-700">Ask the patient to leave a review. Show them this link or send it to them.</p>
           <a href={s.review_url} target="_blank" rel="noreferrer" className="mt-2 block break-all rounded-lg bg-slate-100 px-3 py-3 text-base font-medium text-brand">{s.review_url}</a>
@@ -54,7 +54,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
       ) : null}
 
       {s.recovery_id ? (
-        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-4 card p-4">
           <h2 className="text-base font-semibold">Service recovery</h2>
           {s.recovery_status === 'closed' ? (
             <>

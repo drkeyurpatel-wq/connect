@@ -38,13 +38,13 @@ export default async function CallImportResultPage({ params, searchParams }: { p
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/calls/import" className="text-sm font-medium text-brand">‹ Upload call log</Link>
-      <h1 className="mt-2 break-words text-xl font-semibold">{b.file_name}</h1>
+      <h1 className="mt-2 break-words page-title">{b.file_name}</h1>
       <p className="mt-1 text-sm text-slate-700">
         {formatDateTimeIST(b.created_at)} · {b.centre?.name ?? ''}{b.is_training ? ' · practice' : ''}{b.finished_at ? '' : ' · not finished: upload the same file again to carry on'}
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {numbers.map(([label, n, note]) => (
-          <li key={label} className="rounded-xl border border-slate-200 bg-white p-4">
+          <li key={label} className="card p-4">
             <div className="text-2xl font-semibold">{n.toLocaleString('en-IN')}</div>
             <div className="text-base font-medium">{label}</div>
             <div className="text-sm text-slate-600">{note}</div>

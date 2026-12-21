@@ -34,7 +34,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: { vi
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing" className="text-sm font-medium text-brand">‹ Marketing</Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Reviews</h1>
+        <h1 className="page-title">Reviews</h1>
         {canAdd ? <Link href="/marketing/reviews/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add review</Link> : null}
       </div>
       <p className="mt-1 text-sm text-slate-700">Reviews are added by hand for now. A review of 3 stars or fewer makes a task to reply within 24 hours.</p>
@@ -44,7 +44,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: { vi
           {summary.length > 0 ? (
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {summary.map((s) => (
-                <li key={s.centre_id} className="rounded-xl border border-slate-200 bg-white p-3">
+                <li key={s.centre_id} className="card p-3">
                   <span className="block text-sm font-semibold">{s.centre_name}</span>
                   <span className="block text-2xl font-semibold">{Number(s.average_rating).toFixed(1)} ★</span>
                   <span className="block text-sm text-slate-700">{s.reviews} {s.reviews === 1 ? 'review' : 'reviews'} · {s.low} of 3 stars or fewer · {s.low_not_replied} waiting for a reply</span>
@@ -53,7 +53,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: { vi
             </ul>
           ) : null}
           <nav className="mt-4 flex flex-wrap gap-2" aria-label="Which reviews">{tab('waiting', 'Waiting for a reply')}{tab('all', 'All reviews')}</nav>
-          {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{view === 'waiting' ? 'No low review is waiting for a reply.' : 'No reviews yet.'}</p> : (
+          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">{view === 'waiting' ? 'No low review is waiting for a reply.' : 'No reviews yet.'}</p> : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => (
                 <li key={r.id}>

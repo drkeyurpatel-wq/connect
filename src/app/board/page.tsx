@@ -65,7 +65,7 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
     <>
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">{current ? current.name : 'Board'}</h1>
+        <h1 className="page-title">{current ? current.name : 'Board'}</h1>
         {current ? <span className="text-sm text-slate-600">{total} open</span> : null}
         {current && !wall ? (
           <Link href={`/board?journey=${current.id}&wall=1`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">
@@ -80,7 +80,7 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
       </div>
 
       {!current ? (
-        <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">
+        <p className="mt-5 card p-6 text-base text-slate-700">
           No journeys are set up yet. An App admin adds them under Settings.
         </p>
       ) : (
@@ -103,6 +103,6 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
     </>
   );
 
-  if (wall) return <div className="min-h-screen bg-slate-50 p-4">{body}</div>;
+  if (wall) return <div className="min-h-screen p-4">{body}</div>;
   return <StaffShell profile={profile} activeRole={role}>{body}</StaffShell>;
 }

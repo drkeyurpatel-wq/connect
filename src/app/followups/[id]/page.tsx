@@ -45,15 +45,15 @@ export default async function FollowupPage({ params }: { params: { id: string } 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/followups" className="text-sm font-medium text-brand">‹ Follow-ups</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h1 className="break-words text-xl font-semibold">{f.full_name}{f.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
+      <section className="mt-2 card p-4">
+        <h1 className="break-words page-title">{f.full_name}{f.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
         <p className="text-sm text-slate-700">{f.health1_id}{f.consultant_name ? ` · ${f.consultant_name}` : ''}{f.discharged_at ? ` · went home ${formatDateIST(f.discharged_at)}` : ''}</p>
         <p className="mt-2 break-words text-base font-medium">{f.title}</p>
         <p className="text-sm text-slate-700">Due {formatDateIST(f.due_on)}{f.attempts > 0 && f.status === 'due' ? ` · tried ${f.attempts} ${f.attempts === 1 ? 'time' : 'times'}, no answer` : ''}</p>
         <Link href={`/people/${f.person_id}`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Patient screen, for the phone number</Link>
       </section>
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         {f.status === 'due' ? (
           permissions.has('followup.work') ? (
             <>

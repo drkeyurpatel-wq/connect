@@ -81,8 +81,8 @@ export default async function StayPage({ params }: { params: { id: string } }) {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/inpatients" className="text-sm font-medium text-brand">‹ In-patients</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h1 className="break-words text-xl font-semibold">{s.full_name}{s.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
+      <section className="mt-2 card p-4">
+        <h1 className="break-words page-title">{s.full_name}{s.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
         <p className="text-sm text-slate-700">{s.health1_id}{facts.length ? ` · ${facts.join(' · ')}` : ''}</p>
         <p className="mt-1 text-sm text-slate-700">Bed {s.bed_code ?? '—'}{s.ward_name ? ` · ${s.ward_name}` : ''} · {s.consultant_name}{s.speciality_name ? ` (${s.speciality_name})` : ''}</p>
         {s.procedure_text ? <p className="text-sm text-slate-700">{s.procedure_text}</p> : null}
@@ -95,13 +95,13 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         </div>
       </section>
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="mb-3 text-base font-semibold">Today’s plan</h2>
         {canPlan ? <PlanForm admissionId={s.id} plan={s.plan_is_today ? s.plan_text ?? '' : ''} expectedOn={s.expected_discharge_on && s.expected_discharge_on >= today ? s.expected_discharge_on : ''} minDate={today} />
           : <p className="break-words text-base">{s.plan_is_today && s.plan_text ? s.plan_text : <span className="text-slate-600">No plan entered today.</span>}</p>}
       </section>
 
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Flags</h2>
         {auto.length + open.length === 0 ? <p className="mt-2 text-sm text-slate-600">No flags.</p> : (
           <ul className="mt-2 space-y-2">
@@ -122,7 +122,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         ) : null}
       </section>
 
-      <section id="discharge" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section id="discharge" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Discharge</h2>
         {discharge && discharge.status !== 'planned' ? (
           <Link href={`/discharge/${discharge.id}`} className="mt-2 flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Discharge in progress: open the steps</Link>
@@ -143,7 +143,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
       </section>
 
       {permissions.has('order.view') ? (
-        <section id="tests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <section id="tests" className="mt-4 scroll-mt-4 card p-4">
           <h2 className="text-base font-semibold">Tests ({openOrders} waiting)</h2>
           {orders.length > 0 ? (
             <ul className="mt-2 space-y-2">
@@ -169,7 +169,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         </section>
       ) : null}
 
-      <section id="requests" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section id="requests" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Requests ({openRequests.length} open)</h2>
         <Link href={`/inpatients/${s.id}/links`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Bedside QR code and feedback link</Link>
         {openRequests.length > 0 ? (
@@ -190,7 +190,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         ) : null}
       </section>
 
-      <section id="round" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section id="round" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Bedside round</h2>
         {roundRows[0] ? (
           <p className="mt-1 text-sm text-slate-700">Last round {formatDateTimeIST(roundRows[0].done_at)}: doctor {roundRows[0].rating_doctor}, nursing {roundRows[0].rating_nursing}, room {roundRows[0].rating_room}, food {roundRows[0].rating_food}, billing {roundRows[0].rating_billing}{roundRows[0].comment ? ` · “${roundRows[0].comment}”` : ''}</p>
@@ -205,7 +205,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         ) : null}
       </section>
 
-      <section id="opinions" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section id="opinions" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Opinions from other specialities ({openOpinions.length} waiting)</h2>
         {opinions.length > 0 ? (
           <ul className="mt-2 space-y-3">
@@ -230,7 +230,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         ) : null}
       </section>
 
-      <section id="complaints" className="mt-4 scroll-mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section id="complaints" className="mt-4 scroll-mt-4 card p-4">
         <h2 className="text-base font-semibold">Complaints ({openComplaints.length} open)</h2>
         {openComplaints.length > 0 ? (
           <ul className="mt-2 space-y-3">
@@ -253,7 +253,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
 
       <section className="mt-4">
         <h2 className="text-base font-semibold">Pending for this patient ({pending.length})</h2>
-        {pending.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nothing is pending.</p> : (
+        {pending.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nothing is pending.</p> : (
           <ul className="mt-2 space-y-1">
             {pending.map((t) => (
               <li key={t.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">

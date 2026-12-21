@@ -34,15 +34,15 @@ export default async function ChecklistPage({ params }: { params: { id: string }
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/cases/${k.id}`} className="text-sm font-medium text-brand">‹ {k.full_name}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Before admission</h1>
+      <h1 className="mt-2 page-title">Before admission</h1>
       <p className="mt-1 text-base">{k.full_name} <span className="text-slate-600">{k.health1_id}</span> · {k.procedure_name ?? 'Admission'} · {k.consultant_name}</p>
       {!s ? (
-        <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+        <p className="mt-4 card p-5 text-sm text-slate-600">
           {k.planned_admission_on ? 'No checklist template fits this case. An admin sets templates in Settings, under Pre-admission checklists.' : 'The checklist starts when the admission date is booked on the case.'}
         </p>
       ) : (
         <>
-          <section className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-3 card p-4">
             <p className="text-lg font-semibold">{s.items_ok} of {s.items_total} ready ({s.readiness_percent}%)</p>
             <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200" aria-hidden><div className="h-full bg-brand" style={{ width: `${s.readiness_percent}%` }} /></div>
             <p className="mt-2 text-sm text-slate-700">

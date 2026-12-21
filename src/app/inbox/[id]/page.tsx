@@ -49,9 +49,9 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={10} />
       <Link href="/inbox" className="text-sm font-medium text-brand">‹ WhatsApp</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{chat.full_name}</h1>
+          <h1 className="break-words page-title">{chat.full_name}</h1>
           <span className="text-base text-slate-600">{chat.health1_id}</span>
           {chat.status === 'closed' ? <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">Closed</span> : null}
           {chat.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
@@ -68,7 +68,7 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
+          <section className="card p-4">
             <h2 className="sr-only">Messages</h2>
             <ol className="space-y-3">
               {thread.map((m) => (
@@ -86,7 +86,7 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
             </ol>
           </section>
           {canReply && chat.status === 'open' ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="card p-4">
               {notConnected ? (
                 <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   WhatsApp is not connected yet. Replies are kept here as &quot;Waiting to go out&quot; and are not delivered to the patient.
@@ -99,13 +99,13 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
         {canReply ? (
           <div className="space-y-4">
             {chat.status === 'open' ? (
-              <section className="rounded-xl border border-slate-200 bg-white p-4">
+              <section className="card p-4">
                 <h2 className="mb-3 text-base font-semibold">Who has this chat</h2>
                 <OwnerForm conversationId={chat.id} me={profile.staff_id} isMine={chat.assigned_staff_id === profile.staff_id} hasOwner={Boolean(chat.assigned_staff_id)}
                   staff={canGive ? ((staff.data ?? []) as { id: string; full_name: string }[]).map((s) => ({ value: s.id, label: s.full_name })) : null} />
               </section>
             ) : null}
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="card p-4">
               <h2 className="mb-3 text-base font-semibold">{chat.status === 'open' ? 'Nothing more to do?' : 'Closed chat'}</h2>
               <StatusForm conversationId={chat.id} open={chat.status === 'open'} />
             </section>

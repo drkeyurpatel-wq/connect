@@ -47,8 +47,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
   const args = { p_from: from, p_to: to, p_centre: filters.centre ?? null };
   const get = async <T,>(fn: string, a: Record<string, unknown> = args): Promise<T[]> => (can ? (((await crm.rpc(fn, a)).data ?? []) as T[]) : []);
   const days = `from=${from}&to=${to}`;
-  const card = 'rounded-xl border border-slate-200 bg-white p-4';
-  const none = (text: string) => <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{text}</p>;
+  const card = 'card p-4';
+  const none = (text: string) => <p className="mt-4 card p-4 text-sm text-slate-600">{text}</p>;
 
   // The headline numbers of this tab against the same number of days just before.
   const prev = previousDays(from, to);
@@ -373,7 +373,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/cockpit?${days}`} className="text-sm font-medium text-brand">‹ Cockpit</Link>
-      <h1 className="mt-2 text-xl font-semibold">Reports</h1>
+      <h1 className="mt-2 page-title">Reports</h1>
       {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include reports.</p> : (
         <>
           <div className="mt-3"><FilterBar fields={['centre']} path="/reports" /></div>

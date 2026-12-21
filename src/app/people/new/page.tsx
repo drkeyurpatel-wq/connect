@@ -8,7 +8,7 @@ export default async function NewPersonPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/people" className="text-sm font-medium text-brand">‹ Patients</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add patient</h1>
+      <h1 className="mt-2 page-title">Add patient</h1>
       {permissions.has('person.edit') && permissions.has('contact.view') ? (
         <AddPersonForm />
       ) : (

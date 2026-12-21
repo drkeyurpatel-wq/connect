@@ -13,7 +13,7 @@ const isActive = (path: string, href: string) => (href === '/' ? path === '/' : 
  * Staff navigation. Wide screens: the groups in one row, each item a plain link, the current screen marked.
  * Phones: a bar at the bottom with My work, Patients and Menu; Menu opens every group in journey order.
  */
-export function NavMenu({ groups, menuLabel, closeLabel }: { groups: NavGroup[]; menuLabel: string; closeLabel: string }) {
+export function NavMenu({ groups, menuLabel, closeLabel, extras }: { groups: NavGroup[]; menuLabel: string; closeLabel: string; extras?: React.ReactNode }) {
   const path = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -75,6 +75,7 @@ export function NavMenu({ groups, menuLabel, closeLabel }: { groups: NavGroup[];
             <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="h-11 rounded-lg border border-slate-300 px-4 text-base font-medium">{closeLabel}</button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-8">
+            {extras ? <div className="mt-4 border-b border-slate-100 pb-4">{extras}</div> : null}
             {groups.map((g) => (
               <section key={g.label} className="mt-5">
                 <h2 className="text-sm text-slate-500">{g.label}</h2>

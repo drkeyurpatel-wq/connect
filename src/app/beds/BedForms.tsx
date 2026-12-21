@@ -121,7 +121,7 @@ export function DirectAdmissionForm({ centreId, doctors, beds, person }: { centr
   const [type, setType] = useState(state.values?.admission_type ?? 'emergency');
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="centre_id" value={centreId} />
       <fieldset>
         <legend className="mb-2 text-sm font-medium">What kind of admission?</legend>

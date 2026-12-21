@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Restyle of every screen
+
+The new look now reaches every staff screen and the public pages, through shared rules rather than screen-by-screen edits:
+
+- **Surfaces:** 215 white boxes across the app use one card style (rounded, a fine outline and a light shadow) on the cool page ground; linked cards get a teal outline on hover.
+- **Page titles:** 94 screen titles use one larger title style.
+- **Buttons and fields:** teal buttons darken on hover; outlined buttons tint teal on hover; every field shows a teal ring when in use; ticks and radio buttons are teal; a teal focus outline shows wherever the keyboard is. Motion is switched off for people who ask their phone for less motion.
+- **Cockpit and consultant pages:** numbers are larger and no longer underlined; section names are in sentence case instead of capitals.
+- **Phone header:** the language switch and Sign out moved into the Menu sheet, so screens start higher on a phone.
+- **Sign-in, set PIN and the patient, doctor and landing pages** use the same ground and the same Health1 Connect mark as the staff header.
+- **New pages:** a Health1 "This page is not here" page for wrong links, and a "This screen did not load" page with Try again for any screen that fails, in place of the plain default pages.
+
+How it was tested: screenshots at phone and desktop width of home, menu, leads, add lead, patients, cases, beds, events, network, cockpit, settings and sign-in; a check of 40 screens on a production build after the change: all loaded without error, and a wrong address shows the new page. Typecheck, lint, build and 42 tests pass.
+
+Not changed: `src/components/AppShell.tsx` from the prototype is no longer used anywhere; deleting it needs the owner's word.
+
 ## 21 Dec 2026 — Whole-journey walk, and what it fixed
 
 A browser walk at phone width on a production build, as the app admin, along one practice patient's whole journey: clinic hours added in Settings → new lead → call logged → appointment booked → OPD check-in, vitals, consultation, outcome "admission advised", billing, left → admission case (advice, estimate of ₹85,000 with its print page, admission date, checklist) → Arrivals → admitted to a bed → received in the ward → today's plan and expected discharge → bedside round → fit for discharge → feedback at the bedside (which ticked its discharge step by itself) → all 10 discharge steps → patient left, bed to cleaning, follow-ups planned. Also the referring doctor's link: made on the referrer page, opened without signing in, a patient sent with consent, shown on both sides. The home dashboard counted each step as it happened. No server error, console error or broken link on any screen of the walk.

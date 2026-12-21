@@ -35,7 +35,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: { w
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/inpatients" className="text-sm font-medium text-brand print:hidden">‹ In-patients</Link>
-      <h1 className="mt-2 text-xl font-semibold">Shift handover</h1>
+      <h1 className="mt-2 page-title">Shift handover</h1>
       {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include in-patients.</p> : (
         <>
           <div className="mt-3 print:hidden"><FilterBar fields={['centre']} path="/inpatients/handover" /></div>
@@ -46,13 +46,13 @@ export default async function HandoverPage({ searchParams }: { searchParams: { w
             </nav>
           ) : null}
           <p className="mt-3 text-sm">{rows.length} {rows.length === 1 ? 'patient' : 'patients'}. Read each one out at the change of shift. Use the print option of your browser to print this list.</p>
-          {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No in-patients here.</p> : (
+          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No in-patients here.</p> : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => {
                 const tasks = pending.get(r.person_id) ?? [];
                 const flags = [r.long_stay ? 'Staying longer than expected' : null, r.no_discharge_date ? 'No expected discharge date' : null, r.no_plan_today ? 'No plan for today' : null, ...(r.manual_flags ?? [])].filter(Boolean) as string[];
                 return (
-                  <li key={r.id} className="break-inside-avoid rounded-xl border border-slate-200 bg-white p-4">
+                  <li key={r.id} className="break-inside-avoid card p-4">
                     <Link href={`/inpatients/${r.id}`} className="block break-words text-base font-semibold">{r.bed_code ?? 'No bed'} · {r.full_name} <span className="font-normal text-slate-600">{r.health1_id}</span></Link>
                     <p className="text-sm text-slate-700">{r.ward_name ?? ''}{r.consultant_name ? ` · ${r.consultant_name}` : ''} · day {r.day_of_stay}{r.expected_discharge_on ? ` · expected to go ${day(r.expected_discharge_on)}` : ''}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-sm"><span className="font-medium">Plan{r.plan_is_today ? ' today' : ' (not updated today)'}:</span> {r.plan_text ?? 'none written'}</p>

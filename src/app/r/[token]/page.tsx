@@ -27,19 +27,19 @@ export default async function ReferrerLinkPage({ params }: { params: { token: st
   const { data } = ok ? await createAnonClient().schema('crm').rpc('api_referrer_page', { p_token: params.token }) : { data: null };
   const page = data as Page | null;
   return (
-    <main className="mx-auto min-h-screen max-w-md bg-slate-50 px-4 py-6">
+    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
       <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
       {!page ? (
-        <p className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-lg">This link is no longer in use. Please call the hospital, or ask our team for a new link.</p>
+        <p className="mt-6 card p-4 text-lg">This link is no longer in use. Please call the hospital, or ask our team for a new link.</p>
       ) : (
         <>
-          <h1 className="mt-4 text-xl font-semibold">Welcome, {page.name}</h1>
+          <h1 className="mt-4 page-title">Welcome, {page.name}</h1>
           <p className="text-base text-slate-700">{[page.clinic, page.centre].filter(Boolean).join(' · ')}</p>
-          <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-5 card p-4">
             <h2 className="mb-3 text-lg font-semibold">Send a patient</h2>
             <SendForm token={params.token} />
           </section>
-          <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+          <section className="mt-5 card p-4">
             <h2 className="text-lg font-semibold">Patients you sent ({page.patients.length})</h2>
             <p className="text-sm text-slate-600">The last six months. Only patients who agreed show how they are doing.</p>
             {page.patients.length === 0 ? <p className="mt-3 text-base text-slate-700">None yet.</p> : (

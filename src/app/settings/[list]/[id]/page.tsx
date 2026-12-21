@@ -41,7 +41,7 @@ export default async function RowPage({ params }: { params: { list: string; id: 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/settings/${list.key}`} className="text-sm font-medium text-brand">‹ {list.title}</Link>
-      <h1 className="mt-2 text-xl font-semibold">{isNew ? `Add to ${list.title}` : `Change ${list.title}`}</h1>
+      <h1 className="mt-2 page-title">{isNew ? `Add to ${list.title}` : `Change ${list.title}`}</h1>
       {allowed ? (
         <>
           <RowForm listKey={list.key} id={isNew ? null : params.id} fields={list.fields} options={options} initial={initial} />

@@ -23,7 +23,7 @@ export function NewPageForm({ centres, events, templates, languages, forEvent }:
   const [state, action] = useFormState<PageState, FormData>(createPage, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <Field label="Title" hint="This is the big heading people see."><input name="title" required minLength={3} maxLength={120} defaultValue={v.title ?? ''} placeholder="For example: Knee replacement at Health1 Shilaj" className={`${control} h-12`} /></Field>
       <Field label="Kind of page">
         <select name="template" defaultValue={v.template ?? (forEvent ? 'event' : 'speciality')} className={`${control} h-12`}>
@@ -82,7 +82,7 @@ export function BlockForm({ id, index, type, fields, values, isNew }: { id: stri
   const [state, action] = useFormState<PageState, FormData>(saveBlock, {});
   const v = state.values ?? values;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="id" value={id} /><input type="hidden" name="index" value={index} /><input type="hidden" name="type" value={type} />
       {fields.map((f) => (
         <Field key={f.key} label={`${f.label}${f.required ? '' : ' (optional)'}`} hint={f.hint}>

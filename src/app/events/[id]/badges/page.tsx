@@ -38,7 +38,7 @@ export default async function BadgesPage({ params, searchParams }: { params: { i
     <main className="mx-auto max-w-4xl p-4 print:max-w-none print:p-0">
       <div className="print:hidden">
         <Link href={one ? `/events/${ev.id}/delegates/${one}` : `/events/${ev.id}`} className="text-sm font-medium text-brand">‹ {ev.name}</Link>
-        <h1 className="mt-2 text-xl font-semibold">Badges</h1>
+        <h1 className="mt-2 page-title">Badges</h1>
         {!can ? <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot print badges.</p> : (
           <>
             <p className="mt-1 text-sm text-slate-600">Registered delegates only, by name. {total} {total === 1 ? 'badge' : 'badges'}{pages > 1 ? ` · sheet set ${page} of ${pages} (${PAGE} at a time)` : ''}. Four badges print on each A4 sheet.</p>
@@ -57,7 +57,7 @@ export default async function BadgesPage({ params, searchParams }: { params: { i
                 {page < pages ? <Link href={link(page + 1)} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Next set ›</Link> : null}
               </div>
             ) : null}
-            {regs.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No registered delegate matches.</p> : null}
+            {regs.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No registered delegate matches.</p> : null}
           </>
         )}
       </div>

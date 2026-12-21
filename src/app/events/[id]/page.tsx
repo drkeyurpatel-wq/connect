@@ -58,8 +58,8 @@ export default async function EventPage({ params, searchParams }: { params: { id
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/events" className="text-sm font-medium text-brand">‹ Events</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
-        <h1 className="break-words text-xl font-semibold">{ev.name}</h1>
+      <section className="mt-2 card p-4">
+        <h1 className="break-words page-title">{ev.name}</h1>
         {ev.tagline ? <p className="break-words text-sm text-slate-700">{ev.tagline}</p> : null}
         <p className="mt-1 text-sm text-slate-700">{EVENT_TYPE[ev.programme_type] ?? ev.programme_type} · {ev.start_date ? formatDateIST(ev.start_date) : 'date not set'}{ev.end_date && ev.end_date !== ev.start_date ? ` to ${formatDateIST(ev.end_date)}` : ''}</p>
         <p className="break-words text-sm text-slate-700">{[ev.venue_name, ev.venue_city].filter(Boolean).join(', ') || ev.centre_name}{ev.organiser_name ? ` · ${ev.organiser_name}` : ''}</p>
@@ -110,11 +110,11 @@ export default async function EventPage({ params, searchParams }: { params: { id
       <p className="mt-3 text-sm text-slate-700">{total} {total === 1 ? 'row' : 'rows'}{pages > 1 ? ` · page ${page} of ${pages}` : ''}</p>
 
       {tabKey === 'delegates' ? (
-        delegates.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{q || status ? 'No delegate matches.' : 'No delegates yet. Add the first one.'}</p> : (
+        delegates.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">{q || status ? 'No delegate matches.' : 'No delegates yet. Add the first one.'}</p> : (
           <ul className="mt-2 space-y-2">
             {delegates.map((d) => (
               <li key={d.id}>
-                <Link href={`/events/${ev.id}/delegates/${d.id}`} className="block rounded-xl border border-slate-200 bg-white p-4">
+                <Link href={`/events/${ev.id}/delegates/${d.id}`} className="block card p-4">
                   <span className="block break-words text-base font-medium">{d.full_name}</span>
                   <span className="block break-words text-sm text-slate-700">{[d.speciality_text, d.organisation, d.city].filter(Boolean).join(' · ') || d.health1_id}</span>
                   <span className={`block text-sm ${d.status === 'registered' ? 'text-slate-700' : 'font-medium text-amber-900'}`}>{REG_STATUS[d.status] ?? d.status}{d.category_name ? ` · ${d.category_name}` : ''}{d.checkins > 0 ? ` · came ${d.checkins} ${d.checkins === 1 ? 'day' : 'days'}` : ''}{d.needs_review ? ' · details need a look' : ''}</span>
@@ -124,7 +124,7 @@ export default async function EventPage({ params, searchParams }: { params: { id
           </ul>
         )
       ) : tab ? (
-        rows.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{q ? 'Nothing matches.' : tab.empty}</p> : (
+        rows.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">{q ? 'Nothing matches.' : tab.empty}</p> : (
           <ul className="mt-2 space-y-2">
             {rows.map((r) => {
               const body = (
@@ -135,8 +135,8 @@ export default async function EventPage({ params, searchParams }: { params: { id
               );
               return (
                 <li key={String(r.id)}>
-                  {canManage && tab.fields ? <Link href={`/events/${ev.id}/row/${tab.key}/${String(r.id)}`} className="block rounded-xl border border-slate-200 bg-white p-4">{body}<span className="mt-1 block text-sm font-medium text-brand">Change</span></Link>
-                    : <div className="rounded-xl border border-slate-200 bg-white p-4">{body}</div>}
+                  {canManage && tab.fields ? <Link href={`/events/${ev.id}/row/${tab.key}/${String(r.id)}`} className="block card p-4">{body}<span className="mt-1 block text-sm font-medium text-brand">Change</span></Link>
+                    : <div className="card p-4">{body}</div>}
                 </li>
               );
             })}

@@ -49,7 +49,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={10} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">In-patients</h1>
+        <h1 className="page-title">In-patients</h1>
         {canView ? <Link href="/inpatients/handover" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Shift handover</Link> : null}
         {canView && centre ? <Link href={`/inpatients/wall?centre=${centre}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
       </div>
@@ -59,7 +59,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
         <>
           <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'consultant']} path="/inpatients" /></div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Link href="/inpatients" className={`rounded-xl border border-slate-200 bg-white p-3 ${flaggedOnly ? '' : 'ring-2 ring-brand'}`}>
+            <Link href="/inpatients" className={`card p-3 ${flaggedOnly ? '' : 'ring-2 ring-brand'}`}>
               <span className="block text-2xl font-semibold">{rows.length}</span><span className="block text-sm">Patients admitted</span>
             </Link>
             <Link href="/inpatients?show=flagged" className={`rounded-xl border border-red-200 bg-red-50 p-3 ${flaggedOnly ? 'ring-2 ring-brand' : ''}`}>
@@ -67,7 +67,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
             </Link>
           </div>
           {shown.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{flaggedOnly ? 'No patient has a flag right now.' : 'No patient is admitted right now.'}</p>
+            <p className="mt-4 card p-4 text-sm text-slate-600">{flaggedOnly ? 'No patient has a flag right now.' : 'No patient is admitted right now.'}</p>
           ) : wards.map(([wardId, wardName]) => (
             <section key={wardId} className="mt-5">
               <h2 className="text-base font-semibold">{wardName}</h2>
@@ -78,7 +78,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
                   const ex = experience.get(r.id);
                   return (
                     <li key={r.id}>
-                      <Link href={`/inpatients/${r.id}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                      <Link href={`/inpatients/${r.id}`} className="flex gap-3 card p-4">
                         <span className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 px-2 text-base font-semibold">{r.bed_code ?? '—'}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block break-words text-base font-medium">{r.full_name}{age ? <span className="font-normal text-slate-600"> · {age}</span> : null}{r.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}</span>

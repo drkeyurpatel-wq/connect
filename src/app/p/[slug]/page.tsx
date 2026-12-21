@@ -40,10 +40,10 @@ export default async function LandingPage({ params }: { params: { slug: string }
     ? (ev.open ? <PageRegisterForm slug={slug} categories={ev.categories} w={w} /> : <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900">{ev.full ? w.full : w.closed}</p>)
     : <PageEnquiryForm code={page.code} w={w} />;
   return (
-    <main lang={lang} className="mx-auto min-h-screen max-w-xl bg-slate-50 px-4 py-6">
+    <main lang={lang} className="mx-auto min-h-screen max-w-xl px-4 py-6">
       <p className="mb-4 text-2xl font-semibold text-brand">Health1 Hospitals</p>
       {ev ? (
-        <p className="mb-4 rounded-xl border border-slate-200 bg-white p-4 text-base">
+        <p className="mb-4 card p-4 text-base">
           <span className="block font-semibold">{ev.name}</span>
           <span className="block text-slate-700">{day(ev.start_date)}{ev.end_date && ev.end_date !== ev.start_date ? ` to ${day(ev.end_date)}` : ''}{ev.venue_name ? ` · ${ev.venue_name}` : ''}{ev.venue_city ? `, ${ev.venue_city}` : ''}</span>
         </p>

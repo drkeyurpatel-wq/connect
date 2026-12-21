@@ -18,7 +18,7 @@ export function CampaignForm({ sources, centres }: { sources: Option[]; centres:
   const [state, action] = useFormState<MarketingState, FormData>(addCampaign, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <Field label="Name"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} placeholder="For example: SG Highway hoarding, December" className={control} /></Field>
       <Field label="Kind">
         <select name="kind" defaultValue={v.kind ?? 'hoarding'} className={control}>
