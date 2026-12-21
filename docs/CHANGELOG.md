@@ -1,5 +1,18 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Phase 6, slice 4: six more reports (call centre, beds and stay, theatre, patient experience, follow-up, referring doctors)
+
+Built:
+
+- `0061_reports_more.sql`: nine reporting functions, no new tables: calls per agent and the call-centre summary (time to first call, share within 5 minutes, missed calls returned and how fast); beds per ward with the usual cleaning time, and stays per centre against the expected stay; theatre per theatre (cases, cancellations, first case on time, gap between cases, time in use) and the reasons for late and cancelled cases; patient experience per centre; follow-up per centre (day 1 calls, visits booked, missed, concerns, recalls, came back within 30 days); and patients sent per referring doctor.
+- Screen: six more tabs on **Reports**, eleven in all. Guide table in `docs/guides/phase-6-cockpit.md` extended.
+
+How it was tested: 11 database checks across two rolled-back runs with made-up rows, each figure checked by hand (one call made and connected with 3 minutes of talk; a missed call returned in 20 minutes; first response 3 minutes and within 5; a bed cleaned in 25 minutes; two theatre cases with the first on time, a 20-minute gap and 120 minutes in use, plus one cancellation with its reason; one referred patient and one visit; nothing for an unknown login or a visitor). Then all eleven tabs were opened on a production build at phone width: each loads, none overflows. Typecheck, lint, build and 27 tests pass.
+
+Not checked: the new tabs were opened with the live database, which holds no real calls, stays, theatre cases, rounds or follow-ups, so on screen they show zeros and "nothing yet". Their figures were checked in the database tests only.
+
+Stubbed or not built: period against the previous period and against target; charts; export to Excel; a scheduled email of a saved view; revenue anywhere (no bill amounts yet).
+
 ## 21 Dec 2026 — Phase 6, slice 3: a doctor sees their own patients; five reports
 
 Built:
@@ -14,7 +27,7 @@ Found: in development mode only, the first load of the cockpit after the server 
 
 Known limits: the "Work done in time" report still counts some work left over from testing that has no patient on it; test data needs clearing before go-live. A doctor-only login still sees every patient in the Patients search and on lists that carry no doctor (leads, requests, lab orders).
 
-Test leftovers, switched off: one practice person (`H1-00000894`; `893` was drawn by a rolled-back test) with a lead and an OPD visit. The next real person gets `H1-00000895`.
+Test leftovers, switched off: one practice person (`H1-00000895`; `893` and `894` were drawn by rolled-back tests) with a lead and an OPD visit. The next real person gets `H1-00000896`.
 
 Stubbed or not built: reports for the call centre, beds, theatre, experience, follow-up and the network; period against the previous period and against target; charts; export to Excel.
 

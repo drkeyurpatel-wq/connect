@@ -9,7 +9,7 @@ import { StaffShell } from '@/components/staff/StaffShell';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { Block, DayRange, Num } from '../cockpit/Parts';
 
-const TABS: Record<string, string> = { opd: 'OPD', conversion: 'OPD to admission', discharge: 'Discharge steps', tasks: 'Work done in time', quality: 'Things to tidy' };
+const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
 const QUALITY: Record<string, { label: string; to: string }> = {
   leads_unowned: { label: 'Open leads given to nobody', to: '/leads?view=unassigned' },
   leads_no_first_call: { label: 'Leads older than a day with no first call', to: '/leads?view=open' },
@@ -21,6 +21,15 @@ const QUALITY: Record<string, { label: string; to: string }> = {
 type Opd = { consultant_id: string; consultant_name: string; centre_id: string; visits: number; new_patients: number; walk_ins: number; no_outcome: number; median_wait_minutes: number | null; appointments: number; no_shows: number };
 type Conv = { consultant_id: string; consultant_name: string; centre_id: string; advised: number; converted: number; lost: number; deciding: number; value_advised: number; value_converted: number; value_lost: number; median_days_to_admit: number | null };
 type Step = { step_name: string; done: number; median_minutes: number | null; p90_minutes: number | null; late: number };
+type Agent = { staff_name: string; calls_out: number; calls_in: number; connected: number; talk_minutes: number; appointments: number };
+type CallSum = { leads: number; first_response_median_minutes: number | null; answered_in_5_minutes: number; missed_calls: number; missed_returned: number; return_median_minutes: number | null };
+type Ward = { ward_id: string; ward_name: string; centre_id: string; beds: number; occupied: number; cleaning: number; ready: number; held_or_blocked: number; cleans: number; clean_median_minutes: number | null };
+type Stay = { centre_id: string; centre_name: string; went_home: number; average_stay_days: number | null; average_expected_days: number | null; stayed_longer: number; inpatients_now: number; long_stay_now: number };
+type Theatre = { theatre_id: string; theatre_name: string; centre_id: string; cases: number; cancelled: number; emergencies: number; first_cases: number; first_cases_on_time: number; turnaround_median_minutes: number | null; used_minutes: number };
+type Exp = { centre_id: string; centre_name: string; rounds: number; doctor: number | null; nursing: number | null; room: number | null; food: number | null; billing: number | null; complaints_opened: number; complaints_closed: number; complaints_closed_in_time: number; complaints_open_now: number; discharge_score: number | null; discharge_answers: number; day30_score: number | null; day30_answers: number; low_scores: number; review_rating: number | null; reviews: number };
+type Follow = { centre_id: string; centre_name: string; day1_due: number; day1_done: number; visits_due: number; visits_booked: number; missed: number; concerns: number; recalls_due: number; recalls_booked: number; went_home: number; came_back_in_30_days: number };
+type Ref = { referrer_id: string; referrer_name: string; area: string | null; tier: string; referred: number; seen: number; admitted: number; visits: number };
+const score = (v: number | null, of: number) => (v === null ? '—' : `${Number(v).toFixed(1)} of ${of}`);
 type Work = { role_name: string; staff_name: string; closed: number; in_time: number; late_closed: number; open_late: number };
 
 /** Reports for the days chosen. Counts open the list behind them, set to that centre and doctor. */
@@ -150,6 +159,185 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
           );
         })}
       </ul>
+    );
+  } else if (tab === 'calls') {
+    const [agents, sums] = await Promise.all([get<Agent>('report_calls'), get<CallSum>('report_calls_summary')]);
+    const t = sums[0];
+    body = (
+      <>
+        {t ? (
+          <section className={`mt-4 ${card}`}>
+            <Block title="Leads in these days">
+              <Num n={t.leads} label="Leads" />
+              <Num n={minutes(t.first_response_median_minutes)} label="Usual time to first call" />
+              <Num n={percent(t.answered_in_5_minutes, t.leads)} label="First call within 5 minutes" />
+            </Block>
+            <Block title="Missed calls">
+              <Num n={t.missed_calls} label="Missed" href="/calls" warn={t.missed_calls > t.missed_returned} />
+              <Num n={t.missed_returned} label="Called back" />
+              <Num n={minutes(t.return_median_minutes)} label="Usual time to call back" />
+            </Block>
+          </section>
+        ) : null}
+        {agents.length === 0 ? none('No calls or bookings by any agent in these days.') : (
+          <ul className="mt-3 space-y-3">
+            {agents.map((a) => (
+              <li key={a.staff_name} className={card}>
+                <p className="break-words text-base font-semibold">{a.staff_name}</p>
+                <Block title="Calls">
+                  <Num n={a.calls_out} label="Calls made" />
+                  <Num n={a.calls_in} label="Calls taken" />
+                  <Num n={percent(a.connected, a.calls_out + a.calls_in)} label="Connected" />
+                  <Num n={`${a.talk_minutes} min`} label="Talk time" />
+                  <Num n={a.appointments} label="Appointments booked" />
+                </Block>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  } else if (tab === 'beds') {
+    const [wards, stays] = await Promise.all([get<Ward>('report_beds'), get<Stay>('report_stays')]);
+    body = (
+      <>
+        <ul className="mt-4 space-y-3">
+          {stays.map((c) => (
+            <li key={c.centre_id} className={card}>
+              <p className="text-base font-semibold">{c.centre_name}</p>
+              <Block title="Stays">
+                <Num n={c.inpatients_now} label="In-patients now" href={openLink('/inpatients', { centre: c.centre_id })} />
+                <Num n={c.long_stay_now} label="Staying longer than expected" href={openLink('/inpatients', { centre: c.centre_id })} warn={c.long_stay_now > 0} />
+                <Num n={c.went_home} label="Went home, days chosen" />
+                <Num n={c.average_stay_days === null ? '—' : `${Number(c.average_stay_days)} days`} label="Average stay" />
+                <Num n={c.average_expected_days === null ? '—' : `${Number(c.average_expected_days)} days`} label="Average expected" />
+                <Num n={c.stayed_longer} label="Stayed longer than expected" warn={c.stayed_longer > 0} />
+              </Block>
+            </li>
+          ))}
+        </ul>
+        {wards.length === 0 ? none('No wards are set up yet. Add wards and beds under Settings.') : (
+          <ul className="mt-3 space-y-3">
+            {wards.map((w) => (
+              <li key={w.ward_id} className={card}>
+                <p className="break-words text-base font-semibold">{w.ward_name}</p>
+                <Block title="Beds now">
+                  <Num n={`${w.occupied} of ${w.beds}`} label="In use" href={openLink('/beds', { centre: w.centre_id })} />
+                  <Num n={percent(w.occupied, w.beds)} label="Occupancy" />
+                  <Num n={w.ready} label="Ready" />
+                  <Num n={w.cleaning} label="Being cleaned" />
+                  <Num n={w.held_or_blocked} label="Held or blocked" />
+                  <Num n={w.cleans > 0 ? minutes(w.clean_median_minutes) : '—'} label={`Usual cleaning time (${w.cleans})`} warn={(w.clean_median_minutes ?? 0) > 30} />
+                </Block>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  } else if (tab === 'theatre') {
+    const [rows, reasons] = await Promise.all([get<Theatre>('report_theatre'), get<{ kind: string; reason_name: string; cases: number }>('report_theatre_reasons')]);
+    body = rows.length === 0 ? none('No theatres are set up yet. Add them under Settings.') : (
+      <>
+        <ul className="mt-4 space-y-3">
+          {rows.map((r) => (
+            <li key={r.theatre_id} className={card}>
+              <p className="break-words text-base font-semibold">{r.theatre_name}</p>
+              <Block title="Cases in these days">
+                <Num n={r.cases} label="Cases" href={openLink('/ot', { centre: r.centre_id })} />
+                <Num n={r.emergencies} label="Emergencies" />
+                <Num n={r.cancelled} label="Cancelled" warn={r.cancelled > 0} />
+                <Num n={percent(r.first_cases_on_time, r.first_cases)} label={`First case on time (${r.first_cases} days)`} />
+                <Num n={minutes(r.turnaround_median_minutes)} label="Usual gap between cases" />
+                <Num n={minutes(r.used_minutes)} label="Time in use" />
+              </Block>
+            </li>
+          ))}
+        </ul>
+        {reasons.length > 0 ? (
+          <section className={`mt-3 ${card}`}>
+            <h2 className="text-base font-semibold">Why cases were late or cancelled</h2>
+            <ul className="mt-2 space-y-1">
+              {reasons.map((m) => <li key={`${m.kind}-${m.reason_name}`} className="flex justify-between gap-3 text-sm"><span>{m.kind === 'cancelled' ? 'Cancelled' : 'Late'}: {m.reason_name}</span><span className="font-semibold">{m.cases}</span></li>)}
+            </ul>
+          </section>
+        ) : null}
+      </>
+    );
+  } else if (tab === 'experience') {
+    const rows = await get<Exp>('report_experience');
+    body = rows.length === 0 ? none('No centre to show.') : (
+      <ul className="mt-4 space-y-3">
+        {rows.map((c) => {
+          const go = (path: string) => openLink(path, { centre: c.centre_id });
+          return (
+            <li key={c.centre_id} className={card}>
+              <p className="text-base font-semibold">{c.centre_name}</p>
+              <Block title={`Bedside rounds (${c.rounds})`}>
+                <Num n={score(c.doctor, 5)} label="Doctor" /><Num n={score(c.nursing, 5)} label="Nursing" /><Num n={score(c.room, 5)} label="Room" />
+                <Num n={score(c.food, 5)} label="Food" /><Num n={score(c.billing, 5)} label="Billing clarity" />
+              </Block>
+              <Block title="Complaints">
+                <Num n={c.complaints_opened} label="Opened, days chosen" />
+                <Num n={percent(c.complaints_closed_in_time, c.complaints_opened)} label="Closed in time" />
+                <Num n={c.complaints_open_now} label="Open now" href={go('/inpatients')} warn={c.complaints_open_now > 0} />
+              </Block>
+              <Block title="Feedback and reviews">
+                <Num n={score(c.discharge_score, 10)} label={`At discharge (${c.discharge_answers})`} href={c.discharge_answers > 0 ? go('/surveys') : undefined} />
+                <Num n={score(c.day30_score, 10)} label={`At day 30 (${c.day30_answers})`} href={c.day30_answers > 0 ? go('/surveys') : undefined} />
+                <Num n={c.low_scores} label="Scores of 6 or lower" href={c.low_scores > 0 ? go('/surveys') : undefined} warn={c.low_scores > 0} />
+                <Num n={c.review_rating === null ? '—' : `${Number(c.review_rating).toFixed(1)} ★`} label={`Public reviews (${c.reviews})`} href={c.reviews > 0 ? go('/marketing/reviews') : undefined} />
+              </Block>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  } else if (tab === 'followup') {
+    const rows = await get<Follow>('report_followup');
+    body = rows.length === 0 ? none('No centre to show.') : (
+      <ul className="mt-4 space-y-3">
+        {rows.map((c) => {
+          const go = openLink('/followups', { centre: c.centre_id });
+          return (
+            <li key={c.centre_id} className={card}>
+              <p className="text-base font-semibold">{c.centre_name}</p>
+              <Block title="Follow-ups due in these days">
+                <Num n={`${c.day1_done} of ${c.day1_due}`} label="Day 1 calls done" href={go} />
+                <Num n={percent(c.day1_done, c.day1_due)} label="Day 1 calls done" warn={c.day1_due > 0 && c.day1_done / c.day1_due < 0.9} />
+                <Num n={`${c.visits_booked} of ${c.visits_due}`} label="Follow-up visits booked" href={go} />
+                <Num n={c.missed} label="Missed" href={go} warn={c.missed > 0} />
+                <Num n={c.concerns} label="Patients with a concern" href={go} warn={c.concerns > 0} />
+                <Num n={`${c.recalls_booked} of ${c.recalls_due}`} label="Recalls booked" href={go} />
+              </Block>
+              <Block title="Coming back">
+                <Num n={c.went_home} label="Went home, days chosen" />
+                <Num n={c.came_back_in_30_days} label="Came back within 30 days" warn={c.came_back_in_30_days > 0} />
+                <Num n={percent(c.came_back_in_30_days, c.went_home)} label="Share who came back" />
+              </Block>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  } else if (tab === 'network') {
+    const rows = await get<Ref>('report_referrers');
+    const sum = rows.reduce((t, r) => ({ referred: t.referred + r.referred, admitted: t.admitted + r.admitted }), { referred: 0, admitted: 0 });
+    body = rows.length === 0 ? none('No referring doctors yet. Add them under Network.') : (
+      <>
+        <p className="mt-4 text-sm">{sum.referred} {sum.referred === 1 ? 'patient' : 'patients'} referred in these days, {sum.admitted} admitted. No fee or payout is recorded anywhere.</p>
+        <ul className="mt-3 space-y-3">
+          {rows.map((r) => (
+            <li key={r.referrer_id} className={card}>
+              <Link href={`/network/referrers/${r.referrer_id}`} className="break-words text-base font-semibold text-brand underline">{r.referrer_name}</Link>
+              <p className="text-sm text-slate-600">{[r.tier, r.area].filter(Boolean).join(' · ')}</p>
+              <Block title="In these days">
+                <Num n={r.referred} label="Patients sent" /><Num n={r.seen} label="Seen in OPD" /><Num n={r.admitted} label="Admitted" /><Num n={r.visits} label="Visits by our team" />
+              </Block>
+            </li>
+          ))}
+        </ul>
+      </>
     );
   } else {
     const rows = await get<{ code: string; items: number }>('report_data_quality', { p_centre: filters.centre ?? null });

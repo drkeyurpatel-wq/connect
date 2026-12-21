@@ -56,7 +56,7 @@ Tapping a number opens the usual list (OPD, In-patients, Admissions, Discharge a
 
 ## 5. Reports
 
-On the cockpit, press **Reports**. Pick the days and the centre, then one of five reports.
+On the cockpit, press **Reports**. Pick the days and the centre, then one of eleven reports.
 
 ![OPD report](img/p6-report-opd.png)
 
@@ -65,6 +65,12 @@ On the cockpit, press **Reports**. Pick the days and the centre, then one of fiv
 | OPD | Per doctor: visits, new patients and those who came before, walk-ins, the usual wait to be called, visits with no outcome, appointments and those who did not come. At the top, what the visits ended in. |
 | OPD to admission | Per doctor: admissions advised, admitted, still deciding and lost, the usual days from advice to admission, and the value of the estimates. At the top, why patients were lost. |
 | Discharge steps | Per step: how often it was done, the usual time, the slow cases, and how many went over the time allowed. |
+| Call centre | The usual time to the first call and how many leads were called within 5 minutes; missed calls, how many were called back and how fast; per agent, calls made and taken, the share connected, talk time and appointments booked. |
+| Beds and stay | Per centre: in-patients now, the average stay against the expected stay, and who stayed longer. Per ward: beds in use, ready, being cleaned, and the usual cleaning time. |
+| Theatre | Per theatre: cases, emergencies, cancellations, how often the first case started on time, the usual gap between cases and the time in use. Below, why cases were late or cancelled. |
+| Patient experience | Per centre: bedside round scores, complaints opened and closed in time, feedback at discharge and at day 30, and public reviews. |
+| Follow-up | Per centre: day 1 calls done, follow-up visits booked, missed follow-ups, patients with a concern, recalls booked, and how many came back within 30 days. |
+| Referring doctors | Per doctor: patients sent, seen in OPD and admitted, and visits by our team. |
 | Work done in time | Per desk and per person: work finished, the share finished in time, and what is late and still open. |
 | Things to tidy | Records that are incomplete right now. Tap a line to open the list and fix them. |
 
