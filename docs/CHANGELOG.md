@@ -1,5 +1,25 @@
 # H1 Connect — changelog
 
+## 21 Dec 2026 — Outcome questions at day 90, 180 and 365
+
+Built:
+
+- `0072_outcome_questionnaires.sql`: `outcome_questionnaire` (one per speciality, days 90/180/365), `outcome_question` (0 to 10 or yes/no, with which end is good), `outcome_score`. A nightly job (`crm-outcome-generate`, the eighth scheduled job) makes a follow-up a week before each day falls due, for patients who went home (not after a death or referral out). `outcome_record` checks every answer, works out a score out of 100 and closes the follow-up; a concern goes to the doctor's team through the usual follow-up path. Event `outcome.recorded`.
+- Five starting questionnaires with five questions each: joint replacement, spine surgery, heart procedure, cancer surgery, cancer treatment.
+- Screens: the follow-up screen shows the questions for an outcome follow-up, then the score and answers once saved; two Settings lists (Outcome questionnaires, Outcome questions); the score on the patient's timeline.
+
+How it was tested: 13 database checks, rolled back (only the right speciality and discharge kind get a follow-up; none twice; one 88 days overdue is not made; a missing answer, 12 on a 0 to 10 scale and "yes" as text refused; hand-worked scores of 68 and 14; answering twice refused; a concern needs a note and makes one task; a login that is not staff sees and does nothing). A 9-step browser walk on a production build at phone width, plus the Settings add and edit screens. Typecheck, lint, build and 37 tests pass.
+
+Limits:
+
+- **The questions are my first draft and are not validated clinical instruments.** The Medical Director should check and replace them (recognised scores such as the Oxford Knee Score have their own wording and licences).
+- Asked by staff on a call only; the patient cannot answer on their own phone yet, and nothing is sent on WhatsApp.
+- The days (90, 180, 365) can be changed only in the database for now, not on the Settings screen.
+- No report of outcome scores by doctor or procedure yet; questionnaires are by speciality, not by procedure.
+- A patient who went home more than 30 days before their day 90 fell due (that is, before this was switched on) is not asked late.
+
+Test leftovers, switched off: one practice person (`H1-00000921`) with a stay, a follow-up and a score. The next real person gets `H1-00000922`.
+
 ## 21 Dec 2026 — Reports: compared with the days before, and a download for Excel
 
 Built:

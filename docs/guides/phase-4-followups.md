@@ -49,3 +49,23 @@ Each match appears in **Follow-ups** on its day, like any other follow-up. Tap *
 ## 6. Patients who come back within 30 days
 
 When a patient is admitted again within 30 days of going home, the app notices by itself. The stay carries a **Came back within 30 days** flag on the In-patients board, and the Medical Director gets a task to review why within 24 hours.
+
+## Outcome questions at day 90, 180 and 365
+
+![The outcome questions](img/outcome-form.png)
+
+Patients of some specialities are asked a short set of questions 90, 180 and 365 days after they go home: joint replacement, spine surgery, heart procedures, cancer surgery and cancer treatment to start with.
+
+1. The follow-up appears under **Follow-ups → Next 7 days** a week before it is due, named for example "Day 90 outcome questions: After a joint replacement". On the day it comes to **To do now** and the desk's work list.
+2. Call the patient, open the follow-up, and tap the answer to each question as they give it. Every question needs an answer.
+3. If the patient has a problem the doctor's team should know about, tick **The patient has a concern** and write what they said. The patient coordinator gets a task, as with any follow-up.
+4. Press **Save the answers**.
+
+![A saved outcome](img/outcome-done.png)
+
+The follow-up then shows a score out of 100 (100 is best) with each answer, and the patient's timeline shows it too.
+
+- **Could not reach the patient?** Open **Could not ask the questions** and mark "No answer". Three tries with no answer marks it missed.
+- **Changing the questions** (admin): **Settings → Outcome questionnaires** and **Outcome questions**. For a question like pain, switch off "A higher number, or Yes, is good news" so that a low number counts as good.
+- The starting questions are a first draft. **The Medical Director should check the wording before they are used with patients.**
+

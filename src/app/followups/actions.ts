@@ -22,3 +22,20 @@ export async function logFollowup(_prev: FollowupState, formData: FormData): Pro
   if (parsed.data.outcome === 'no_answer') return { saved: true };
   redirect('/followups');
 }
+
+/** Saves the answers to a day 90, 180 or 365 outcome follow-up. The score is worked out in the database. */
+export async function recordOutcome(_prev: FollowupState, formData: FormData): Promise<FollowupState> {
+  const id = z.string().uuid().safeParse(formData.get('followup_id'));
+  if (!id.success) return { error: 'Follow-up not found.' };
+  const answers: Record<string, number | boolean> = {};
+  formData.forEach((value, key) => {
+    if (!key.startsWith('q:')) return;
+    const v = String(value);
+    answers[key.slice(2)] = v === 'yes' ? true : v === 'no' ? false : Number(v);
+  });
+  const note = String(formData.get('note') ?? '').trim().slice(0, 500);
+  const { error } = await createClient().schema('crm').rpc('outcome_record', { p_followup: id.data, p_answers: answers, p_note: note || null, p_concern: formData.get('concern') === 'on' });
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : error.message };
+  revalidatePath('/followups', 'layout'); revalidatePath('/');
+  redirect(`/followups/${id.data}`);
+}

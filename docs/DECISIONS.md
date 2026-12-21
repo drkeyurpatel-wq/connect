@@ -262,4 +262,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Signing out clears the kept Rounds screen but not rounds still waiting to be sent.**
 - **A report is compared with the same number of days just before it**, not with the same dates last month, so any range the user picks has a fair comparison.
 - **Downloading a report needs only the right to see reports** (figures, no patient lists), and is logged. Downloading a list of people still needs "Download lists".
+- **Outcome questionnaires are chosen by the speciality of the stay**, since procedures are not yet recorded on every admission.
+- **An outcome score is out of 100, 100 best**: each answer is turned to 0 to 10 with the good end at 10, and averaged.
+- **Outcome follow-ups reuse the follow-up desk's list and rules** (three tries, concern goes to the doctor's team) instead of a separate queue.
 

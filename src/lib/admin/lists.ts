@@ -319,6 +319,29 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'outcome-questionnaires', title: 'Outcome questionnaires', group: 'Care', table: 'outcome_questionnaire', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Asked 90, 180 and 365 days after a patient of that speciality goes home. Each one appears under Follow-ups a week before it is due.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'For patients of', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
+    key: 'outcome-questions', title: 'Outcome questions', group: 'Care', table: 'outcome_question', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The questions of each questionnaire. The Medical Director should check the wording. Old answers keep their score when a question changes.',
+    columns: ['label', 'kind', 'active'],
+    fields: [
+      { name: 'questionnaire_id', label: 'Questionnaire', type: 'lookup', required: true, lookup: { table: 'outcome_questionnaire', label: 'name' } },
+      { name: 'label', label: 'The question, as it is asked', type: 'text', required: true },
+      { name: 'code', label: 'Short name (small letters)', type: 'text', required: true, help: 'For example: pain. Small letters, numbers and _ only.' },
+      { name: 'kind', label: 'Answer', type: 'select', required: true, options: [{ value: 'scale', label: 'A number from 0 to 10' }, { value: 'yes_no', label: 'Yes or No' }] },
+      { name: 'higher_is_better', label: 'A higher number, or Yes, is good news', type: 'boolean', help: 'Switch off for questions like pain, where a lower number is better.' },
+      order, active,
+    ],
+  },
+  {
     key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked once when a patient walks in without an appointment.',
     columns: ['name', 'code', 'active'],
