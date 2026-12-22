@@ -478,5 +478,19 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.5ca25353b9d5c1', 'Save the request', 'વિનંતી સાચવો', 'अनुरोध सहेजें', false),
   ('w.5341a62338e095', 'Save the opinion', 'અભિપ્રાય સાચવો', 'राय सहेजें', false),
   ('w.139684068564d8', 'Give it to a doctor', 'ડૉક્ટરને સોંપો', 'डॉक्टर को सौंपें', false),
-  ('w.dd6c1b139de82d', 'The patient''s question', 'દર્દીનો પ્રશ્ન', 'मरीज़ का सवाल', false)
+  ('w.dd6c1b139de82d', 'The patient''s question', 'દર્દીનો પ્રશ્ન', 'मरीज़ का सवाल', false),
+  ('w.d31953010e4e0b', 'Family updates', 'પરિવારને માહિતી', 'परिवार को जानकारी', false),
+  ('w.b840936efe5bfe', 'Send to the family', 'પરિવારને મોકલો', 'परिवार को भेजें', false),
+  ('w.0df94de49dc24c', 'Send an update', 'માહિતી મોકલો', 'जानकारी भेजें', false),
+  ('w.f0be9805c10c27', 'Add a family member', 'પરિવારના સભ્ય ઉમેરો', 'परिवार का सदस्य जोड़ें', false),
+  ('w.3fe95ec4227e24', 'Add to the updates', 'માહિતીમાં ઉમેરો', 'जानकारी में जोड़ें', false),
+  ('w.6fd0a26beaf768', 'Make the family link', 'પરિવારની લિંક બનાવો', 'परिवार का लिंक बनाएँ', false),
+  ('w.50883cbbe2c9a9', 'Stop updates', 'માહિતી બંધ કરો', 'जानकारी बंद करें', false),
+  ('w.e931392758a7c6', 'What to tell the family', 'પરિવારને શું કહેવું', 'परिवार को क्या बताना है', false),
+  ('w.cebd0dda93a9b4', 'Sent so far', 'અત્યાર સુધી મોકલેલ', 'अब तक भेजा गया', false),
+  ('w.ef8ea602196011', 'See the whole journey', 'આખી સફર જુઓ', 'पूरा सफ़र देखें', false),
+  ('w.fc3af5224fadc2', 'Confirm call', 'પુષ્ટિ કૉલ', 'पुष्टि कॉल', false),
+  ('w.2f62684a121d73', 'Confirmed, they will come', 'પુષ્ટિ થઈ, તેઓ આવશે', 'पुष्टि हुई, वे आएँगे', false),
+  ('w.e0b48274d32849', 'Could not reach', 'સંપર્ક ન થયો', 'संपर्क नहीं हुआ', false),
+  ('w.bd14ff982cbcf9', 'Call the day before admission', 'દાખલ થવાના આગલા દિવસે ફોન', 'भर्ती से एक दिन पहले फ़ोन', false)
 on conflict (key) do nothing;

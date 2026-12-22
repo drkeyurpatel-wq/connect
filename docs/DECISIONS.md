@@ -286,6 +286,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
 - **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
 - **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Family updates are short plain-word notes**, never reports or medicines; automatic ones only say where the patient is (theatre, ward, ICU, going home). Families read them on a signed link; WhatsApp sending waits for the provider.
 - **Journey map shows every step to anyone who may open the patient**, with a link only where the role can open that screen. A front desk member sees that an operation happened and when, but not the theatre screen.
 - **Day-before calls run hourly** through the working day, so an appointment booked today for tomorrow still gets its confirm call.
 - **Teleconsult uses the doctor's own call link** (Meet, Zoom, WhatsApp video) rather than a paid video service; the patient's signed page gives the link only around the appointment time.

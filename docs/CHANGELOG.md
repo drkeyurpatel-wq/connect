@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Family updates during a stay
+
+- **In-patient page → Family updates**: add up to five family members (relation, mobile, language); send updates (today's update, after the round, condition, shifted, general); see what was sent and how often the family link was opened.
+- **Updates that send themselves** when the patient goes into theatre, comes out (to the ward or ICU), is shifted, is fit to go home and goes home, for stays with family members. A failure here never stops the step itself.
+- **The family's page** `/f/<token>` (QR, shown once): their patient's first name, doctor, admitted on, expected to go home, and every update newest first, in Gujarati, Hindi or English.
+- **WhatsApp**: each update is queued for each family member with the draft template `family_update`; sent when the provider is connected.
+- **17:00 reminder**: "Send today's update to the family" for nursing, for stays with family members and no staff update today; a staff update closes it.
+- `0097_family_updates.sql`; demo: Ramesh Trivedi's son Kunal gets updates.
+
+How it was tested: rolled-back database checks (bad mobile refused; the reminder made and then closed by an update; the message queued; going into theatre posted an update by itself; the family page in Gujarati with both updates). In the browser as the demo front desk at phone width on a build made like Vercel's: sent an update, made the family link and opened the family's page in Gujarati.
+
 ## 22 Dec 2026 — The whole patient journey, dashboards on every home screen, day-before calls
 
 - **Journey map** (`/people/<id>/journey`, button "See the whole journey" on every patient): 15 steps from the first enquiry (with the campaign and landing page) to the last follow-up call, each with its time and a link to the screen where it was done. Anyone who may open the patient sees that each step happened; a step links only if the role can open that screen.
