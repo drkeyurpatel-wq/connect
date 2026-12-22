@@ -3,7 +3,8 @@ import { createServiceClient } from '@/lib/supabase/service';
 
 export async function POST(req: NextRequest) {
   const payload = await req.json();
-  if (payload.google_key !== process.env.GOOGLE_LEADS_VERIFY_TOKEN) {
+  const expected = process.env.GOOGLE_LEADS_VERIFY_TOKEN;
+  if (!expected || typeof payload?.google_key !== 'string' || payload.google_key !== expected) {
     return NextResponse.json({ error: 'invalid_token' }, { status: 401 });
   }
 

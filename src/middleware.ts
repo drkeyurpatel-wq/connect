@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { IDLE_MINUTES, SEEN_COOKIE } from '@/lib/session';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/public-config';
 
-const PUBLIC_PATHS = ['/login', '/auth/callback'];
-const PUBLIC_API_PREFIXES = ['/api/webhooks/', '/api/public/', '/api/health'];
+const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out', '/go', '/enquire', '/p', '/b', '/s', '/r', '/d', '/c', '/q', '/v', '/f', '/e', '/g'];
+const PUBLIC_API_PREFIXES = ['/api/v1/', '/api/webhooks/', '/api/public/', '/api/health'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -10,12 +12,16 @@ export async function middleware(request: NextRequest) {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return NextResponse.next();
   }
+  // The earlier prototype's own API. Nothing in the app calls it any more, and it wrote with full database rights, so it is switched off.
+  if (pathname === '/api/leads' || pathname.startsWith('/api/leads/') || pathname.startsWith('/api/dashboard/')) {
+    return NextResponse.json({ error: 'gone', message: 'This endpoint is no longer in use.' }, { status: 410 });
+  }
   if (PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = SUPABASE_URL;
+  const key = SUPABASE_ANON_KEY;
 
   // Defensive: if env vars missing, redirect to /login with error rather than 500
   if (!url || !key) {
@@ -48,6 +54,18 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
+    // Shared desktops: a screen left alone for too long asks for the PIN again.
+    const seen = Number(request.cookies.get(SEEN_COOKIE)?.value ?? 0);
+    const now = Date.now();
+    // A missing marker counts as idle too: it goes when the browser is closed, and it must not be possible to skip the PIN by removing it.
+    if (!seen || now - seen > IDLE_MINUTES * 60_000) {
+      const outUrl = request.nextUrl.clone();
+      outUrl.pathname = '/auth/sign-out';
+      outUrl.search = '?reason=idle';
+      return NextResponse.redirect(outUrl);
+    }
+    response.cookies.set({ name: SEEN_COOKIE, value: String(now), httpOnly: true, sameSite: 'lax', secure: true, path: '/' });
+
     return response;
   } catch (err) {
     // Defense-in-depth: never 500 the middleware.
@@ -60,5 +78,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|logo.svg).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|logo.svg|sw.js|offline.html|manifest.webmanifest|icon-192.png|icon-512.png).*)'],
 };

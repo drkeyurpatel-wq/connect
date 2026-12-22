@@ -1,72 +1,31 @@
-'use client';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
+import { requireStaff } from '@/lib/staff';
+import { StaffShell } from '@/components/staff/StaffShell';
+import { LeadForm } from './LeadForm';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-
-export default function NewLeadPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-
-    const fd = new FormData(e.currentTarget);
-    const body = Object.fromEntries(fd.entries());
-
-    const res = await fetch('/api/leads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-
-    setLoading(false);
-    if (!res.ok) {
-      const j = await res.json().catch(() => ({}));
-      setError(j.error ?? 'Failed');
-      return;
-    }
-    const { id } = await res.json();
-    router.push(`/leads/${id}`);
-  }
-
+export default async function NewLeadPage() {
+  const { profile, role, permissions } = await requireStaff();
+  const crm = createClient().schema('crm');
+  const [centres, sources, specialities] = await Promise.all([
+    crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
+    crm.from('source').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
+    crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
+  ]);
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold">New lead</h1>
-      <form onSubmit={onSubmit} className="mt-4 flex max-w-lg flex-col gap-3">
-        <label className="text-sm">
-          First name
-          <input name="first_name" required className="mt-1 w-full rounded border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
-        </label>
-        <label className="text-sm">
-          Last name
-          <input name="last_name" className="mt-1 w-full rounded border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
-        </label>
-        <label className="text-sm">
-          Phone
-          <input name="phone" required className="mt-1 w-full rounded border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
-        </label>
-        <label className="text-sm">
-          Email
-          <input name="email" type="email" className="mt-1 w-full rounded border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700" />
-        </label>
-        <label className="text-sm">
-          Source
-          <select name="source_code" required defaultValue="walk_in" className="mt-1 w-full rounded border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700">
-            <option value="walk_in">Walk-in</option>
-            <option value="inbound_call">Inbound call</option>
-            <option value="doctor_referral">Doctor referral</option>
-            <option value="event">Event / Camp</option>
-            <option value="other">Other</option>
-          </select>
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button type="submit" disabled={loading} className="rounded bg-brand px-4 py-2 text-sm font-medium text-brand-fg disabled:opacity-60">
-          {loading ? 'Creating…' : 'Create lead'}
-        </button>
-      </form>
-    </div>
+    <StaffShell profile={profile} activeRole={role}>
+      <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
+      <h1 className="mt-2 page-title">Add lead</h1>
+      {permissions.has('lead.work') ? (
+        <LeadForm
+          centres={(centres.data ?? []).map((c) => ({ value: c.id as string, label: c.name as string }))}
+          sources={(sources.data ?? []).map((s) => ({ value: s.code as string, label: s.name as string }))}
+          specialities={(specialities.data ?? []).map((s) => ({ value: s.id as string, label: s.name as string }))}
+          defaultCentre={role?.centre_id ?? profile.home_centre_id}
+        />
+      ) : (
+        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add leads.</p>
+      )}
+    </StaffShell>
   );
 }

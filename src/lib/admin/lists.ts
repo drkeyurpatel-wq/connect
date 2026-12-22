@@ -1,0 +1,627 @@
+// The settings lists. Each entry describes one table that an admin can add to and change.
+// Screens are drawn from these descriptions, so a new list needs no new screen.
+
+/** time, date and datetime are typed and shown in India time. */
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
+
+export type Field = {
+  name: string;
+  label: string;
+  type: FieldType;
+  required?: boolean;
+  help?: string;
+  options?: { value: string; label: string }[];
+  /** For lookups: the list this field points to. */
+  lookup?: { table: string; label: string };
+  /** Shown as this when a lookup or select is left empty. */
+  emptyLabel?: string;
+  min?: number;
+  max?: number;
+  /** For selects whose stored value is a number. */
+  asNumber?: boolean;
+  /** What a new row starts with. */
+  initial?: string;
+};
+
+export type ListDef = {
+  key: string;
+  title: string;
+  intro: string;
+  group: 'Places' | 'People' | 'Care' | 'Journeys and target times' | 'Words on screen';
+  table: string;
+  permission: 'masters.manage' | 'staff.manage' | 'journey.manage';
+  orderBy: string;
+  /** Field names shown in the list, first one is the row title. */
+  columns: string[];
+  fields: Field[];
+};
+
+const active: Field = { name: 'active', label: 'In use', type: 'boolean', help: 'Switch off to hide it from new entries. Old records keep it.' };
+const order: Field = { name: 'display_order', label: 'Order in lists', type: 'number', min: 0, max: 9999, help: 'Smaller numbers come first.' };
+const centre = (required = true): Field => ({
+  name: 'centre_id', label: 'Centre', type: 'lookup', required, lookup: { table: 'centre', label: 'name' }, emptyLabel: 'All centres',
+});
+const role = (name: string, label: string, required = true): Field => ({ name, label, type: 'lookup', required, lookup: { table: 'role', label: 'name' } });
+
+export const LISTS: ListDef[] = [
+  {
+    key: 'centres', title: 'Centres', group: 'Places', table: 'centre', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Hospitals and wellness clinics.',
+    columns: ['name', 'code', 'city', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'code', label: 'Short code', type: 'code', required: true, help: 'Capital letters, for example SHILAJ.' },
+      { name: 'city', label: 'City', type: 'text', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'hospital', label: 'Hospital' }, { value: 'wellness_clinic', label: 'Wellness clinic' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'wards', title: 'Wards', group: 'Places', table: 'ward', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Wards, ICUs, day care and emergency areas of each centre.',
+    columns: ['name', 'centre_id', 'kind', 'floor', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'floor', label: 'Floor', type: 'text' },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ward', label: 'Ward' }, { value: 'icu', label: 'ICU' }, { value: 'day_care', label: 'Day care' }, { value: 'emergency', label: 'Emergency' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'beds', title: 'Beds', group: 'Places', table: 'bed', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Every bed, with its ward and room type.',
+    columns: ['code', 'ward_id', 'centre_id', 'room_type', 'active'],
+    fields: [
+      centre(), { name: 'ward_id', label: 'Ward', type: 'lookup', required: true, lookup: { table: 'ward', label: 'name' } },
+      { name: 'code', label: 'Bed number', type: 'code', required: true },
+      { name: 'room_type', label: 'Room type', type: 'text', required: true, help: 'For example General, Twin sharing, Deluxe, ICU.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'theatres', title: 'Theatres and cath labs', group: 'Places', table: 'theatre', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Operation theatres and cath labs.',
+    columns: ['name', 'centre_id', 'kind', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ot', label: 'Operation theatre' }, { value: 'cath_lab', label: 'Cath lab' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'daycare-chairs', title: 'Day-care chairs', group: 'Places', table: 'daycare_chair', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Chairs and couches for chemotherapy, infusions, transfusions, dialysis and short procedures. Patients are booked onto them by time under Day-care.',
+    columns: ['name', 'centre_id', 'kind', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'kind', label: 'Used for', type: 'select', required: true, options: [{ value: 'chemo', label: 'Chemotherapy' }, { value: 'infusion', label: 'Infusion' }, { value: 'transfusion', label: 'Blood transfusion' }, { value: 'dialysis', label: 'Dialysis' }, { value: 'procedure', label: 'Short procedure' }, { value: 'other', label: 'Other' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'staff', title: 'Staff', group: 'People', table: 'staff', permission: 'staff.manage', orderBy: 'full_name',
+    intro: 'Everyone who signs in. After adding a person, give them a role, then send them a PIN link.',
+    columns: ['full_name', 'centre_id', 'mobile', 'active'],
+    fields: [
+      { name: 'full_name', label: 'Full name', type: 'text', required: true },
+      { name: 'mobile', label: 'Mobile number', type: 'mobile', required: true, help: 'They sign in with this number.' },
+      { ...centre(), label: 'Home centre' },
+      { name: 'hrms_employee_id', label: 'HRMS employee number', type: 'text' },
+      { name: 'telephony_agent_ref', label: 'Name in the telephony system', type: 'text', help: 'The agent name or id that DialShree shows for this person, so their calls are matched to them.' },
+      { name: 'preferred_language', label: 'Screen language', type: 'select', required: true, options: [{ value: 'en', label: 'English' }, { value: 'gu', label: 'Gujarati' }, { value: 'hi', label: 'Hindi' }] },
+      active,
+    ],
+  },
+  {
+    key: 'staff-roles', title: 'Roles given to staff', group: 'People', table: 'staff_role', permission: 'staff.manage', orderBy: 'created_at',
+    intro: 'Which role each person holds, and at which centre. One person can hold several.',
+    columns: ['staff_id', 'role_id', 'centre_id', 'active'],
+    fields: [
+      { name: 'staff_id', label: 'Staff member', type: 'lookup', required: true, lookup: { table: 'staff', label: 'full_name' } },
+      role('role_id', 'Role'),
+      { ...centre(false), help: 'Leave as "All centres" only for group roles.' },
+      active,
+    ],
+  },
+  {
+    key: 'consultants', title: 'Consultants', group: 'People', table: 'consultant', permission: 'masters.manage', orderBy: 'full_name',
+    intro: 'Doctors, with their speciality and main centre.',
+    columns: ['full_name', 'speciality_id', 'centre_id', 'active'],
+    fields: [
+      { name: 'full_name', label: 'Full name', type: 'text', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      { ...centre(), label: 'Main centre' },
+      { name: 'registration_no', label: 'Medical council registration number', type: 'text' },
+      { name: 'is_visiting', label: 'Visiting consultant', type: 'boolean' },
+      order, active,
+    ],
+  },
+  {
+    key: 'opd-timings', title: 'OPD timings', group: 'People', table: 'consultant_session', permission: 'masters.manage', orderBy: 'weekday',
+    intro: 'The days and hours each doctor sees patients at a centre. Appointment times are worked out from these.',
+    columns: ['consultant_id', 'centre_id', 'weekday', 'start_time', 'end_time', 'active'],
+    fields: [
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', required: true, lookup: { table: 'consultant', label: 'full_name' } },
+      centre(),
+      { name: 'weekday', label: 'Day', type: 'select', required: true, asNumber: true, options: [{ value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' }, { value: '3', label: 'Wednesday' }, { value: '4', label: 'Thursday' }, { value: '5', label: 'Friday' }, { value: '6', label: 'Saturday' }, { value: '0', label: 'Sunday' }] },
+      { name: 'start_time', label: 'From', type: 'time', required: true },
+      { name: 'end_time', label: 'To', type: 'time', required: true },
+      { name: 'slot_minutes', label: 'Minutes per patient', type: 'number', required: true, min: 5, max: 240, initial: '15' },
+      { name: 'capacity_per_slot', label: 'Patients per time', type: 'number', required: true, min: 1, max: 50, initial: '1', help: 'How many patients can be booked for the same time.' },
+      { name: 'valid_from', label: 'Starts on', type: 'date', help: 'Leave empty if it already applies.' },
+      { name: 'valid_to', label: 'Ends on', type: 'date', help: 'Leave empty if it has no end.' },
+      active,
+    ],
+  },
+  {
+    key: 'doctor-away', title: 'Doctor not available', group: 'People', table: 'calendar_block', permission: 'masters.manage', orderBy: 'starts_at',
+    intro: 'Leave, theatre time and other hours when a doctor takes no appointments.',
+    columns: ['consultant_id', 'starts_at', 'ends_at', 'reason'],
+    fields: [
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', required: true, lookup: { table: 'consultant', label: 'full_name' } },
+      { ...centre(false), help: 'Leave as All centres if the doctor is away everywhere.' },
+      { name: 'starts_at', label: 'From', type: 'datetime', required: true },
+      { name: 'ends_at', label: 'To', type: 'datetime', required: true },
+      { name: 'reason', label: 'Reason', type: 'select', required: true, options: [{ value: 'leave', label: 'Leave' }, { value: 'ot', label: 'In theatre' }, { value: 'meeting', label: 'Meeting' }, { value: 'other', label: 'Other' }] },
+      { name: 'note', label: 'Note', type: 'text' },
+    ],
+  },
+  {
+    key: 'teams', title: 'Teams', group: 'People', table: 'team', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Teams within a centre, such as Alpha and Bravo at Shilaj.',
+    columns: ['name', 'centre_id', 'active'],
+    fields: [centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true }, order, active],
+  },
+  {
+    key: 'team-specialities', title: 'Specialities of each team', group: 'People', table: 'team_speciality', permission: 'masters.manage', orderBy: 'created_at',
+    intro: 'Which team looks after which speciality. A speciality belongs to one team per centre.',
+    columns: ['speciality_id', 'team_id', 'centre_id'],
+    fields: [
+      centre(),
+      { name: 'team_id', label: 'Team', type: 'lookup', required: true, lookup: { table: 'team', label: 'name' } },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+    ],
+  },
+  {
+    key: 'specialities', title: 'Specialities', group: 'Care', table: 'speciality', permission: 'masters.manage', orderBy: 'name',
+    intro: 'The list of specialities, the same for all centres.',
+    columns: ['name', 'code', 'active'],
+    fields: [{ name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true }, order, active],
+  },
+  {
+    key: 'appointment-types', title: 'Kinds of appointment', group: 'Care', table: 'appointment_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'New visit, follow-up, health check and so on.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'visit-outcomes', title: 'What an OPD visit ends with', group: 'Care', table: 'visit_outcome', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The choices offered when an OPD visit closes. One is always needed.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'needs_date', label: 'Ask for a date to come back', type: 'boolean' },
+      { name: 'opens_admission_case', label: 'Starts an admission case', type: 'boolean', help: 'For admission, procedure or surgery advised.' },
+      { name: 'makes_investigation_task', label: 'Make a task to check the tests were done', type: 'boolean' },
+      order, active,
+    ],
+  },
+  {
+    key: 'flags', title: 'Flags on in-patients', group: 'Care', table: 'flag_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Flags staff can raise on an admitted patient. The ones marked automatic are worked out by the system and cannot be raised by hand.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'theatre-reasons', title: 'Why theatre cases are late or cancelled', group: 'Care', table: 'ot_reason', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Picked when a case goes into theatre more than 15 minutes late, or is cancelled.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'request-types', title: 'Service requests', group: 'Care', table: 'service_request_type', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What a patient, family member or nurse can ask for, which desk does it and how many minutes it may take.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'test-times', title: 'Time allowed for tests', group: 'Care', table: 'order_target', permission: 'masters.manage', orderBy: 'order_kind',
+    intro: 'Minutes allowed from ordering a test to its report, for lab and radiology, by how urgent it is.',
+    columns: ['order_kind', 'urgency', 'target_minutes'],
+    fields: [
+      { name: 'order_kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'lab', label: 'Lab' }, { value: 'radiology', label: 'Radiology' }] },
+      { name: 'urgency', label: 'Urgency', type: 'select', required: true, options: [{ value: 'routine', label: 'Routine' }, { value: 'urgent', label: 'Urgent' }, { value: 'stat', label: 'At once' }] },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      active,
+    ],
+  },
+  {
+    key: 'discharge-steps', title: 'Discharge steps', group: 'Care', table: 'discharge_step_template', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The steps of a discharge, the desk that does each and the minutes allowed. "Starts after" holds the short code of the step that must finish first.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      { name: 'payer_scope', label: 'For which patients', type: 'select', required: true, options: [{ value: 'all', label: 'All' }, { value: 'cash', label: 'Cash only' }, { value: 'cashless', label: 'Cashless only' }] },
+      { name: 'after_code', label: 'Starts after (short code)', type: 'text' },
+      order, active,
+    ],
+  },
+  {
+    key: 'discharge-times', title: 'Time allowed for a discharge', group: 'Care', table: 'discharge_target', permission: 'masters.manage', orderBy: 'payer_group',
+    intro: 'Minutes allowed from fit for discharge to leaving the gate.',
+    columns: ['payer_group', 'target_minutes'],
+    fields: [
+      { name: 'payer_group', label: 'Patients', type: 'select', required: true, options: [{ value: 'cash', label: 'Cash' }, { value: 'cashless', label: 'Cashless' }] },
+      { name: 'target_minutes', label: 'Minutes allowed', type: 'number', required: true },
+      active,
+    ],
+  },
+  {
+    key: 'followup-plans', title: 'Follow-up plans', group: 'Care', table: 'followup_plan_template', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Plans of calls and visits after discharge. A plan with a speciality is used for that speciality; the plan with none is used for everyone else.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'All specialities' },
+      order, active,
+    ],
+  },
+  {
+    key: 'followup-steps', title: 'Follow-up plan steps', group: 'Care', table: 'followup_step_template', permission: 'masters.manage', orderBy: 'day_offset',
+    intro: 'Each call or visit in a follow-up plan and the day after discharge it falls due.',
+    columns: ['title', 'day_offset', 'active'],
+    fields: [
+      { name: 'followup_plan_template_id', label: 'Plan', type: 'lookup', required: true, lookup: { table: 'followup_plan_template', label: 'name' } },
+      { name: 'title', label: 'What to do', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'day_offset', label: 'Days after discharge', type: 'number', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'call', label: 'Call' }, { value: 'visit', label: 'Follow-up visit' }, { value: 'survey', label: 'Outcome and feedback call' }] },
+      { name: 'owner_role_id', label: 'Desk that does it', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
+    key: 'feedback-reasons', title: 'Reasons for a feedback score', group: 'Care', table: 'survey_reason_tag', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What a patient can say their score is about.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'review-links', title: 'Google review links', group: 'Care', table: 'review_link', permission: 'masters.manage', orderBy: 'created_at',
+    intro: 'The Google review link shown after feedback is taken. Add one per centre; add one for a doctor to use theirs instead.',
+    columns: ['url', 'active'],
+    fields: [
+      { name: 'centre_id', label: 'Centre', type: 'lookup', required: true, lookup: { table: 'centre', label: 'name' } },
+      { name: 'consultant_id', label: 'Doctor', type: 'lookup', lookup: { table: 'consultant', label: 'full_name' }, emptyLabel: 'Whole centre' },
+      { name: 'url', label: 'Link (starts with https://)', type: 'text', required: true },
+      active,
+    ],
+  },
+  {
+    key: 'recall-rules', title: 'Recall rules', group: 'Care', table: 'recall_rule', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Call patients back so many days after a hospital stay or after their last OPD visit. Each match appears under Follow-ups for the desk named.',
+    columns: ['name', 'days_after', 'active'],
+    fields: [
+      { name: 'name', label: 'What the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'basis', label: 'Counted from', type: 'select', required: true, options: [{ value: 'discharge', label: 'The day they went home' }, { value: 'opd_visit', label: 'Their last OPD visit' }] },
+      { name: 'days_after', label: 'Days after', type: 'number', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'All specialities' },
+      { name: 'owner_role_id', label: 'Desk that calls', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
+    key: 'outcome-questionnaires', title: 'Outcome questionnaires', group: 'Care', table: 'outcome_questionnaire', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Asked 90, 180 and 365 days after a patient of that speciality goes home. Each one appears under Follow-ups a week before it is due.',
+    columns: ['name', 'days', 'active'],
+    fields: [
+      { name: 'name', label: 'Name the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'For patients of', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      { name: 'days', label: 'Days after going home', type: 'days', required: true, help: 'Separate with commas, for example 90, 180, 365. Each from 1 to 730.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'outcome-questions', title: 'Outcome questions', group: 'Care', table: 'outcome_question', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The questions of each questionnaire. The Medical Director should check the wording. Old answers keep their score when a question changes.',
+    columns: ['label', 'kind', 'active'],
+    fields: [
+      { name: 'questionnaire_id', label: 'Questionnaire', type: 'lookup', required: true, lookup: { table: 'outcome_questionnaire', label: 'name' } },
+      { name: 'label', label: 'The question, as it is asked', type: 'text', required: true },
+      { name: 'patient_label', label: 'The question as the patient reads it on their phone', type: 'text', help: 'For example: How much pain do you have now? Empty: the wording above is shown.' },
+      { name: 'patient_label_gu', label: 'Patient wording in Gujarati', type: 'text' },
+      { name: 'patient_label_hi', label: 'Patient wording in Hindi', type: 'text' },
+      { name: 'code', label: 'Short name (small letters)', type: 'text', required: true, help: 'For example: pain. Small letters, numbers and _ only.' },
+      { name: 'kind', label: 'Answer', type: 'select', required: true, options: [{ value: 'scale', label: 'A number from 0 to 10' }, { value: 'yes_no', label: 'Yes or No' }] },
+      { name: 'higher_is_better', label: 'A higher number, or Yes, is good news', type: 'boolean', help: 'Switch off for questions like pain, where a lower number is better.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'choice-reasons', title: 'Why patients chose Health1', group: 'Care', table: 'choice_reason', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Asked once when a patient walks in without an appointment.',
+    columns: ['name', 'code', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order, active,
+    ],
+  },
+  {
+    key: 'procedures', title: 'Procedures', group: 'Care', table: 'procedure', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Procedures and surgeries that can be advised, with the usual length of stay.',
+    columns: ['name', 'code', 'speciality_id', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' } },
+      { name: 'expected_stay_days', label: 'Usual stay, in days', type: 'number', min: 0, max: 365 },
+      order, active,
+    ],
+  },
+  {
+    key: 'package-prices', title: 'Package prices', group: 'Care', table: 'tariff_package', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Package price of a procedure by centre, room type and who pays. Used to start an estimate.',
+    columns: ['name', 'procedure_id', 'centre_id', 'room_type', 'amount_paise', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'procedure_id', label: 'Procedure', type: 'lookup', required: true, lookup: { table: 'procedure', label: 'name' } },
+      centre(),
+      { name: 'room_type', label: 'Room type', type: 'text', required: true },
+      { name: 'payer_type', label: 'Who pays', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { name: 'amount_paise', label: 'Price in rupees', type: 'rupees', required: true },
+      active,
+    ],
+  },
+  {
+    key: 'knowledge', title: 'Knowledge base', group: 'Care', table: 'kb_article', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Short articles staff can look up: call scripts, answers to common patient questions, hospital rules, and how to do things in the app. In the text, a line starting with "Say:" shows as words to read out, and lines starting with "- " show as a list. Tick "Checked" once a team lead has read it.',
+    columns: ['title', 'kind', 'desk', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title', type: 'text', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'script', label: 'Call script' }, { value: 'answer', label: 'Answer for patients' }, { value: 'rule', label: 'Hospital rule' }, { value: 'howto', label: 'How to, in the app' }] },
+      { name: 'desk', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'call_centre', label: 'Call centre' }, { value: 'front_desk', label: 'Front desk' }, { value: 'ward', label: 'Ward' }, { value: 'insurance', label: 'Insurance desk' }, { value: 'followup', label: 'Follow-up desk' }] },
+      { name: 'speciality_id', label: 'For enquiries of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'situation', label: 'When to use it', type: 'text' },
+      { name: 'body', label: 'Text', type: 'longtext', required: true },
+      { name: 'reviewed', label: 'Checked by a team lead', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'visiting-hours', title: 'Visiting hours', group: 'Care', table: 'visiting_hours', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'When visitors may come in, for wards and for ICUs, and how many may be at the bedside at once. Write times as 10:00-12:00, 17:00-20:00 (India time). A row with no centre applies to every centre without its own. Attendants may come and go at any time.',
+    columns: ['ward_kind', 'slots', 'max_visitors', 'active'],
+    fields: [
+      centre(false), { name: 'ward_kind', label: 'For', type: 'select', required: true, options: [{ value: 'ward', label: 'Wards and rooms' }, { value: 'icu', label: 'ICU' }] },
+      { name: 'slots', label: 'Visiting times', type: 'text', required: true }, { name: 'max_visitors', label: 'Visitors at the bedside at once', type: 'number', min: 1, max: 10, required: true }, order, active,
+    ],
+  },
+  {
+    key: 'health-plans', title: 'Health-check plans', group: 'Care', table: 'health_plan', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The health-check packages the desk can book: price, the tests (one per line), the consultations included, and who it suits. A change applies to checks booked from now on.',
+    columns: ['name', 'price_paise', 'for_gender', 'active'],
+    fields: [
+      centre(false), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'price_paise', label: 'Price (₹)', type: 'rupees', required: true },
+      { name: 'tests', label: 'Tests, one per line', type: 'longtext', required: true },
+      { name: 'includes', label: 'Also included (consultations, diet advice…)', type: 'text' },
+      { name: 'for_gender', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'female', label: 'Women' }, { value: 'male', label: 'Men' }] },
+      { name: 'min_age', label: 'From age (optional)', type: 'number', min: 0, max: 120 },
+      { name: 'minutes', label: 'Takes about (minutes)', type: 'number', min: 30, max: 600, required: true },
+      { name: 'fasting', label: 'Come fasting', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'education', title: 'Patient leaflets and videos', group: 'Care', table: 'education_item', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What staff can send to a patient on a link: a leaflet in plain words, or a video or web page. Write it in English, and in Gujarati and Hindi where you can. Tick "Checked by a doctor" once a doctor has read it.',
+    columns: ['title', 'stage', 'kind', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title (English)', type: 'text', required: true }, { name: 'title_gu', label: 'Title (Gujarati)', type: 'text' }, { name: 'title_hi', label: 'Title (Hindi)', type: 'text' },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'leaflet', label: 'Leaflet (text)' }, { value: 'video', label: 'Video (link)' }, { value: 'link', label: 'Web page (link)' }] },
+      { name: 'stage', label: 'When it helps', type: 'select', required: true, options: [{ value: 'before_visit', label: 'Before the OPD visit' }, { value: 'before_surgery', label: 'Before an operation' }, { value: 'after_surgery', label: 'After an operation' }, { value: 'after_discharge', label: 'After going home' }, { value: 'general', label: 'Any time' }] },
+      { name: 'speciality_id', label: 'For patients of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'url', label: 'Link (videos and web pages)', type: 'text', help: 'The full address, starting with https://' },
+      { name: 'body', label: 'Leaflet text (English)', type: 'longtext' }, { name: 'body_gu', label: 'Leaflet text (Gujarati)', type: 'longtext' }, { name: 'body_hi', label: 'Leaflet text (Hindi)', type: 'longtext' },
+      { name: 'reviewed', label: 'Checked by a doctor', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'loyalty-tiers', title: 'Loyalty card tiers', group: 'Care', table: 'loyalty_tier', permission: 'masters.manage', orderBy: 'rank',
+    intro: 'What each loyalty card tier costs and gives. A card bought at one tier moves up by itself when the family spends the next tier\'s amount in 12 months. Changes apply to every card of that tier from now on.',
+    columns: ['name', 'yearly_fee_paise', 'spend_level_paise', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'rank', label: 'Level (1 is the first tier)', type: 'number', required: true, min: 1, max: 9 },
+      { name: 'yearly_fee_paise', label: 'Yearly fee', type: 'rupees', required: true },
+      { name: 'spend_level_paise', label: 'Moves up at 12-month spend', type: 'rupees', help: 'A card moves up to this tier when the family spends this much at Health1 in 12 months. Leave empty if this tier can only be bought.' },
+      { name: 'max_members', label: 'Family members on one card', type: 'number', required: true, min: 1, max: 20 },
+      { name: 'opd_discount_pct', label: 'Discount on consults (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'diagnostics_discount_pct', label: 'Discount on lab and radiology (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'inpatient_discount_pct', label: 'Discount on hospital stays and packages (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'pharmacy_discount_pct', label: 'Discount on medicines (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'free_consults', label: 'Free consults a year', type: 'number', required: true, min: 0, max: 99 },
+      { name: 'free_health_checks', label: 'Free health checks a year', type: 'number', required: true, min: 0, max: 99 },
+      { name: 'points_per_100_rupees', label: 'Points earned per ₹100 paid', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'point_value_paise', label: 'What one point is worth (paise; 100 = ₹1)', type: 'number', required: true, min: 1, max: 10000 },
+      { name: 'priority_opd', label: 'Priority in the OPD queue', type: 'boolean' },
+      { name: 'helpline', label: 'Helpline number shown on the card', type: 'text' },
+      { name: 'colour', label: 'Card colour', type: 'select', required: true, options: [{ value: 'teal', label: 'Teal' }, { value: 'blue', label: 'Blue' }, { value: 'gold', label: 'Gold' }, { value: 'slate', label: 'Grey' }, { value: 'rose', label: 'Rose' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Who pays: self-pay, insurers, TPAs, corporates and schemes. "Kind" is what the payer is; "Type" is how the patient pays (a TPA counts as insurance).',
+    columns: ['name', 'kind', 'payer_type', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'payer_type', label: 'Type', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'insurer', label: 'Insurance company' }, { value: 'tpa', label: 'TPA' }, { value: 'scheme', label: 'Government scheme' }, { value: 'corporate', label: 'Corporate' }, { value: 'self', label: 'Self-pay' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'target-times', title: 'Target times', group: 'Journeys and target times', table: 'sla_policy', permission: 'journey.manage', orderBy: 'name',
+    intro: 'How long a kind of work may take, and when it turns amber.',
+    columns: ['name', 'target_minutes', 'warn_percent', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'target_minutes', label: 'Target time in minutes', type: 'number', required: true, min: 1, max: 525600 },
+      { name: 'warn_percent', label: 'Turn amber at this % of the time', type: 'number', required: true, min: 1, max: 99, help: 'For example 75 means amber when three quarters of the time is used.' },
+      order, active,
+    ],
+  },
+  {
+    key: 'escalation-levels', title: 'Who hears about late work', group: 'Journeys and target times', table: 'sla_escalation_level', permission: 'journey.manage', orderBy: 'level',
+    intro: 'Up to three levels for each target time: who is told, and how long after the time is missed.',
+    columns: ['sla_policy_id', 'level', 'to_role_id', 'after_minutes', 'active'],
+    fields: [
+      { name: 'sla_policy_id', label: 'Target time', type: 'lookup', required: true, lookup: { table: 'sla_policy', label: 'name' } },
+      { name: 'level', label: 'Level', type: 'select', required: true, asNumber: true, options: [{ value: '1', label: '1 (first)' }, { value: '2', label: '2' }, { value: '3', label: '3 (last)' }] },
+      role('to_role_id', 'Goes to'),
+      { name: 'after_minutes', label: 'Minutes after the target time is missed', type: 'number', required: true, min: 0, max: 525600, help: '0 means at once.' },
+      active,
+    ],
+  },
+  {
+    key: 'task-types', title: 'Kinds of task', group: 'Journeys and target times', table: 'task_type', permission: 'journey.manage', orderBy: 'name',
+    intro: 'Each kind of work: who owns it and its target time.',
+    columns: ['name', 'owner_role_id', 'sla_policy_id', 'active'],
+    fields: [
+      { name: 'name', label: 'What staff see', type: 'text', required: true, help: 'Plain words, for example "Call the patient back".' },
+      { name: 'code', label: 'Short code', type: 'code', required: true },
+      role('owner_role_id', 'Owner'),
+      { name: 'sla_policy_id', label: 'Target time', type: 'lookup', lookup: { table: 'sla_policy', label: 'name' }, emptyLabel: 'No time limit' },
+      order, active,
+    ],
+  },
+  {
+    key: 'journeys', title: 'Journeys', group: 'Journeys and target times', table: 'journey_definition', permission: 'journey.manage', orderBy: 'name',
+    intro: 'A journey is a set of stages a patient moves through. It starts when its start event arrives.',
+    columns: ['name', 'start_event_name', 'is_training', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'subject_type', label: 'What it follows', type: 'select', required: true, options: [{ value: 'person', label: 'A person' }] },
+      { name: 'start_event_name', label: 'Starts on this event', type: 'text', required: true, help: 'Event names are in small letters with dots, for example practice.started.' },
+      { name: 'is_training', label: 'Practice journey', type: 'boolean', help: 'Practice journeys can be started by hand from a patient screen.' },
+      active,
+    ],
+  },
+  {
+    key: 'stages', title: 'Stages', group: 'Journeys and target times', table: 'stage', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'The stages of each journey. One stage is the start; end stages close the journey.',
+    columns: ['name', 'journey_definition_id', 'display_order', 'is_start', 'is_end'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', required: true, lookup: { table: 'journey_definition', label: 'name' } },
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      order,
+      { name: 'is_start', label: 'This is the first stage', type: 'boolean' },
+      { name: 'is_end', label: 'Reaching this stage ends the journey', type: 'boolean' },
+    ],
+  },
+  {
+    key: 'stage-rules', title: 'When a stage changes', group: 'Journeys and target times', table: 'stage_rule', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'When this event arrives, the journey moves to the stage named here.',
+    columns: ['on_event_name', 'journey_definition_id', 'from_stage_id', 'to_stage_id', 'active'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', required: true, lookup: { table: 'journey_definition', label: 'name' } },
+      { name: 'on_event_name', label: 'When this event arrives', type: 'text', required: true, help: 'For example task.completed.' },
+      { name: 'from_stage_id', label: 'Only when in this stage', type: 'lookup', lookup: { table: 'stage', label: 'name' }, emptyLabel: 'Any stage' },
+      { name: 'when_task_type_id', label: 'Only for this kind of task', type: 'lookup', lookup: { table: 'task_type', label: 'name' }, emptyLabel: 'Any task' },
+      { name: 'to_stage_id', label: 'Move to', type: 'lookup', required: true, lookup: { table: 'stage', label: 'name' } },
+      order, active,
+    ],
+  },
+  {
+    key: 'automation-rules', title: 'What happens by itself', group: 'Journeys and target times', table: 'automation_rule', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'When this event arrives: make a task, finish a task, cancel open tasks or queue a notice.',
+    columns: ['on_event_name', 'action', 'journey_definition_id', 'task_type_id', 'active'],
+    fields: [
+      { name: 'journey_definition_id', label: 'Journey', type: 'lookup', lookup: { table: 'journey_definition', label: 'name' }, emptyLabel: 'No journey (any event)' },
+      { name: 'on_event_name', label: 'When this event arrives', type: 'text', required: true, help: 'journey.started, journey.stage.changed and journey.ended can be used too.' },
+      { name: 'when_stage_id', label: 'Only when in this stage', type: 'lookup', lookup: { table: 'stage', label: 'name' }, emptyLabel: 'Any stage' },
+      { name: 'action', label: 'Do this', type: 'select', required: true, options: [{ value: 'create_task', label: 'Make a task' }, { value: 'complete_task', label: 'Finish a task' }, { value: 'cancel_tasks', label: 'Cancel open tasks' }, { value: 'queue_notification', label: 'Queue a notice' }] },
+      { name: 'task_type_id', label: 'Kind of task', type: 'lookup', lookup: { table: 'task_type', label: 'name' }, emptyLabel: 'None', help: 'Needed for "Make a task" and "Finish a task".' },
+      { name: 'channel', label: 'Notice goes by', type: 'select', options: [{ value: 'app', label: 'On screen' }, { value: 'whatsapp', label: 'WhatsApp' }, { value: 'sms', label: 'SMS' }, { value: 'email', label: 'Email' }], emptyLabel: 'None' },
+      { name: 'template_code', label: 'Notice template code', type: 'text' },
+      { ...role('to_role_id', 'Notice goes to', false), emptyLabel: 'Nobody' },
+      order, active,
+    ],
+  },
+  {
+    key: 'message-templates', title: 'Message templates', group: 'Words on screen', table: 'message_template', permission: 'masters.manage', orderBy: 'name',
+    intro: 'Wording of the messages sent to patients. A WhatsApp template can be sent only after WhatsApp has approved it.',
+    columns: ['name', 'code', 'language', 'approval_status', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'code', label: 'Short code', type: 'template_code', required: true, help: 'Small letters and underscores, the same as the name given to WhatsApp.' },
+      { name: 'channel', label: 'Goes by', type: 'select', required: true, initial: 'whatsapp', options: [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'sms', label: 'SMS' }, { value: 'email', label: 'Email' }] },
+      { name: 'language', label: 'Language', type: 'select', required: true, initial: 'en', options: [{ value: 'en', label: 'English' }, { value: 'gu', label: 'Gujarati' }, { value: 'hi', label: 'Hindi' }] },
+      { name: 'body', label: 'Wording', type: 'longtext', required: true, help: 'Use {{name}} where the patient\'s name goes.' },
+      { name: 'approval_status', label: 'WhatsApp approval', type: 'select', required: true, initial: 'draft', options: [{ value: 'draft', label: 'Not sent for approval' }, { value: 'submitted', label: 'Sent for approval' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }] },
+      { name: 'is_promotional', label: 'Promotional', type: 'boolean', help: 'Promotional messages are not sent to patients who replied STOP.' },
+      active,
+    ],
+  },
+  {
+    key: 'checklists', title: 'Pre-admission checklists', group: 'Journeys and target times', table: 'checklist_template', permission: 'journey.manage', orderBy: 'name',
+    intro: 'The lists of things to get ready before a patient is admitted. The most exact match is used: procedure first, then who pays, then centre.',
+    columns: ['name', 'code', 'procedure_id', 'payer_type', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'procedure_id', label: 'Only for this procedure', type: 'lookup', lookup: { table: 'procedure', label: 'name' }, emptyLabel: 'Any procedure' },
+      { name: 'payer_type', label: 'Only when this pays', type: 'select', emptyLabel: 'Anyone', options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { ...centre(false), help: 'Leave as All centres to use it everywhere.' },
+      { name: 'for_emergency', label: 'Short list for emergency and direct admissions', type: 'boolean' },
+      { name: 'version', label: 'Version', type: 'number', required: true, min: 1, max: 999, initial: '1', help: 'Raise this by one when you change the list, so old cases show which version they used.' },
+      active,
+    ],
+  },
+  {
+    key: 'checklist-items', title: 'Items on pre-admission checklists', group: 'Journeys and target times', table: 'checklist_item_template', permission: 'journey.manage', orderBy: 'display_order',
+    intro: 'Each item has a group, an owner and how many hours before admission it is due. Changes apply to cases whose date is booked afterwards.',
+    columns: ['name', 'checklist_template_id', 'group_code', 'owner_role_id', 'due_hours_before', 'active'],
+    fields: [
+      { name: 'checklist_template_id', label: 'Checklist', type: 'lookup', required: true, lookup: { table: 'checklist_template', label: 'name' } },
+      { name: 'group_code', label: 'Group', type: 'select', required: true, options: [{ value: 'identity', label: 'Identity and documents' }, { value: 'money', label: 'Money' }, { value: 'clinical', label: 'Clinical readiness' }, { value: 'consent', label: 'Consent and counselling' }, { value: 'theatre', label: 'Theatre readiness' }, { value: 'room', label: 'Room' }, { value: 'instructions', label: 'Instructions to the patient' }] },
+      { name: 'name', label: 'What must be ready', type: 'text', required: true },
+      role('owner_role_id', 'Who does it'),
+      { name: 'due_hours_before', label: 'Due this many hours before 8 am on the admission day', type: 'number', required: true, min: 0, max: 720, initial: '24' },
+      order, active,
+    ],
+  },
+  {
+    key: 'labels', title: 'Screen labels', group: 'Words on screen', table: 'translation', permission: 'masters.manage', orderBy: 'key',
+    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English.',
+    columns: ['en', 'gu', 'hi', 'reviewed'],
+    fields: [
+      { name: 'key', label: 'Label code', type: 'text', required: true, help: 'Small letters, numbers, dots and underscores. Do not change the code of a label that is in use.' },
+      { name: 'en', label: 'English', type: 'text', required: true },
+      { name: 'gu', label: 'Gujarati', type: 'text' },
+      { name: 'hi', label: 'Hindi', type: 'text' },
+      { name: 'reviewed', label: 'Checked by someone who speaks the language', type: 'boolean' },
+    ],
+  },
+];
+
+export const LIST_GROUPS: ListDef['group'][] = ['Places', 'People', 'Care', 'Journeys and target times', 'Words on screen'];
+
+export function getList(key: string): ListDef | undefined {
+  return LISTS.find((l) => l.key === key);
+}
