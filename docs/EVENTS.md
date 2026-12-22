@@ -262,6 +262,8 @@ Every event has these fields. The payload tables below list only what is specifi
 | `document.link.revoked` | Staff stop the patient's documents link | (none) |
 | `corporate.contract.ending` | A corporate contract ends within 60 days and a renewal task is made (nightly) | `corporate_account_id`, `contract_id`, `ends_on`, `task_id` |
 | `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
+| `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
+| `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
 | `daycare.booked` | A day-care session or course is booked | `series_id`, `chair`, `sessions`, `first_at`, `purpose` |
 | `daycare.arrived`, `daycare.in_chair`, `daycare.done`, `daycare.no_show`, `daycare.cancelled`, `daycare.booked` (undo) | A day-care session moves on | `session_id`, `series_id`, `cycle_no`, `note`, `later_cancelled`, `by_system` |
 | `camp.screened` | A person is screened at a health camp | `camp_screening_id`, `campaign_id`, `flags`, `needs_doctor`, `lead_id` |

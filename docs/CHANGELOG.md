@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Preview works; teleconsult and second opinion
+
+- **The Vercel preview now signs in.** The Supabase address and publishable key (both public) are fallbacks in `src/lib/supabase/public-config.ts` when the environment does not set them. Environment variables still win. The server key is not included; the patient document download still needs it in Vercel.
+- **Teleconsult**: on a Teleconsult or Second opinion appointment, staff paste the doctor's own call link (Meet, Zoom, WhatsApp video; no video service added). A signed patient link `/v/<token>` (QR, shown once) shows doctor and time in the patient's language and opens the call from 15 minutes before to an hour after. The patient joining is recorded.
+- **Second opinions** (`/opinions`): request with the patient's question and the advice given elsewhere; give to a doctor (4 h task), the doctor writes the opinion and advice in their own My work (48 h), the coordinator tells the patient and records how (4 h). Numbered SO-YY-#####. A doctor asked for an opinion counts that patient as their own.
+- `0093_teleconsult_second_opinion.sql`, `0093b_teleconsult_link_check.sql` (the first link check could not compile; the empty table was set aside and made again).
+
+How it was tested: rolled-back database checks (request to doctor to patient told, with the right task at each step and none left open; the doctor cannot mark it told; a video link on an ordinary visit and a link without https refused; the patient page and Join inside the window; a wrong token gives nothing). Browser as the demo front desk at phone width: pasted a Meet link, got the QR and link, the patient page opened in Gujarati; the second-opinion list and an opinion page. On the live preview: a public page read the database, and the owner signed in with the demo front desk. Demo data: a video consult today with Dr Mehta, one request with the doctor and one opinion ready to tell.
+
 ## 22 Dec 2026 — Day-care (chemotherapy, infusion, transfusion, dialysis chairs)
 
 - **Settings → Day-care chairs**: chairs and couches by centre and use.

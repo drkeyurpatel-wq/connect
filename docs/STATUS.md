@@ -36,7 +36,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 | Gujarati and Hindi wording | A native speaker's check |
 | Outcome questions | The Medical Director's sign-off on the questions |
 | Team pages for Alpha and Bravo | Their specialities (left empty by your choice) |
-| **The preview website reading any data** (sign-in, public links, every screen) | In Vercel → Settings → Environment Variables, tick **Preview** for `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Checked 21 Dec 2026: the preview's log says "supabaseUrl is required". |
+| **Patients opening a document file from their link on the preview** | In Vercel → Settings → Environment Variables, add `SUPABASE_SERVICE_ROLE_KEY` for **Preview**, then redeploy. The rest of the preview works since 22 Dec 2026 (public settings are built in); the owner signed in there as the demo front desk. |
 | Online payment for events | A payment gateway (a paid service needs your approval) |
 
 ## 3. Not built yet (no outside wait)
@@ -53,7 +53,7 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 - **Social media calendar and social inbox.**
 - **A/B landing pages** and pictures on landing pages.
 - **AI features** (call intelligence, reply drafts, conversion risk, no-show prediction, length-of-stay prediction, "ask the data", WhatsApp and website assistant).
-- **Additions from section 18:** teleconsult and second opinion, family updates, patient education library, new consultant launch kit, knowledge base and call scripts, staff scoreboard, health-check and membership plans, visitor and attendant passes, home-care handover.
+- **Additions from section 18:** family updates, patient education library, new consultant launch kit, knowledge base and call scripts, staff scoreboard, health-check and membership plans, visitor and attendant passes, home-care handover.
 
 ## 5. Ideas beyond the plan
 

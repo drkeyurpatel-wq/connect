@@ -29,9 +29,10 @@ Patients are made-up names with mobiles 90000 00201 to 90000 00230.
 6. **Going home (3 min):** Discharge → Hansa Patel and Geeta Chauhan with step clocks. Kokila, Dinesh and Jyoti went home: their follow-up calls are already planned.
 7. **Doctor's phone (2 min):** sign in as Dr Mehta on a phone: "My day".
 8. **Quality and loyalty (3 min):** Grievance register (4 open, one major acknowledged, monthly numbers, Excel download). Loyalty cards: three families, one on each tier.
-9. **Day-care (2 min):** Day-care → chair 1 has a chemotherapy course (session 1 of 6) in the chair now; tap Arrived for the iron infusion; tomorrow's transfusion has a confirm call in the front desk's My work.
-10. **Health camp (2 min):** Health camps → Bopal society health camp (demo): screen a person on a phone; a high reading becomes an enquiry for the call centre.
-11. **Patient's side (2 min):** from a loyalty card, "Make the patient's card link" and open it on a phone: the family's card with QR, benefits and points.
+9. **Video consult and second opinion (3 min):** Appointments → Paresh's teleconsult today: paste a Meet link and show the patient's page. Second opinions: one is with Dr Mehta, one is ready to tell the patient.
+10. **Day-care (2 min):** Day-care → chair 1 has a chemotherapy course (session 1 of 6) in the chair now; tap Arrived for the iron infusion; tomorrow's transfusion has a confirm call in the front desk's My work.
+11. **Health camp (2 min):** Health camps → Bopal society health camp (demo): screen a person on a phone; a high reading becomes an enquiry for the call centre.
+12. **Patient's side (2 min):** from a loyalty card, "Make the patient's card link" and open it on a phone: the family's card with QR, benefits and points.
 
 ## Removing the demo data
 

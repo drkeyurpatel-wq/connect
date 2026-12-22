@@ -468,5 +468,15 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.69f35e544af8ab', 'Days apart', 'કેટલા દિવસના અંતરે', 'कितने दिन के अंतर पर', false),
   ('w.53e600e166b149', 'How long', 'કેટલો સમય', 'कितना समय', false),
   ('w.7f894c273e58c3', 'First day', 'પહેલો દિવસ', 'पहला दिन', false),
-  ('w.a60db0f0d5ae39', 'Chair', 'ખુરશી', 'कुर्सी', false)
+  ('w.a60db0f0d5ae39', 'Chair', 'ખુરશી', 'कुर्सी', false),
+  ('nav.opinions', 'Second opinions', 'બીજો અભિપ્રાય', 'दूसरी राय', false),
+  ('w.6ac9c637d6cc79', 'Second opinions', 'બીજો અભિપ્રાય', 'दूसरी राय', false),
+  ('w.194a7ef3d0cb25', 'New request', 'નવી વિનંતી', 'नया अनुरोध', false),
+  ('w.fc0be10a533312', 'Video call', 'વિડિયો કૉલ', 'वीडियो कॉल', false),
+  ('w.035352c05ecf8e', 'Tell the patient', 'દર્દીને જણાવો', 'मरीज़ को बताएँ', false),
+  ('w.516e009bcf7478', 'The patient has been told', 'દર્દીને જણાવી દીધું છે', 'मरीज़ को बता दिया गया है', false),
+  ('w.5ca25353b9d5c1', 'Save the request', 'વિનંતી સાચવો', 'अनुरोध सहेजें', false),
+  ('w.5341a62338e095', 'Save the opinion', 'અભિપ્રાય સાચવો', 'राय सहेजें', false),
+  ('w.139684068564d8', 'Give it to a doctor', 'ડૉક્ટરને સોંપો', 'डॉक्टर को सौंपें', false),
+  ('w.dd6c1b139de82d', 'The patient''s question', 'દર્દીનો પ્રશ્ન', 'मरीज़ का सवाल', false)
 on conflict (key) do nothing;
