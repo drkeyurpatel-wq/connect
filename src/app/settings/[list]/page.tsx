@@ -13,6 +13,7 @@ function show(field: Field, value: unknown, options: Options): string {
   if (field.type === 'mobile') return maskMobile(String(value));
   if (field.type === 'time') return String(value).slice(0, 5);
   if (field.type === 'rupees') return formatRupees(Number(value));
+  if (field.type === 'days') return Array.isArray(value) ? `Day ${(value as number[]).join(', ')}` : String(value);
   if (field.type === 'datetime') return formatDateTimeIST(String(value));
   if (field.type === 'date') return formatDateIST(String(value));
   if (field.type === 'select') return field.options?.find((o) => o.value === String(value))?.label ?? String(value);

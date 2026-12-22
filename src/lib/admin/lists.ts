@@ -2,7 +2,7 @@
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
 /** time, date and datetime are typed and shown in India time. */
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees';
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
 
 export type Field = {
   name: string;
@@ -321,10 +321,11 @@ export const LISTS: ListDef[] = [
   {
     key: 'outcome-questionnaires', title: 'Outcome questionnaires', group: 'Care', table: 'outcome_questionnaire', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked 90, 180 and 365 days after a patient of that speciality goes home. Each one appears under Follow-ups a week before it is due.',
-    columns: ['name', 'code', 'active'],
+    columns: ['name', 'days', 'active'],
     fields: [
       { name: 'name', label: 'Name the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'speciality_id', label: 'For patients of', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      { name: 'days', label: 'Days after going home', type: 'days', required: true, help: 'Separate with commas, for example 90, 180, 365. Each from 1 to 730.' },
       order, active,
     ],
   },

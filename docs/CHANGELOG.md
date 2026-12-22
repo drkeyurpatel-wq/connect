@@ -1,5 +1,12 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Questionnaire days and certificate names on screen
+
+- **Settings → Outcome questionnaires:** each questionnaire now has "Days after going home" (for example 90, 180, 365), shown in the list and editable. Whole days from 1 to 730; repeats are dropped and the days are put in order.
+- **Events → change event details:** "Names printed on certificates": up to three people with their title (for example Dr K. Patel, Course Director). A row needs both. Placeholder names such as "TBD" from the imported RoboLapCon data show empty so they get filled in. Left empty, the organising team is printed. The event's other settings are kept.
+
+How it was tested: in the browser as the app admin, on a practice event and the joint-replacement questionnaire: the existing "Organising Chairman" title came through with its TBD name empty; two signatories saved; a row with a name but no title was refused with a message; days typed as "30, 90 , 365, 90" saved as 30, 90, 365. The questionnaire was put back to 90, 180, 365 and the practice event removed.
+
 ## 22 Dec 2026 — Health camp screening
 
 - **Growth → Health camps** (`/camps`): pick the camp (a campaign of kind Camp) and screen people on a phone: name, mobile, age, sex, BP, sugar (random or fasting), weight and height (BMI worked out as you type), oxygen, main complaint, and "should see a doctor for".

@@ -47,6 +47,16 @@ export function EventForm({ centres, types, initial }: { centres: Option[]; type
       </div>
       <Field label="Organising team (optional)"><input name="organiser_name" maxLength={200} defaultValue={v.organiser_name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Organiser’s email (optional)"><input name="organiser_email" type="email" maxLength={200} defaultValue={v.organiser_email ?? ''} className={`${control} h-12`} /></Field>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Names printed on certificates (optional)</legend>
+        <p className="text-xs text-slate-600">Up to three people who sign the certificates, with their title. Left empty, the organising team is printed.</p>
+        {[1, 2, 3].map((n) => (
+          <div key={n} className="grid grid-cols-2 gap-2">
+            <input name={`sig_name_${n}`} maxLength={80} placeholder="Name, e.g. Dr K. Patel" aria-label={`Signatory ${n} name`} defaultValue={v[`sig_name_${n}`] ?? ''} className={`${control} h-12`} />
+            <input name={`sig_title_${n}`} maxLength={60} placeholder="Title, e.g. Course Director" aria-label={`Signatory ${n} title`} defaultValue={v[`sig_title_${n}`] ?? ''} className={`${control} h-12`} />
+          </div>
+        ))}
+      </fieldset>
       <Field label="Description (optional)"><textarea name="description" rows={3} maxLength={2000} defaultValue={v.description ?? ''} className={`${control} py-2`} /></Field>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="registration_open" defaultChecked={isNew ? true : initial.registration_open === 'true'} className="h-5 w-5" /> Registration is open</label>
       <Go label={isNew ? 'Add event' : 'Save changes'} />
