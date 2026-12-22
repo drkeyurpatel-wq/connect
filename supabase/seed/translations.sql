@@ -525,5 +525,13 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.3657150a65ddbf', 'Cancel home care', 'ઘરે સંભાળ રદ કરો', 'घर पर देखभाल रद्द करें', false),
   ('w.346ca22c19c6b8', 'Call done', 'કૉલ થઈ ગયો', 'कॉल हो गया', false),
   ('w.ab336f22b76687', 'Visits due today', 'આજની મુલાકાતો', 'आज की विज़िट', false),
-  ('w.c1132e66d371c6', 'Care going on', 'સંભાળ ચાલુ છે', 'देखभाल जारी है', false)
+  ('w.c1132e66d371c6', 'Care going on', 'સંભાળ ચાલુ છે', 'देखभाल जारी है', false),
+  ('w.19111351b69b6b', 'Knowledge base', 'જ્ઞાન ભંડાર', 'ज्ञान भंडार', false),
+  ('w.894d2d83bcfdda', 'Call scripts', 'કૉલ સ્ક્રિપ્ટ', 'कॉल स्क्रिप्ट', false),
+  ('w.13348442cc6a27', 'Search', 'શોધો', 'खोजें', false),
+  ('w.b1c94ca2fbc3e7', 'All', 'બધું', 'सभी', false),
+  ('w.a86c5fdc9ce8d3', 'Call script', 'કૉલ સ્ક્રિપ્ટ', 'कॉल स्क्रिप्ट', false),
+  ('w.1d37061f620ce2', 'Answer for patients', 'દર્દીઓ માટે જવાબ', 'मरीज़ों के लिए जवाब', false),
+  ('w.bab64acbea0b00', 'Hospital rule', 'હોસ્પિટલનો નિયમ', 'अस्पताल का नियम', false),
+  ('w.5eba5b6ee923d8', 'How to, in the app', 'એપમાં કેવી રીતે', 'ऐप में कैसे करें', false)
 on conflict (key) do nothing;

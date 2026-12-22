@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Knowledge base and call scripts
+
+- **Menu → Knowledge base** (`/knowledge`), for everyone: call scripts, answers for patients, hospital rules and how-tos, with search and a filter by kind. Articles for your own desk come first. Articles open in large type with "Say" lines shown as words to read out.
+- **On a lead's page**, the call centre sees **Call scripts** to open in one tap (general ones, and ones for the lead's speciality when added).
+- **Settings → Knowledge base** to add or change articles; tick "Checked by a team lead" when reviewed.
+- 11 starter articles, all **drafts**: first call to a new enquiry, confirm tomorrow's appointment, no-show call-back, day before admission or surgery, day-1 call after going home, an upset patient or family, visiting hours and passes, documents for cashless admission, coming fasting for a health check, patient information is private, finding a patient quickly.
+- `0103_knowledge_base.sql`.
+
+How it was tested: browser at phone width as the demo call centre: list with own desk first, search ("fasting"), an article opened with its "Say" box, and the Call scripts box on Kiran Shah's lead opening a script.
+
 ## 22 Dec 2026 — Home-care handover
 
 - **"Arrange home care after going home"** on the in-patient page, and **Home care** on the patient page: pick the care (nurse visit, physiotherapy, wound dressing, injection or drip, blood sample at home, equipment, trained attendant), the address, a mobile to call before visits, the start day, how many visits and every how many days.

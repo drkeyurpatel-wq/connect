@@ -39,7 +39,7 @@ export async function StaffShell({ profile, activeRole, children }: {
     ] },
     { label: t('nav.group.numbers', 'Numbers'), items: [
       ...item(has('cockpit.view') || activeRole?.role_code === 'consultant', '/cockpit', 'nav.cockpit', has('cockpit.view') ? 'Cockpit' : 'My numbers'),
-      ...item(has('cockpit.view'), '/huddle', 'nav.huddle', 'Daily huddle'), ...item(true, '/scoreboard', 'nav.scoreboard', has('cockpit.view') ? 'Staff scoreboard' : 'My scoreboard'), ...item(has('cockpit.view'), '/reports', 'nav.reports', 'Reports'), ...item(settings, '/settings', 'nav.settings', 'Settings'),
+      ...item(has('cockpit.view'), '/huddle', 'nav.huddle', 'Daily huddle'), ...item(true, '/scoreboard', 'nav.scoreboard', has('cockpit.view') ? 'Staff scoreboard' : 'My scoreboard'), ...item(true, '/knowledge', 'nav.knowledge', 'Knowledge base'), ...item(has('cockpit.view'), '/reports', 'nav.reports', 'Reports'), ...item(settings, '/settings', 'nav.settings', 'Settings'),
     ] },
   ].filter((g) => g.items.length > 0);
   return (

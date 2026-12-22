@@ -1,3 +1,4 @@
+import { CallScripts } from './CallScripts';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -121,6 +122,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         </div>
 
         <div className="space-y-4">
+          {canWork ? <CallScripts specialityId={lead.speciality_id ? String(lead.speciality_id) : null} /> : null}
           {appts.data ? (
             <Card title="Appointments">
               <AppointmentList rows={appts.data as AppointmentRow[]}

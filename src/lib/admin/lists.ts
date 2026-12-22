@@ -390,6 +390,20 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'knowledge', title: 'Knowledge base', group: 'Care', table: 'kb_article', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Short articles staff can look up: call scripts, answers to common patient questions, hospital rules, and how to do things in the app. In the text, a line starting with "Say:" shows as words to read out, and lines starting with "- " show as a list. Tick "Checked" once a team lead has read it.',
+    columns: ['title', 'kind', 'desk', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title', type: 'text', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'script', label: 'Call script' }, { value: 'answer', label: 'Answer for patients' }, { value: 'rule', label: 'Hospital rule' }, { value: 'howto', label: 'How to, in the app' }] },
+      { name: 'desk', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'call_centre', label: 'Call centre' }, { value: 'front_desk', label: 'Front desk' }, { value: 'ward', label: 'Ward' }, { value: 'insurance', label: 'Insurance desk' }, { value: 'followup', label: 'Follow-up desk' }] },
+      { name: 'speciality_id', label: 'For enquiries of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'situation', label: 'When to use it', type: 'text' },
+      { name: 'body', label: 'Text', type: 'longtext', required: true },
+      { name: 'reviewed', label: 'Checked by a team lead', type: 'boolean' }, order, active,
+    ],
+  },
+  {
     key: 'visiting-hours', title: 'Visiting hours', group: 'Care', table: 'visiting_hours', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'When visitors may come in, for wards and for ICUs, and how many may be at the bedside at once. Write times as 10:00-12:00, 17:00-20:00 (India time). A row with no centre applies to every centre without its own. Attendants may come and go at any time.',
     columns: ['ward_kind', 'slots', 'max_visitors', 'active'],
