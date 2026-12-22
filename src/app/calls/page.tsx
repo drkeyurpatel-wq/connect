@@ -49,7 +49,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Calls</h1>
+        <h1 className="page-title">Calls</h1>
         <div className="ml-auto flex flex-wrap gap-2">
           {canView ? <Link href="/calls/agents" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Agents</Link> : null}
           {permissions.has('call.import') ? (
@@ -77,7 +77,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
           <div className="mt-3"><FilterBar fields={['centre', 'from', 'to']} path="/calls" /></div>
           {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : null}
           {rows.length === 0 && !failed ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            <p className="mt-4 card p-5 text-sm text-slate-600">
               {view === 'waiting' ? 'No missed call is waiting for a call back.' : 'No calls here yet. Calls appear when an agent logs one on a lead, or when the call log is uploaded.'}
             </p>
           ) : (
@@ -107,7 +107,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
                 );
                 return (
                   <li key={r.id}>
-                    <Link href={href} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">{body}</Link>
+                    <Link href={href} className="flex items-start gap-3 card p-4 hover:border-brand">{body}</Link>
                   </li>
                 );
               })}

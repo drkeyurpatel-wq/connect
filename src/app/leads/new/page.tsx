@@ -15,7 +15,7 @@ export default async function NewLeadPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add lead</h1>
+      <h1 className="mt-2 page-title">Add lead</h1>
       {permissions.has('lead.work') ? (
         <LeadForm
           centres={(centres.data ?? []).map((c) => ({ value: c.id as string, label: c.name as string }))}

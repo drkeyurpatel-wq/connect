@@ -82,12 +82,12 @@ export function RoundsBoard({ patients, loadedAt, staffId }: { patients: RoundPa
         <span className="mb-1 block text-sm font-medium">Find by name or bed</span>
         <input value={find} onChange={(e) => setFind(e.target.value)} className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
       </label>
-      {shown.length === 0 ? <p className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{patients.length === 0 ? 'No patient is admitted.' : 'No patient matches.'}</p> : null}
+      {shown.length === 0 ? <p className="mt-3 card p-4 text-sm text-slate-600">{patients.length === 0 ? 'No patient is admitted.' : 'No patient matches.'}</p> : null}
       <ul className="mt-3 space-y-2">
         {shown.map((p) => {
           const done = p.doneToday || doneHere.includes(p.id);
           return (
-            <li key={p.id} className="rounded-xl border border-slate-200 bg-white">
+            <li key={p.id} className="card">
               <button type="button" onClick={() => { setOpen(open === p.id ? null : p.id); setRatings({}); setComment(''); }} aria-expanded={open === p.id}
                 className="flex min-h-14 w-full items-center gap-3 p-3 text-left">
                 <span className="min-w-0 flex-1" data-keep-words>

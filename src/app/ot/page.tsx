@@ -42,7 +42,7 @@ export default async function OtPage({ searchParams }: { searchParams: { date?: 
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Theatre and cath lab</h1>
+        <h1 className="page-title">Theatre and cath lab</h1>
         {canManage ? <Link href="/ot/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Book a case</Link> : null}
       </div>
       {!canView ? (
@@ -60,7 +60,7 @@ export default async function OtPage({ searchParams }: { searchParams: { date?: 
             {day !== today ? <Link href="/ot" className="flex h-11 items-center px-2 text-sm font-medium text-brand">Today</Link> : null}
           </div>
           <p className="mt-3 text-sm"><span className="font-semibold">{formatDateIST(`${day}T12:00:00+05:30`)}{day === today ? ' (today)' : ''}</span> · {live} {live === 1 ? 'case' : 'cases'}</p>
-          {rows.length === 0 ? <p className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No case is booked on this day.</p>
+          {rows.length === 0 ? <p className="mt-3 card p-4 text-sm text-slate-600">No case is booked on this day.</p>
             : theatres.map(([id, name]) => (
             <section key={id} className="mt-5">
               <h2 className="text-base font-semibold">{name}</h2>

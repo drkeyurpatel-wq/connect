@@ -18,7 +18,7 @@ export function ReviewForm({ centres, doctors, today }: { centres: Option[]; doc
   const [state, action] = useFormState<ReviewState, FormData>(addReview, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <Field label="Centre">
         <select name="centre_id" required defaultValue={v.centre_id ?? ''} className={`${control} h-12`}>
           <option value="" disabled>Pick a centre</option>

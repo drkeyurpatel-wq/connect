@@ -36,7 +36,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: { q?:
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex items-center gap-3">
-        <h1 className="text-xl font-semibold">Patients</h1>
+        <h1 className="page-title">Patients</h1>
         {permissions.has('person.edit') ? (
           <Link href="/people/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">
             Add patient
@@ -62,7 +62,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: { q?:
               The list could not be loaded. Refresh the page. If it keeps happening, tell your supervisor.
             </p>
           ) : rows.length === 0 ? (
-            <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">
+            <p className="mt-5 card p-6 text-base text-slate-700">
               {q ? 'No patient matches that. Check the spelling, or try the mobile number.' : 'No patients for these filters.'}
             </p>
           ) : (
@@ -73,7 +73,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: { q?:
               <ul className="mt-2 space-y-2">
                 {rows.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/people/${p.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                    <Link href={`/people/${p.id}`} className="block card p-4 hover:border-brand">
                       <div className="flex flex-wrap items-baseline gap-x-3">
                         <span className="break-words text-base font-medium">{p.full_name}</span>
                         <span className="text-sm text-slate-600">{p.health1_id}</span>

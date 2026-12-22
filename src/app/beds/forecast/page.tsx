@@ -19,13 +19,13 @@ export default async function BedForecast() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/beds" className="text-sm font-medium text-brand">‹ Beds</Link>
-      <h1 className="mt-2 text-xl font-semibold">Beds for the next 7 days</h1>
+      <h1 className="mt-2 page-title">Beds for the next 7 days</h1>
       {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include beds.</p> : (
         <>
           <div className="mt-3"><FilterBar fields={['centre']} path="/beds/forecast" /></div>
           <p className="mt-3 text-sm">Coming in are the admission dates booked. Going home are the expected discharge dates; today also counts those that are overdue. A patient with no expected discharge date is counted as staying.</p>
-          {centres.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No centre to show.</p> : centres.map(([id, name]) => (
-            <section key={id} className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          {centres.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No centre to show.</p> : centres.map(([id, name]) => (
+            <section key={id} className="mt-4 card p-4">
               <h2 className="text-base font-semibold">{name}</h2>
               <table className="mt-2 w-full text-sm">
                 <thead><tr className="text-left text-xs text-slate-600"><th className="py-1 font-medium">Day</th><th className="py-1 text-right font-medium">Coming in</th><th className="py-1 text-right font-medium">Going home</th><th className="py-1 text-right font-medium">In bed at end</th></tr></thead>

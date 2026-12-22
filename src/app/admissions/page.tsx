@@ -65,7 +65,7 @@ export default async function AdmissionsPage() {
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={10} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Arrivals</h1>
+        <h1 className="page-title">Arrivals</h1>
         {canView ? <Link href="/beds" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Beds</Link> : null}
         {canAdmit ? <Link href="/admissions/direct" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Emergency or direct</Link> : null}
       </div>
@@ -76,14 +76,14 @@ export default async function AdmissionsPage() {
           <div className="mt-3"><FilterBar fields={['centre']} path="/admissions" /></div>
 
           <h2 className="mt-5 text-base font-semibold">Arrived, waiting for a bed ({waiting.length})</h2>
-          {waiting.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nobody is waiting for a bed.</p> : (
+          {waiting.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is waiting for a bed.</p> : (
             <ul className="mt-2 space-y-2">
               {waiting.map((x) => {
                 const options = bedsFor(x.centre_id, x.admission_case_id);
                 const held = beds.find((b) => x.admission_case_id !== null && b.reserved_case_id === x.admission_case_id)?.id;
                 const late = x.arrival_to_bed_seconds > 1800;
                 return (
-                  <li key={x.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <li key={x.id} className="card p-4">
                     <p className="break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</p>
                     <p className="text-sm text-slate-700">{x.consultant_name} · {ADMISSION_TYPE[x.admission_type] ?? x.admission_type}</p>
                     <p className={`text-sm ${late ? 'font-semibold text-red-800' : 'text-slate-700'}`}>Arrived {formatTimeIST(x.arrived_at)} · waiting {formatDuration(x.arrival_to_bed_seconds)}{late ? ' · late' : ''}</p>
@@ -100,10 +100,10 @@ export default async function AdmissionsPage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">In bed, ward to receive ({toReceive.length})</h2>
-          {toReceive.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">The ward has received every patient.</p> : (
+          {toReceive.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">The ward has received every patient.</p> : (
             <ul className="mt-2 space-y-2">
               {toReceive.map((x) => (
-                <li key={x.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+                <li key={x.id} className="flex flex-col gap-3 card p-4 sm:flex-row sm:items-center">
                   <Link href={x.current_bed_id ? `/beds/${x.current_bed_id}` : '/beds'} className="min-w-0 flex-1">
                     <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
                     <span className="block text-sm text-slate-700">Bed {x.bed_code} · {x.ward_name} · {x.consultant_name}</span>
@@ -116,7 +116,7 @@ export default async function AdmissionsPage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">Expected today and tomorrow ({expected.length})</h2>
-          {expected.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No planned admission is expected.</p> : (
+          {expected.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No planned admission is expected.</p> : (
             <ul className="mt-2 space-y-2">
               {expected.map((x) => {
                 const sm = summaries.find((y) => y.admission_case_id === x.id);
@@ -124,7 +124,7 @@ export default async function AdmissionsPage() {
                 const overdue = x.planned_admission_on < today;
                 const red = sm ? sm.items_blocked + sm.items_late > 0 : false;
                 return (
-                  <li key={x.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+                  <li key={x.id} className="flex flex-col gap-3 card p-4 sm:flex-row sm:items-center">
                     <Link href={`/cases/${x.id}`} className="min-w-0 flex-1">
                       <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
                       <span className="block text-sm text-slate-700">{x.consultant_name}{x.procedure_name ? ` · ${x.procedure_name}` : ''}</span>
@@ -147,7 +147,7 @@ export default async function AdmissionsPage() {
               <ul className="mt-2 space-y-2">
                 {doneToday.map((x) => (
                   <li key={x.id}>
-                    <Link href={x.current_bed_id ? `/beds/${x.current_bed_id}` : '/beds'} className="block rounded-xl border border-slate-200 bg-white p-4">
+                    <Link href={x.current_bed_id ? `/beds/${x.current_bed_id}` : '/beds'} className="block card p-4">
                       <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
                       <span className="block text-sm text-slate-700">Bed {x.bed_code} · {x.ward_name} · arrival to bed {formatDuration(x.arrival_to_bed_seconds)}</span>
                     </Link>

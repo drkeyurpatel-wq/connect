@@ -13,6 +13,7 @@ function show(field: Field, value: unknown, options: Options): string {
   if (field.type === 'mobile') return maskMobile(String(value));
   if (field.type === 'time') return String(value).slice(0, 5);
   if (field.type === 'rupees') return formatRupees(Number(value));
+  if (field.type === 'days') return Array.isArray(value) ? `Day ${(value as number[]).join(', ')}` : String(value);
   if (field.type === 'datetime') return formatDateTimeIST(String(value));
   if (field.type === 'date') return formatDateIST(String(value));
   if (field.type === 'select') return field.options?.find((o) => o.value === String(value))?.label ?? String(value);
@@ -40,7 +41,7 @@ export default async function ListPage({ params, searchParams }: { params: { lis
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/settings" className="text-sm font-medium text-brand">‹ Settings</Link>
       <div className="mt-2 flex items-center gap-3">
-        <h1 className="text-xl font-semibold">{list.title}</h1>
+        <h1 className="page-title">{list.title}</h1>
         {allowed ? (
           <Link href={`/settings/${list.key}/new`} className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add</Link>
         ) : null}
@@ -53,12 +54,12 @@ export default async function ListPage({ params, searchParams }: { params: { lis
       ) : rowsResult.error ? (
         <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">The list could not be loaded. Refresh the page.</p>
       ) : rows.length === 0 ? (
-        <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">Nothing here yet. Use Add to make the first one.</p>
+        <p className="mt-5 card p-6 text-base text-slate-700">Nothing here yet. Use Add to make the first one.</p>
       ) : (
         <ul className="mt-4 space-y-2">
           {rows.map((r) => (
             <li key={String(r.id)}>
-              <Link href={`/settings/${list.key}/${String(r.id)}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+              <Link href={`/settings/${list.key}/${String(r.id)}`} className="block card p-4 hover:border-brand">
                 <div className="break-words text-base font-medium">{show(title, r[title.name], options)}</div>
                 <div className="mt-1 text-sm text-slate-600">
                   {rest.map((f) => `${f.label}: ${show(f, r[f.name], options)}`).join(' · ')}

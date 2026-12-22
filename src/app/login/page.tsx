@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/shared/BrandMark';
 import { LoginForm } from './LoginForm';
 
 const NOTICES: Record<string, string> = {
@@ -10,12 +11,9 @@ const NOTICES: Record<string, string> = {
 export default function LoginPage({ searchParams }: { searchParams: { next?: string; notice?: string } }) {
   const notice = searchParams.notice ? NOTICES[searchParams.notice] : undefined;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-1 flex items-center gap-2 text-lg font-semibold">
-          <span className="inline-block h-6 w-6 rounded bg-brand" aria-hidden />
-          Health1 Connect
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
+      <div className="w-full max-w-sm card p-6 shadow-sm">
+        <div className="mb-2"><BrandMark /></div>
         <p className="mb-5 text-sm text-slate-600">Staff sign-in</p>
         {notice ? <p className="mb-4 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{notice}</p> : null}
         <LoginForm next={searchParams.next} />

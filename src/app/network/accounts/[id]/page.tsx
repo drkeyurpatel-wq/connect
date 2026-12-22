@@ -34,7 +34,7 @@ export default async function AccountPage({ params }: { params: { id: string } }
       <Link href="/network?tab=accounts" className="text-sm font-medium text-brand">‹ Network</Link>
       <section className={`mt-2 rounded-xl border bg-white p-4 ${a.contract_ended || a.contract_ending_soon ? 'border-red-300' : 'border-slate-200'}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-words text-xl font-semibold">{a.name}</h1>
+          <h1 className="break-words page-title">{a.name}</h1>
           {!a.active ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">Not active</span> : null}
           {a.contract_ended ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Contract ended</span> : a.contract_ending_soon ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Contract ends soon</span> : null}
         </div>
@@ -46,7 +46,7 @@ export default async function AccountPage({ params }: { params: { id: string } }
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className="card p-4">
           <h2 className="text-base font-semibold">Contracts ({contracts.length})</h2>
           {contracts.length === 0 ? <p className="mt-2 text-sm text-slate-600">No contract entered yet.</p> : (
             <ul className="mt-3 space-y-2">
@@ -62,7 +62,7 @@ export default async function AccountPage({ params }: { params: { id: string } }
           {can ? <div className="mt-4"><ContractForm accountId={a.id} /></div> : null}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className="card p-4">
           <h2 className="text-base font-semibold">Enquiries through this account ({leads.length})</h2>
           {can ? <div className="mt-3"><CorporateLeadForm accountId={a.id} /></div> : null}
           {leads.length === 0 ? <p className="mt-3 text-sm text-slate-600">No enquiry recorded yet.</p> : (

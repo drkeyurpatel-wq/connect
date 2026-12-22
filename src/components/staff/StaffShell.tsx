@@ -4,6 +4,8 @@ import { getPermissions, roleLabel, type StaffProfile, type StaffRole } from '@/
 import { getLabels, getScreenWords } from '@/lib/labels';
 import { ScreenWords } from './ScreenWords';
 import { LanguageSwitch } from './LanguageSwitch';
+import { BrandMark } from '@/components/shared/BrandMark';
+import { NavMenu, type NavGroup } from './NavMenu';
 
 /** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
 export async function StaffShell({ profile, activeRole, children }: {
@@ -11,15 +13,41 @@ export async function StaffShell({ profile, activeRole, children }: {
 }) {
   const [permissions, t, screenWords] = await Promise.all([getPermissions(), getLabels(), getScreenWords()]);
   const settings = ['masters.manage', 'staff.manage', 'journey.manage'].some((p) => permissions.has(p));
+  const has = (p: string) => permissions.has(p);
+  const item = (show: boolean, href: string, key: string, label: string) => (show ? [{ href, label: t(key, label) }] : []);
+  const groups: NavGroup[] = [
+    { label: t('nav.group.today', 'Today'), items: [
+      ...item(true, '/', 'nav.my_work', 'My work'), ...item(true, '/people', 'nav.patients', 'Patients'), ...item(true, '/board', 'nav.board', 'Board'),
+    ] },
+    { label: t('nav.group.before', 'Before admission'), items: [
+      ...item(has('lead.view'), '/leads', 'nav.leads', 'Leads'), ...item(has('lead.view') || has('call.view_all'), '/calls', 'nav.calls', 'Calls'),
+      ...item(has('inbox.view'), '/inbox', 'nav.whatsapp', 'WhatsApp'), ...item(has('appointment.view'), '/appointments', 'nav.appointments', 'Appointments'), ...item(has('appointment.view'), '/health-checks', 'nav.healthchecks', 'Health checks'),
+      ...item(has('opd.view'), '/opd', 'nav.opd', 'OPD'), ...item(has('case.view'), '/cases', 'nav.cases', 'Admissions'), ...item(has('lead.view') || has('case.view') || has('opd.view'), '/packages', 'nav.packages', 'Package prices'), ...item(has('opinion.view'), '/opinions', 'nav.opinions', 'Second opinions'),
+    ] },
+    { label: t('nav.group.stay', 'In hospital'), items: [
+      ...item(has('bed.view'), '/admissions', 'nav.arrivals', 'Arrivals'), ...item(has('bed.view'), '/beds', 'nav.beds', 'Beds'),
+      ...item(has('bed.view'), '/inpatients', 'nav.inpatients', 'In-patients'), ...item(has('bed.view') && has('stay.service'), '/rounds', 'nav.rounds', 'Rounds'),
+      ...item(has('ot.view'), '/ot', 'nav.ot', 'Theatre'), ...item(has('daycare.view'), '/daycare', 'nav.daycare', 'Day-care'), ...item(has('visitor.scan'), '/visitors', 'nav.visitors', 'Visitor gate'), ...item(has('order.view'), '/diagnostics', 'nav.diagnostics', 'Lab and radiology'),
+      ...item(has('cashless.view'), '/cashless', 'nav.cashless', 'Insurance'), ...item(has('bed.view'), '/complaints', 'nav.complaints', 'Complaints'), ...item(has('grievance.view'), '/grievances', 'nav.grievances', 'Grievance register'), ...item(has('bed.view'), '/discharge', 'nav.discharge', 'Discharge'),
+    ] },
+    { label: t('nav.group.after', 'After going home'), items: [
+      ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('followup.view') || has('discharge.work') || has('stay.plan'), '/home-care', 'nav.homecare', 'Home care'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),
+    ] },
+    { label: t('nav.group.growth', 'Growth'), items: [
+      ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'), ...item(has('loyalty.view'), '/loyalty', 'nav.loyalty', 'Loyalty cards'), ...item(has('camp.screen') || has('marketing.view'), '/camps', 'nav.camps', 'Health camps'),
+      ...item(true, '/events', 'nav.events', 'Events'),
+    ] },
+    { label: t('nav.group.numbers', 'Numbers'), items: [
+      ...item(has('cockpit.view') || activeRole?.role_code === 'consultant', '/cockpit', 'nav.cockpit', has('cockpit.view') ? 'Cockpit' : 'My numbers'),
+      ...item(has('cockpit.view'), '/huddle', 'nav.huddle', 'Daily huddle'), ...item(true, '/scoreboard', 'nav.scoreboard', has('cockpit.view') ? 'Staff scoreboard' : 'My scoreboard'), ...item(true, '/knowledge', 'nav.knowledge', 'Knowledge base'), ...item(has('cockpit.view'), '/reports', 'nav.reports', 'Reports'), ...item(settings, '/settings', 'nav.settings', 'Settings'),
+    ] },
+  ].filter((g) => g.items.length > 0);
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f4f7f6] pb-20 md:pb-0">
       {screenWords ? <ScreenWords lang={screenWords.lang} words={screenWords.words} /> : null}
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
-          <div className="flex items-center gap-2 text-base font-semibold">
-            <span className="inline-block h-6 w-6 rounded bg-brand" aria-hidden />
-            Health1 Connect
-          </div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link href="/" aria-label="Health1 Connect, My work"><BrandMark /></Link>
           <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
             {profile.roles.length > 1 ? (
               <form action={switchRole} className="flex w-full items-center gap-2 sm:w-auto">
@@ -36,71 +64,24 @@ export async function StaffShell({ profile, activeRole, children }: {
               <span className="text-sm text-slate-600">{roleLabel(activeRole)}</span>
             ) : null}
             <span className="mr-auto text-sm font-medium sm:mr-0" data-keep-words>{profile.full_name}</span>
-            <LanguageSwitch current={profile.preferred_language} />
-            <form action="/auth/sign-out" method="post">
-              <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">{t('nav.sign_out', 'Sign out')}</button>
-            </form>
+            <div className="hidden items-center gap-3 md:flex">
+              <LanguageSwitch current={profile.preferred_language} />
+              <form action="/auth/sign-out" method="post">
+                <button type="submit" className="h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">{t('nav.sign_out', 'Sign out')}</button>
+              </form>
+            </div>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl flex-wrap gap-2 px-4 pb-3">
-          <Link href="/" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.my_work', 'My work')}</Link>
-          <Link href="/people" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.patients', 'Patients')}</Link>
-          {permissions.has('lead.view') ? (
-            <Link href="/leads" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.leads', 'Leads')}</Link>
-          ) : null}
-          {permissions.has('lead.view') || permissions.has('call.view_all') ? (
-            <Link href="/calls" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.calls', 'Calls')}</Link>
-          ) : null}
-          {permissions.has('inbox.view') ? (
-            <Link href="/inbox" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.whatsapp', 'WhatsApp')}</Link>
-          ) : null}
-          {permissions.has('appointment.view') ? (
-            <Link href="/appointments" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.appointments', 'Appointments')}</Link>
-          ) : null}
-          {permissions.has('opd.view') ? (
-            <Link href="/opd" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.opd', 'OPD')}</Link>
-          ) : null}
-          {permissions.has('case.view') ? (
-            <Link href="/cases" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.cases', 'Admissions')}</Link>
-          ) : null}
-          {permissions.has('bed.view') ? (
-            <>
-              <Link href="/admissions" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.arrivals', 'Arrivals')}</Link>
-              <Link href="/beds" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.beds', 'Beds')}</Link>
-              <Link href="/inpatients" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.inpatients', 'In-patients')}</Link>
-              <Link href="/discharge" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.discharge', 'Discharge')}</Link>
-              {permissions.has('stay.service') ? <Link href="/rounds" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.rounds', 'Rounds')}</Link> : null}
-            </>
-          ) : null}
-          {permissions.has('ot.view') ? (
-            <Link href="/ot" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.ot', 'Theatre')}</Link>
-          ) : null}
-          {permissions.has('order.view') ? (
-            <Link href="/diagnostics" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.diagnostics', 'Lab and radiology')}</Link>
-          ) : null}
-          {permissions.has('followup.view') ? (
-            <Link href="/followups" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.followups', 'Follow-ups')}</Link>
-          ) : null}
-          {permissions.has('survey.view') ? (
-            <Link href="/surveys" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.surveys', 'Feedback')}</Link>
-          ) : null}
-          {permissions.has('marketing.view') ? (
-            <Link href="/marketing" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.marketing', 'Marketing')}</Link>
-          ) : null}
-          {permissions.has('cockpit.view') || activeRole?.role_code === 'consultant' ? (
-            <Link href="/cockpit" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.cockpit', permissions.has('cockpit.view') ? 'Cockpit' : 'My numbers')}</Link>
-          ) : null}
-          {permissions.has('network.view') || permissions.has('network.manage') ? (
-            <Link href="/network" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.network', 'Network')}</Link>
-          ) : null}
-          <Link href="/events" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.events', 'Events')}</Link>
-          <Link href="/board" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.board', 'Board')}</Link>
-          {settings ? (
-            <Link href="/settings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{t('nav.settings', 'Settings')}</Link>
-          ) : null}
-        </nav>
+        <NavMenu groups={groups} menuLabel={t('nav.menu', 'Menu')} closeLabel={t('nav.close', 'Close')} extras={(
+          <div className="flex flex-wrap items-center gap-3">
+            <LanguageSwitch current={profile.preferred_language} />
+            <form action="/auth/sign-out" method="post" className="ml-auto">
+              <button type="submit" className="h-11 rounded-lg border border-slate-300 px-4 text-base font-medium">{t('nav.sign_out', 'Sign out')}</button>
+            </form>
+          </div>
+        )} />
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
     </div>
   );
 }

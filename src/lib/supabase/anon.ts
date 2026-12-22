@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/public-config';
 
 /**
  * A client with no session, for public pages and for API routes called by other systems. It can reach only the
@@ -8,7 +9,7 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js';
  * call, so a page that was taken down or a link that was already used could still look live.
  */
 export function createAnonClient() {
-  return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  return createSupabaseClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, cache: 'no-store' }) },
   });

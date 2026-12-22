@@ -23,7 +23,7 @@ export function RowForm({ listKey, id, fields, options, initial }: {
   const [state, action] = useFormState<SaveState, FormData>(saveRow, {});
   const v = state.values ?? initial;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4" key={JSON.stringify(v)}>
+    <form action={action} className="mt-4 space-y-4 card p-4" key={JSON.stringify(v)}>
       <input type="hidden" name="_list" value={listKey} />
       <input type="hidden" name="_id" value={id ?? ''} />
       {fields.map((f) => {
@@ -72,7 +72,7 @@ export function RowForm({ listKey, id, fields, options, initial }: {
 export function PinLinkForm({ staffId }: { staffId: string }) {
   const [state, action] = useFormState<PinLinkState, FormData>(makePinLink, {});
   return (
-    <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+    <section className="mt-4 card p-4">
       <h2 className="text-base font-semibold">PIN link</h2>
       <p className="mt-1 text-sm text-slate-600">
         Make a link and send it to this person on WhatsApp. They open it and choose their own PIN. It works once, for 48 hours.

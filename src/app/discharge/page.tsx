@@ -44,7 +44,7 @@ export default async function DischargePage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={5} />
-      <h1 className="text-xl font-semibold">Discharge</h1>
+      <h1 className="page-title">Discharge</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include the discharge board.</p>
       ) : (
@@ -52,7 +52,7 @@ export default async function DischargePage() {
           <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/discharge" /></div>
 
           <h2 className="mt-5 text-base font-semibold">In discharge now ({active.length})</h2>
-          {active.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nobody is in discharge right now.</p> : (
+          {active.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is in discharge right now.</p> : (
             <ul className="mt-2 space-y-2">
               {active.map((r) => {
                 const over = r.target_minutes !== null && (r.elapsed_seconds ?? 0) > r.target_minutes * 60;
@@ -77,11 +77,11 @@ export default async function DischargePage() {
           )}
 
           <h2 className="mt-6 text-base font-semibold">Planned ({planned.length})</h2>
-          {planned.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No discharge is planned.</p> : (
+          {planned.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No discharge is planned.</p> : (
             <ul className="mt-2 space-y-2">
               {planned.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/inpatients/${r.admission_id}#discharge`} className="block rounded-xl border border-slate-200 bg-white p-4">
+                  <Link href={`/inpatients/${r.admission_id}#discharge`} className="block card p-4">
                     <span className="block break-words text-base font-medium">{r.full_name}{r.is_training ? <Practice /> : null}</span>
                     <span className="block text-sm text-slate-700">Bed {r.bed_code ?? '—'} · {r.consultant_name} · {r.planned_on === today ? 'today' : formatDateIST(r.planned_on)}</span>
                   </Link>
@@ -98,7 +98,7 @@ export default async function DischargePage() {
                   const over = r.target_minutes !== null && (r.elapsed_seconds ?? 0) > r.target_minutes * 60;
                   return (
                     <li key={r.id}>
-                      <Link href={`/discharge/${r.id}`} className="block rounded-xl border border-slate-200 bg-white p-4">
+                      <Link href={`/discharge/${r.id}`} className="block card p-4">
                         <span className="block break-words text-base font-medium">{r.full_name}{r.is_training ? <Practice /> : null}</span>
                         <span className={`block text-sm ${over ? 'font-semibold text-red-800' : 'text-slate-700'}`}>Took {formatDuration(r.elapsed_seconds ?? 0)} of {formatDuration((r.target_minutes ?? 0) * 60)} · {PAYER_GROUP[r.payer_group]} · left {formatTimeIST(r.left_at)}</span>
                       </Link>

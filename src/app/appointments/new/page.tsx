@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST } from '@/lib/format';
@@ -18,7 +18,7 @@ export default async function NewAppointmentPage({ searchParams }: {
   const { profile, role, permissions } = await requireStaff();
   const leadId = searchParams.lead && uuid.test(searchParams.lead) ? searchParams.lead : null;
   const personParam = searchParams.person && uuid.test(searchParams.person) ? searchParams.person : null;
-  if (!leadId && !personParam) notFound();
+  if (!leadId && !personParam) redirect('/people'); // A booking starts from a patient or a lead.
   const crm = createClient().schema('crm');
 
   type Who = { person_id: string; full_name: string; health1_id: string; centre_id: string | null; speciality_name: string | null };
@@ -53,14 +53,14 @@ export default async function NewAppointmentPage({ searchParams }: {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={back} className="text-sm font-medium text-brand">‹ Back</Link>
-      <h1 className="mt-2 text-xl font-semibold">Book appointment</h1>
+      <h1 className="mt-2 page-title">Book appointment</h1>
       <p className="mt-1 text-base">{who.full_name} <span className="text-slate-600">{who.health1_id}</span>{who.speciality_name ? <span className="text-slate-600"> · asked about {who.speciality_name}</span> : null}</p>
 
       {!canBook ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot book appointments. Ask the front desk or the call centre.</p>
       ) : (
         <>
-          <form className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:items-end">
+          <form className="mt-4 grid gap-3 card p-4 sm:grid-cols-4 sm:items-end">
             {leadId ? <input type="hidden" name="lead" value={leadId} /> : <input type="hidden" name="person" value={who.person_id} />}
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Centre</span>
@@ -87,9 +87,9 @@ export default async function NewAppointmentPage({ searchParams }: {
               No doctor has OPD timings at this centre yet. An admin adds them in Settings, under OPD timings.
             </p>
           ) : !doctor ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Choose a doctor and tap Show times.</p>
+            <p className="mt-4 card p-4 text-sm text-slate-600">Choose a doctor and tap Show times.</p>
           ) : (
-            <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+            <section className="mt-4 card p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-semibold">{doctor.name} · {formatDateIST(`${day}T12:00:00+05:30`)}</h2>
                 <Link href={`/appointments/new?${keep.toString()}&date=${addDays(day, 1)}`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Next day ›</Link>

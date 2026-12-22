@@ -17,7 +17,7 @@ function Submit() {
 export function CallImportForm({ centres, defaultCentre }: { centres: { value: string; label: string }[]; defaultCentre: string }) {
   const [state, action] = useFormState<CallImportState, FormData>(uploadCalls, {});
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Call log file (CSV)</span>
         <input type="file" name="file" accept=".csv,text/csv" required className="block w-full text-base file:mr-3 file:h-12 file:rounded-lg file:border file:border-slate-400 file:bg-white file:px-4 file:text-base file:font-semibold" />

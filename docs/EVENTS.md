@@ -246,8 +246,48 @@ Every event has these fields. The payload tables below list only what is specifi
 
 | Event | Raised when | Payload |
 | --- | --- | --- |
-| `referral.received` | A referrer sends a patient | `referral_id`, `referrer_id` |
+| `referral.received` | A referrer sends a patient (staff screen, or the doctor's own link) | `referral_id`, `referrer_id`, `raised_via` (`referrer_link` when sent from the link) |
 | `referral.status.shared` | The referrer is told the status, with consent | `referral_id`, `status_code` |
+| `insurance.request.created` | The cashless desk starts a pre-authorisation, more approval or final approval request | `insurance_request_id`, `kind`, `payer_id`, `requested_paise` |
+| `insurance.request.sent` | The request is sent to the insurer | `insurance_request_id`, `kind`, `status`, `payer_id`, `requested_paise`, `approved_paise` |
+| `insurance.request.query` | The insurer asks a question | same |
+| `insurance.request.answered` | The question is answered | same |
+| `insurance.request.decided` | The insurer approves, approves part or refuses | same |
+| `insurance.request.withdrawn` | The request is withdrawn | same |
+| `document.added` | Staff add a report, summary, bill or other paper to a patient's record | `document_id`, `kind`, `shared` |
+| `document.shared` / `document.unshared` | Staff show a document to the patient on their link, or hide it | `document_id`, `kind` |
+| `document.removed` | Staff take a document off the record (kept, marked removed) | `document_id`, `kind` |
+| `document.viewed` | The patient opens a document from their link (actor `patient`, source `patient_link`) | `document_id`, `by` |
+| `document.link.issued` | Staff make the patient's documents link (the old one stops) | `document_link_id` |
+| `document.link.revoked` | Staff stop the patient's documents link | (none) |
+| `corporate.contract.ending` | A corporate contract ends within 60 days and a renewal task is made (nightly) | `corporate_account_id`, `contract_id`, `ends_on`, `task_id` |
+| `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
+| `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
+| `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
+| `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
+| `home_care.requested`, `.accepted`, `.cancelled`, `.visit.done`, `.visit.missed`, `.done`, `.call.done` | Home care after going home | `home_care_request_id`, `services`, `visit_no`, `note` |
+| `visitor.pass.issued`, `visitor.pass.stopped` | A visitor or attendant pass is given or stopped | `visitor_pass_id`, `kind` |
+| `education.sent` | Leaflets or videos sent to a patient | `education_link_id`, `items`, `language` |
+| `family.update.posted`, `family.contact.added`, `family.contact.stopped`, `family.link.issued` | Family updates during a stay | `family_update_id`, `kind`, `source`, `family_contact_id`, `relation`, `family_link_id` |
+| `appointment.confirm_call` | The day-before call for an appointment | `appointment_id`, `outcome` (confirmed, not_reached, wants_change), `note` |
+| `admission_case.preop_call` | The day-before-admission call | `admission_case_id`, `outcome` (ready, needs_change, not_reached), `note` |
+| `daycare.booked` | A day-care session or course is booked | `series_id`, `chair`, `sessions`, `first_at`, `purpose` |
+| `daycare.arrived`, `daycare.in_chair`, `daycare.done`, `daycare.no_show`, `daycare.cancelled`, `daycare.booked` (undo) | A day-care session moves on | `session_id`, `series_id`, `cycle_no`, `note`, `later_cancelled`, `by_system` |
+| `camp.screened` | A person is screened at a health camp | `camp_screening_id`, `campaign_id`, `flags`, `needs_doctor`, `lead_id` |
+| `grievance.received` | A grievance is recorded, or a ward complaint enters the register | `grievance_id`, `ref_no`, `channel`, `category`, `severity` (`complaint_id` for ward complaints) |
+| `grievance.acknowledged` / `assigned` / `investigated` / `resolved` / `closed` / `reopened` | A step on a grievance | `grievance_id`, `ref_no`, `severity` |
+| `loyalty.card.issued` | A loyalty card is issued | `loyalty_card_id`, `tier`, `fee_paise`, `members` |
+| `loyalty.card.renewed` | A card is renewed for a year | `loyalty_card_id`, `tier`, `fee_paise`, `ends_on` |
+| `loyalty.card.tier_changed` | A card moves tier, by staff or by spend | `loyalty_card_id`, `from`, `to`, `by` (`staff` or `spend`), `fee_paise` or `spend_12m_paise` |
+| `loyalty.card.cancelled` / `loyalty.card.expired` | A card is cancelled, or ends without renewal (nightly) | `loyalty_card_id` |
+| `loyalty.member.added` / `loyalty.member.removed` | A family member joins or leaves the card | `loyalty_card_id` |
+| `loyalty.bill.recorded` | A bill is saved on the card | `loyalty_card_id`, `ledger_id`, `area`, `amount_paise`, `discount_paise`, `free_used`, `points_redeemed`, `points_earned` |
+| `loyalty.points.adjusted` | Points are corrected | `loyalty_card_id`, `points` |
+| `loyalty.link.issued` | The family's card link is made | `loyalty_link_id` |
+| `package.prices.loaded` | An admin loads package prices from a sheet | `rows`, `procedures_added`, `prices_added`, `prices_updated`, `rows_skipped` |
+| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
+| `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
+| `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |
 | `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
 | `camp.registration.created` | Someone registers at a camp | `camp_registration_id`, `camp_id` |
 | `corporate.contract.expiring` | A contract nears its end date | `corporate_account_id`, `expires_on` |

@@ -27,7 +27,7 @@ export default async function EventRowPage({ params }: { params: { id: string; t
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/events/${params.id}?tab=${tab.key}`} className="text-sm font-medium text-brand">‹ {(ev as { name: string }).name} · {tab.label}</Link>
-      <h1 className="mt-2 text-xl font-semibold">{isNew ? tab.addLabel ?? 'Add' : 'Change'}</h1>
+      <h1 className="mt-2 page-title">{isNew ? tab.addLabel ?? 'Add' : 'Change'}</h1>
       <RowForm eventId={params.id} tab={tab.key} rowId={isNew ? '' : params.row} fields={tab.fields} initial={initial} />
     </StaffShell>
   );

@@ -1,3 +1,4 @@
+import { CallScripts } from './CallScripts';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -15,7 +16,7 @@ const LANGUAGE: Record<string, string> = { en: 'English', gu: 'Gujarati', hi: 'H
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className="card p-4">
       <h2 className="text-base font-semibold">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -37,7 +38,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
   const canAssign = permissions.has('lead.assign') && !lead.closed_at;
 
   const [events, touches, calls, reasons, staff, appts] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'lead').eq('subject_id', lead.id).order('occurred_at', { ascending: false }).limit(100),
+    crm.rpc('timeline', { p_subject_type: 'lead', p_subject_id: lead.id, p_limit: 100 }),
     crm.from('touch').select('id, occurred_at, kind, utm_source, utm_campaign, landing_page_url, source:source_id(name)').eq('lead_id', lead.id).order('occurred_at', { ascending: false }).limit(20),
     crm.from('call').select('id, started_at, disposition_code, note, staff:staff_id(full_name)').eq('lead_id', lead.id).order('started_at', { ascending: false }).limit(50),
     canWork ? crm.from('lost_reason').select('code, name, needs_date').eq('applies_to', 'lead').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
@@ -71,9 +72,9 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">This person already had an open lead. The new enquiry was added to it.</p>
       ) : null}
 
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{lead.full_name}</h1>
+          <h1 className="break-words page-title">{lead.full_name}</h1>
           <span className="text-base text-slate-600">{lead.health1_id}</span>
           <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">Score {lead.score}</span>
           {lead.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
@@ -121,6 +122,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         </div>
 
         <div className="space-y-4">
+          {canWork ? <CallScripts specialityId={lead.speciality_id ? String(lead.speciality_id) : null} /> : null}
           {appts.data ? (
             <Card title="Appointments">
               <AppointmentList rows={appts.data as AppointmentRow[]}

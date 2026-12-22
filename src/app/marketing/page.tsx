@@ -32,7 +32,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Marketing</h1>
+        <h1 className="page-title">Marketing</h1>
         <Link href="/marketing/reviews" className="ml-auto flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Reviews</Link>
         <Link href="/marketing/pages" className="flex h-12 items-center rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Pages</Link>
         {permissions.has('marketing.manage') ? <Link href="/marketing/new" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add campaign</Link> : null}
@@ -49,10 +49,10 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
           </form>
           <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Practice records are left out.</p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Link href={behind('leads')} className="rounded-xl border border-slate-200 bg-white p-3 hover:border-brand"><span className="block text-2xl font-semibold text-brand underline">{total.leads}</span><span className="block text-sm">Leads</span></Link>
-            <Link href={behind('admissions')} className="rounded-xl border border-slate-200 bg-white p-3 hover:border-brand"><span className="block text-2xl font-semibold text-brand underline">{total.admissions}</span><span className="block text-sm">Admissions</span></Link>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-2xl font-semibold">{formatRupees(total.spend)}</span><span className="block text-sm">Spend entered</span></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-2xl font-semibold">{costPer(total.spend, total.admissions)}</span><span className="block text-sm">Cost per admission</span></div>
+            <Link href={behind('leads')} className="card p-3 hover:border-brand"><span className="block text-2xl font-semibold text-brand underline">{total.leads}</span><span className="block text-sm">Leads</span></Link>
+            <Link href={behind('admissions')} className="card p-3 hover:border-brand"><span className="block text-2xl font-semibold text-brand underline">{total.admissions}</span><span className="block text-sm">Admissions</span></Link>
+            <div className="card p-3"><span className="block text-2xl font-semibold">{formatRupees(total.spend)}</span><span className="block text-sm">Spend entered</span></div>
+            <div className="card p-3"><span className="block text-2xl font-semibold">{costPer(total.spend, total.admissions)}</span><span className="block text-sm">Cost per admission</span></div>
           </div>
           {alerts.length > 0 ? (
             <section className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
@@ -71,7 +71,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
               </ul>
             </section>
           ) : null}
-          {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No leads and no campaigns in these days.</p> : (
+          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No leads and no campaigns in these days.</p> : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => {
                 const body = (
@@ -92,7 +92,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
                 );
                 return (
                   <li key={`${r.campaign_id ?? 'none'}-${r.source_id}`}>
-                    <div className="rounded-xl border border-slate-200 bg-white p-4">{body}</div>
+                    <div className="card p-4">{body}</div>
                   </li>
                 );
               })}

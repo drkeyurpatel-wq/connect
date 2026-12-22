@@ -24,12 +24,12 @@ export default async function ImportPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
-      <h1 className="mt-2 text-xl font-semibold">Upload leads</h1>
+      <h1 className="mt-2 page-title">Upload leads</h1>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot upload leads. Ask the call centre head or the marketing head.</p>
       ) : (
         <>
-          <div className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+          <div className="mt-2 card p-4 text-sm text-slate-700">
             <p>The first row must be headings. Two are needed: <span className="font-medium">Name</span> (or First Name and Last Name) and <span className="font-medium">Mobile</span> (or Phone).</p>
             <p className="mt-1">Also read when present: City, Centre or Branch, Speciality or Department, Notes, Lead Source, Lead Stage, Owner, Created On. A LeadSquared export works as it is. Other columns are left out.</p>
             <p className="mt-1">A person already on record is not added twice, and uploading the same file again adds nothing.</p>
@@ -42,7 +42,7 @@ export default async function ImportPage() {
               <ul className="mt-2 space-y-2">
                 {((batches.data ?? []) as Batch[]).map((b) => (
                   <li key={b.id}>
-                    <Link href={`/leads/import/${b.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 text-sm hover:border-brand">
+                    <Link href={`/leads/import/${b.id}`} className="block card p-4 text-sm hover:border-brand">
                       <span className="font-medium">{b.file_name}</span>
                       <span className="text-slate-600"> · {formatDateTimeIST(b.created_at)} · {b.rows_new} new of {b.rows_total}{b.finished_at ? '' : ' · not finished'}</span>
                     </Link>

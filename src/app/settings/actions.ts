@@ -42,6 +42,11 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
       return /^[a-z0-9_]{2,60}$/.test(v) ? { value: v } : { error: `${field.label}: use small letters, numbers and underscores only.` };
     case 'longtext':
       return v.length > 2000 ? { error: `${field.label} is too long.` } : { value: v };
+    case 'days': {
+      const parts = v.split(/[\s,]+/).filter(Boolean).map(Number);
+      if (parts.length === 0 || parts.some((n) => !Number.isInteger(n) || n < 1 || n > 730)) return { error: `${field.label}: whole days from 1 to 730, separated by commas.` };
+      return { value: Array.from(new Set(parts)).sort((a, b) => a - b) };
+    }
     case 'rupees': {
       const paise = parseRupees(v);
       return paise === null ? { error: `${field.label}: enter an amount, for example 3,45,000.` } : { value: paise };

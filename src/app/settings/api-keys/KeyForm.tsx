@@ -17,7 +17,7 @@ function Make() {
 export function KeyForm({ centres }: { centres: { value: string; label: string }[] }) {
   const [state, action] = useFormState<ApiKeyState, FormData>(createApiKey, {});
   return (
-    <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+    <section className="mt-4 card p-4">
       <h2 className="text-base font-semibold">Make a new key</h2>
       <form action={action} className="mt-3 space-y-4">
         <label className="block">

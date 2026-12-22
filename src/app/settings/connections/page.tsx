@@ -21,16 +21,16 @@ export default async function ConnectionsPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/settings" className="text-sm font-medium text-brand">‹ Settings</Link>
-      <h1 className="mt-2 text-xl font-semibold">Connections</h1>
+      <h1 className="mt-2 page-title">Connections</h1>
       <p className="mt-1 text-sm text-slate-600">Links to other Health1 software and outside services.</p>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot see connections.</p>
       ) : rows.length === 0 ? (
-        <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">No connections are set up yet.</p>
+        <p className="mt-5 card p-6 text-base text-slate-700">No connections are set up yet.</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-xl border border-slate-200 bg-white p-4">
+            <li key={r.id} className="card p-4">
               <div className="flex items-baseline gap-2">
                 <span className="text-base font-medium">{r.name}</span>
                 {r.is_stub ? <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Test data only, not connected</span> : null}
@@ -46,7 +46,7 @@ export default async function ConnectionsPage() {
         </ul>
       )}
       {allowed ? (
-        <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="mt-5 card p-4">
           <h2 className="text-base font-semibold">Practice WhatsApp message</h2>
           <p className="mb-3 mt-1 text-sm text-slate-600">
             Makes a pretend message from a patient, so staff can practise replying before WhatsApp is connected. It is marked Practice everywhere.

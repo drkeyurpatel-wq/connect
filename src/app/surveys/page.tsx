@@ -56,22 +56,22 @@ export default async function SurveysPage() {
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Feedback</h1>
+      <h1 className="page-title">Feedback</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include feedback scores.</p>
       ) : (
         <>
           <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/surveys" /></div>
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-2xl font-semibold">{average ?? '—'}</span><span className="block text-sm">Average of 10, last 30 days</span></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-2xl font-semibold">{rows.length}</span><span className="block text-sm">Scores taken</span></div>
+            <div className="card p-3"><span className="block text-2xl font-semibold">{average ?? '—'}</span><span className="block text-sm">Average of 10, last 30 days</span></div>
+            <div className="card p-3"><span className="block text-2xl font-semibold">{rows.length}</span><span className="block text-sm">Scores taken</span></div>
             <div className="rounded-xl border border-red-200 bg-red-50 p-3"><span className="block text-2xl font-semibold">{low}</span><span className="block text-sm">Scored 6 or lower</span></div>
           </div>
           <h2 className="mt-5 text-base font-semibold">Unhappy patients waiting for a call ({open.length})</h2>
-          {open.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nobody is waiting for a call.</p>
+          {open.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is waiting for a call.</p>
             : <ul className="mt-2 space-y-2">{open.map((r) => <li key={r.id}><Card r={r} tagName={tagName} /></li>)}</ul>}
           <h2 className="mt-6 text-base font-semibold">All feedback, newest first</h2>
-          {rows.length === 0 ? <p className="mt-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No feedback in the last 30 days. It is taken at discharge and on the day 30 call.</p>
+          {rows.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No feedback in the last 30 days. It is taken at discharge and on the day 30 call.</p>
             : <ul className="mt-2 space-y-2">{rows.map((r) => <li key={r.id}><Card r={r} tagName={tagName} /></li>)}</ul>}
         </>
       )}

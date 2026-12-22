@@ -16,7 +16,7 @@ export default async function ReviewNew() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing/reviews" className="text-sm font-medium text-brand">‹ Reviews</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add review</h1>
+      <h1 className="mt-2 page-title">Add review</h1>
       {!(permissions.has('review.reply') || permissions.has('marketing.manage')) ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add reviews. Ask the marketing head.</p>
       ) : (

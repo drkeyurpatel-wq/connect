@@ -15,16 +15,16 @@ export default async function BedsidePage({ params }: { params: { token: string 
   const b = data as Bedside | null;
   const w = patientWords(b?.language);
   return (
-    <main lang={b?.language ?? 'en'} className="mx-auto min-h-screen max-w-md bg-slate-50 px-4 py-6">
+    <main lang={b?.language ?? 'en'} className="mx-auto min-h-screen max-w-md px-4 py-6">
       <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
       {!b ? <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-lg text-amber-900">{w.gone}</p>
-        : b.ended ? <p className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-lg">{w.ended}</p> : (
+        : b.ended ? <p className="mt-6 card p-4 text-lg">{w.ended}</p> : (
           <>
-            <h1 className="mt-4 text-xl font-semibold">{w.bedTitle}</h1>
+            <h1 className="mt-4 page-title">{w.bedTitle}</h1>
             <p className="text-base text-slate-700">{[b.centre, b.bed ? `${w.bed} ${b.bed}` : null].filter(Boolean).join(' · ')}</p>
             <p className="mt-1 text-base text-slate-700">{w.tap}</p>
             {(b.open ?? []).length > 0 ? (
-              <p className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-base"><span className="font-medium">{w.waiting}:</span> {(b.open ?? []).map((o) => `${o.name} (${formatTimeIST(o.at)})`).join(', ')}</p>
+              <p className="mt-3 card p-3 text-base"><span className="font-medium">{w.waiting}:</span> {(b.open ?? []).map((o) => `${o.name} (${formatTimeIST(o.at)})`).join(', ')}</p>
             ) : null}
             <div className="mt-4"><BedsideForm token={params.token} types={b.types ?? []} w={w} /></div>
             <p className="mt-6 text-base font-medium text-red-800">{w.urgent}</p>

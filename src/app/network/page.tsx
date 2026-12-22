@@ -44,7 +44,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: { ta
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Network</h1>
+        <h1 className="page-title">Network</h1>
         {canAdd ? <Link href={tab === 'accounts' ? '/network/accounts/new' : '/network/referrers/new'} className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">{tab === 'accounts' ? 'Add account' : 'Add referrer'}</Link> : null}
       </div>
       {!canSee ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include the network.</p> : (
@@ -65,7 +65,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: { ta
                 <input name="q" defaultValue={q} placeholder="Search by name, clinic or area" className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
                 <button type="submit" className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Search</button>
               </form>
-              {shown.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{referrers.length === 0 ? 'No referring doctors yet.' : 'Nobody matches.'}</p> : (
+              {shown.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">{referrers.length === 0 ? 'No referring doctors yet.' : 'Nobody matches.'}</p> : (
                 <ul className="mt-4 space-y-2">
                   {shown.map((r) => (
                     <li key={r.id}>
@@ -87,7 +87,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: { ta
           ) : (
             <>
               <p className="mt-3 text-sm text-slate-700">{renewals > 0 ? `${renewals} ${renewals === 1 ? 'contract needs' : 'contracts need'} renewal.` : 'No contract needs renewal in the next 60 days.'}</p>
-              {accounts.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No corporate accounts yet.</p> : (
+              {accounts.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No corporate accounts yet.</p> : (
                 <ul className="mt-4 space-y-2">
                   {accounts.map((a) => (
                     <li key={a.id}>

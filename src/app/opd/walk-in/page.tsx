@@ -25,7 +25,7 @@ export default async function WalkInPage({ searchParams }: { searchParams: { cen
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/opd" className="text-sm font-medium text-brand">‹ OPD today</Link>
-      <h1 className="mt-2 text-xl font-semibold">Walk-in</h1>
+      <h1 className="mt-2 page-title">Walk-in</h1>
       {!allowed ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot check in patients. Ask the front desk.</p>
       ) : (

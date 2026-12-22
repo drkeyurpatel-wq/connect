@@ -14,7 +14,7 @@ const DEPT: Record<string, string> = { doctor: 'Doctor', nursing: 'Nursing', roo
 
 function List({ title, count, empty, children }: { title: string; count: number; empty: string; children: React.ReactNode }) {
   return (
-    <section className="mt-4 break-inside-avoid rounded-xl border border-slate-200 bg-white p-4">
+    <section className="mt-4 break-inside-avoid card p-4">
       <h2 className="text-base font-semibold">{title} ({count})</h2>
       {count === 0 ? <p className="mt-1 text-sm text-slate-600">{empty}</p> : <ul className="mt-2 space-y-2">{children}</ul>}
     </section>
@@ -54,7 +54,7 @@ export default async function MorningList() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/cockpit" className="text-sm font-medium text-brand print:hidden">‹ Cockpit</Link>
-      <h1 className="mt-2 text-xl font-semibold">Morning list</h1>
+      <h1 className="mt-2 page-title">Morning list</h1>
       <p className="text-sm text-slate-700">{formatDateIST(`${today}T12:00:00+05:30`)}. Practice records are left out.</p>
       {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include the cockpit.</p> : (
         <>

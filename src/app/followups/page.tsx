@@ -41,7 +41,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Follow-ups</h1>
+      <h1 className="page-title">Follow-ups</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include follow-ups.</p>
       ) : (
@@ -50,12 +50,12 @@ export default async function FollowupsPage({ searchParams }: { searchParams: { 
           <p className="mt-3 text-sm">Day 1 calls due today: <span className="font-semibold">{day1Done} of {day1.length} done</span>{day1.length > 0 ? ` (${Math.round((100 * day1Done) / day1.length)}%)` : ''}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {tabs.map(([value, label, n]) => (
-              <Link key={value} href={value === 'due' ? '/followups' : `/followups?show=${value}`} className={`rounded-xl border border-slate-200 bg-white p-3 ${show === value ? 'ring-2 ring-brand' : ''}`}>
+              <Link key={value} href={value === 'due' ? '/followups' : `/followups?show=${value}`} className={`card p-3 ${show === value ? 'ring-2 ring-brand' : ''}`}>
                 <span className="block text-2xl font-semibold">{n}</span><span className="block text-sm">{label}</span>
               </Link>
             ))}
           </div>
-          {shown.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{show === 'due' ? 'No follow-up is waiting.' : show === 'coming' ? 'Nothing falls due in the next 7 days.' : 'Nothing was closed today.'}</p> : (
+          {shown.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">{show === 'due' ? 'No follow-up is waiting.' : show === 'coming' ? 'Nothing falls due in the next 7 days.' : 'Nothing was closed today.'}</p> : (
             <ul className="mt-4 space-y-2">
               {shown.map((r) => (
                 <li key={r.id}>

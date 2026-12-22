@@ -313,3 +313,224 @@ nav.rounds	Rounds	રાઉન્ડ	राउंड
 	Billing clarity	બિલની સ્પષ્ટતા	बिल की स्पष्टता
 	Give all five ratings to save.	સાચવવા માટે પાંચેય રેટિંગ આપો.	सेव करने के लिए पाँचों रेटिंग दें।
 	Ask the patient or family. 1 is poor, 5 is very good.	દર્દી અથવા પરિવારને પૂછો. 1 એટલે નબળું, 5 એટલે ખૂબ સારું.	मरीज़ या परिवार से पूछें। 1 यानी ख़राब, 5 यानी बहुत अच्छा।
+nav.menu	Menu	મેનુ	मेनू
+nav.close	Close	બંધ કરો	बंद करें
+nav.complaints	Complaints	ફરિયાદો	शिकायतें
+nav.reports	Reports	રિપોર્ટ્સ	रिपोर्ट
+nav.group.today	Today	આજે	आज
+nav.group.before	Before admission	દાખલ થતાં પહેલાં	भर्ती से पहले
+nav.group.stay	In hospital	હોસ્પિટલમાં	अस्पताल में
+nav.group.after	After going home	ઘરે ગયા પછી	घर जाने के बाद
+nav.group.growth	Growth	વૃદ્ધિ	विकास
+nav.group.numbers	Numbers	આંકડા	आँकड़े
+home.rail.title	Today	આજે	आज
+home.rail.note	Tap a number to see the patients behind it.	તેની પાછળના દર્દીઓ જોવા આંકડા પર ટેપ કરો.	उसके पीछे के मरीज़ देखने के लिए संख्या पर टैप करें।
+home.rail.find	Enquiries	પૂછપરછ	पूछताछ
+home.rail.leads	New leads today	આજની નવી લીડ્સ	आज की नई लीड्स
+home.rail.spoken	spoken to	સાથે વાત થઈ	से बात हुई
+home.rail.appts	Appointments today	આજની એપોઇન્ટમેન્ટ	आज के अपॉइंटमेंट
+home.rail.opd	OPD	ઓપીડી	ओपीडी
+home.rail.seen	Seen today	આજે જોયા	आज देखे गए
+home.rail.advised	Advised admission	દાખલ થવાની સલાહ	भर्ती की सलाह
+home.rail.stay	In hospital	હોસ્પિટલમાં	अस्पताल में
+home.rail.beds	Beds in use	વપરાશમાં બેડ	उपयोग में बेड
+home.rail.no_beds	No beds set up yet	હજી બેડ ગોઠવ્યા નથી	अभी बेड सेट नहीं हैं
+home.rail.inpatients	In-patients	દાખલ દર્દીઓ	भर्ती मरीज़
+home.rail.long	staying longer than expected	ધાર્યા કરતાં વધુ રોકાણ	अनुमान से ज़्यादा रुके
+home.rail.home	Going home	ઘરે જવું	घर जाना
+home.rail.due	Expected to go today	આજે જવાની ધારણા	आज जाने की उम्मीद
+home.rail.discharging	Being discharged now	હાલ રજા ચાલુ છે	अभी छुट्टी चल रही है
+home.rail.usual	usually	સામાન્ય રીતે	आमतौर पर
+home.rail.after	After	પછી	बाद में
+home.rail.feedback	Feedback today	આજનો પ્રતિભાવ	आज का फीडबैक
+home.rail.answers	answers	જવાબો	जवाब
+home.rail.late	Late tasks at the centre	કેન્દ્રનાં મોડાં કામ	केंद्र के देर वाले काम
+doctor.title	My day	મારો દિવસ	मेरा दिन
+doctor.numbers	My numbers	મારા આંકડા	मेरे आँकड़े
+doctor.opd	OPD today	આજની ઓપીડી	आज की ओपीडी
+doctor.with_you	With you	તમારી પાસે	आपके पास
+doctor.waiting	Waiting	રાહ જુએ છે	इंतज़ार में
+doctor.not_here	Not here yet	હજી આવ્યા નથી	अभी नहीं आए
+doctor.seen	Seen	જોઈ લીધા	देख लिया
+doctor.no_opd	No OPD patient for you today.	આજે તમારા માટે ઓપીડીમાં કોઈ દર્દી નથી.	आज आपके लिए ओपीडी में कोई मरीज़ नहीं है।
+doctor.need_outcome	Outcome needed	પરિણામ લખવાનું બાકી	नतीजा लिखना बाकी
+doctor.inpatients	My in-patients	મારા દાખલ દર્દીઓ	मेरे भर्ती मरीज़
+doctor.no_inpatients	None of your patients is admitted.	તમારો કોઈ દર્દી દાખલ નથી.	आपका कोई मरीज़ भर्ती नहीं है।
+doctor.day	Day	દિવસ	दिन
+doctor.of	of	માંથી	में से
+doctor.no_plan	No plan today	આજનો પ્લાન નથી	आज का प्लान नहीं
+doctor.long_stay	Long stay	લાંબું રોકાણ	लंबा रुकना
+doctor.no_date	No discharge date	રજાની તારીખ નથી	छुट्टी की तारीख नहीं
+doctor.theatre	Theatre today	આજનું ઓપરેશન થિયેટર	आज का ऑपरेशन थिएटर
+doctor.no_theatre	No theatre case today.	આજે કોઈ ઓપરેશન નથી.	आज कोई ऑपरेशन नहीं है।
+doctor.deciding	Still deciding about admission	દાખલ થવા વિશે હજી નક્કી કરે છે	भर्ती के बारे में अभी तय कर रहे हैं
+doctor.no_deciding	Nobody is waiting to decide.	કોઈ નિર્ણય બાકી નથી.	कोई फ़ैसला बाकी नहीं है।
+doctor.days_open	days	દિવસ	दिन
+doctor.token	Token	ટોકન	टोकन
+doctor.waited	waited	રાહ જોઈ	इंतज़ार किया
+doctor.late	Late	મોડું	देर
+nav.huddle	Daily huddle	દૈનિક હડલ	दैनिक हडल
+nav.cashless	Insurance	વીમો	बीमा
+nav.packages	Package prices	પેકેજ ભાવ	पैकेज दाम
+	Documents	દસ્તાવેજો	दस्तावेज़
+	No documents yet.	હજુ કોઈ દસ્તાવેજ નથી.	अभी कोई दस्तावेज़ नहीं.
+	Add a document	દસ્તાવેજ ઉમેરો	दस्तावेज़ जोड़ें
+	Add the document	દસ્તાવેજ ઉમેરો	दस्तावेज़ जोड़ें
+	What is it	આ શું છે	यह क्या है
+	Name the patient will see	દર્દી જોશે તે નામ	मरीज़ को दिखने वाला नाम
+	Show it to the patient on their link	દર્દીને તેમની લિંક પર બતાવો	मरीज़ को उनकी लिंक पर दिखाएँ
+	Hide from patient	દર્દીથી છુપાવો	मरीज़ से छिपाएँ
+	Show to patient	દર્દીને બતાવો	मरीज़ को दिखाएँ
+	Take off the record	રેકોર્ડમાંથી હટાવો	रिकॉर्ड से हटाएँ
+	Test report	ટેસ્ટ રિપોર્ટ	टेस्ट रिपोर्ट
+	Discharge summary	ડિસ્ચાર્જ સારાંશ	डिस्चार्ज सारांश
+	Prescription	પ્રિસ્ક્રિપ્શન	पर्चा
+	Bill or receipt	બિલ અથવા રસીદ	बिल या रसीद
+	Letter or certificate	પત્ર અથવા પ્રમાણપત્ર	पत्र या प्रमाणपत्र
+	Stop the link	લિંક બંધ કરો	लिंक बंद करें
+nav.loyalty	Loyalty cards	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+	Loyalty cards	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+	Loyalty card	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+	Issue a card	કાર્ડ આપો	कार्ड जारी करें
+	Issue a loyalty card	લૉયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड जारी करें
+	Issue the card	કાર્ડ આપો	कार्ड जारी करें
+	Give a loyalty card	લૉયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड दें
+	Bill at the desk	કાઉન્ટર પર બિલ	काउंटर पर बिल
+	Bill for	બિલ શેના માટે	बिल किसके लिए
+	Work out what they pay	કેટલું ચૂકવવાનું તે ગણો	कितना देना है, गिनें
+	Save the bill on the card	બિલ કાર્ડ પર સાચવો	बिल कार्ड पर सहेजें
+	Patient pays	દર્દી ચૂકવે	मरीज़ देगा
+	Points earned	મળેલા પોઈન્ટ	मिले पॉइंट
+	Use of the card	કાર્ડનો ઉપયોગ	कार्ड का उपयोग
+	On the card	આ કાર્ડ પર	इस कार्ड पर
+	Add to the card	કાર્ડમાં ઉમેરો	कार्ड में जोड़ें
+	Change the card	કાર્ડ બદલો	कार्ड बदलें
+	Renew for a year	એક વર્ષ માટે રિન્યૂ કરો	एक साल के लिए रिन्यू करें
+	Renew	રિન્યૂ કરો	रिन्यू करें
+	Move to another tier	બીજા સ્તરમાં ખસેડો	दूसरे स्तर में बदलें
+	Cancel the card	કાર્ડ રદ કરો	कार्ड रद्द करें
+	Correct points	પોઈન્ટ સુધારો	पॉइंट सुधारें
+	OPD consult	OPD કન્સલ્ટ	OPD परामर्श
+	Lab or radiology	લેબ અથવા રેડિયોલોજી	लैब या रेडियोलॉजी
+	Hospital stay or package	હોસ્પિટલ રોકાણ અથવા પેકેજ	अस्पताल में भर्ती या पैकेज
+	Pharmacy	ફાર્મસી	फ़ार्मेसी
+	Health check	હેલ્થ ચેક	हेल्थ चेक
+	Cards in use	ઉપયોગમાં કાર્ડ	उपयोग में कार्ड
+	Ending in 30 days	30 દિવસમાં પૂરા થતા	30 दिनों में खत्म होने वाले
+	Fee paid (₹)	ચૂકવેલી ફી (₹)	दी गई फ़ीस (₹)
+	Receipt number	રસીદ નંબર	रसीद नंबर
+nav.grievances	Grievance register	ફરિયાદ રજિસ્ટર	शिकायत रजिस्टर
+	Grievance register	ફરિયાદ રજિસ્ટર	शिकायत रजिस्टर
+	Record a grievance	ફરિયાદ નોંધો	शिकायत दर्ज करें
+	Save the grievance	ફરિયાદ સાચવો	शिकायत सहेजें
+	Acknowledge	સ્વીકાર કરો	स्वीकार करें
+	Acknowledged to the complainant	ફરિયાદીને સ્વીકાર જણાવ્યો	शिकायतकर्ता को स्वीकृति दी
+	Resolve	ઉકેલો	हल करें
+	Mark resolved	ઉકેલાયેલું નોંધો	हल हुआ दर्ज करें
+	Review and close	તપાસીને બંધ કરો	जाँचकर बंद करें
+	Close the grievance	ફરિયાદ બંધ કરો	शिकायत बंद करें
+	Open now	હાલ ખુલ્લી	अभी खुली
+	Waiting for review	તપાસની રાહમાં	जाँच की प्रतीक्षा में
+	How serious	કેટલું ગંભીર	कितना गंभीर
+	Minor	નાની	मामूली
+	Major	મોટી	बड़ी
+	Critical	ગંભીર	गंभीर
+	Root cause	મૂળ કારણ	मूल कारण
+	Corrective action	સુધારાત્મક પગલું	सुधार कार्रवाई
+	Preventive action	નિવારક પગલું	निवारक कार्रवाई
+	The person is not a registered patient	આ વ્યક્તિ નોંધાયેલ દર્દી નથી	यह व्यक्ति पंजीकृत मरीज़ नहीं है
+	Download register (Excel)	રજિસ્ટર ડાઉનલોડ કરો (Excel)	रजिस्टर डाउनलोड करें (Excel)
+nav.camps	Health camps	આરોગ્ય કેમ્પ	स्वास्थ्य शिविर
+	Health camps	આરોગ્ય કેમ્પ	स्वास्थ्य शिविर
+	Screen a person	વ્યક્તિની તપાસ કરો	व्यक्ति की जाँच करें
+	Save and screen the next person	સાચવો અને પછીની વ્યક્તિની તપાસ કરો	सहेजें और अगले व्यक्ति की जाँच करें
+	Main complaint	મુખ્ય તકલીફ	मुख्य तकलीफ़
+	Should see a doctor for	ડૉક્ટરને બતાવવું જોઈએ	डॉक्टर को दिखाना चाहिए
+	No referral	રેફરલ નથી	रेफ़रल नहीं
+	Weight (kg)	વજન (કિલો)	वज़न (किलो)
+	Height (cm)	ઊંચાઈ (સેમી)	लंबाई (सेमी)
+	Oxygen (%)	ઓક્સિજન (%)	ऑक्सीजन (%)
+	Sugar (mg/dL)	સુગર (mg/dL)	शुगर (mg/dL)
+nav.daycare	Day-care	ડે-કેર	डे-केयर
+	Day-care	ડે-કેર	डे-केयर
+	Book a session	સેશન બુક કરો	सेशन बुक करें
+	Book day-care	ડે-કેર બુક કરો	डे-केयर बुक करें
+	Arrived	આવી ગયા	आ गए
+	In the chair	ખુરશી પર	कुर्सी पर
+	Did not come	આવ્યા નહીં	नहीं आए
+	Done, going home	પૂરું, ઘરે જાય છે	पूरा, घर जा रहे हैं
+	Undo arrival	આગમન રદ કરો	आगमन वापस लें
+	Here, waiting	અહીં છે, રાહ જુએ છે	यहाँ हैं, इंतज़ार में
+	Free all day.	આખો દિવસ ખાલી.	पूरे दिन खाली।
+	Cancel this session	આ સેશન રદ કરો	यह सेशन रद्द करें
+	What it is for	શેના માટે	किसलिए
+	Number of sessions	સેશનની સંખ્યા	सेशन की संख्या
+	Days apart	કેટલા દિવસના અંતરે	कितने दिन के अंतर पर
+	How long	કેટલો સમય	कितना समय
+	First day	પહેલો દિવસ	पहला दिन
+	Chair	ખુરશી	कुर्सी
+nav.opinions	Second opinions	બીજો અભિપ્રાય	दूसरी राय
+	Second opinions	બીજો અભિપ્રાય	दूसरी राय
+	New request	નવી વિનંતી	नया अनुरोध
+	Video call	વિડિયો કૉલ	वीडियो कॉल
+	Tell the patient	દર્દીને જણાવો	मरीज़ को बताएँ
+	The patient has been told	દર્દીને જણાવી દીધું છે	मरीज़ को बता दिया गया है
+	Save the request	વિનંતી સાચવો	अनुरोध सहेजें
+	Save the opinion	અભિપ્રાય સાચવો	राय सहेजें
+	Give it to a doctor	ડૉક્ટરને સોંપો	डॉक्टर को सौंपें
+	The patient's question	દર્દીનો પ્રશ્ન	मरीज़ का सवाल
+	Family updates	પરિવારને માહિતી	परिवार को जानकारी
+	Send to the family	પરિવારને મોકલો	परिवार को भेजें
+	Send an update	માહિતી મોકલો	जानकारी भेजें
+	Add a family member	પરિવારના સભ્ય ઉમેરો	परिवार का सदस्य जोड़ें
+	Add to the updates	માહિતીમાં ઉમેરો	जानकारी में जोड़ें
+	Make the family link	પરિવારની લિંક બનાવો	परिवार का लिंक बनाएँ
+	Stop updates	માહિતી બંધ કરો	जानकारी बंद करें
+	What to tell the family	પરિવારને શું કહેવું	परिवार को क्या बताना है
+	Sent so far	અત્યાર સુધી મોકલેલ	अब तक भेजा गया
+	See the whole journey	આખી સફર જુઓ	पूरा सफ़र देखें
+	Confirm call	પુષ્ટિ કૉલ	पुष्टि कॉल
+	Confirmed, they will come	પુષ્ટિ થઈ, તેઓ આવશે	पुष्टि हुई, वे आएँगे
+	Could not reach	સંપર્ક ન થયો	संपर्क नहीं हुआ
+	Call the day before admission	દાખલ થવાના આગલા દિવસે ફોન	भर्ती से एक दिन पहले फ़ोन
+	Leaflets and videos	માહિતી પત્રિકા અને વિડિયો	जानकारी पत्र और वीडियो
+	Send to the patient	દર્દીને મોકલો	मरीज़ को भेजें
+	Sent before	પહેલાં મોકલેલ	पहले भेजा गया
+	Health checks	હેલ્થ ચેકઅપ	हेल्थ चेकअप
+	Book a health check	હેલ્થ ચેકઅપ બુક કરો	हेल्थ चेकअप बुक करें
+	All tests done	બધા ટેસ્ટ થઈ ગયા	सारे टेस्ट हो गए
+	Report given, done	રિપોર્ટ આપ્યો, પૂરું	रिपोर्ट दी, पूरा
+	Doctor reviewed the report	ડૉક્ટરે રિપોર્ટ જોયો	डॉक्टर ने रिपोर्ट देखी
+	Confirmed on the phone	ફોન પર પુષ્ટિ થઈ	फ़ोन पर पुष्टि हुई
+	What is included	શું શામેલ છે	क्या शामिल है
+	Visitor gate	મુલાકાતી ગેટ	आगंतुक गेट
+	Coming in	અંદર આવે છે	अंदर आ रहे हैं
+	Going out	બહાર જાય છે	बाहर जा रहे हैं
+	Allowed in	અંદર જવા દો	अंदर जाने दें
+	Not visiting hours now	હમણાં મુલાકાતનો સમય નથી	अभी मिलने का समय नहीं है
+	Attendant and visitor passes	સાથી અને મુલાકાતી પાસ	अटेंडेंट और आगंतुक पास
+	Give a pass	પાસ આપો	पास दें
+	Make the pass	પાસ બનાવો	पास बनाएँ
+	Stop pass	પાસ બંધ કરો	पास बंद करें
+	Check	તપાસો	जाँचें
+	inside now	હમણાં અંદર	अभी अंदर
+	turned back	પાછા મોકલ્યા	वापस भेजे
+	Home care	ઘરે સંભાળ	घर पर देखभाल
+	Arrange home care	ઘરે સંભાળ ગોઠવો	घर पर देखभाल तय करें
+	Arrange home care after going home	ઘરે ગયા પછી સંભાળ ગોઠવો	घर जाने के बाद देखभाल तय करें
+	Send to the home-care team	હોમ-કેર ટીમને મોકલો	होम-केयर टीम को भेजें
+	Accept and plan the visits	સ્વીકારો અને મુલાકાતો ગોઠવો	स्वीकार करें और विज़िट तय करें
+	Visit done	મુલાકાત થઈ	विज़िट हो गई
+	Missed	ચૂકી ગયા	छूट गई
+	Cancel home care	ઘરે સંભાળ રદ કરો	घर पर देखभाल रद्द करें
+	Call done	કૉલ થઈ ગયો	कॉल हो गया
+	Visits due today	આજની મુલાકાતો	आज की विज़िट
+	Care going on	સંભાળ ચાલુ છે	देखभाल जारी है
+	Knowledge base	જ્ઞાન ભંડાર	ज्ञान भंडार
+	Call scripts	કૉલ સ્ક્રિપ્ટ	कॉल स्क्रिप्ट
+	Search	શોધો	खोजें
+	All	બધું	सभी
+	Call script	કૉલ સ્ક્રિપ્ટ	कॉल स्क्रिप्ट
+	Answer for patients	દર્દીઓ માટે જવાબ	मरीज़ों के लिए जवाब
+	Hospital rule	હોસ્પિટલનો નિયમ	अस्पताल का नियम
+	How to, in the app	એપમાં કેવી રીતે	ऐप में कैसे करें

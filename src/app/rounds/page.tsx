@@ -31,7 +31,7 @@ export default async function RoundsPage() {
   }
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Bedside rounds</h1>
+      <h1 className="page-title">Bedside rounds</h1>
       {!can ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include bedside rounds.</p>
       ) : (

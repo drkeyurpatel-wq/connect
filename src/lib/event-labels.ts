@@ -85,6 +85,81 @@ const LABELS: Record<string, string> = {
   'order.critical': 'Critical test result',
   'discharge.planned': 'Discharge planned',
   'discharge.marked': 'Fit for discharge',
+  'discharge.step.started': 'Discharge step started',
+  'followup.due': 'Follow-up call due',
+  'programme.certificate.issued': 'Event certificate issued',
+  'corporate.contract.ending': 'Corporate contract ending: renewal task made',
+  'outcome.link.issued': 'Outcome questions sent to the patient\u2019s phone',
+  'camp.screened': 'Screened at a health camp',
+  'daycare.booked': 'Day-care booked',
+  'family.update.posted': 'Update sent to the family',
+  'education.sent': 'Leaflets or videos sent',
+  'home_care.requested': 'Home care asked for',
+  'home_care.accepted': 'Home care accepted and visits planned',
+  'home_care.cancelled': 'Home care cancelled',
+  'home_care.visit.done': 'Home visit done',
+  'home_care.visit.missed': 'Home visit missed',
+  'home_care.done': 'All home visits over',
+  'home_care.call.done': 'Called after home care',
+  'visitor.pass.issued': 'Visitor or attendant pass given',
+  'visitor.pass.stopped': 'Visitor or attendant pass stopped',
+  'health_check.booked': 'Health check booked',
+  'health_check.confirmed': 'Health check confirmed on the phone',
+  'health_check.arrived': 'Came for the health check',
+  'health_check.tests_done': 'Health check tests done',
+  'health_check.reviewed': 'Health check report reviewed by the doctor',
+  'health_check.done': 'Health check done',
+  'health_check.no_show': 'Did not come for the health check',
+  'health_check.cancelled': 'Health check cancelled',
+  'family.contact.added': 'Family member added for updates',
+  'family.contact.stopped': 'Family member stopped getting updates',
+  'family.link.issued': 'Family link made',
+  'appointment.confirm_call': 'Confirm call for the appointment',
+  'admission_case.preop_call': 'Called the day before admission',
+  'teleconsult.link.issued': 'Video call link sent',
+  'teleconsult.patient_joined': 'Patient joined the video call',
+  'second_opinion.received': 'Second-opinion request taken',
+  'second_opinion.assigned': 'Second opinion given to a doctor',
+  'second_opinion.given': 'Second opinion written',
+  'second_opinion.shared': 'Patient told the second opinion',
+  'second_opinion.cancelled': 'Second-opinion request cancelled',
+  'daycare.arrived': 'Arrived for day-care',
+  'daycare.in_chair': 'Day-care started',
+  'daycare.done': 'Day-care done',
+  'daycare.no_show': 'Did not come for day-care',
+  'daycare.cancelled': 'Day-care cancelled',
+  'grievance.received': 'Grievance received',
+  'grievance.acknowledged': 'Grievance acknowledged',
+  'grievance.assigned': 'Grievance given to someone',
+  'grievance.investigated': 'Grievance looked into',
+  'grievance.resolved': 'Grievance resolved',
+  'grievance.closed': 'Grievance reviewed and closed',
+  'grievance.reopened': 'Grievance opened again',
+  'loyalty.card.issued': 'Loyalty card issued',
+  'loyalty.card.renewed': 'Loyalty card renewed',
+  'loyalty.card.tier_changed': 'Loyalty card moved to another tier',
+  'loyalty.card.cancelled': 'Loyalty card cancelled',
+  'loyalty.card.expired': 'Loyalty card ended',
+  'loyalty.member.added': 'Added to the family loyalty card',
+  'loyalty.member.removed': 'Taken off the family loyalty card',
+  'loyalty.bill.recorded': 'Bill on the loyalty card',
+  'loyalty.points.adjusted': 'Loyalty points corrected',
+  'loyalty.link.issued': 'Loyalty card link made',
+  'document.added': 'Document added',
+  'document.shared': 'Document shown to the patient',
+  'document.unshared': 'Document hidden from the patient',
+  'document.removed': 'Document taken off the record',
+  'document.viewed': 'Patient opened a document',
+  'document.link.issued': 'Patient’s documents link made',
+  'document.link.revoked': 'Patient’s documents link stopped',
+  'insurance.request.created': 'Insurance request started',
+  'insurance.request.sent': 'Insurance request sent',
+  'insurance.request.query': 'Insurer asked a question',
+  'insurance.request.answered': 'Insurer’s question answered',
+  'insurance.request.decided': 'Insurer decided',
+  'insurance.request.withdrawn': 'Insurance request withdrawn',
+  'referrer.link.issued': 'Referring doctor’s link made',
+  'referrer.link.revoked': 'Referring doctor’s link stopped',
   'discharge.step.completed': 'Discharge step done',
   'patient.left': 'Left the hospital',
   'bed.released': 'Bed released',
@@ -138,12 +213,19 @@ export function eventLabel(name: string): string {
   return LABELS[name] ?? name.replace(/[._]/g, ' ');
 }
 
+/** A code such as FINAL_BILL as plain words: "final bill". */
+function plainCode(code: unknown): string {
+  return String(code).toLowerCase().replace(/_/g, ' ');
+}
+
 /** A short second line for the timeline, built only from ids and codes in the payload. */
 export function eventDetail(name: string, payload: Record<string, unknown>): string | null {
   if (name === 'person.created' && typeof payload.entry_point === 'string') {
     return ENTRY[payload.entry_point] ?? payload.entry_point;
   }
-  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${String(payload.to_stage_code)}`;
+  if (name.startsWith('journey.stage') && payload.to_stage_code) return `to ${plainCode(payload.to_stage_code)}`;
+  if (name.startsWith('discharge.step.') && payload.step_code) return plainCode(payload.step_code);
+  if (name.startsWith('checklist.item.') && payload.group_code) return plainCode(payload.group_code);
   if (name.startsWith('consent.') && payload.purpose) return `${String(payload.purpose).replace(/_/g, ' ')} by ${String(payload.channel ?? 'any channel')}`;
   if (name === 'call.ended' && payload.disposition_code) return String(payload.disposition_code).replace(/_/g, ' ');
   if (name === 'lead.scored' && payload.score !== undefined) return `score ${String(payload.score)}`;

@@ -1,5 +1,330 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Wrap-up: full check, home tiles, go-live checklist
+
+- **Whole-app check** signed in as four roles (CMD, all desks, front desk, doctor): about 1,000 page opens, every link followed. One fault found and fixed: the pre-admission checklist link on the bed, in-patient and theatre pages showed to roles that cannot open it ("This page is not here"). It now shows only to roles that work on checklists, and the room and theatre coordinators (who own checklist items but cannot open admission cases) can now open the checklist itself.
+- **Home tiles** for the newer screens: health checks today (with reports awaited) and visitors inside now on the front desk and hospital desks; home visits due (with requests to accept) on the call centre and follow-up desk. `0104_home_numbers_more.sql`.
+- **`docs/GO-LIVE.md`**: what has to happen before real use (merge to main, clear the demo data, real wards, beds, doctors, staff and prices).
+
+## 22 Dec 2026 — Knowledge base and call scripts
+
+- **Menu → Knowledge base** (`/knowledge`), for everyone: call scripts, answers for patients, hospital rules and how-tos, with search and a filter by kind. Articles for your own desk come first. Articles open in large type with "Say" lines shown as words to read out.
+- **On a lead's page**, the call centre sees **Call scripts** to open in one tap (general ones, and ones for the lead's speciality when added).
+- **Settings → Knowledge base** to add or change articles; tick "Checked by a team lead" when reviewed.
+- 11 starter articles, all **drafts**: first call to a new enquiry, confirm tomorrow's appointment, no-show call-back, day before admission or surgery, day-1 call after going home, an upset patient or family, visiting hours and passes, documents for cashless admission, coming fasting for a health check, patient information is private, finding a patient quickly.
+- `0103_knowledge_base.sql`.
+
+How it was tested: browser at phone width as the demo call centre: list with own desk first, search ("fasting"), an article opened with its "Say" box, and the Call scripts box on Kiran Shah's lead opening a script.
+
+## 22 Dec 2026 — Home-care handover
+
+- **"Arrange home care after going home"** on the in-patient page, and **Home care** on the patient page: pick the care (nurse visit, physiotherapy, wound dressing, injection or drip, blood sample at home, equipment, trained attendant), the address, a mobile to call before visits, the start day, how many visits and every how many days.
+- The **follow-up / home-care desk** gets "Accept the home-care request and plan the visits". Accepting makes the visits; each morning the desk gets "Home visit due today" for each visit. Each visit is marked **Visit done** or **Missed** (with a reason). After the last visit the desk gets "Call to ask how home care went" and writes what the patient said.
+- **Menu → Home care** (`/home-care`): visits due today or late, requests waiting to be accepted, care going on. Cancel with a reason.
+- `0102_home_care.sql`.
+
+How it was tested: rolled-back database checks (no care picked refused; accept task; 3 visits on the right days; today's visit task; missed without a reason refused; last visit closes the request and makes the call task; nothing left open after the call). Browser at phone width as the demo desk: arranged physio and dressing for Ramesh Trivedi from his stay, accepted it, marked visit 1 done, and saw it on the Home care list.
+
+## 22 Dec 2026 — Visitor and attendant passes
+
+- **Settings → Visiting hours**: times for wards and for ICUs (starting values: wards 10 am–12 pm and 5–8 pm, 2 at the bedside; ICU 11–11:30 am and 6–6:30 pm, 1 at the bedside) and how many visitors at once.
+- **On the in-patient page, "Attendant and visitor passes"**: give an attendant pass (comes and goes any time; a new one stops the old) or a visitor pass (today only, visiting hours). Each pass is a link with a QR code shown once, plus an 8-letter pass code. Stop a pass with one tap.
+- **The visitor's page** (`/g/…`, no sign-in): their QR code and pass code, the patient's first name, ward and bed, visiting hours.
+- **Menu → Visitor gate** (`/visitors`): scan with the phone camera or type the code, Coming in / Going out. Answers: allowed in, not visiting hours now, room full, patient has gone home, pass stopped or ended, pass not known. Shows who is inside now, let in and turned back since midnight. New role **Security / gate**.
+- `0101_visitor_passes.sql`. Every scan is kept in `crm.visitor_scan`.
+
+How it was tested: rolled-back database checks (attendant let in, visitor outside hours, unknown code, old attendant pass stopped when a new one is given, visitor page). Browser at phone width as the demo front desk: made an attendant and a visitor pass for Ramesh Trivedi, opened the visitor's page, checked both at the gate, saw the counts and "Inside now" change, and checked the attendant out.
+
+## 22 Dec 2026 — Health-check plans
+
+- **Settings → Health-check plans**: name, price, tests (one per line), what else is included, who it suits (everyone, women, men; from an age), how long it takes and whether to come fasting. Five starter plans (basic, executive, women's, senior citizen, heart) with **placeholder prices**.
+- **Menu → Health checks** (`/health-checks`): one day at a time; counts booked, here now, report awaited, done; one-tap steps Arrived → All tests done → Doctor reviewed the report → Report given, done; Did not come; Undo; cancel with a reason. "Paid by a company" for corporate checks.
+- **Booking** (`/health-checks/new`, or "Book a health check" on the patient's page): only plans that suit the person are offered.
+- **Calls and reminders**: the call centre gets "Call to confirm tomorrow's health check (fasting, time)" each morning; "All tests done" gives the front desk "Health check report ready: give it and book the doctor's review"; eleven months after a check is done the call centre gets "Call to book this year's health check" (closed when the next one is booked). Checks still booked after their day become "did not come".
+- `0100_health_checks.sql`; demo: Suresh Gohil's executive check today, Jayesh Modi's heart check tomorrow with its confirm call.
+
+How it was tested: rolled-back database checks (booking, the confirm call made and closed, report task made and closed, done with nothing left open, the yearly reminder held back while a later check exists). Browser at phone width as the demo front desk: the day board, "All tests done" with the report task appearing in My work, and a new booking with the plan's test list and fasting note.
+
+## 22 Dec 2026 — Staff scoreboard
+
+- **Menu → Staff scoreboard** (managers) / **My scoreboard** (everyone else), `/scoreboard`: for the last 7 days, 30 days or this month, each person's work done, the share done in time, work late right now, and what they did: calls, appointments booked, confirm calls, OPD check-ins and outcomes, estimates, insurance requests, bedside rounds, family updates and leaflet links. Managers (unit head, CMD, medical director, team lead) see everyone at their centre; everyone else sees only their own card.
+- Counts come from the task list and the event log; nothing new is recorded. `0099_staff_scoreboard.sql` (`crm.staff_scoreboard`).
+
+How it was tested: database check as the demo CMD (whole team) and demo front desk (own row only); in the browser at phone width for both, including switching to the last 30 days.
+
+## 22 Dec 2026 — Patient education library
+
+- **Settings → Patient leaflets and videos**: leaflets (plain text), videos and web pages, by stage (before the OPD visit, before an operation, after an operation, after going home, any time) and speciality, in English, Gujarati and Hindi, with "Checked by a doctor".
+- **Patient page → Leaflets and videos**: tick and send (up to 10); the ones for the patient's stage and speciality are ticked already. A signed link `/e/<token>` (QR, shown once, six months) shows them in the chosen language, falling back to English where a translation is missing. "Sent before" shows what was sent and how often it was opened. A WhatsApp message is queued (draft template `education_share`).
+- Four starter leaflets (getting ready for an operation; the first two weeks after a knee or hip replacement; when to call the hospital after going home; your first OPD visit), in three languages, **marked not yet checked by a doctor**.
+- `0098_education_library.sql`.
+
+How it was tested: in the browser at phone width as the demo front desk on Meena Desai (already home): the after-going-home leaflet was ticked by itself, sent, and the patient's page opened in Gujarati; Settings shows the list but the front desk cannot change it.
+
+## 22 Dec 2026 — Family updates during a stay
+
+- **In-patient page → Family updates**: add up to five family members (relation, mobile, language); send updates (today's update, after the round, condition, shifted, general); see what was sent and how often the family link was opened.
+- **Updates that send themselves** when the patient goes into theatre, comes out (to the ward or ICU), is shifted, is fit to go home and goes home, for stays with family members. A failure here never stops the step itself.
+- **The family's page** `/f/<token>` (QR, shown once): their patient's first name, doctor, admitted on, expected to go home, and every update newest first, in Gujarati, Hindi or English.
+- **WhatsApp**: each update is queued for each family member with the draft template `family_update`; sent when the provider is connected.
+- **17:00 reminder**: "Send today's update to the family" for nursing, for stays with family members and no staff update today; a staff update closes it.
+- `0097_family_updates.sql`; demo: Ramesh Trivedi's son Kunal gets updates.
+
+How it was tested: rolled-back database checks (bad mobile refused; the reminder made and then closed by an update; the message queued; going into theatre posted an update by itself; the family page in Gujarati with both updates). In the browser as the demo front desk at phone width on a build made like Vercel's: sent an update, made the family link and opened the family's page in Gujarati.
+
+## 22 Dec 2026 — The whole patient journey, dashboards on every home screen, day-before calls
+
+- **Journey map** (`/people/<id>/journey`, button "See the whole journey" on every patient): 15 steps from the first enquiry (with the campaign and landing page) to the last follow-up call, each with its time and a link to the screen where it was done. Anyone who may open the patient sees that each step happened; a step links only if the role can open that screen.
+- **Home tiles for every role**, each opening its list: front desk (appointments, waiting, seen, day-care, confirm calls, beds, insurance, admissions tomorrow), call centre (new, not called, calls due and late, confirm calls, no-shows, booked today, follow-ups), doctor (own second opinions, day-care, theatre, in-patients, deciding, follow-ups), unit head / CMD / medical director (enquiry to OPD, in hospital, needs attention). `crm.home_numbers`.
+- **Confirm call**: every hour from 08:40 to 19:40 the call centre gets "Call to confirm tomorrow's appointment" for each appointment tomorrow; the appointment page records Confirmed / Could not reach / Wants another time.
+- **Day-before-admission call**: the admission desk gets "Call the day before admission: fasting, documents, time to come" for each admission planned tomorrow; the case page has the checklist and the outcome.
+- **Demo**: Meena Desai's finished 30-day story (Instagram landing page to follow-up), Kiran Shah as a fresh enquiry to click through live (`docs/DEMO-JOURNEY.md`), two appointments tomorrow with confirm calls, logins for the call centre and admission desk, and the all-desks login renamed "Demo All Desks".
+- `0094_day_before_calls.sql`, `0095_journey_map.sql`, `0096_home_numbers.sql`, `supabase/seed/demo/03_story.sql`.
+
+How it was tested: database checks of each call and the journey map for the front desk and CMD; in the browser on a build made exactly like Vercel's (no settings): tiles for front desk, call centre, CMD and doctor, a tile opening its list, Meena's journey (15 of 15, ten steps linked for the front desk), a step opening its screen, and the confirm call saved as "Could not reach" with the call kept open. Outpatient tests are advised at the OPD visit (orders are for in-patients), so the journey's test step reads that outcome.
+
+## 22 Dec 2026 — Preview works; teleconsult and second opinion
+
+- **The Vercel preview now signs in.** The Supabase address and publishable key (both public) are fallbacks in `src/lib/supabase/public-config.ts` when the environment does not set them. Environment variables still win. The server key is not included; the patient document download still needs it in Vercel.
+- **Teleconsult**: on a Teleconsult or Second opinion appointment, staff paste the doctor's own call link (Meet, Zoom, WhatsApp video; no video service added). A signed patient link `/v/<token>` (QR, shown once) shows doctor and time in the patient's language and opens the call from 15 minutes before to an hour after. The patient joining is recorded.
+- **Second opinions** (`/opinions`): request with the patient's question and the advice given elsewhere; give to a doctor (4 h task), the doctor writes the opinion and advice in their own My work (48 h), the coordinator tells the patient and records how (4 h). Numbered SO-YY-#####. A doctor asked for an opinion counts that patient as their own.
+- `0093_teleconsult_second_opinion.sql`, `0093b_teleconsult_link_check.sql` (the first link check could not compile; the empty table was set aside and made again).
+
+How it was tested: rolled-back database checks (request to doctor to patient told, with the right task at each step and none left open; the doctor cannot mark it told; a video link on an ordinary visit and a link without https refused; the patient page and Join inside the window; a wrong token gives nothing). Browser as the demo front desk at phone width: pasted a Meet link, got the QR and link, the patient page opened in Gujarati; the second-opinion list and an opinion page. On the live preview: a public page read the database, and the owner signed in with the demo front desk. Demo data: a video consult today with Dr Mehta, one request with the doctor and one opinion ready to tell.
+
+## 22 Dec 2026 — Day-care (chemotherapy, infusion, transfusion, dialysis chairs)
+
+- **Settings → Day-care chairs**: chairs and couches by centre and use.
+- **In hospital → Day-care** (`/daycare`): one day at a time. Each chair lists its sessions with time, patient, purpose, course number and doctor, plus the counts for booked, waiting, in the chair, done and did not come. One-tap steps: Arrived, In the chair, Done, Did not come, Undo. "Late" shows 15 minutes after the start with nobody here.
+- **Booking** (`/daycare/new`, or Book day-care on the patient's page): one session or a course (up to 24 sessions, 1 to 90 days apart). Every date is checked for a clash on the chair first; if any clashes, nothing is booked and the dates are named.
+- **Session page**: times of each step, the whole course, and cancel this session or the rest of the course with a reason.
+- **Every morning (09:00)**: "Call to confirm tomorrow's day-care" for the front desk for each session tomorrow (6 hours, then to the unit head). Sessions still "booked" after their day become "did not come". The confirm task closes by itself when the patient arrives or the session is cancelled.
+- A patient booked under a doctor in day-care now counts as that doctor's own patient. Doctors see their patients' sessions but cannot change them.
+- `0092_daycare.sql` (+`0092b`); rights "See day-care bookings" and "Book and run day-care sessions"; Patient 360 shows the next sessions.
+
+How it was tested: rolled-back database checks (a 3-session course 21 days apart got the right dates; a clash on the second date was refused, naming the date; the morning job made one confirm task, closed when the patient arrived; steps out of order and a cancel without a reason refused; cancelling the rest of a course). In the browser at phone width as the demo front desk: the board, Arrived on a patient, booking a 3-session course 28 days apart, and a clash refused with the date; the confirm task in My work opening its session. As the demo doctor: the first look showed his own chemo patient missing, because day-care was not yet counted in "own patients"; fixed in 0092b and checked again. Shilaj demo data now has three chairs, a 6-session chemotherapy course in the chair today, an infusion today and a transfusion tomorrow.
+
+## 22 Dec 2026 — Questionnaire days and certificate names on screen
+
+- **Settings → Outcome questionnaires:** each questionnaire now has "Days after going home" (for example 90, 180, 365), shown in the list and editable. Whole days from 1 to 730; repeats are dropped and the days are put in order.
+- **Events → change event details:** "Names printed on certificates": up to three people with their title (for example Dr K. Patel, Course Director). A row needs both. Placeholder names such as "TBD" from the imported RoboLapCon data show empty so they get filled in. Left empty, the organising team is printed. The event's other settings are kept.
+
+How it was tested: in the browser as the app admin, on a practice event and the joint-replacement questionnaire: the existing "Organising Chairman" title came through with its TBD name empty; two signatories saved; a row with a name but no title was refused with a message; days typed as "30, 90 , 365, 90" saved as 30, 90, 365. The questionnaire was put back to 90, 180, 365 and the practice event removed.
+
+## 22 Dec 2026 — Health camp screening
+
+- **Growth → Health camps** (`/camps`): pick the camp (a campaign of kind Camp) and screen people on a phone: name, mobile, age, sex, BP, sugar (random or fasting), weight and height (BMI worked out as you type), oxygen, main complaint, and "should see a doctor for".
+- **Flags, the same for everyone:** BP 140/90 or more; sugar 200 random or 126 fasting or more; BMI 30 or more; oxygen below 94. The result shows at once and the form clears for the next person.
+- **No duplicates:** a person already registered is found by mobile and name; otherwise a record is made.
+- **Follow-up:** anyone flagged or referred becomes an enquiry from the camp, tied to the campaign, so the call centre calls them and the camp's numbers on Marketing count them.
+- **Each camp's page:** screened, to see a doctor, came to OPD since, admitted since, high BP, high sugar; the list of people with their readings. The campaign page links to it.
+- `0091_camp_screening.sql`; right "Screen people at health camps" for front desk, patient coordinators, call centre, nursing in-charge, marketing head, unit head and CMD.
+
+How it was tested: rolled-back database checks (a normal reading made a record and no enquiry; high BP, high sugar and BMI 36.9 made an enquiry tied to the camp; BP typed the wrong way round refused; the same person screened twice and an existing patient both found, not made again; the camp's numbers). The first check found that a second screening of the same person made a new record, because the duplicate check names a sure match "same_person"; fixed before release. In the browser as the demo front desk at phone width: screened three people at the demo camp (one flagged, one normal, one referred), saw each result and the form clear, and the camp's numbers. A demo camp with these three people is now part of the Shilaj demo data.
+
+## 22 Dec 2026 — Demo data in Health1 Shilaj
+
+- **People and places:** wards General (10 beds), Twin Sharing (6), Private Rooms (6) and ICU (6); Theatre 1, Theatre 2 and a cath lab; five doctors named "(demo)" seeing patients 8 am to 9 pm every day.
+- **30 made-up patients** taken through the app's own steps: 6 enquiries, 4 booked, 3 waiting in OPD, 3 seen, 3 deciding with an estimate, 1 lost, 5 in beds, 2 being discharged, 3 gone home with follow-ups planned. Also: a knee replacement in Theatre 1, a lab test and an X-ray, two insurance requests, a bedside round that opened a complaint, four grievances, three loyalty cards (one per tier), two reviews, six package prices, a referring doctor with one patient sent, and first calls on 26 enquiries.
+- **Four demo logins:** front desk, Dr Arjun Mehta (demo), unit head and CMD, all at Shilaj. The PIN is not written in the repository.
+- **Removal:** `supabase/seed/demo/99_remove.sql` soft-deletes everything the demo record created and switches the demo logins off. `docs/DEMO.md` has the logins, a 25-minute walk and how to remake the data.
+
+How it was tested: each journey stage was tried in a rolled-back run first; then loaded. Signed in on the local build as all four demo logins and opened their main screens: the OPD queue (a Care Plus patient first with a priority badge), the bed board (7 occupied), the doctor's My day (6 patients, only his own), the unit head's dashboard, cockpit, huddle and grievance register, and the CMD's reports, insurance desk and package prices. Two things were tidied after the first look: patients advised admission had not left OPD, and no enquiry had a first call.
+
+## 22 Dec 2026 — Patients answer outcome questions on their own phone
+
+- **On a day 90/180/365 outcome follow-up**, besides asking on a call, the desk can tap **Send the questions to the patient's phone instead**: a link with a QR code, shown once, to send on WhatsApp. It works until 30 days after the follow-up is due (at least 7 days); a new link stops the old one.
+- **The patient's page** (`/q/<link>`, no sign-in): one question per card with big 0–10 or Yes/No buttons, in English, Gujarati or Hindi by the patient's language, an optional "anything worrying you?" box and "Please call me back". Missing answers are named before sending; after sending, the page says the answers reached the doctor's team, and opening it again says they are already answered.
+- **Same result as a call:** the answers are scored the same way, the follow-up closes, and a worry or call-back request closes it as a concern and gives the doctor's team the usual concern task. History shows "answered by the patient".
+- **Patient wording:** each question now has patient wording ("Can you walk without a stick?") in English, Gujarati and Hindi, filled in for all 25 questions and editable in Settings → Outcome questions. Staff wording is unchanged.
+- `0090_outcome_link.sql`.
+
+How it was tested: rolled-back database checks (link made by the follow-up desk; page opened without sign-in shows 5 questions in patient wording and Gujarati; incomplete answers refused; full answers with a call-back saved a score, closed the follow-up as a concern and made the concern task; a second answer refused; a wrong link shows nothing). In the browser at phone width: made the link from the follow-up screen, answered on the patient page (missing answer named, then sent), reloaded to "already answered", checked the follow-up and concern task, and opened a Gujarati patient's page. The generic "0 = none, 10 = worst" line under each scale was removed because it contradicted questions like "satisfied". Practice records removed.
+
+## 21 Dec 2026 — Contract renewal reminders and outcome scores by doctor
+
+- **Corporate contracts:** 60 days before a contract ends, the account's owner (or the marketing head) gets "Renew the contract with <company> (ends <date>)" in My work, due 14 days before the end and opening the corporate account. A nightly job raises it once per contract; none is raised when a newer contract has already been entered. Late ones go to the unit head.
+- **Reports → Outcome scores:** the outcome answers taken at 90, 180 and 365 days after discharge, by doctor, questionnaire and day: how many answered, the average, best and worst score, with the Excel download every report has. Doctors see their own patients' answers.
+- `0089_contract_ending_and_outcome_report.sql`.
+
+How it was tested: rolled-back database checks (a practice contract ending in 30 days gave one task for the marketing head due 14 days before the end; a second run made no duplicate; entering the renewal stopped further tasks; two outcome answers for a doctor gave 2 answers, average 69, best 70, worst 68). In the browser: the new report tab, its empty message and its download.
+
+## 21 Dec 2026 — Grievance register (NABH)
+
+- **`/grievances`** (menu: In hospital → Grievance register): every complaint from a patient, family member or visitor, by any channel (desk, phone, email, WhatsApp, letter, feedback form, online review, ward). Each has a reference number (GRV-26-00001 onwards), what it is about (doctor, nursing, room, food, billing, waiting time, staff behaviour, cleanliness, building and equipment, patient safety, other) and a severity (minor, major, critical).
+- **Clocks on the usual engine:** acknowledge within 24 hours (patient coordinators); resolve within 3 days (minor), 7 days (major) or 2 days (critical, with the Medical Director told when late); review within 3 days. Each is a task in My work for the person handling it, and late ones go up as usual. The target times are ordinary target-time settings.
+- **Investigation and outcome:** root cause, corrective action and preventive action (the first two needed for major and critical), how it was resolved, whether the complainant was told and satisfied. Minor grievances close when resolved; major and critical ones are reviewed and closed by the unit head or Medical Director, who can also open one again.
+- **Ward complaints** (bedside rounds and stay screens) enter the register by themselves and close there when the ward closes them.
+- **Numbers for the quality committee:** open now and late, waiting for review, acknowledged in 24 hours, resolved in time, by kind and by severity, complainants told and satisfied, for any month; every number opens its list. **Download register (Excel)** for unit heads and the CMD; each download is logged.
+- `0088_grievance_register.sql` (with `0088b` for the "who resolves it" list and `0088c` so a centre's unit head can download their own centre's register).
+
+How it was tested: rolled-back database checks (record for a patient and for a visitor by name; no name refused; resolving before acknowledging refused; a major grievance refused without root cause; front desk refused review; unit head closed it; a minor one closed on resolve; download; a ward complaint entering the register and closing there). In the browser as a unit head at phone width: recorded a major billing grievance, acknowledged it, was refused without a root cause, resolved and closed it, saw the month's numbers and downloaded the register. The first download as a centre's unit head was refused (it asked for all centres); fixed in `0088c` and checked again. Practice rows removed and the numbering reset, so the first real grievance is GRV-26-00001 and the first real loyalty card H1C-001001.
+
+## 21 Dec 2026 — Loyalty cards (three tiers)
+
+- **Tiers:** Care, Care Plus and Care Premier, a settings list (Settings → Loyalty card tiers): yearly fee, the 12-month spend that moves a card up, family size, discount on consults, tests, hospital stays and medicines, free consults and health checks a year, points per ₹100 and what a point is worth, OPD priority, helpline, card colour. Starting values are placeholders for management.
+- **One card per family:** issued from the patient's page or Loyalty cards → Issue a card; family on the same record join, up to the tier's limit; members can be added or taken off.
+- **Getting and moving up:** bought for a year at any tier; moves up by itself when the family's spend in the last 12 months reaches a higher tier's level. Staff can move a card up or down.
+- **At the desk:** staff enter a bill (consult, tests, hospital stay, medicines, health check). The screen works out the tier's discount, a free consult or health check if asked, points spent, what the patient pays and points earned, then saves it on the card.
+- **Renewal and expiry:** a front-desk task 30 days before a card ends; the card ends on its date (nightly job); renewal opens 60 days ahead and runs a year from the end date.
+- **The family's phone:** a link with QR code (`/c/<link>`) showing the card with a QR of the card number, members' first names, what is left this year, points, discounts and recent visits, in English, Gujarati or Hindi.
+- **Across the app:** a card box on the patient's page (or "Give a loyalty card"); a tier badge in the OPD queue, with priority tiers first among those waiting; the renewal task opens the card from My work; card events in the patient's history.
+- **Loyalty screen** (`/loyalty`): families per tier, cards ending in 30 days, ended cards, members covered and money saved by families, each opening its list; search by name, Health1 ID or card number.
+- `0087_loyalty_cards.sql`: tiers, cards, members, terms, a ledger of fees, bills and points, links; rights "See loyalty cards" (front desk, billing, counsellors, coordinators, call centre, marketing head, unit head, CMD, follow-up desk) and "Issue, renew and change loyalty cards" (front desk, billing, unit head, CMD).
+
+How it was tested: rolled-back database checks as a front-desk login (issue with family; a second card for the family refused; 10% discount on a ₹1,000 consult; a free consult, and a second one refused when none was left; points earned and spent; moving up to Care Plus by spend; early renewal and points correction by the front desk refused; renewal task, renewal and expiry by the nightly job; the family's link without sign-in). In the browser at phone width: issued a Care Plus card to a practice family (wife joined by herself), worked out and saved a ₹12,000 test bill (₹1,800 off, 204 points) and a free consult, made the family's link and opened it without signing in, saw the card on the wife's page, and saw the card holder's wife put first in the OPD queue ahead of someone who came earlier. The nightly job's first run found a wrong author type for the "card ended" event; fixed before release. Practice records removed. Two new tests (`tests/loyalty.test.ts`). The whole app was opened again screen by screen before this slice: 244 screens, no errors, no broken links.
+
+## 21 Dec 2026 — Patient documents on a link
+
+- **On the patient's page** (card "Documents"): staff add a PDF or photo (up to 20 MB) straight from the phone or computer, say what it is (test report, discharge summary, prescription, bill, letter, other), name it, and choose whether the patient sees it. Each document opens for staff in a new tab; every opening is written to the audit log. Staff can hide a document from the patient or take it off the record.
+- **The patient's link** (`/d/<link>`): made once with a QR code to send on WhatsApp or scan at the desk, works for 30 days, shows the shared documents in the patient's language (English, Gujarati or Hindi), and opens each one. Making a new link stops the old one; staff can stop it at any time. Each opening by the patient is written to the audit log and the patient's history.
+- `0086_patient_documents.sql`: private file store `patient-documents` (PDF, JPG, PNG, WEBP, 20 MB), document and link tables, rights "See patient documents" and "Add patient documents and share them with the patient", and the functions behind the screens. A doctor sees only their own patients' documents.
+
+How it was tested: rolled-back database checks (add, refuse a missing file and a one-letter name, open, link, list and open as the patient, hide, stop the link, events and audit rows). In the browser at phone width: a practice PDF was added to the practice patient, opened as staff (the file came back), the link was made with its QR code and opened without signing in, showing the document; a wrong link shows "no longer in use". **Not tested:** the patient's last step, the file itself opening from their link, needs the server key (`SUPABASE_SERVICE_ROLE_KEY`) which the test machine does not have; without it the patient sees a polite "could not be opened, please call the hospital" page. The practice document is removed. A test covers safe file names (`tests/documents.test.ts`).
+
+## 21 Dec 2026 — Package price catalogue
+
+- **`/packages`** (menu: Before admission → Package prices), for the call centre, counsellors and front desk: find a procedure or speciality and see its price at each centre by room type and who pays, the usual stay, what the package includes and what it does not. Filter by centre (the shared filter) and by who pays.
+- **Load prices from a sheet** (`/packages/import`, for admins who manage settings): one CSV row per price with Procedure, Speciality, Centre (or All), Room type, Who pays, Price in rupees (Indian commas are fine), Stay days, Includes, Excludes, Note. New procedures are added; a price for the same procedure, centre, room and payer is updated, not doubled; rows that cannot be used are listed with the reason. `0085_package_catalogue.sql` adds stay days, includes, excludes and note to package prices, the catalogue view and the loader.
+- The same prices still start an estimate on the admission case, as before.
+
+How it was tested: rolled-back database checks (a price for All centres becomes six; a bad payer and an unknown centre are refused with the reason; loading again updates six prices instead of adding; a front-desk login cannot change prices and sees only its centre's prices). In the browser: the empty screen points to the loader; a practice sheet of four rows loaded 8 prices and 2 procedures and named the bad row; the search, the centre table, includes and excludes, and the Insurance filter all showed correctly. A new test covers the sheet reader (`tests/package-sheet.test.ts`). The practice prices were removed. No real prices are loaded yet.
+
+## 21 Dec 2026 — Insurer, TPA and scheme list
+
+`0084_payer_master.sql` fills the payer list the cashless desk picks from: 5 government schemes (PMJAY / MA Gujarat, MAA Yojana Rajasthan, CGHS, ESIC, ECHS), 33 insurance companies, 16 TPAs and 2 corporates, beside Self-pay.
+
+- **Sources:** Health1's own ClaimOne payer list (every TPA, scheme and corporate, and the insurers Health1 already works with, ordered by how often each was used there; Medi Assist leads with 101 claims), and the General Insurance Council's member list (gicouncil.in) for the remaining insurers and current names. Reinsurers, the crop and export-credit insurers and the agriculture insurer are left out.
+- **Current names:** insurers renamed recently carry the old name, for example "Bajaj General Insurance (formerly Bajaj Allianz)", "IndusInd General Insurance (formerly Reliance General)", "Generali Central Insurance (formerly Future Generali)".
+- **Kind:** each payer now says what it is (insurance company, TPA, government scheme, corporate, self-pay), shown and editable in Settings → Payers. How the patient pays (self-pay, insurance, corporate, PMJAY, other scheme) is unchanged everywhere; a TPA counts as insurance.
+- **Request form:** the insurer list is grouped by kind, busiest first, and "Through a TPA?" is now a list of the TPAs instead of free text.
+
+How it was tested: the list was checked in the database (57 payers, all in use); Settings → Payers and the request form were opened in the browser as the app admin and the cashless desk. Not found: the full official IRDAI list of TPAs (its published PDF has been removed and other copies did not load), so TPAs come from ClaimOne only; any other TPA is added in Settings → Payers.
+
+## 21 Dec 2026 — Insurance approvals (the cashless desk)
+
+`/cashless` (menu: In hospital → Insurance), kept by hand until the ClaimOne connector feeds the same records (`0083_insurance_approvals.sql`):
+
+- **Requests:** pre-authorisation (from the admission case), more approval during the stay and final approval at discharge (from the stay), for any insurer, TPA or scheme set up under Settings → Payers. Each moves: to send → with the insurer → (insurer asked a question → answered) → approved, partly approved or refused, or withdrawn. Approving less than was asked is recorded as partly approved. Only one open request of each kind per patient.
+- **Tasks on the usual engine:** "Send the request" within 1 hour; "Chase the insurer" after 6 hours (pre-authorisation), 4 hours (more approval) or 3 hours (final approval); "Answer the query" within 2 hours. Late work goes to the unit head after an hour. Tasks show in My work and open the request.
+- **The desk's screen:** waiting on us (to send, questions to answer), waiting on the insurer (longest first, red when it is time to chase), decided in the last 30 days, and a table by insurer: open now, usual time to answer, how many asked a question, how many refused.
+- **One request's screen:** where it stands, amounts asked and approved, what happened when, and the next step. The admission case and the stay show their requests and **Start a request** (not for self-pay).
+- **Who sees it:** new rights "See insurance and scheme approvals" (cashless desk, counsellor, billing, unit head, CMD) and "Record insurance and scheme approvals" (cashless desk, unit head, CMD). The app admin has neither, as with other money. A doctor's login sees only their own patients' requests.
+
+How it was tested: rolled-back database checks as the cashless desk (each step opens the right task; approving less becomes partly approved; a closed request leaves no task; a duplicate, more approval before admission and "sent" without an amount are refused; the app admin sees nothing and cannot record). In the browser at phone width with a practice insurer: started from the case, the "Send the pre-authorisation" task appeared in My work, then sent, question, answered and decided (₹70,000 of ₹85,000, partly approved), with each step under "What happened", the decided list and the by-insurer table. Supabase's advisor reports nothing in `crm`. Typecheck, lint, build and 45 tests pass. The practice insurer and request were removed afterwards.
+
+Not yet: insurers are added by an admin under Settings → Payers (only PMJAY and Self-pay exist today); documents sent to the insurer are not stored; the bill-near-approval alert waits for bill figures.
+
+## 21 Dec 2026 — Pre-admission checklist works with no network
+
+The pre-admission checklist now works like bedside rounds when the network drops on a ward or in a counselling room:
+
+- The phone keeps the last copy of each checklist opened, so it opens with no network (`public/sw.js`). The copies are thrown away at the sign-in screen, as for Rounds.
+- Every tap (Done, Not needed, Stuck, Put back) is saved on the phone first and then sent. A bar at the top says whether the network is on and how many ticks are waiting, with **Send now**; each waiting item says "Saved on this phone" with **Undo**. Ticks are also sent from any screen when the network returns, and every minute.
+- A tick is sent only under the sign-in of the person who made it. If someone changed the same item on the server after the tick, the newer change stands and the phone shows "Someone changed this item after you did" (`0082_checklist_offline.sql`). Sending the same tick twice changes nothing. A later tick on the same item replaces an earlier one still waiting.
+
+How it was tested: rolled-back database checks (a fresh tick saves; the same tick again changes nothing; an older tick after a newer server change is dropped; "Stuck" without a reason and a call-centre login are refused). In a browser on a production build: the checklist was opened, the network cut, the page reloaded from the phone's copy, an item ticked ("Saved on this phone"), the network restored; the tick was sent by itself and the checklist moved to 1 of 19 ready. A new unit test covers the phone's waiting list (`tests/checklist-queue.test.ts`). Typecheck, lint, build and 45 tests pass.
+
+## 21 Dec 2026 — Daily huddle screen
+
+`/huddle` (menu: Numbers → Daily huddle; also from the cockpit), one page per centre for the 9 am meeting:
+
+- **Yesterday** against the day before: new leads, seen in OPD, advised admission, admitted, went home, usual time from fit to leaving.
+- **Today, now:** beds free, in-patients, admissions booked today, expected to go home, theatre cases, OPD appointments. Numbers open their lists with the centre set.
+- **Needs a decision:** late tasks (and how many at each desk), escalations still open, complaints open, long stays, low reviews without a reply; red when above zero.
+- **Actions:** what, who and by when (today 1 pm, today 6 pm, tomorrow 1 pm, within a week). `0081_huddle.sql` makes each action an ordinary task (type "Action from the daily huddle", sent up to the unit head an hour after it is late), so it shows in the owner's My work and in the reports. The list shows the last week's open actions and today's finished ones.
+- **Wall view** for the meeting-room TV: large type, refreshes every minute, no patient names anywhere on the page.
+
+For unit heads, the medical director, team leads, the CMD and the app admin (the cockpit right). A group role picks the centre once; it is remembered like the other filters.
+
+How it was tested: rolled-back database checks (an action is added as a task for the right person with the right due time; a blank action, an owner from outside the centre, a time in the past and a front-desk login are refused). On a production build: the centre was picked, an action was added, it appeared on the huddle and in the owner's My work with its Done button, and the wall view loaded at TV width. The screen also found a leftover late "clean the bed" task from the journey walk, now cancelled, along with the test action. Typecheck, lint, build and 42 tests pass.
+
+## 21 Dec 2026 — Doctors see only their own patients
+
+On the owner's word ("Own patients only"):
+
+- `0079_consultant_own_people.sql`: a doctor's login (every role of theirs limited to own patients) now sees only their own patients on the Patients screen and everywhere a patient's name shows: leads, WhatsApp chats, lab orders, discharges, follow-ups, feedback and event delegate lists. A patient is the doctor's own when the doctor has an appointment, OPD visit, admission case, stay or theatre case for them, or has been asked for an opinion on them. The same rule covers the patient's phone numbers, ID documents and consent records. The bed board still shows a bed as taken, without the name of another doctor's patient. Nobody else is affected.
+- `0080_own_patient_ids.sql`: speed. The first version checked each patient one by one (about 1 second for a doctor on 870 patients); the doctor's list is now worked out once per query (8 ms).
+
+How it was tested: rolled-back checks as the test login, first as app admin (870 patients, as before), then as a doctor with one patient (1 patient, 1 phone number, no other patient, no ID documents of others). On a production build at phone width as the doctor: Patients lists only the doctor's patient; opening another patient's address directly shows "This page is not here"; home, leads, appointments, OPD, cases, in-patients, beds, follow-ups, feedback, events, board and cockpit all open without error. Supabase's advisor reports nothing in `crm`. Test rows and the test role were removed afterwards.
+
+Known effect: a doctor can no longer find or register a patient who is not yet theirs (doctors do not hold the right to register patients today). A doctor asked for an opinion sees the patient's record, but the stay screen itself is still limited to the admitting doctor, as before.
+
+## 21 Dec 2026 — Doctor's phone home ("My day")
+
+For anyone linked to a doctor record, the home screen opens with **My day** instead of the centre numbers:
+
+- Three counts at the top (waiting for you, your in-patients, theatre today) that jump to their lists.
+- **OPD today**, in the order a doctor needs it: the patient with you now, then those waiting with token and wait time (amber after 20 minutes, red after 45), then those booked but not here yet, then those seen. A visit marked "consult over" without an outcome shows "Outcome needed".
+- **My in-patients** by ward and bed, with the day of stay, and a tag where today's plan is missing, the stay is longer than expected, or there is no discharge date.
+- **Theatre today** with time, procedure, theatre and its state, or "Late".
+- **Still deciding about admission**: the doctor's open admission cases with their stage and days open.
+- **My numbers** opens the doctor's own numbers page. My work stays below.
+
+Every row opens the visit, appointment, stay, theatre list or case. The lists are filtered to the doctor even if they also hold a wider role, on top of the database rule that limits a doctor's login to their own patients. Words added in Gujarati and Hindi (first draft).
+
+How it was tested: the practice doctor linked to the test login with the doctor's role at Shilaj, on a production build at phone width: My day showed the walk's patient as seen with "Admission advised", the empty lists showed their messages, and every link on the screen opened without error. Typecheck, lint, build and 42 tests pass. Not tried with live data in the in-patient and theatre lists (no admitted patient or theatre case exists); they use the same rows as the OPD list. Test rows and the test role were removed afterwards.
+
+Noticed: a doctor's login sees every patient's name on the Patients screen, as before this change; see `docs/SECURITY_REVIEW.md`.
+
+## 21 Dec 2026 — Restyle of every screen
+
+The new look now reaches every staff screen and the public pages, through shared rules rather than screen-by-screen edits:
+
+- **Surfaces:** 215 white boxes across the app use one card style (rounded, a fine outline and a light shadow) on the cool page ground; linked cards get a teal outline on hover.
+- **Page titles:** 94 screen titles use one larger title style.
+- **Buttons and fields:** teal buttons darken on hover; outlined buttons tint teal on hover; every field shows a teal ring when in use; ticks and radio buttons are teal; a teal focus outline shows wherever the keyboard is. Motion is switched off for people who ask their phone for less motion.
+- **Cockpit and consultant pages:** numbers are larger and no longer underlined; section names are in sentence case instead of capitals.
+- **Phone header:** the language switch and Sign out moved into the Menu sheet, so screens start higher on a phone.
+- **Sign-in, set PIN and the patient, doctor and landing pages** use the same ground and the same Health1 Connect mark as the staff header.
+- **New pages:** a Health1 "This page is not here" page for wrong links, and a "This screen did not load" page with Try again for any screen that fails, in place of the plain default pages.
+
+How it was tested: screenshots at phone and desktop width of home, menu, leads, add lead, patients, cases, beds, events, network, cockpit, settings and sign-in; a check of 40 screens on a production build after the change: all loaded without error, and a wrong address shows the new page. Typecheck, lint, build and 42 tests pass.
+
+Not changed: `src/components/AppShell.tsx` from the prototype is no longer used anywhere; deleting it needs the owner's word.
+
+## 21 Dec 2026 — Whole-journey walk, and what it fixed
+
+A browser walk at phone width on a production build, as the app admin, along one practice patient's whole journey: clinic hours added in Settings → new lead → call logged → appointment booked → OPD check-in, vitals, consultation, outcome "admission advised", billing, left → admission case (advice, estimate of ₹85,000 with its print page, admission date, checklist) → Arrivals → admitted to a bed → received in the ward → today's plan and expected discharge → bedside round → fit for discharge → feedback at the bedside (which ticked its discharge step by itself) → all 10 discharge steps → patient left, bed to cleaning, follow-ups planned. Also the referring doctor's link: made on the referrer page, opened without signing in, a patient sent with consent, shown on both sides. The home dashboard counted each step as it happened. No server error, console error or broken link on any screen of the walk.
+
+Fixed from the walk:
+
+- The OPD visit screen did not lead to the admission case it started; it now has "Open admission case".
+- The patient's timeline was flooded with task and target bookkeeping, and its 100 rows cut off the enquiry and the visit. `0078_timeline_milestones.sql` adds `crm.timeline_milestones()` (same checks as `crm.timeline()`); the patient screen shows main events, with "Show every step, tasks included" for the full list.
+- Timeline wording: discharge steps and checklist groups now say which step ("final bill"), stage moves read "to date booked" instead of the raw code, and four events that showed their internal name now have labels. Test: `tests/event-labels.test.ts`.
+
+Not walked: theatre booking and case clock, lab and radiology orders, WhatsApp inbox, follow-up calls (the first is due tomorrow), service recovery, marketing screens beyond opening them, events check-in. These opened without error in the crawl.
+
+Practice rows from the walk are soft-deleted, their tasks cancelled, and the test doctor, ward, beds, theatre and login are switched off again. The rolled-back database tests used up two Health1 IDs, and the walk used two more. The next real person gets `H1-00000927`.
+
+## 21 Dec 2026 — New look, home dashboard, complaints list, app-wide check
+
+- **Menu:** the wall of 22 buttons above every screen is replaced by a menu grouped in the order a patient moves (Today, Before admission, In hospital, After going home, Growth, Numbers), with the current screen marked. On a phone, a bar at the bottom holds My work, Patients and Menu; Menu opens the full list.
+- **Home dashboard:** above My work, today's numbers along the patient journey (enquiries, OPD, in hospital, going home, after), for the role's centre and only for what the role may see. Each number opens the list behind it with the centre filter set. My work shows how many tasks are late, due soon and on time, and each task has a coloured edge for its state.
+- **Typeface:** Hind Vadodara (Latin and Gujarati in one design) with Hind for Hindi, so the three languages read as one.
+- **Complaints list** (`/complaints`, open and closed). The cockpit's "Complaints open" number used to open the in-patient board; it now opens this list.
+- **App-wide check:** a crawl signed in as the app admin opened 242 screens (184 kinds) on a production build at phone width, failing on any error page, server error, browser console error or broken link. Two pages answered "not found" when opened without a patient (`/appointments/new`, `/surveys/new`); they now go to Patients and Feedback. Nothing else failed. The code has no placeholder screens and no button without an action. Lead, appointment, OPD, stay and discharge detail screens were not reached because the live database has no such records yet; see the journey walk.
+- New menu and dashboard words added to the word list in Gujarati and Hindi (first draft, unreviewed).
+
+## 21 Dec 2026 — Referring doctor's own link
+
+- `0077_referrer_link.sql`: on a referrer's page, "Make the doctor's link" shows a link and QR code once (good for 180 days; making a new one or "Stop the link" ends the old one). The doctor opens `/r/<link>` on their phone without signing in and can send a patient with a short note, ticking that the patient agreed to share updates. Each patient becomes a lead from source "Referrer" and a referral, the same as when staff add one. The page lists the patients the doctor sent in the last six months, first name and initial only. Progress (in touch, appointment, seen, admitted, went home, with dates) shows only where the patient agreed and has not withdrawn. No diagnosis and no amounts are shown. Limits: 10 patients an hour and 30 a day per link; the same number sent twice in a day is taken once.
+
+How it was tested: rolled-back database checks. Staff made a link. Without signing in, the page opened and two patients were sent, one sharing and one not. A repeat was taken once and a bad entry was refused. The list showed status only for the sharing patient. Making a new link stopped the old one, and stopping ended the new one. Without signing in, nobody can make links or read the link table, and staff cannot read the scrambled key. Typecheck and lint pass. The screens are walked in the browser crawl that follows.
+
+Stubbed: the link is sent to the doctor by hand (copy or QR); sending it on WhatsApp waits for the WhatsApp provider.
+
+## 21 Dec 2026 — Event log closed
+
+The last open security item in our own code.
+
+- `0075_event_log_closed.sql`: the Patient 360, lead and appointment timelines now come from `crm.timeline()`, which shows only events at the viewer's centres, only a consultant's own patients for a consultant-only login, and leaves money out (any `*_paise` amount and the estimate change percent) for anyone without "See amounts" at that centre. The raw event table is now readable only with "See the audit log" at that centre. Lead stage history (stage codes only) is served through a checked function and still works for lead staff. New monthly event tables get the same rule.
+- `0076_event_payload_money_keys.sql`: correction found in testing; `total`, `from_total` and `to_total` are call-score points, not money, so they stay visible.
+
+How it was tested: rolled-back checks on the live database as the test login in four roles. App admin: raw table and timelines work; the discount and lost-case amounts are hidden (the app admin does not hold "See amounts"). Front desk: raw table gives 0 rows; the timeline works with the discount amount left out and call scores kept; lead stage history works. CMD (holds "See amounts"): the amount shows. Consultant with no patients: a patient's timeline is empty. Not signed in: refused. Supabase's advisor reports nothing in `crm`. Typecheck, lint, build and 39 tests pass. Not walked in a browser.
+
+Not changed: the journey engine's centre check (second line of defence, still listed as open).
+
 ## 21 Dec 2026 — Prototype API deleted; advisor findings in the old public schema
 
 On the owner's word ("Do both"):

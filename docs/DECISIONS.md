@@ -269,4 +269,44 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **"Locked" is told only to someone who typed the right PIN**, so the sign-in screen cannot be used to find out who works here.
 - **Closing the browser ends the working session** on that computer; the PIN is asked again.
 - **A public form never changes a consent choice that is already on record.**
-
+- **The raw event log is for audit only.** Staff screens read events through the checked timeline; reading the table itself needs the right to see the audit log.
+- **"Money" in an event means amounts in paise and the estimate change percent.** Call-score totals are not money and stay visible.
+- **This session's work is on its own branch with its own draft pull request, based on the earlier session's branch**, because this session can push only to its own branch. Merge the earlier pull request first.
+- **A referring doctor sees first name and initial only** of patients they sent, so a forwarded link exposes little. Progress is shown only with the patient's standing agreement.
+- **A referring doctor's link lasts 180 days** and is replaced, not shown again; staff make a new one when needed.
+- **The menu follows the patient's journey**, not the order screens were built. Phones get a bottom bar with My work, Patients and Menu.
+- **The home dashboard uses the centre cockpit's counts for today**, read with the person's own rights, so nobody sees a number they could not open.
+- **One typeface family for three languages** (Hind Vadodara and Hind).
+- **The house style lives in `globals.css`** (`card`, `page-title`, button and field states), so a later change of look is made once, not on 150 screens.
+- **Doctors see only their own patients everywhere** (owner, 21 Dec 2026). "Own" means an appointment, visit, case, stay or theatre case under them, or an opinion asked of them.
+- **Offline now covers bedside rounds and pre-admission checklists.** The phone keeps only those screens; nothing else with patient data is kept.
+- **When an offline checklist tick meets a newer change on the server, the newer change wins** and the person who ticked is told.
+- **Insurance approvals are kept by hand in one table** that the ClaimOne connector will later fill, so screens do not change when it is connected.
+- **The app admin does not see insurance amounts**, matching how money is hidden from that role.
+- **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
+- **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
+- **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Knowledge-base articles are plain text** with two simple marks ("Say:" and "- "), so team leads can write them without formatting tools. Starter articles are drafts until a team lead ticks them.
+- **Home care is run by the follow-up desk** (no separate home-care role yet); visits are planned at fixed gaps from the start day. Home-care charges wait for billing.
+- **Visitor passes**: one attendant pass per stay at a time (a new one stops the old); visitor passes last until midnight; visiting hours are starting values for the owner to set. Gate scans are recorded in their own table, not the event log, to keep the log to state changes.
+- **Health-check prices are placeholders** until the owner sets them in Settings; the price is copied onto each booking so later changes do not alter booked checks.
+- **The scoreboard shows each person only their own card**; managers see the team. It counts work and steps, never money, and is for coaching, not pay.
+- **Education leaflets are general care advice**, written in plain words and marked "not yet checked by a doctor" until one ticks them. Staff see the mark when sending; patients do not.
+- **Family updates are short plain-word notes**, never reports or medicines; automatic ones only say where the patient is (theatre, ward, ICU, going home). Families read them on a signed link; WhatsApp sending waits for the provider.
+- **Journey map shows every step to anyone who may open the patient**, with a link only where the role can open that screen. A front desk member sees that an operation happened and when, but not the theatre screen.
+- **Day-before calls run hourly** through the working day, so an appointment booked today for tomorrow still gets its confirm call.
+- **Teleconsult uses the doctor's own call link** (Meet, Zoom, WhatsApp video) rather than a paid video service; the patient's signed page gives the link only around the appointment time.
+- **Preview fallbacks for public settings.** The Supabase address and publishable key are written into the code as fallbacks, since both are public and Vercel's preview had none. Secrets are never handled this way.
+- **Day-care courses book all or nothing.** If any date of a course clashes on the chair, none is booked and the dates are named, so staff never find half a course booked. The confirm call goes to the front desk the morning before; sessions still booked after their day are marked "did not come" by the system.
+- **Camp screening flags** use common screening limits (BP 140/90, sugar 200 random or 126 fasting, BMI 30, oxygen 94). Normal people get a record but no enquiry, so the call centre only calls those who need a doctor.
+- **One grievance register for every complaint.** Ward complaints keep their quick ward screen and flow into the register by themselves, so nothing is counted twice and the quality committee sees one list.
+- **Grievance target times** follow common NABH practice: acknowledge in 24 hours; resolve minor in 3 days, major in 7, critical in 2. They are target-time settings the quality team can change.
+- **Minor grievances close when resolved; major and critical need the unit head's or Medical Director's review.** No separate "quality" role exists yet; those two hold the review right.
+- **Loyalty cards (owner, 21 Dec 2026):** three tiers named Care, Care Plus and Care Premier; a card is bought for a year or earned by 12-month spend, whichever is higher; one card covers the household; benefits are discounts, free consults and health checks, priority and points.
+- **Loyalty starting values are placeholders** (₹999, ₹2,999 and ₹5,999 a year; Care Plus at ₹50,000 and Care Premier at ₹2,00,000 of 12-month spend; 10/15/20% off consults and tests; 1/2/4 free consults; 0/1/2 health checks; 1/2/3 points per ₹100; a point is worth ₹1; 4/6/8 people). Management sets the real ones in Settings.
+- **Bills are entered on the card by the desk** until the HMIS bill feed exists; the card works out the discount but does not change the HMIS bill.
+- **Cards only move up by spend, never down by themselves.** At renewal the family picks the tier; a card that moved up keeps the higher tier if renewed while still in use.
+- **Free visits count per card year; points do not expire** (an expiry rule can be added later if management wants one).
+- **Points corrections need both the loyalty right and the money right** (unit head, billing, CMD), with a reason.
+- **Tier percentages are whole numbers** in Settings.
+- **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.

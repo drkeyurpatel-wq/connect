@@ -43,7 +43,7 @@ export default async function BedsPage({ searchParams }: { searchParams: { statu
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Beds</h1>
+        <h1 className="page-title">Beds</h1>
         {canView ? <Link href="/beds/forecast" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Next 7 days</Link> : null}
         {canView && centre ? <Link href={`/beds/wall?centre=${centre}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Wall screen</Link> : null}
         {canView ? <Link href="/admissions" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Arrivals</Link> : null}
@@ -68,7 +68,7 @@ export default async function BedsPage({ searchParams }: { searchParams: { statu
           {beds.length === 0 ? (
             <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">No beds are set up{filters.centre ? ' at this centre' : ''} yet. An admin adds wards and beds in Settings.</p>
           ) : shown.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No bed is in this state right now.</p>
+            <p className="mt-4 card p-4 text-sm text-slate-600">No bed is in this state right now.</p>
           ) : wards.map((w) => {
             const mine = shown.filter((b) => b.ward_id === w.ward_id);
             return (

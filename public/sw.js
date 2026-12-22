@@ -1,6 +1,6 @@
-// Health1 Connect service worker. It makes the app installable and lets the Rounds screen open with no network.
-// Only two things are kept on the phone: the app's own code files, and the last copy of the Rounds screen.
-// No other screen is kept, so patient data from the rest of the app never sits in this cache.
+// Health1 Connect service worker. It makes the app installable and lets the Rounds screen and pre-admission checklists open with no network.
+// Only these are kept on the phone: the app's own code files, the last copy of the Rounds screen, and the last copy of each checklist opened.
+// No other screen is kept, so patient data from the rest of the app never sits in this cache. All of it is thrown away at sign-in.
 const STATIC = 'h1-static-v1';
 const PAGES = 'h1-pages-v1';
 const KEEP = [STATIC, PAGES];
@@ -28,11 +28,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode !== 'navigate') return;
-  if (url.pathname === '/rounds') {
+  if (url.pathname === '/rounds' || /^\/cases\/[0-9a-f-]{36}\/checklist$/.test(url.pathname)) {
+    const key = url.pathname;
     event.respondWith(fetch(request).then((r) => {
-      if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(PAGES).then((c) => c.put('/rounds', copy)); }
+      if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(PAGES).then((c) => c.put(key, copy)); }
       return r;
-    }).catch(() => caches.open(PAGES).then((c) => c.match('/rounds')).then((hit) => hit || caches.match('/offline.html'))));
+    }).catch(() => caches.open(PAGES).then((c) => c.match(key)).then((hit) => hit || caches.match('/offline.html'))));
     return;
   }
   event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));

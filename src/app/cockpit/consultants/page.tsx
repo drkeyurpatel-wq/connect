@@ -23,18 +23,18 @@ export default async function ConsultantGrid({ searchParams }: { searchParams: {
   return (
     <StaffShell profile={profile} activeRole={role}>
       {permissions.has('cockpit.view') ? <Link href={`/cockpit?from=${from}&to=${to}`} className="text-sm font-medium text-brand">‹ Cockpit</Link> : null}
-      <h1 className="mt-2 text-xl font-semibold">Consultants</h1>
+      <h1 className="mt-2 page-title">Consultants</h1>
       <div className="mt-3"><FilterBar fields={['centre', 'speciality']} path="/cockpit/consultants" /></div>
       <DayRange from={from} to={to} today={today}>
         <label className="block"><span className="mb-1 block text-sm font-medium">Order by</span>
           <select name="sort" defaultValue={sort} className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">{Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
         </label>
       </DayRange>
-      <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)} · {rows.length} {rows.length === 1 ? 'consultant' : 'consultants'}. Tap any green number to see the patients behind it.</p>
-      {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No consultants to show. Doctors are added under Settings.</p> : (
+      <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)} · {rows.length} {rows.length === 1 ? 'consultant' : 'consultants'}. Tap any teal number to see the patients behind it.</p>
+      {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No consultants to show. Doctors are added under Settings.</p> : (
         <ul className="mt-4 space-y-3">
           {rows.map((r) => (
-            <li key={r.consultant_id} className="rounded-xl border border-slate-200 bg-white p-4">
+            <li key={r.consultant_id} className="card p-4">
               <Link href={`/cockpit/consultants/${r.consultant_id}?from=${from}&to=${to}`} className="block break-words text-lg font-semibold text-brand underline">{r.consultant_name}</Link>
               <p className="text-sm text-slate-600">{r.speciality_name} · {r.centre_name}{r.is_visiting ? ' · visiting' : ''}</p>
               <ConsultantBlocks r={r} />

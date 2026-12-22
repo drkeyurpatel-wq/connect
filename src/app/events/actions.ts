@@ -22,7 +22,7 @@ function plain(code: string | undefined, message: string): string {
 /** Adds an event, or saves changes to one. */
 export async function saveEvent(_prev: EventState, formData: FormData): Promise<EventState> {
   const keys = ['id', 'name', 'programme_type', 'centre_id', 'tagline', 'start_date', 'end_date', 'venue_name', 'venue_city', 'capacity', 'budget', 'organiser_name', 'organiser_email', 'description'];
-  const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
+  const values = Object.fromEntries([...keys, 'sig_name_1', 'sig_title_1', 'sig_name_2', 'sig_title_2', 'sig_name_3', 'sig_title_3'].map((k) => [k, String(formData.get(k) ?? '')]));
   const parsed = z.object({
     id: uuid.or(z.literal('')), name: z.string().trim().min(3).max(120), programme_type: z.enum(TYPES), centre_id: uuid,
     start_date: z.string().regex(dayRe), end_date: z.string().regex(dayRe).or(z.literal('')),
@@ -40,7 +40,21 @@ export async function saveEvent(_prev: EventState, formData: FormData): Promise<
     organiser_name: values.organiser_name.trim() || null, organiser_email: values.organiser_email.trim() || null, description: values.description.trim() || null,
     registration_open: formData.get('registration_open') === 'on',
   };
+  // Certificate signatories: title -> name, each row needs both. Other settings are kept as they are.
+  const signatories: Record<string, string> = {};
+  for (const n of [1, 2, 3]) {
+    const name = values[`sig_name_${n}`].trim().slice(0, 80); const title = values[`sig_title_${n}`].trim().slice(0, 60);
+    if (!name && !title) continue;
+    if (!name || !title) return { error: `Certificate signatory ${n}: give both the name and the title.`, values };
+    signatories[title] = name;
+  }
   const crm = createClient().schema('crm');
+  let settings: Record<string, unknown> = {};
+  if (d.id) {
+    const { data: cur } = await crm.from('programme').select('settings').eq('id', d.id).maybeSingle();
+    settings = ((cur as { settings: Record<string, unknown> | null } | null)?.settings) ?? {};
+  }
+  (row as Record<string, unknown>).settings = { ...settings, certificate_signatories: signatories };
   if (d.id) {
     const { error } = await crm.from('programme').update(row).eq('id', d.id);
     if (error) return { error: plain(error.code, error.message), values };

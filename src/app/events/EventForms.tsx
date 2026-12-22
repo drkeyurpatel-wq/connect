@@ -23,7 +23,7 @@ export function EventForm({ centres, types, initial }: { centres: Option[]; type
   const v = state.values ?? initial;
   const isNew = !initial.id;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="id" value={initial.id ?? ''} />
       <Field label="Name of the event"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Kind of event">
@@ -47,6 +47,16 @@ export function EventForm({ centres, types, initial }: { centres: Option[]; type
       </div>
       <Field label="Organising team (optional)"><input name="organiser_name" maxLength={200} defaultValue={v.organiser_name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Organiser’s email (optional)"><input name="organiser_email" type="email" maxLength={200} defaultValue={v.organiser_email ?? ''} className={`${control} h-12`} /></Field>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Names printed on certificates (optional)</legend>
+        <p className="text-xs text-slate-600">Up to three people who sign the certificates, with their title. Left empty, the organising team is printed.</p>
+        {[1, 2, 3].map((n) => (
+          <div key={n} className="grid grid-cols-2 gap-2">
+            <input name={`sig_name_${n}`} maxLength={80} placeholder="Name, e.g. Dr K. Patel" aria-label={`Signatory ${n} name`} defaultValue={v[`sig_name_${n}`] ?? ''} className={`${control} h-12`} />
+            <input name={`sig_title_${n}`} maxLength={60} placeholder="Title, e.g. Course Director" aria-label={`Signatory ${n} title`} defaultValue={v[`sig_title_${n}`] ?? ''} className={`${control} h-12`} />
+          </div>
+        ))}
+      </fieldset>
       <Field label="Description (optional)"><textarea name="description" rows={3} maxLength={2000} defaultValue={v.description ?? ''} className={`${control} py-2`} /></Field>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="registration_open" defaultChecked={isNew ? true : initial.registration_open === 'true'} className="h-5 w-5" /> Registration is open</label>
       <Go label={isNew ? 'Add event' : 'Save changes'} />
@@ -59,7 +69,7 @@ export function RowForm({ eventId, tab, rowId, fields, initial }: { eventId: str
   const [state, action] = useFormState<EventState, FormData>(saveRow, {});
   const v = state.values ?? initial;
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="event_id" value={eventId} /><input type="hidden" name="tab" value={tab} /><input type="hidden" name="row_id" value={rowId} />
       {fields.map((f) => f.type === 'boolean' ? (
         <label key={f.name} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={f.name} defaultChecked={rowId ? initial[f.name] === 'true' : true} className="h-5 w-5" /> {f.label}</label>
@@ -83,7 +93,7 @@ export function DelegateForm({ eventId, categories }: { eventId: string; categor
   const [state, action] = useFormState<EventState, FormData>(registerDelegate, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="event_id" value={eventId} />
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>
       <Field label="Mobile number"><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>

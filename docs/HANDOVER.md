@@ -31,9 +31,9 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 
 ## 3. Next steps, in order
 
-1. **Close the event log** (the one open security item in our own code). `crm.event` and its monthly partitions are readable by any staff member of the centre (`sees_centre` only). Payloads carry estimate and discount amounts, and a consultant-only login can read other doctors' patients' events. No screen shows them, but the database API does. Plan: serve the Patient 360 timeline through a checked function that leaves money keys out for roles without `financial.view` and applies the consultant's own-patients rule; then narrow the table's read rule. Remember `crm_private.ensure_event_partition` creates the policy for each new partition, so change it too, and use `alter policy` on the existing partitions (never drop).
-2. **Referring doctor's own link**: a signed link (reuse the `crm.patient_link` pattern from `0066`) for a referrer to send a patient with a short note and see the status of patients they sent, only where the patient agreed (`referral` has the share-status tick).
-3. **Offline checklists** for the pre-admission checklist, the same way as rounds (`src/lib/round-queue.ts`, `public/sw.js`, `0071`).
+1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0105`.
+2. ~~Referring doctor's own link~~ Done 21 Dec 2026 (`0077`, page `/r/<link>`).
+3. ~~Offline checklists~~ Done 21 Dec 2026 (`0082`, `src/lib/checklist-queue.ts`).
 4. Other leftovers that need nobody: outcome-score report by doctor; patient self-answer for outcome questions; editing the days of a questionnaire and the certificate signature names on screen; a contract-ending task; camp screening capture; more office screens in the word list.
 5. Things that need the owner or others (ask once, do not block on them): WhatsApp provider and numbers; DialShree API and a sample call-log export; speech-to-text engine and its cost; Meta/Google/Google Business Profile access; call centre working hours; real wards, beds, theatres, doctors and prices for Shilaj; a native speaker for the labels; the Medical Director for the outcome questions; longer PINs or a second step for group roles; in Supabase Auth, confirm email sign-up is off and switch on leaked-password protection; the `prototype-v0` tag on commit `e094916` and making the repository private (this session cannot push tags).
 
@@ -44,7 +44,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 **Database**
 
 - Supabase project `yqyfmnemvedpqnkfraro`. There is only this one database, and it is live for the website. All new work is in schema `crm` (API-exposed) and `crm_private` (security-definer workers). Thin `language sql` wrappers in `crm` call the workers.
-- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0075`.
+- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0105`.
 - **Never put DELETE or DROP in any SQL, even in a test that rolls back.** Supabase asks the owner to confirm, the prompt times out, and the tool is unusable for that turn. Use `create or replace`, `alter policy`, `revoke`/`grant`, and soft delete (`deleted_at`).
 - New table pattern: `id`, `centre_id`, `created_at`, `created_by`, `updated_at`, `deleted_at`; `touch_updated_at` trigger; row-level security on; policies; `revoke insert, update, delete … from authenticated` when writes go through functions (default privileges grant them otherwise); then `select crm_private.attach_audit();`.
 - Permission helpers: `crm_private.current_staff_id()`, `can(permission, centre)`, `can_any(permission)`, `sees_centre(centre)`. `can(p, null)` is true only for a group-level holder.
@@ -59,7 +59,7 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 - Test login (kept switched off between uses): staff id `4326fef0-f0cf-4a44-a8ef-07f9daf62120`, auth uid `39f409cb-a8bb-4117-98ad-5ebbb911a510`, mobile ending 0001, role app admin for all centres. Switch on with `update crm.staff set active = true …` and `update crm.staff_role set active = true where staff_id = … and deleted_at is null`; switch both off again after. Its PIN is not written here; issue a new PIN link with `crm_private.issue_pin_link(<staff id>)` and set one when needed. The app admin does not hold `export.bulk`.
 - Test doctor `be73eada-b650-4cc2-81cb-73e8f2a43945` (Anesthesia, Shilaj), ward `ZZW`, beds `ZZ-%`, theatre `ZZT1`: all switched off; switch on by UPDATE for a walk, off after.
 - Browser walks: the build machine cannot reach Supabase directly from the browser, so a 12-line Node relay on `localhost:54321` forwards to the project (run it with `NODE_USE_ENV_PROXY=1`); build with `NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321` and the publishable key from `.env.example`, `next start -p 3111`, and drive it with Playwright at a 390-pixel width. Use a production build, not dev mode. The relay and the walk scripts lived in the session's scratch folder and are gone; recreate them.
-- Clean up after every walk by UPDATE only: soft-delete practice rows, cancel their open tasks, switch the test login off. Then check `select last_value from crm.health1_id_seq` and write the next real Health1 ID in the changelog. It is at 922 now, so **the next real person gets `H1-00000923`**.
+- Clean up after every walk by UPDATE only: soft-delete practice rows, cancel their open tasks, switch the test login off. Then check `select last_value from crm.health1_id_seq` and write the next real Health1 ID in the changelog. It is at 931 now, so **the next real person gets `H1-00000932`**.
 
 **Code**
 
@@ -78,5 +78,9 @@ Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without o
 - The old `public` schema: the website tables and the lead relay are untouched and working; the RoboLapCon and MedHackathon tables are gone (copied or dropped with the owner's word); the prototype CRM tables remain, empty.
 
 ## 6. Deploys
+
+- **Demo data (22 Dec 2026):** Shilaj holds demo wards, beds, theatres, doctors "(demo)" and 30 made-up patients, all created by staff "Health1 Demo Data" (+919000000090). Remove with `supabase/seed/demo/99_remove.sql`. The internal helper `crm_private.demo_patient` (owner-only) remakes patients. Health1 IDs H1-00001031 to 1060 are demo; the next real person gets H1-00001061.
+
+- **21 Dec 2026: the Preview environment in Vercel has no Supabase settings.** Every data screen on the preview fails with "supabaseUrl is required" (seen in Vercel runtime errors). The owner must add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to Preview and redeploy. This session cannot read or change Vercel settings (403). The preview can be fetched with the Vercel tool `web_fetch_vercel_url`.
 
 Vercel builds a preview for every push to the pull request; all have been "Ready" so far. Nothing has been walked on the preview by a person. `main` still holds the prototype; do not merge until the owner has seen the preview and says so.

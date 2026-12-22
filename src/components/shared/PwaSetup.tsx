@@ -4,10 +4,12 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { sendQueuedRound } from '@/app/inpatients/actions';
 import { readQueue, sendQueue } from '@/lib/round-queue';
+import { sendQueuedTick } from '@/app/cases/actions';
+import { readTicks, sendTicks } from '@/lib/checklist-queue';
 
 /**
  * Runs on every screen: switches on the service worker (so the app can be installed and Rounds opens with no network),
- * and sends any bedside rounds that were saved on this phone while the network was down.
+ * and sends any bedside rounds and checklist ticks that were saved on this phone while the network was down.
  */
 export function PwaSetup() {
   const pathname = usePathname();
@@ -22,7 +24,11 @@ export function PwaSetup() {
     }).catch(() => undefined);
   }, [pathname]);
   useEffect(() => {
-    const flush = () => { if (navigator.onLine && pathname !== '/login' && readQueue().some((i) => !i.refused)) void sendQueue(sendQueuedRound); };
+    const flush = () => {
+      if (!navigator.onLine || pathname === '/login') return;
+      if (readQueue().some((i) => !i.refused)) void sendQueue(sendQueuedRound);
+      if (readTicks().some((i) => !i.refused)) void sendTicks(sendQueuedTick);
+    };
     flush();
     window.addEventListener('online', flush);
     const timer = setInterval(flush, 60_000);

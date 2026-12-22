@@ -21,7 +21,7 @@ export function AddPersonForm() {
   const v = state.values ?? {};
   const matches = state.matches ?? [];
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4" key={JSON.stringify(v)}>
+    <form action={action} className="mt-4 space-y-4 card p-4" key={JSON.stringify(v)}>
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Full name</span>
         <input name="full_name" required defaultValue={v.full_name} autoComplete="off" className={field} />

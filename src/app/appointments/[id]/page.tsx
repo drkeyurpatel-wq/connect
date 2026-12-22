@@ -8,6 +8,8 @@ import { addDays, readDay, slotsFor, STATUS_LABEL, todayIST } from '@/lib/appoin
 import { StaffShell } from '@/components/staff/StaffShell';
 import { CancelForm, MoveForm, NoShowForm } from '../Forms';
 import { SlotPicker } from '../SlotPicker';
+import { TeleconsultForm } from '../TeleconsultForm';
+import { ConfirmCallForm } from '../CallForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTICE: Record<string, string> = {
@@ -17,7 +19,7 @@ const NOTICE: Record<string, string> = {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className="card p-4">
       <h2 className="text-base font-semibold">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -44,11 +46,18 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const day = picked < today ? today : picked;
 
   const [events, reasons, slots] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload').eq('subject_type', 'appointment').eq('subject_id', a.id).order('occurred_at', { ascending: false }).limit(50),
+    crm.rpc('timeline', { p_subject_type: 'appointment', p_subject_id: a.id, p_limit: 50 }),
     canChange ? crm.from('lost_reason').select('code, name').eq('applies_to', 'appointment').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
     canChange ? slotsFor(a.consultant_id, a.centre_id, day) : Promise.resolve([]),
     crm.rpc('log_read', { p_table: 'appointment', p_row_id: a.id, p_person_id: a.person_id, p_centre_id: a.centre_id }),
   ]);
+  const { data: typeRow } = await crm.from('appointment').select('appointment_type:appointment_type_id(code)').eq('id', a.id).maybeSingle();
+  const typeCode = ((typeRow as { appointment_type: { code: string } | null } | null)?.appointment_type?.code) ?? '';
+  const isVideo = typeCode === 'TELECONSULT' || typeCode === 'SECOND_OPINION';
+  const { data: tele } = isVideo ? await crm.from('teleconsult').select('created_at, patient_joined_at').eq('appointment_id', a.id).is('deleted_at', null).maybeSingle() : { data: null };
+  const t = tele as { created_at: string; patient_joined_at: string | null } | null;
+  const { data: conf } = await crm.from('appointment').select('confirmed_at').eq('id', a.id).maybeSingle();
+  const confirmedAt = (conf as { confirmed_at: string | null } | null)?.confirmed_at ?? null;
   const timeline = (events.data ?? []) as { id: string; name: string; occurred_at: string; payload: Record<string, unknown> }[];
   const others = slots.filter((s) => s.slot_start !== a.slot_start);
   const free = others.filter((s) => s.booked < s.capacity).length;
@@ -60,9 +69,9 @@ export default async function AppointmentPage({ params, searchParams }: { params
         <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{NOTICE[searchParams.notice]}</p>
       ) : null}
 
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{a.full_name}</h1>
+          <h1 className="break-words page-title">{a.full_name}</h1>
           <span className="text-base text-slate-600">{a.health1_id}</span>
           <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">{STATUS_LABEL[a.status] ?? a.status}</span>
           {a.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
@@ -112,6 +121,22 @@ export default async function AppointmentPage({ params, searchParams }: { params
             </ol>
           </Card>
         </div>
+        {a.status === 'booked' && (canChange || confirmedAt || permissions.has('lead.work')) ? (
+          <div className="lg:col-span-2">
+            <Card title="Confirm call">
+              {confirmedAt ? <p className="text-sm text-emerald-800">Confirmed with the patient on {formatDateTimeIST(confirmedAt)}.</p>
+                : (permissions.has('appointment.manage') || permissions.has('lead.work')) ? <ConfirmCallForm appointmentId={a.id} /> : <p className="text-sm text-slate-600">Not confirmed yet.</p>}
+            </Card>
+          </div>
+        ) : null}
+        {isVideo && (canChange || t) ? (
+          <div className="lg:col-span-2">
+            <Card title="Video call">
+              <p className="mb-3 text-sm text-slate-700">{t ? `The patient's link was made ${formatDateTimeIST(t.created_at)}. ${t.patient_joined_at ? `The patient joined at ${formatDateTimeIST(t.patient_joined_at)}.` : 'The patient has not joined yet.'}` : 'No call link yet. Ask the doctor for the call link, paste it here and send the patient their link.'}</p>
+              {canChange ? <TeleconsultForm appointmentId={a.id} hasLink={!!t} /> : null}
+            </Card>
+          </div>
+        ) : null}
         {canChange ? (
           <div className="space-y-4">
             {started ? <Card title="Patient did not come"><NoShowForm appointmentId={a.id} /></Card> : null}

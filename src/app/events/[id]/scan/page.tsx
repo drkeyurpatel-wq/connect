@@ -14,7 +14,7 @@ export default async function ScanPage({ params }: { params: { id: string } }) {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/events/${ev.id}`} className="text-sm font-medium text-brand">‹ {ev.name}</Link>
-      <h1 className="mt-2 text-xl font-semibold">Scan badges</h1>
+      <h1 className="mt-2 page-title">Scan badges</h1>
       {!permissions.has('programme.manage') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot check in delegates.</p>
       ) : (

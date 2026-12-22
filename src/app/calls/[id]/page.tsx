@@ -21,7 +21,7 @@ type Item = { scorecard_id: string; kind: 'criterion' | 'critical'; code: string
 const OUTCOME: Record<string, string> = { answered: 'Spoke', missed: 'Missed', not_answered: 'No answer', failed: 'Did not connect' };
 const LEVEL: Record<string, string> = { yes: 'Yes', partly: 'Partly', no: 'No' };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const card = 'mt-4 rounded-xl border border-slate-200 bg-white p-4';
+const card = 'mt-4 card p-4';
 
 /** One call: who, when, the recording, and its quality score. */
 export default async function CallPage({ params }: { params: { id: string } }) {
@@ -57,7 +57,7 @@ export default async function CallPage({ params }: { params: { id: string } }) {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/calls" className="text-sm font-medium text-brand">← Calls</Link>
-      <h1 className="mt-2 break-words text-xl font-semibold">{call.full_name ?? 'Number not on record'} <span className="text-base font-normal text-slate-600">{call.health1_id ?? call.party_masked ?? ''}</span></h1>
+      <h1 className="mt-2 break-words page-title">{call.full_name ?? 'Number not on record'} <span className="text-base font-normal text-slate-600">{call.health1_id ?? call.party_masked ?? ''}</span></h1>
       <p className="mt-1 text-sm text-slate-700">
         {call.direction === 'in' ? 'Incoming' : 'Outgoing'} · {OUTCOME[call.status] ?? call.status}
         {call.status === 'answered' && call.duration_seconds ? ` · ${formatDuration(call.duration_seconds)}` : ''}

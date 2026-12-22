@@ -85,7 +85,7 @@ export function WalkInForm({ centres, doctors, reasons, centreId }: { centres: O
   const [state, action] = useFormState<OpdState, FormData>(walkIn, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4" key={JSON.stringify(v)}>
+    <form action={action} className="mt-4 space-y-4 card p-4" key={JSON.stringify(v)}>
       <input type="hidden" name="centre_id" value={centreId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">

@@ -39,3 +39,19 @@ export async function recordOutcome(_prev: FollowupState, formData: FormData): P
   revalidatePath('/followups', 'layout'); revalidatePath('/');
   redirect(`/followups/${id.data}`);
 }
+
+export type OutcomeLinkState = { error?: string; url?: string; qr?: string };
+
+/** Makes the link for the patient to answer the outcome questions on their own phone (shown once, with a QR code). */
+export async function makeOutcomeLink(_prev: OutcomeLinkState, formData: FormData): Promise<OutcomeLinkState> {
+  const id = z.string().uuid().safeParse(formData.get('followup_id'));
+  if (!id.success) return { error: 'Open the follow-up again and retry.' };
+  const { data, error } = await createClient().schema('crm').rpc('outcome_link_issue', { p_followup: id.data });
+  if (error || !data) return { error: error?.code === '42501' ? 'You are not allowed to do this for that centre.' : error?.message ?? 'Could not make the link.' };
+  const { headers } = await import('next/headers');
+  const h = headers();
+  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/q/${data as string}`;
+  const QRCode = (await import('qrcode')).default;
+  const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
+  return { url, qr };
+}

@@ -40,7 +40,7 @@ export default async function DischargeCasePage({ params }: { params: { id: stri
       <AutoRefresh seconds={10} />
       <Link href="/discharge" className="text-sm font-medium text-brand">‹ Discharge</Link>
       <section className={`mt-2 rounded-xl border p-4 ${over && c.status !== 'left' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-        <h1 className="break-words text-xl font-semibold">{c.full_name}{c.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
+        <h1 className="break-words page-title">{c.full_name}{c.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
         <p className="text-sm text-slate-700">{c.health1_id} · bed {c.bed_code ?? '—'}{c.ward_name ? ` · ${c.ward_name}` : ''} · {c.consultant_name}</p>
         <p className={`mt-2 text-2xl font-semibold ${over ? 'text-red-800' : ''}`}>{formatDuration(c.elapsed_seconds ?? 0)} <span className="text-sm font-normal text-slate-700">of {formatDuration((c.target_minutes ?? 0) * 60)} allowed</span></p>
         <p className="text-sm text-slate-700">{PAYER_GROUP[c.payer_group]} · {DISCHARGE_TYPE[c.discharge_type]} · fit at {formatTimeIST(c.fit_at)}{c.left_at ? ` · left at ${formatTimeIST(c.left_at)}` : ''}</p>

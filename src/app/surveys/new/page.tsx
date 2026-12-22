@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { StaffShell } from '@/components/staff/StaffShell';
@@ -12,7 +12,7 @@ export default async function SurveyNewPage({ searchParams }: { searchParams: { 
   const { profile, role, permissions } = await requireStaff();
   const admission = searchParams.admission && uuid.test(searchParams.admission) ? searchParams.admission : '';
   const followup = searchParams.followup && uuid.test(searchParams.followup) ? searchParams.followup : '';
-  if (!admission && !followup) notFound();
+  if (!admission && !followup) redirect('/surveys'); // Feedback is taken from a discharge or a follow-up.
   const crm = createClient().schema('crm');
   let name = ''; let back = '/surveys';
   if (followup) {
@@ -30,12 +30,12 @@ export default async function SurveyNewPage({ searchParams }: { searchParams: { 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={back} className="text-sm font-medium text-brand">‹ Back</Link>
-      <h1 className="mt-2 text-xl font-semibold">{followup ? 'Day 30 feedback' : 'Feedback at discharge'}</h1>
+      <h1 className="mt-2 page-title">{followup ? 'Day 30 feedback' : 'Feedback at discharge'}</h1>
       <p className="break-words text-sm text-slate-700">{name}</p>
       {!permissions.has('survey.take') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot record feedback. Ask the patient coordinator.</p>
       ) : (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4"><SurveyForm admissionId={admission} followupId={followup} tags={tags} /></div>
+        <div className="mt-4 card p-4"><SurveyForm admissionId={admission} followupId={followup} tags={tags} /></div>
       )}
     </StaffShell>
   );

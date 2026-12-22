@@ -104,7 +104,7 @@ export function BookForm({ patients, theatres, today, preset }: { patients: Opti
   const [state, action] = useFormState<OtState, FormData>(bookCase, {});
   const v = state.values ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <Field label="Patient">
         <select name="patient" required defaultValue={v.patient ?? preset} className={control}>
           <option value="" disabled>Pick the patient</option>

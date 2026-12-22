@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { IDLE_MINUTES, SEEN_COOKIE } from '@/lib/session';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/public-config';
 
-const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out', '/go', '/enquire', '/p', '/b', '/s'];
+const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out', '/go', '/enquire', '/p', '/b', '/s', '/r', '/d', '/c', '/q', '/v', '/f', '/e', '/g'];
 const PUBLIC_API_PREFIXES = ['/api/v1/', '/api/webhooks/', '/api/public/', '/api/health'];
 
 export async function middleware(request: NextRequest) {
@@ -19,8 +20,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = SUPABASE_URL;
+  const key = SUPABASE_ANON_KEY;
 
   // Defensive: if env vars missing, redirect to /login with error rather than 500
   if (!url || !key) {

@@ -38,7 +38,7 @@ export default async function LeadBoardPage({ searchParams }: { searchParams: { 
     <>
       <AutoRefresh seconds={5} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Lead board</h1>
+        <h1 className="page-title">Lead board</h1>
         <span className="text-sm text-slate-600">{rows.length} open</span>
         <Link href={wall ? '/leads/board' : '/leads/board?wall=1'} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">
           {wall ? 'Leave wall view' : 'Wall screen view'}
@@ -56,6 +56,6 @@ export default async function LeadBoardPage({ searchParams }: { searchParams: { 
       )}
     </>
   );
-  if (wall) return <div className="min-h-screen bg-slate-50 p-4">{body}</div>;
+  if (wall) return <div className="min-h-screen p-4">{body}</div>;
   return <StaffShell profile={profile} activeRole={role}>{body}</StaffShell>;
 }

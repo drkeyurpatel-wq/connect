@@ -63,6 +63,11 @@ export const REPORT_TABS: Record<string, ReportTab> = {
     headline: { fn: 'report_followup', items: [['day1_done', 'Day 1 calls done', 'up'], ['visits_booked', 'Follow-up visits booked', 'up'], ['missed', 'Missed', 'down'], ['came_back_in_30_days', 'Came back within 30 days', 'down']] },
     sources: [{ fn: 'report_followup', title: 'By centre', columns: [['centre_name', 'Centre'], ['day1_due', 'Day 1 calls due'], ['day1_done', 'Day 1 calls done'], ['visits_due', 'Follow-up visits due'], ['visits_booked', 'Follow-up visits booked'], ['missed', 'Missed'], ['concerns', 'Patients with a concern'], ['recalls_due', 'Recalls due'], ['recalls_booked', 'Recalls booked'], ['went_home', 'Went home'], ['came_back_in_30_days', 'Came back within 30 days']] }],
   },
+  outcomes: {
+    label: 'Outcome scores', dated: true,
+    headline: { fn: 'report_outcomes', items: [['answers', 'Outcome answers taken', 'up']] },
+    sources: [{ fn: 'report_outcomes', title: 'By doctor', columns: [['consultant_name', 'Doctor'], ['questionnaire_name', 'Questions'], ['day_offset', 'Day after discharge'], ['answers', 'Answers'], ['average_score', 'Average score'], ['best_score', 'Best'], ['worst_score', 'Worst']] }],
+  },
   network: {
     label: 'Referring doctors', dated: true,
     headline: { fn: 'report_referrers', items: [['referred', 'Patients sent', 'up'], ['admitted', 'Admitted', 'up'], ['visits', 'Visits by our team', 'up']] },

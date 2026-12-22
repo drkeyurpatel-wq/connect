@@ -35,7 +35,7 @@ export function ReferrerForm({ centres, staff, current }: { centres: Option[]; s
   const [state, action] = useFormState<NetState, FormData>(saveReferrer, {});
   const v = state.values ?? current ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="id" value={current?.id ?? ''} />
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} placeholder="For example: Dr. R Mehta" className={`${control} h-12`} /></Field>
       <Field label="Kind"><Pick name="kind" value={v.kind ?? 'doctor'} options={[{ value: 'doctor', label: 'Doctor' }, { value: 'clinic', label: 'Clinic' }, { value: 'hospital', label: 'Hospital or nursing home' }, { value: 'other', label: 'Other' }]} /></Field>
@@ -114,7 +114,7 @@ export function AccountForm({ centres, staff, current }: { centres: Option[]; st
   const [state, action] = useFormState<NetState, FormData>(saveAccount, {});
   const v = state.values ?? current ?? {};
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+    <form action={action} className="mt-4 space-y-4 card p-4">
       <input type="hidden" name="id" value={current?.id ?? ''} />
       <Field label="Name"><input name="name" required minLength={2} maxLength={160} defaultValue={v.name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Kind"><Pick name="kind" value={v.kind ?? 'corporate'} options={[{ value: 'corporate', label: 'Company' }, { value: 'insurer', label: 'Insurer' }, { value: 'tpa', label: 'TPA' }, { value: 'government', label: 'Government scheme' }, { value: 'other', label: 'Other' }]} /></Field>

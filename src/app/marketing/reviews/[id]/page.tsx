@@ -26,7 +26,7 @@ export default async function ReviewPage({ params }: { params: { id: string } })
         {r.review_text ? <p className="mt-3 whitespace-pre-line break-words text-base">{r.review_text}</p> : <p className="mt-3 text-sm text-slate-600">Stars only, nothing written.</p>}
         {r.review_url ? <a href={r.review_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Open the review</a> : null}
       </section>
-      <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-4 card p-4">
         <h2 className="text-base font-semibold">Reply</h2>
         {r.replied_at ? (
           <>

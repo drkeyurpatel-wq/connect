@@ -11,6 +11,84 @@ html, body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  @apply bg-[#f4f7f6] text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  font-family: var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Health1 house style. One set of rules so every screen shares the same surfaces, controls and focus.
+ * Surfaces: white cards on a cool ward-paper ground. Controls: teal for the one main action, outlined for the rest.
+ * Status colours (green, amber, red) are kept for on time, due soon and late, and nothing else.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+  }
+  input:not([type='radio']):not([type='checkbox']):not([type='hidden']),
+  select,
+  textarea {
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  input:not([type='radio']):not([type='checkbox']):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18);
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #0f766e;
+  }
+  h1 {
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  /* A white surface: cards, lists, panels. */
+  .card {
+    @apply rounded-2xl bg-white ring-1 ring-slate-200/90;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  /* The page title on every staff screen. */
+  .page-title {
+    @apply text-2xl font-semibold leading-tight text-slate-900;
+  }
+}
+
+/* Interactive states for the two kinds of button used everywhere, without touching each screen. */
+a.bg-brand,
+button.bg-brand {
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+}
+a.bg-brand:hover,
+button.bg-brand:hover:not(:disabled) {
+  background-color: #115e59;
+}
+a.border-slate-300,
+button.border-slate-300,
+a.border-slate-400,
+button.border-slate-400 {
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+a.border-slate-300:hover,
+button.border-slate-300:hover:not(:disabled),
+a.border-slate-400:hover,
+button.border-slate-400:hover:not(:disabled) {
+  background-color: #f0f7f6;
+  border-color: #0f766e;
+}
+a.card:hover {
+  --tw-ring-color: rgba(15, 118, 110, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

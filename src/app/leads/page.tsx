@@ -27,7 +27,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Leads</h1>
+        <h1 className="page-title">Leads</h1>
         <Link href="/leads/board" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Board</Link>
         {permissions.has('lead.import') ? (
           <Link href="/leads/import" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload</Link>
@@ -60,7 +60,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
           {failed ? (
             <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">The list could not be loaded. Refresh the page.</p>
           ) : rows.length === 0 ? (
-            <p className="mt-5 rounded-xl border border-slate-200 bg-white p-6 text-base text-slate-700">
+            <p className="mt-5 card p-6 text-base text-slate-700">
               {view === 'mine' ? 'No open leads are with you right now.' : 'No leads here for these filters.'}
             </p>
           ) : (
@@ -74,7 +74,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
                     : 'Nothing waiting';
                   return (
                     <li key={l.id}>
-                      <Link href={`/leads/${l.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                      <Link href={`/leads/${l.id}`} className="block card p-4 hover:border-brand">
                         <div className="flex items-start gap-3">
                           <span className={`mt-1.5 h-3 w-3 shrink-0 rounded-full ${dot[l.closed_at ? 'none' : l.colour]}`} aria-hidden />
                           <div className="min-w-0 flex-1">

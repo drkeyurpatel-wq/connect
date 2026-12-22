@@ -41,7 +41,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { view
   return (
     <StaffShell profile={profile} activeRole={role}>
       <AutoRefresh seconds={15} />
-      <h1 className="text-xl font-semibold">WhatsApp</h1>
+      <h1 className="page-title">WhatsApp</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include WhatsApp chats.</p>
       ) : (
@@ -57,14 +57,14 @@ export default async function InboxPage({ searchParams }: { searchParams: { view
           <div className="mt-3"><FilterBar fields={['centre']} path="/inbox" /></div>
           {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : null}
           {rows.length === 0 && !failed ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            <p className="mt-4 card p-5 text-sm text-slate-600">
               {view === 'mine' ? 'You have no open chats. Look under "Not taken by anyone".' : 'No chats here.'}
             </p>
           ) : (
             <ul className="mt-4 space-y-2">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/inbox/${r.id}`} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+                  <Link href={`/inbox/${r.id}`} className="flex items-start gap-3 card p-4 hover:border-brand">
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-base font-medium">
                         {r.full_name} <span className="font-normal text-slate-600">{r.health1_id}</span>

@@ -2,7 +2,7 @@
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
 /** time, date and datetime are typed and shown in India time. */
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees';
+export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
 
 export type Field = {
   name: string;
@@ -85,6 +85,16 @@ export const LISTS: ListDef[] = [
     fields: [
       centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ot', label: 'Operation theatre' }, { value: 'cath_lab', label: 'Cath lab' }] },
+      order, active,
+    ],
+  },
+  {
+    key: 'daycare-chairs', title: 'Day-care chairs', group: 'Places', table: 'daycare_chair', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Chairs and couches for chemotherapy, infusions, transfusions, dialysis and short procedures. Patients are booked onto them by time under Day-care.',
+    columns: ['name', 'centre_id', 'kind', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'kind', label: 'Used for', type: 'select', required: true, options: [{ value: 'chemo', label: 'Chemotherapy' }, { value: 'infusion', label: 'Infusion' }, { value: 'transfusion', label: 'Blood transfusion' }, { value: 'dialysis', label: 'Dialysis' }, { value: 'procedure', label: 'Short procedure' }, { value: 'other', label: 'Other' }] },
       order, active,
     ],
   },
@@ -321,10 +331,11 @@ export const LISTS: ListDef[] = [
   {
     key: 'outcome-questionnaires', title: 'Outcome questionnaires', group: 'Care', table: 'outcome_questionnaire', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Asked 90, 180 and 365 days after a patient of that speciality goes home. Each one appears under Follow-ups a week before it is due.',
-    columns: ['name', 'code', 'active'],
+    columns: ['name', 'days', 'active'],
     fields: [
       { name: 'name', label: 'Name the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'speciality_id', label: 'For patients of', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
+      { name: 'days', label: 'Days after going home', type: 'days', required: true, help: 'Separate with commas, for example 90, 180, 365. Each from 1 to 730.' },
       order, active,
     ],
   },
@@ -335,6 +346,9 @@ export const LISTS: ListDef[] = [
     fields: [
       { name: 'questionnaire_id', label: 'Questionnaire', type: 'lookup', required: true, lookup: { table: 'outcome_questionnaire', label: 'name' } },
       { name: 'label', label: 'The question, as it is asked', type: 'text', required: true },
+      { name: 'patient_label', label: 'The question as the patient reads it on their phone', type: 'text', help: 'For example: How much pain do you have now? Empty: the wording above is shown.' },
+      { name: 'patient_label_gu', label: 'Patient wording in Gujarati', type: 'text' },
+      { name: 'patient_label_hi', label: 'Patient wording in Hindi', type: 'text' },
       { name: 'code', label: 'Short name (small letters)', type: 'text', required: true, help: 'For example: pain. Small letters, numbers and _ only.' },
       { name: 'kind', label: 'Answer', type: 'select', required: true, options: [{ value: 'scale', label: 'A number from 0 to 10' }, { value: 'yes_no', label: 'Yes or No' }] },
       { name: 'higher_is_better', label: 'A higher number, or Yes, is good news', type: 'boolean', help: 'Switch off for questions like pain, where a lower number is better.' },
@@ -376,12 +390,89 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'knowledge', title: 'Knowledge base', group: 'Care', table: 'kb_article', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Short articles staff can look up: call scripts, answers to common patient questions, hospital rules, and how to do things in the app. In the text, a line starting with "Say:" shows as words to read out, and lines starting with "- " show as a list. Tick "Checked" once a team lead has read it.',
+    columns: ['title', 'kind', 'desk', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title', type: 'text', required: true },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'script', label: 'Call script' }, { value: 'answer', label: 'Answer for patients' }, { value: 'rule', label: 'Hospital rule' }, { value: 'howto', label: 'How to, in the app' }] },
+      { name: 'desk', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'call_centre', label: 'Call centre' }, { value: 'front_desk', label: 'Front desk' }, { value: 'ward', label: 'Ward' }, { value: 'insurance', label: 'Insurance desk' }, { value: 'followup', label: 'Follow-up desk' }] },
+      { name: 'speciality_id', label: 'For enquiries of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'situation', label: 'When to use it', type: 'text' },
+      { name: 'body', label: 'Text', type: 'longtext', required: true },
+      { name: 'reviewed', label: 'Checked by a team lead', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'visiting-hours', title: 'Visiting hours', group: 'Care', table: 'visiting_hours', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'When visitors may come in, for wards and for ICUs, and how many may be at the bedside at once. Write times as 10:00-12:00, 17:00-20:00 (India time). A row with no centre applies to every centre without its own. Attendants may come and go at any time.',
+    columns: ['ward_kind', 'slots', 'max_visitors', 'active'],
+    fields: [
+      centre(false), { name: 'ward_kind', label: 'For', type: 'select', required: true, options: [{ value: 'ward', label: 'Wards and rooms' }, { value: 'icu', label: 'ICU' }] },
+      { name: 'slots', label: 'Visiting times', type: 'text', required: true }, { name: 'max_visitors', label: 'Visitors at the bedside at once', type: 'number', min: 1, max: 10, required: true }, order, active,
+    ],
+  },
+  {
+    key: 'health-plans', title: 'Health-check plans', group: 'Care', table: 'health_plan', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The health-check packages the desk can book: price, the tests (one per line), the consultations included, and who it suits. A change applies to checks booked from now on.',
+    columns: ['name', 'price_paise', 'for_gender', 'active'],
+    fields: [
+      centre(false), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'price_paise', label: 'Price (₹)', type: 'rupees', required: true },
+      { name: 'tests', label: 'Tests, one per line', type: 'longtext', required: true },
+      { name: 'includes', label: 'Also included (consultations, diet advice…)', type: 'text' },
+      { name: 'for_gender', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'female', label: 'Women' }, { value: 'male', label: 'Men' }] },
+      { name: 'min_age', label: 'From age (optional)', type: 'number', min: 0, max: 120 },
+      { name: 'minutes', label: 'Takes about (minutes)', type: 'number', min: 30, max: 600, required: true },
+      { name: 'fasting', label: 'Come fasting', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'education', title: 'Patient leaflets and videos', group: 'Care', table: 'education_item', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What staff can send to a patient on a link: a leaflet in plain words, or a video or web page. Write it in English, and in Gujarati and Hindi where you can. Tick "Checked by a doctor" once a doctor has read it.',
+    columns: ['title', 'stage', 'kind', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title (English)', type: 'text', required: true }, { name: 'title_gu', label: 'Title (Gujarati)', type: 'text' }, { name: 'title_hi', label: 'Title (Hindi)', type: 'text' },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'leaflet', label: 'Leaflet (text)' }, { value: 'video', label: 'Video (link)' }, { value: 'link', label: 'Web page (link)' }] },
+      { name: 'stage', label: 'When it helps', type: 'select', required: true, options: [{ value: 'before_visit', label: 'Before the OPD visit' }, { value: 'before_surgery', label: 'Before an operation' }, { value: 'after_surgery', label: 'After an operation' }, { value: 'after_discharge', label: 'After going home' }, { value: 'general', label: 'Any time' }] },
+      { name: 'speciality_id', label: 'For patients of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'url', label: 'Link (videos and web pages)', type: 'text', help: 'The full address, starting with https://' },
+      { name: 'body', label: 'Leaflet text (English)', type: 'longtext' }, { name: 'body_gu', label: 'Leaflet text (Gujarati)', type: 'longtext' }, { name: 'body_hi', label: 'Leaflet text (Hindi)', type: 'longtext' },
+      { name: 'reviewed', label: 'Checked by a doctor', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'loyalty-tiers', title: 'Loyalty card tiers', group: 'Care', table: 'loyalty_tier', permission: 'masters.manage', orderBy: 'rank',
+    intro: 'What each loyalty card tier costs and gives. A card bought at one tier moves up by itself when the family spends the next tier\'s amount in 12 months. Changes apply to every card of that tier from now on.',
+    columns: ['name', 'yearly_fee_paise', 'spend_level_paise', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'rank', label: 'Level (1 is the first tier)', type: 'number', required: true, min: 1, max: 9 },
+      { name: 'yearly_fee_paise', label: 'Yearly fee', type: 'rupees', required: true },
+      { name: 'spend_level_paise', label: 'Moves up at 12-month spend', type: 'rupees', help: 'A card moves up to this tier when the family spends this much at Health1 in 12 months. Leave empty if this tier can only be bought.' },
+      { name: 'max_members', label: 'Family members on one card', type: 'number', required: true, min: 1, max: 20 },
+      { name: 'opd_discount_pct', label: 'Discount on consults (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'diagnostics_discount_pct', label: 'Discount on lab and radiology (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'inpatient_discount_pct', label: 'Discount on hospital stays and packages (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'pharmacy_discount_pct', label: 'Discount on medicines (%)', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'free_consults', label: 'Free consults a year', type: 'number', required: true, min: 0, max: 99 },
+      { name: 'free_health_checks', label: 'Free health checks a year', type: 'number', required: true, min: 0, max: 99 },
+      { name: 'points_per_100_rupees', label: 'Points earned per ₹100 paid', type: 'number', required: true, min: 0, max: 100 },
+      { name: 'point_value_paise', label: 'What one point is worth (paise; 100 = ₹1)', type: 'number', required: true, min: 1, max: 10000 },
+      { name: 'priority_opd', label: 'Priority in the OPD queue', type: 'boolean' },
+      { name: 'helpline', label: 'Helpline number shown on the card', type: 'text' },
+      { name: 'colour', label: 'Card colour', type: 'select', required: true, options: [{ value: 'teal', label: 'Teal' }, { value: 'blue', label: 'Blue' }, { value: 'gold', label: 'Gold' }, { value: 'slate', label: 'Grey' }, { value: 'rose', label: 'Rose' }] },
+      order, active,
+    ],
+  },
+  {
     key: 'payers', title: 'Payers', group: 'Care', table: 'payer', permission: 'masters.manage', orderBy: 'display_order',
-    intro: 'Who pays: self-pay, insurers, corporates and schemes.',
-    columns: ['name', 'payer_type', 'active'],
+    intro: 'Who pays: self-pay, insurers, TPAs, corporates and schemes. "Kind" is what the payer is; "Type" is how the patient pays (a TPA counts as insurance).',
+    columns: ['name', 'kind', 'payer_type', 'active'],
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'payer_type', label: 'Type', type: 'select', required: true, options: [{ value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' }, { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' }] },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'insurer', label: 'Insurance company' }, { value: 'tpa', label: 'TPA' }, { value: 'scheme', label: 'Government scheme' }, { value: 'corporate', label: 'Corporate' }, { value: 'self', label: 'Self-pay' }] },
       order, active,
     ],
   },

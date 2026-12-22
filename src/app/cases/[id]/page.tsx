@@ -5,6 +5,8 @@ import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST, formatRupees } from '@/lib/format';
 import { todayIST } from '@/lib/appointments';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { InsurancePanel } from '@/components/staff/InsurancePanel';
+import { PreopCallForm } from '@/app/appointments/CallForms';
 import { AdviceForm, ContactForm, DateForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, LostForm, TakeForm } from '../CaseForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,7 +16,7 @@ const DECISION: Record<string, string> = { date_given: 'Gave a date', thinking: 
 const CONTACT: Record<string, string> = { counselling: 'Counselling', follow_up: 'Follow-up call', consultant_callback: 'Doctor called' };
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="mb-3 text-base font-semibold">{title}</h2>{children}</section>;
+  return <section className="card p-4"><h2 className="mb-3 text-base font-semibold">{title}</h2>{children}</section>;
 }
 
 /** One advised admission: the advice, the estimates, every contact, the decision and the date. */
@@ -61,9 +63,9 @@ export default async function CasePage({ params }: { params: { id: string } }) {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/cases" className="text-sm font-medium text-brand">‹ Advised admissions</Link>
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{c.full_name}</h1>
+          <h1 className="break-words page-title">{c.full_name}</h1>
           <span className="text-base text-slate-600">{c.health1_id}</span>
           <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">{c.stage_name}</span>
           {c.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
@@ -150,8 +152,10 @@ export default async function CasePage({ params }: { params: { id: string } }) {
               <Link href={`/cases/${c.id}/checklist`} className="mt-3 flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Open checklist</Link>
             </Card>
           ) : null}
+          {(canWork || permissions.has('admission.manage')) && open && c.planned_admission_on ? <Card title="Call the day before admission"><PreopCallForm caseId={c.id} /></Card> : null}
           {canWork ? <Card title="Admission date"><DateForm caseId={c.id} current={c.planned_admission_on ?? ''} min={todayIST()} /></Card> : null}
           {canWork && c.counsellor_staff_id !== profile.staff_id ? <Card title="Counsellor"><TakeForm caseId={c.id} me={profile.staff_id} /></Card> : null}
+          {permissions.has('cashless.view') ? <InsurancePanel caseId={c.id} payerType={c.payer_type ? String(c.payer_type) : null} canManage={permissions.has('cashless.manage')} /> : null}
           <Card title="Discount">
             {discountRows.length === 0 ? <p className="mb-3 text-sm text-slate-600">No discount has been asked for.</p> : (
               <ul className="mb-3 space-y-2 text-sm">

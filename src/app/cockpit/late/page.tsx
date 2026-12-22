@@ -25,12 +25,12 @@ export default async function LateTasks() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/cockpit" className="text-sm font-medium text-brand">‹ Cockpit</Link>
-      <h1 className="mt-2 text-xl font-semibold">Late tasks</h1>
+      <h1 className="mt-2 page-title">Late tasks</h1>
       {!permissions.has('cockpit.view') ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include the cockpit.</p> : (
         <>
           <div className="mt-3"><FilterBar fields={['centre']} path="/cockpit/late" /></div>
           <p className="mt-3 text-sm">{rows.length} {rows.length === 1 ? 'task is' : 'tasks are'} past the time allowed. The oldest is first.</p>
-          {rows.length === 0 ? <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Nothing is late.</p> : (
+          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">Nothing is late.</p> : (
             <ul className="mt-4 space-y-2">
               {rows.map((t) => {
                 const body = (

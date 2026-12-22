@@ -11,7 +11,7 @@ import { Block, DayRange, Num } from '../cockpit/Parts';
 import { compare, previousDays, REPORT_TABS, type Change } from '@/lib/reports';
 import { formatDateIST as day } from '@/lib/format';
 
-const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
+const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', outcomes: 'Outcome scores', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
 const QUALITY: Record<string, { label: string; to: string }> = {
   leads_unowned: { label: 'Open leads given to nobody', to: '/leads?view=unassigned' },
   leads_no_first_call: { label: 'Leads older than a day with no first call', to: '/leads?view=open' },
@@ -32,6 +32,7 @@ type Exp = { centre_id: string; centre_name: string; rounds: number; doctor: num
 type Follow = { centre_id: string; centre_name: string; day1_due: number; day1_done: number; visits_due: number; visits_booked: number; missed: number; concerns: number; recalls_due: number; recalls_booked: number; went_home: number; came_back_in_30_days: number };
 type Ref = { referrer_id: string; referrer_name: string; area: string | null; tier: string; referred: number; seen: number; admitted: number; visits: number };
 const score = (v: number | null, of: number) => (v === null ? '—' : `${Number(v).toFixed(1)} of ${of}`);
+type Outcome = { consultant_id: string; consultant_name: string; centre_id: string; questionnaire_name: string; day_offset: number; answers: number; average_score: number | null; best_score: number | null; worst_score: number | null };
 type Work = { role_name: string; staff_name: string; closed: number; in_time: number; late_closed: number; open_late: number };
 
 /** Reports for the days chosen. Counts open the list behind them, set to that centre and doctor. */
@@ -47,8 +48,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
   const args = { p_from: from, p_to: to, p_centre: filters.centre ?? null };
   const get = async <T,>(fn: string, a: Record<string, unknown> = args): Promise<T[]> => (can ? (((await crm.rpc(fn, a)).data ?? []) as T[]) : []);
   const days = `from=${from}&to=${to}`;
-  const card = 'rounded-xl border border-slate-200 bg-white p-4';
-  const none = (text: string) => <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">{text}</p>;
+  const card = 'card p-4';
+  const none = (text: string) => <p className="mt-4 card p-4 text-sm text-slate-600">{text}</p>;
 
   // The headline numbers of this tab against the same number of days just before.
   const prev = previousDays(from, to);
@@ -334,6 +335,27 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
         })}
       </ul>
     );
+  } else if (tab === 'outcomes') {
+    const rows = await get<Outcome>('report_outcomes');
+    const byDoctor = rows.reduce<Record<string, Outcome[]>>((m, r) => ({ ...m, [r.consultant_id]: [...(m[r.consultant_id] ?? []), r] }), {});
+    body = rows.length === 0 ? none('No outcome answers were taken in these days. They are asked at 90, 180 and 365 days after discharge from the follow-up list.') : (
+      <ul className="mt-4 space-y-3">
+        {Object.values(byDoctor).map((list) => (
+          <li key={list[0].consultant_id} className={card}>
+            <p className="text-base font-semibold">{list[0].consultant_name}</p>
+            <ul className="mt-2 divide-y divide-slate-100">
+              {list.map((r) => (
+                <li key={`${r.questionnaire_name}-${r.day_offset}`} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+                  <span>{r.questionnaire_name} · day {r.day_offset}</span>
+                  <span><span className="text-lg font-semibold">{r.average_score ?? '—'}</span> average · {r.answers} answer{r.answers === 1 ? '' : 's'} · best {r.best_score ?? '—'}, worst {r.worst_score ?? '—'}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-slate-600">Scores are on each questionnaire&apos;s own scale. Compare a doctor with the same questions on the same day, not across questionnaires.</p>
+          </li>
+        ))}
+      </ul>
+    );
   } else if (tab === 'network') {
     const rows = await get<Ref>('report_referrers');
     const sum = rows.reduce((t, r) => ({ referred: t.referred + r.referred, admitted: t.admitted + r.admitted }), { referred: 0, admitted: 0 });
@@ -373,7 +395,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href={`/cockpit?${days}`} className="text-sm font-medium text-brand">‹ Cockpit</Link>
-      <h1 className="mt-2 text-xl font-semibold">Reports</h1>
+      <h1 className="mt-2 page-title">Reports</h1>
       {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include reports.</p> : (
         <>
           <div className="mt-3"><FilterBar fields={['centre']} path="/reports" /></div>

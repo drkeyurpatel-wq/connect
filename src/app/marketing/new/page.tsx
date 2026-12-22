@@ -15,7 +15,7 @@ export default async function CampaignNewPage() {
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/marketing" className="text-sm font-medium text-brand">‹ Marketing</Link>
-      <h1 className="mt-2 text-xl font-semibold">Add campaign</h1>
+      <h1 className="mt-2 page-title">Add campaign</h1>
       {!permissions.has('marketing.manage') ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add campaigns. Ask the marketing head.</p>
       ) : (

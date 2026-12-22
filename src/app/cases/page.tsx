@@ -49,7 +49,7 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
   const notReady = rows.filter((r) => { const x = ready.get(r.id); return x && x.admit_on <= soon && (x.items_late > 0 || x.items_blocked > 0); });
   const card = (r: Row) => (
     <li key={r.id}>
-      <Link href={`/cases/${r.id}`} className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-brand">
+      <Link href={`/cases/${r.id}`} className="block card p-4 hover:border-brand">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="break-words text-base font-medium">{r.full_name}</span>
           <span className="text-sm text-slate-600">{r.health1_id}</span>
@@ -84,7 +84,7 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="text-xl font-semibold">Advised admissions</h1>
+      <h1 className="page-title">Advised admissions</h1>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include admission cases.</p>
       ) : (
@@ -97,7 +97,7 @@ export default async function CasesPage({ searchParams }: { searchParams: { view
           <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'consultant']} path="/cases" /></div>
           {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : null}
           {rows.length === 0 && !failed ? (
-            <p className="mt-4 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            <p className="mt-4 card p-5 text-sm text-slate-600">
               {view === 'lost' ? 'No case has been closed as lost.' : 'No open cases. A case opens by itself when an OPD visit ends with "Admission advised" or "Procedure or surgery advised".'}
             </p>
           ) : view === 'lost' ? <ul className="mt-4 space-y-2">{rows.map(card)}</ul> : (<>

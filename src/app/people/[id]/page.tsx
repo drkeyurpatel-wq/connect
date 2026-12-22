@@ -9,6 +9,12 @@ import { StaffShell } from '@/components/staff/StaffShell';
 import { MergeForm, StartJourneyForm } from './MergeForm';
 import { UndoMergeForm } from './PersonForms';
 import { setConsent } from '../actions';
+import { DocumentsCard } from './documents/DocumentsCard';
+import { LoyaltyBox } from './LoyaltyBox';
+import { DaycareBox } from './DaycareBox';
+import { EducationBox } from './EducationBox';
+import { HealthCheckBox } from './HealthCheckBox';
+import { HomeCareBox } from './HomeCareBox';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -31,7 +37,7 @@ function age(dob: string | null): string | null {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className="card p-4">
       <h2 className="text-base font-semibold">{title}</h2>
       <div className="mt-2">{children}</div>
     </section>
@@ -44,7 +50,7 @@ const CONSENT_LABELS: [string, string][] = [
   ['testimonial', 'Using their story or photo'], ['referrer_status', 'Telling their referring doctor how they are doing'],
 ];
 
-export default async function PersonPage({ params }: { params: { id: string } }) {
+export default async function PersonPage({ params, searchParams }: { params: { id: string }; searchParams: { steps?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
   const supabase = createClient();
@@ -57,8 +63,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
   const person = personRow as Person;
 
   const [events, family, consent, tasks, registrations, duplicates, appts] = await Promise.all([
-    crm.from('event').select('id, name, occurred_at, payload, is_override, override_reason')
-      .eq('person_id', person.id).order('occurred_at', { ascending: false }).limit(100),
+    searchParams.steps === 'all' ? crm.rpc('timeline', { p_person: person.id, p_limit: 200 }) : crm.rpc('timeline_milestones', { p_person: person.id, p_limit: 100 }),
     person.household_id
       ? crm.from('person').select('id, full_name, health1_id, relationship').eq('household_id', person.household_id).neq('id', person.id).is('deleted_at', null)
       : Promise.resolve({ data: [] }),
@@ -100,13 +105,14 @@ export default async function PersonPage({ params }: { params: { id: string } })
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/people" className="text-sm font-medium text-brand">‹ Patients</Link>
 
-      <section className="mt-2 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="mt-2 card p-4">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h1 className="break-words text-xl font-semibold">{person.full_name}</h1>
+          <h1 className="break-words page-title">{person.full_name}</h1>
           <span className="text-base text-slate-600">{person.health1_id}</span>
           {person.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice record</span> : null}
         </div>
         <p className="mt-1 text-sm text-slate-700">{facts.join(' · ')}</p>
+        <Link href={`/people/${person.id}/journey`} className="mt-3 mr-2 inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">See the whole journey</Link>
         {permissions.has('admission.manage') && !person.merged_into_id && !person.deleted_at ? (
           <Link href={`/admissions/direct?person=${person.id}`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Admit now (emergency or direct)</Link>
         ) : null}
@@ -126,6 +132,11 @@ export default async function PersonPage({ params }: { params: { id: string } })
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Timeline">
+            <p className="-mt-1 mb-3 text-sm">
+              {searchParams.steps === 'all'
+                ? <>Every step, tasks included. <Link href={`/people/${person.id}`} className="font-medium text-brand underline">Show main events only</Link></>
+                : <>Main events. <Link href={`/people/${person.id}?steps=all`} className="font-medium text-brand underline">Show every step, tasks included</Link></>}
+            </p>
             {timeline.length === 0 ? (
               <p className="text-sm text-slate-600">Nothing has happened on this record yet.</p>
             ) : (
@@ -146,6 +157,12 @@ export default async function PersonPage({ params }: { params: { id: string } })
         </div>
 
         <div className="space-y-4">
+          {permissions.has('loyalty.view') ? <LoyaltyBox personId={person.id} canManage={permissions.has('loyalty.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
+          {permissions.has('followup.view') || permissions.has('discharge.work') || permissions.has('stay.plan') ? <HomeCareBox personId={person.id} canAdd={(permissions.has('discharge.work') || permissions.has('followup.work') || permissions.has('stay.plan') || permissions.has('admission.manage')) && !person.merged_into_id && !person.deleted_at} /> : null}
+          {permissions.has('appointment.view') ? <HealthCheckBox personId={person.id} canBook={permissions.has('appointment.manage') && !person.merged_into_id && !person.deleted_at} /> : null}
+          <EducationBox personId={person.id} centreId={person.centre_id} language={person.preferred_language ?? 'gu'} canSend={!person.merged_into_id && !person.deleted_at && ['person.edit', 'stay.service', 'opd.manage', 'case.work', 'followup.work', 'opd.outcome'].some((x) => permissions.has(x))} />
+          {permissions.has('daycare.view') ? <DaycareBox personId={person.id} canManage={permissions.has('daycare.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
+
           {journeys.length > 0 || canStart.length > 0 ? (
             <Card title="Journey">
               {journeys.length > 0 ? (
@@ -171,6 +188,10 @@ export default async function PersonPage({ params }: { params: { id: string } })
               <AppointmentList rows={appts.data as AppointmentRow[]}
                 bookHref={permissions.has('appointment.manage') && !person.merged_into_id && !person.deleted_at ? `/appointments/new?person=${person.id}` : null} />
             </Card>
+          ) : null}
+
+          {permissions.has('documents.view') ? (
+            <DocumentsCard personId={person.id} centreId={person.centre_id} canManage={permissions.has('documents.manage')} open={!person.merged_into_id && !person.deleted_at} />
           ) : null}
 
           <Card title="Waiting to be done">
