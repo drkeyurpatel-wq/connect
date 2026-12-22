@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Health camp screening
+
+- **Growth → Health camps** (`/camps`): pick the camp (a campaign of kind Camp) and screen people on a phone: name, mobile, age, sex, BP, sugar (random or fasting), weight and height (BMI worked out as you type), oxygen, main complaint, and "should see a doctor for".
+- **Flags, the same for everyone:** BP 140/90 or more; sugar 200 random or 126 fasting or more; BMI 30 or more; oxygen below 94. The result shows at once and the form clears for the next person.
+- **No duplicates:** a person already registered is found by mobile and name; otherwise a record is made.
+- **Follow-up:** anyone flagged or referred becomes an enquiry from the camp, tied to the campaign, so the call centre calls them and the camp's numbers on Marketing count them.
+- **Each camp's page:** screened, to see a doctor, came to OPD since, admitted since, high BP, high sugar; the list of people with their readings. The campaign page links to it.
+- `0091_camp_screening.sql`; right "Screen people at health camps" for front desk, patient coordinators, call centre, nursing in-charge, marketing head, unit head and CMD.
+
+How it was tested: rolled-back database checks (a normal reading made a record and no enquiry; high BP, high sugar and BMI 36.9 made an enquiry tied to the camp; BP typed the wrong way round refused; the same person screened twice and an existing patient both found, not made again; the camp's numbers). The first check found that a second screening of the same person made a new record, because the duplicate check names a sure match "same_person"; fixed before release. In the browser as the demo front desk at phone width: screened three people at the demo camp (one flagged, one normal, one referred), saw each result and the form clear, and the camp's numbers. A demo camp with these three people is now part of the Shilaj demo data.
+
 ## 22 Dec 2026 — Demo data in Health1 Shilaj
 
 - **People and places:** wards General (10 beds), Twin Sharing (6), Private Rooms (6) and ICU (6); Theatre 1, Theatre 2 and a cath lab; five doctors named "(demo)" seeing patients 8 am to 9 pm every day.

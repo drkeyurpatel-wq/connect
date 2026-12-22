@@ -439,5 +439,16 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.57b854162d6caa', 'Corrective action', 'સુધારાત્મક પગલું', 'सुधार कार्रवाई', false),
   ('w.e592a6a327026b', 'Preventive action', 'નિવારક પગલું', 'निवारक कार्रवाई', false),
   ('w.cc6cef633ee21a', 'The person is not a registered patient', 'આ વ્યક્તિ નોંધાયેલ દર્દી નથી', 'यह व्यक्ति पंजीकृत मरीज़ नहीं है', false),
-  ('w.28d1ecc7ab9e19', 'Download register (Excel)', 'રજિસ્ટર ડાઉનલોડ કરો (Excel)', 'रजिस्टर डाउनलोड करें (Excel)', false)
+  ('w.28d1ecc7ab9e19', 'Download register (Excel)', 'રજિસ્ટર ડાઉનલોડ કરો (Excel)', 'रजिस्टर डाउनलोड करें (Excel)', false),
+  ('nav.camps', 'Health camps', 'આરોગ્ય કેમ્પ', 'स्वास्थ्य शिविर', false),
+  ('w.df9fc305a7a199', 'Health camps', 'આરોગ્ય કેમ્પ', 'स्वास्थ्य शिविर', false),
+  ('w.5598b9afc17817', 'Screen a person', 'વ્યક્તિની તપાસ કરો', 'व्यक्ति की जाँच करें', false),
+  ('w.2e20037a5971fa', 'Save and screen the next person', 'સાચવો અને પછીની વ્યક્તિની તપાસ કરો', 'सहेजें और अगले व्यक्ति की जाँच करें', false),
+  ('w.38044fe210894a', 'Main complaint', 'મુખ્ય તકલીફ', 'मुख्य तकलीफ़', false),
+  ('w.30d02af6cb3b7d', 'Should see a doctor for', 'ડૉક્ટરને બતાવવું જોઈએ', 'डॉक्टर को दिखाना चाहिए', false),
+  ('w.2f3e54f1c2300f', 'No referral', 'રેફરલ નથી', 'रेफ़रल नहीं', false),
+  ('w.91721604210524', 'Weight (kg)', 'વજન (કિલો)', 'वज़न (किलो)', false),
+  ('w.20fbaa7c1bf32a', 'Height (cm)', 'ઊંચાઈ (સેમી)', 'लंबाई (सेमी)', false),
+  ('w.d5016c8d7127ae', 'Oxygen (%)', 'ઓક્સિજન (%)', 'ऑक्सीजन (%)', false),
+  ('w.d04d72ef4691b5', 'Sugar (mg/dL)', 'સુગર (mg/dL)', 'शुगर (mg/dL)', false)
 on conflict (key) do nothing;

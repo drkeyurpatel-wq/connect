@@ -286,6 +286,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
 - **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
 - **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Camp screening flags** use common screening limits (BP 140/90, sugar 200 random or 126 fasting, BMI 30, oxygen 94). Normal people get a record but no enquiry, so the call centre only calls those who need a doctor.
 - **One grievance register for every complaint.** Ward complaints keep their quick ward screen and flow into the register by themselves, so nothing is counted twice and the quality committee sees one list.
 - **Grievance target times** follow common NABH practice: acknowledge in 24 hours; resolve minor in 3 days, major in 7, critical in 2. They are target-time settings the quality team can change.
 - **Minor grievances close when resolved; major and critical need the unit head's or Medical Director's review.** No separate "quality" role exists yet; those two hold the review right.

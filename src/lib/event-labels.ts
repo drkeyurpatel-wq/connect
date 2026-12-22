@@ -90,6 +90,7 @@ const LABELS: Record<string, string> = {
   'programme.certificate.issued': 'Event certificate issued',
   'corporate.contract.ending': 'Corporate contract ending: renewal task made',
   'outcome.link.issued': 'Outcome questions sent to the patient\u2019s phone',
+  'camp.screened': 'Screened at a health camp',
   'grievance.received': 'Grievance received',
   'grievance.acknowledged': 'Grievance acknowledged',
   'grievance.assigned': 'Grievance given to someone',

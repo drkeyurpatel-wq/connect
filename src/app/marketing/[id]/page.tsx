@@ -44,6 +44,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
         <h1 className="break-words page-title">{c.name}</h1>
         <p className="text-sm text-slate-700">{CAMPAIGN_KIND[c.kind] ?? c.kind} · leads counted under {c.source?.name}{c.starts_on ? ` · from ${formatDateIST(c.starts_on)}` : ''}{c.ends_on ? ` to ${formatDateIST(c.ends_on)}` : ''}</p>
         {c.note ? <p className="mt-1 break-words text-sm text-slate-700">{c.note}</p> : null}
+        {c.kind === 'camp' ? <Link href={`/camps/${c.id}`} className="mt-3 inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">Screening at this camp</Link> : null}
       </section>
 
       {link && qr ? (
