@@ -1,5 +1,12 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Staff scoreboard
+
+- **Menu → Staff scoreboard** (managers) / **My scoreboard** (everyone else), `/scoreboard`: for the last 7 days, 30 days or this month, each person's work done, the share done in time, work late right now, and what they did: calls, appointments booked, confirm calls, OPD check-ins and outcomes, estimates, insurance requests, bedside rounds, family updates and leaflet links. Managers (unit head, CMD, medical director, team lead) see everyone at their centre; everyone else sees only their own card.
+- Counts come from the task list and the event log; nothing new is recorded. `0099_staff_scoreboard.sql` (`crm.staff_scoreboard`).
+
+How it was tested: database check as the demo CMD (whole team) and demo front desk (own row only); in the browser at phone width for both, including switching to the last 30 days.
+
 ## 22 Dec 2026 — Patient education library
 
 - **Settings → Patient leaflets and videos**: leaflets (plain text), videos and web pages, by stage (before the OPD visit, before an operation, after an operation, after going home, any time) and speciality, in English, Gujarati and Hindi, with "Checked by a doctor".
