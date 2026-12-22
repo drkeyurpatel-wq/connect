@@ -390,6 +390,21 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'health-plans', title: 'Health-check plans', group: 'Care', table: 'health_plan', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The health-check packages the desk can book: price, the tests (one per line), the consultations included, and who it suits. A change applies to checks booked from now on.',
+    columns: ['name', 'price_paise', 'for_gender', 'active'],
+    fields: [
+      centre(false), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'price_paise', label: 'Price (₹)', type: 'rupees', required: true },
+      { name: 'tests', label: 'Tests, one per line', type: 'longtext', required: true },
+      { name: 'includes', label: 'Also included (consultations, diet advice…)', type: 'text' },
+      { name: 'for_gender', label: 'For', type: 'select', required: true, options: [{ value: 'any', label: 'Everyone' }, { value: 'female', label: 'Women' }, { value: 'male', label: 'Men' }] },
+      { name: 'min_age', label: 'From age (optional)', type: 'number', min: 0, max: 120 },
+      { name: 'minutes', label: 'Takes about (minutes)', type: 'number', min: 30, max: 600, required: true },
+      { name: 'fasting', label: 'Come fasting', type: 'boolean' }, order, active,
+    ],
+  },
+  {
     key: 'education', title: 'Patient leaflets and videos', group: 'Care', table: 'education_item', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'What staff can send to a patient on a link: a leaflet in plain words, or a video or web page. Write it in English, and in Gujarati and Hindi where you can. Tick "Checked by a doctor" once a doctor has read it.',
     columns: ['title', 'stage', 'kind', 'reviewed', 'active'],

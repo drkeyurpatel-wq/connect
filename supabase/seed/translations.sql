@@ -495,5 +495,12 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.bd14ff982cbcf9', 'Call the day before admission', 'દાખલ થવાના આગલા દિવસે ફોન', 'भर्ती से एक दिन पहले फ़ोन', false),
   ('w.0b10cbeabe0ca9', 'Leaflets and videos', 'માહિતી પત્રિકા અને વિડિયો', 'जानकारी पत्र और वीडियो', false),
   ('w.477581030906ad', 'Send to the patient', 'દર્દીને મોકલો', 'मरीज़ को भेजें', false),
-  ('w.76175129e41991', 'Sent before', 'પહેલાં મોકલેલ', 'पहले भेजा गया', false)
+  ('w.76175129e41991', 'Sent before', 'પહેલાં મોકલેલ', 'पहले भेजा गया', false),
+  ('w.8b43f2d8a5d2c3', 'Health checks', 'હેલ્થ ચેકઅપ', 'हेल्थ चेकअप', false),
+  ('w.2584aa33a535c8', 'Book a health check', 'હેલ્થ ચેકઅપ બુક કરો', 'हेल्थ चेकअप बुक करें', false),
+  ('w.38a823b63077ae', 'All tests done', 'બધા ટેસ્ટ થઈ ગયા', 'सारे टेस्ट हो गए', false),
+  ('w.89f74221d75ab5', 'Report given, done', 'રિપોર્ટ આપ્યો, પૂરું', 'रिपोर्ट दी, पूरा', false),
+  ('w.2e712ef51b1444', 'Doctor reviewed the report', 'ડૉક્ટરે રિપોર્ટ જોયો', 'डॉक्टर ने रिपोर्ट देखी', false),
+  ('w.cb6da1f0abfa02', 'Confirmed on the phone', 'ફોન પર પુષ્ટિ થઈ', 'फ़ोन पर पुष्टि हुई', false),
+  ('w.d61ac03a3109c9', 'What is included', 'શું શામેલ છે', 'क्या शामिल है', false)
 on conflict (key) do nothing;

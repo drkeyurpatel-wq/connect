@@ -132,7 +132,7 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
-      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion' || t.subject_type === 'appointment' || t.subject_type === 'family_update_due',
+      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion' || t.subject_type === 'appointment' || t.subject_type === 'family_update_due' || t.subject_type === 'health_check',
       href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}`
         : t.subject_type === 'conversation' && t.subject_id ? `/inbox/${t.subject_id}`
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`
@@ -155,6 +155,7 @@ export default async function HomePage() {
         : t.subject_type === 'second_opinion' && t.subject_id ? `/opinions/${t.subject_id}`
         : t.subject_type === 'appointment' && t.subject_id ? `/appointments/${t.subject_id}`
         : t.subject_type === 'family_update_due' && t.subject_id ? `/inpatients/${t.subject_id}#family`
+        : t.subject_type === 'health_check' && t.subject_id ? `/health-checks/${t.subject_id}`
         : t.subject_type === 'corporate_account' && t.subject_id ? `/network/accounts/${t.subject_id}`
         : t.subject_type === 'readmission' && t.subject_id ? `/inpatients/${t.subject_id}`
         : t.subject_type === 'critical_result' && t.subject_id ? `/inpatients/${t.subject_id}#tests`

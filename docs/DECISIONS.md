@@ -286,6 +286,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
 - **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
 - **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Health-check prices are placeholders** until the owner sets them in Settings; the price is copied onto each booking so later changes do not alter booked checks.
 - **The scoreboard shows each person only their own card**; managers see the team. It counts work and steps, never money, and is for coaching, not pay.
 - **Education leaflets are general care advice**, written in plain words and marked "not yet checked by a doctor" until one ticks them. Staff see the mark when sending; patients do not.
 - **Family updates are short plain-word notes**, never reports or medicines; automatic ones only say where the patient is (theatre, ward, ICU, going home). Families read them on a signed link; WhatsApp sending waits for the provider.

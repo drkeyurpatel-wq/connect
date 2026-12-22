@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Health-check plans
+
+- **Settings → Health-check plans**: name, price, tests (one per line), what else is included, who it suits (everyone, women, men; from an age), how long it takes and whether to come fasting. Five starter plans (basic, executive, women's, senior citizen, heart) with **placeholder prices**.
+- **Menu → Health checks** (`/health-checks`): one day at a time; counts booked, here now, report awaited, done; one-tap steps Arrived → All tests done → Doctor reviewed the report → Report given, done; Did not come; Undo; cancel with a reason. "Paid by a company" for corporate checks.
+- **Booking** (`/health-checks/new`, or "Book a health check" on the patient's page): only plans that suit the person are offered.
+- **Calls and reminders**: the call centre gets "Call to confirm tomorrow's health check (fasting, time)" each morning; "All tests done" gives the front desk "Health check report ready: give it and book the doctor's review"; eleven months after a check is done the call centre gets "Call to book this year's health check" (closed when the next one is booked). Checks still booked after their day become "did not come".
+- `0100_health_checks.sql`; demo: Suresh Gohil's executive check today, Jayesh Modi's heart check tomorrow with its confirm call.
+
+How it was tested: rolled-back database checks (booking, the confirm call made and closed, report task made and closed, done with nothing left open, the yearly reminder held back while a later check exists). Browser at phone width as the demo front desk: the day board, "All tests done" with the report task appearing in My work, and a new booking with the plan's test list and fasting note.
+
 ## 22 Dec 2026 — Staff scoreboard
 
 - **Menu → Staff scoreboard** (managers) / **My scoreboard** (everyone else), `/scoreboard`: for the last 7 days, 30 days or this month, each person's work done, the share done in time, work late right now, and what they did: calls, appointments booked, confirm calls, OPD check-ins and outcomes, estimates, insurance requests, bedside rounds, family updates and leaflet links. Managers (unit head, CMD, medical director, team lead) see everyone at their centre; everyone else sees only their own card.

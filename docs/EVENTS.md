@@ -264,6 +264,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
 | `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
+| `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
 | `education.sent` | Leaflets or videos sent to a patient | `education_link_id`, `items`, `language` |
 | `family.update.posted`, `family.contact.added`, `family.contact.stopped`, `family.link.issued` | Family updates during a stay | `family_update_id`, `kind`, `source`, `family_contact_id`, `relation`, `family_link_id` |
 | `appointment.confirm_call` | The day-before call for an appointment | `appointment_id`, `outcome` (confirmed, not_reached, wants_change), `note` |
