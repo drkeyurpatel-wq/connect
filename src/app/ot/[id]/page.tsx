@@ -47,7 +47,7 @@ export default async function OtCasePage({ params }: { params: { id: string } })
         <p className="mt-2 break-words text-sm text-slate-700"><Link href={`/people/${c.person_id}`} className="font-medium text-brand">{c.full_name}</Link> · {c.health1_id} · {c.bed_code ? `bed ${c.bed_code}` : 'not admitted yet'}</p>
         <p className="break-words text-sm text-slate-700">Surgeon {c.consultant_name}{c.anaesthetist ? ` · anaesthetist ${c.anaesthetist}` : ''}</p>
         <p className="break-words text-sm text-slate-700">{c.equipment ? `Equipment: ${c.equipment} · ` : ''}Implant: {c.implant_ready === null ? 'not needed' : c.implant_ready ? 'confirmed' : 'not confirmed yet'}</p>
-        {c.admission_case_id && c.items_total ? <Link href={`/cases/${c.admission_case_id}/checklist`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Paperwork {c.items_ok} of {c.items_total} ready ({c.readiness_percent}%)</Link> : null}
+        {(permissions.has('checklist.work') || permissions.has('case.view')) && c.admission_case_id && c.items_total ? <Link href={`/cases/${c.admission_case_id}/checklist`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Paperwork {c.items_ok} of {c.items_total} ready ({c.readiness_percent}%)</Link> : null}
       </section>
 
       {canManage && steps.length > 0 ? (

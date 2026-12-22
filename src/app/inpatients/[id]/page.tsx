@@ -94,7 +94,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/people/${s.person_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Patient screen</Link>
           {s.current_bed_id ? <Link href={`/beds/${s.current_bed_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Bed</Link> : null}
-          {s.admission_case_id ? <Link href={`/cases/${s.admission_case_id}/checklist`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Paperwork list</Link> : null}
+          {(permissions.has('checklist.work') || permissions.has('case.view')) && s.admission_case_id ? <Link href={`/cases/${s.admission_case_id}/checklist`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Paperwork list</Link> : null}
         </div>
       </section>
 

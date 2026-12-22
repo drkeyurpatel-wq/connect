@@ -17,6 +17,8 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
     { key: 'beds_free', label: 'Beds free', href: '/beds', sub: `of ${v('beds_total')}` },
     { key: 'insurance_waiting', label: 'Insurance approvals waiting', href: '/cashless' },
     { key: 'admissions_tomorrow', label: 'Admissions tomorrow', href: '/cases', sub: v('preop_calls') ? `${v('preop_calls')} day-before calls to make` : undefined },
+    { key: 'hc_today', label: 'Health checks today', href: '/health-checks', sub: v('hc_reports') ? `${v('hc_reports')} reports awaited` : undefined },
+    { key: 'visitors_inside', label: 'Visitors inside now', href: '/visitors' },
   ] };
   const callCentre: Group = { title: 'Call centre today', tiles: [
     { key: 'leads_today', label: 'New enquiries today', href: '/leads' },
@@ -27,6 +29,7 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
     { key: 'booked_today', label: 'Appointments booked today', href: '/appointments', tone: 'good' },
     { key: 'followups_due', label: 'Follow-up calls due', href: '/followups' },
     { key: 'opinions_open', label: 'Second opinions open', href: '/opinions' },
+    { key: 'homecare_visits', label: 'Home visits due', href: '/home-care', sub: v('homecare_accept') ? `${v('homecare_accept')} requests to accept` : undefined, tone: late('homecare_accept') },
   ] };
   const hospital: Group = { title: 'In hospital today', tiles: [
     { key: 'inpatients', label: 'In-patients', href: '/inpatients', sub: `${v('beds_free')} of ${v('beds_total')} beds free` },
@@ -35,6 +38,7 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
     { key: 'going_home', label: 'Fit to go home', href: '/discharge' },
     { key: 'admissions_tomorrow', label: 'Admissions tomorrow', href: '/cases', sub: v('preop_calls') ? `${v('preop_calls')} day-before calls open` : undefined },
     { key: 'insurance_waiting', label: 'Insurance approvals waiting', href: '/cashless' },
+    { key: 'visitors_inside', label: 'Visitors inside now', href: '/visitors' },
   ] };
   const manager: Group[] = [
     { title: 'Enquiry to OPD today', tiles: [
@@ -72,6 +76,7 @@ const NEED: Record<string, string> = {
   '/appointments': 'appointment.view', '/opd': 'opd.view', '/daycare': 'daycare.view', '/beds': 'bed.view', '/cashless': 'cashless.view', '/cases': 'case.view',
   '/leads': 'lead.view', '/followups': 'followup.view', '/opinions': 'opinion.view', '/inpatients': 'bed.view', '/admissions': 'bed.view', '/ot': 'ot.view',
   '/discharge': 'bed.view', '/grievances': 'grievance.view', '/cockpit/late': 'cockpit.view',
+  '/health-checks': 'appointment.view', '/visitors': 'visitor.scan', '/home-care': 'followup.view',
 };
 function allowed(href: string, has: (p: string) => boolean) {
   const path = href.split('?')[0];

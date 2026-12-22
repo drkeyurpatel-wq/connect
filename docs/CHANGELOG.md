@@ -1,5 +1,11 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Wrap-up: full check, home tiles, go-live checklist
+
+- **Whole-app check** signed in as four roles (CMD, all desks, front desk, doctor): about 1,000 page opens, every link followed. One fault found and fixed: the pre-admission checklist link on the bed, in-patient and theatre pages showed to roles that cannot open it ("This page is not here"). It now shows only to roles that work on checklists, and the room and theatre coordinators (who own checklist items but cannot open admission cases) can now open the checklist itself.
+- **Home tiles** for the newer screens: health checks today (with reports awaited) and visitors inside now on the front desk and hospital desks; home visits due (with requests to accept) on the call centre and follow-up desk. `0104_home_numbers_more.sql`.
+- **`docs/GO-LIVE.md`**: what has to happen before real use (merge to main, clear the demo data, real wards, beds, doctors, staff and prices).
+
 ## 22 Dec 2026 — Knowledge base and call scripts
 
 - **Menu → Knowledge base** (`/knowledge`), for everyone: call scripts, answers for patients, hospital rules and how-tos, with search and a filter by kind. Articles for your own desk come first. Articles open in large type with "Say" lines shown as words to read out.

@@ -64,7 +64,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
           <Link href={`/people/${stay.person_id}`} className="mt-1 block break-words text-lg font-medium text-brand">{bed.full_name}</Link>
           <p className="text-sm text-slate-700">{bed.health1_id} · {bed.consultant_name}{bed.payer_type ? ` · ${PAYER_LABEL[bed.payer_type] ?? bed.payer_type}` : ''}</p>
           <p className="text-sm text-slate-700">Day {bed.day_of_stay ?? 1} · in bed since {formatDateTimeIST(stay.admitted_at)}</p>
-          {stay.admission_case_id ? <Link href={`/cases/${stay.admission_case_id}/checklist`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Paperwork list</Link> : null}
+          {(permissions.has('checklist.work') || permissions.has('case.view')) && stay.admission_case_id ? <Link href={`/cases/${stay.admission_case_id}/checklist`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Paperwork list</Link> : null}
           {!bed.ward_accepted_at && canAdmit && bed.admission_id ? <div className="mt-3"><WardAcceptButton admissionId={bed.admission_id} /></div> : null}
           {bed.ward_accepted_at ? <p className="mt-2 text-sm text-slate-600">Received in ward {formatDateTimeIST(bed.ward_accepted_at)}</p> : null}
           {canManage && bed.admission_id ? (

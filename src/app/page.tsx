@@ -78,8 +78,11 @@ export default async function HomePage() {
     }
 
     // Today's tiles for this role, each opening the list behind it.
-    const { data: hn } = await createClient().schema('crm').rpc('home_numbers', { p_centre: role.centre_id ?? null });
-    homeNumbers = (hn ?? {}) as HomeNumbers;
+    const crmHome = createClient().schema('crm');
+    const [{ data: hn }, { data: hm }] = await Promise.all([
+      crmHome.rpc('home_numbers', { p_centre: role.centre_id ?? null }), crmHome.rpc('home_numbers_more', { p_centre: role.centre_id ?? null }),
+    ]);
+    homeNumbers = { ...((hn ?? {}) as HomeNumbers), ...((hm ?? {}) as HomeNumbers) };
     widgetGroups = tilesFor(role.role_code, has, homeNumbers, !!doctor);
     // The manager rail repeats some tiles; keep it only for roles without tiles.
     if (widgetGroups.length > 0) stages = [];
