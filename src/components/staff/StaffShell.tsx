@@ -27,7 +27,7 @@ export async function StaffShell({ profile, activeRole, children }: {
     { label: t('nav.group.stay', 'In hospital'), items: [
       ...item(has('bed.view'), '/admissions', 'nav.arrivals', 'Arrivals'), ...item(has('bed.view'), '/beds', 'nav.beds', 'Beds'),
       ...item(has('bed.view'), '/inpatients', 'nav.inpatients', 'In-patients'), ...item(has('bed.view') && has('stay.service'), '/rounds', 'nav.rounds', 'Rounds'),
-      ...item(has('ot.view'), '/ot', 'nav.ot', 'Theatre'), ...item(has('daycare.view'), '/daycare', 'nav.daycare', 'Day-care'), ...item(has('order.view'), '/diagnostics', 'nav.diagnostics', 'Lab and radiology'),
+      ...item(has('ot.view'), '/ot', 'nav.ot', 'Theatre'), ...item(has('daycare.view'), '/daycare', 'nav.daycare', 'Day-care'), ...item(has('visitor.scan'), '/visitors', 'nav.visitors', 'Visitor gate'), ...item(has('order.view'), '/diagnostics', 'nav.diagnostics', 'Lab and radiology'),
       ...item(has('cashless.view'), '/cashless', 'nav.cashless', 'Insurance'), ...item(has('bed.view'), '/complaints', 'nav.complaints', 'Complaints'), ...item(has('grievance.view'), '/grievances', 'nav.grievances', 'Grievance register'), ...item(has('bed.view'), '/discharge', 'nav.discharge', 'Discharge'),
     ] },
     { label: t('nav.group.after', 'After going home'), items: [

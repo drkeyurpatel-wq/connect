@@ -13,6 +13,7 @@ import { addDays } from '@/lib/appointments';
 import { FitForm, PlanDischargeForm } from '../../discharge/DischargeForms';
 import { OrderForm, OrderStepButton } from '../../diagnostics/OrderForms';
 import { FamilyCard } from './FamilyCard';
+import { VisitorCard } from './VisitorCard';
 import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm, CloseOpinionForm, OpinionForm } from '../StayForms';
 
 type Stay = StayRow & {
@@ -233,6 +234,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
       </section>
 
       <div className="mt-4"><FamilyCard stayId={s.id} canSend={permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} home={false} /></div>
+      <div className="mt-4"><VisitorCard stayId={s.id} canIssue={permissions.has('visitor.scan') || permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} inHospital /></div>
 
       {permissions.has('cashless.view') ? (
         <div className="mt-4"><InsurancePanel stayId={s.id} caseId={s.admission_case_id ?? undefined} payerType={s.payer_type} canManage={permissions.has('cashless.manage')} /></div>

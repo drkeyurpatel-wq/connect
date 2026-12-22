@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Visitor and attendant passes
+
+- **Settings → Visiting hours**: times for wards and for ICUs (starting values: wards 10 am–12 pm and 5–8 pm, 2 at the bedside; ICU 11–11:30 am and 6–6:30 pm, 1 at the bedside) and how many visitors at once.
+- **On the in-patient page, "Attendant and visitor passes"**: give an attendant pass (comes and goes any time; a new one stops the old) or a visitor pass (today only, visiting hours). Each pass is a link with a QR code shown once, plus an 8-letter pass code. Stop a pass with one tap.
+- **The visitor's page** (`/g/…`, no sign-in): their QR code and pass code, the patient's first name, ward and bed, visiting hours.
+- **Menu → Visitor gate** (`/visitors`): scan with the phone camera or type the code, Coming in / Going out. Answers: allowed in, not visiting hours now, room full, patient has gone home, pass stopped or ended, pass not known. Shows who is inside now, let in and turned back since midnight. New role **Security / gate**.
+- `0101_visitor_passes.sql`. Every scan is kept in `crm.visitor_scan`.
+
+How it was tested: rolled-back database checks (attendant let in, visitor outside hours, unknown code, old attendant pass stopped when a new one is given, visitor page). Browser at phone width as the demo front desk: made an attendant and a visitor pass for Ramesh Trivedi, opened the visitor's page, checked both at the gate, saw the counts and "Inside now" change, and checked the attendant out.
+
 ## 22 Dec 2026 — Health-check plans
 
 - **Settings → Health-check plans**: name, price, tests (one per line), what else is included, who it suits (everyone, women, men; from an age), how long it takes and whether to come fasting. Five starter plans (basic, executive, women's, senior citizen, heart) with **placeholder prices**.

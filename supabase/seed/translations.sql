@@ -502,5 +502,17 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.89f74221d75ab5', 'Report given, done', 'રિપોર્ટ આપ્યો, પૂરું', 'रिपोर्ट दी, पूरा', false),
   ('w.2e712ef51b1444', 'Doctor reviewed the report', 'ડૉક્ટરે રિપોર્ટ જોયો', 'डॉक्टर ने रिपोर्ट देखी', false),
   ('w.cb6da1f0abfa02', 'Confirmed on the phone', 'ફોન પર પુષ્ટિ થઈ', 'फ़ोन पर पुष्टि हुई', false),
-  ('w.d61ac03a3109c9', 'What is included', 'શું શામેલ છે', 'क्या शामिल है', false)
+  ('w.d61ac03a3109c9', 'What is included', 'શું શામેલ છે', 'क्या शामिल है', false),
+  ('w.594d36cf60d124', 'Visitor gate', 'મુલાકાતી ગેટ', 'आगंतुक गेट', false),
+  ('w.4dfcba65eca17e', 'Coming in', 'અંદર આવે છે', 'अंदर आ रहे हैं', false),
+  ('w.e8813335851bc5', 'Going out', 'બહાર જાય છે', 'बाहर जा रहे हैं', false),
+  ('w.6ebbb6992075fd', 'Allowed in', 'અંદર જવા દો', 'अंदर जाने दें', false),
+  ('w.11072462225080', 'Not visiting hours now', 'હમણાં મુલાકાતનો સમય નથી', 'अभी मिलने का समय नहीं है', false),
+  ('w.7df5c728e15520', 'Attendant and visitor passes', 'સાથી અને મુલાકાતી પાસ', 'अटेंडेंट और आगंतुक पास', false),
+  ('w.9df9beea0443c2', 'Give a pass', 'પાસ આપો', 'पास दें', false),
+  ('w.8c7d8f5ad846e6', 'Make the pass', 'પાસ બનાવો', 'पास बनाएँ', false),
+  ('w.ef323328a2f7e2', 'Stop pass', 'પાસ બંધ કરો', 'पास बंद करें', false),
+  ('w.060bf2d587991d', 'Check', 'તપાસો', 'जाँचें', false),
+  ('w.fa28d04a0bfeaf', 'inside now', 'હમણાં અંદર', 'अभी अंदर', false),
+  ('w.b6ea79bab0cef0', 'turned back', 'પાછા મોકલ્યા', 'वापस भेजे', false)
 on conflict (key) do nothing;

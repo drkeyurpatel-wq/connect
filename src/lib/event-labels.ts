@@ -94,6 +94,8 @@ const LABELS: Record<string, string> = {
   'daycare.booked': 'Day-care booked',
   'family.update.posted': 'Update sent to the family',
   'education.sent': 'Leaflets or videos sent',
+  'visitor.pass.issued': 'Visitor or attendant pass given',
+  'visitor.pass.stopped': 'Visitor or attendant pass stopped',
   'health_check.booked': 'Health check booked',
   'health_check.confirmed': 'Health check confirmed on the phone',
   'health_check.arrived': 'Came for the health check',

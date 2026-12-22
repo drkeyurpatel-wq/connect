@@ -390,6 +390,15 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'visiting-hours', title: 'Visiting hours', group: 'Care', table: 'visiting_hours', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'When visitors may come in, for wards and for ICUs, and how many may be at the bedside at once. Write times as 10:00-12:00, 17:00-20:00 (India time). A row with no centre applies to every centre without its own. Attendants may come and go at any time.',
+    columns: ['ward_kind', 'slots', 'max_visitors', 'active'],
+    fields: [
+      centre(false), { name: 'ward_kind', label: 'For', type: 'select', required: true, options: [{ value: 'ward', label: 'Wards and rooms' }, { value: 'icu', label: 'ICU' }] },
+      { name: 'slots', label: 'Visiting times', type: 'text', required: true }, { name: 'max_visitors', label: 'Visitors at the bedside at once', type: 'number', min: 1, max: 10, required: true }, order, active,
+    ],
+  },
+  {
     key: 'health-plans', title: 'Health-check plans', group: 'Care', table: 'health_plan', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'The health-check packages the desk can book: price, the tests (one per line), the consultations included, and who it suits. A change applies to checks booked from now on.',
     columns: ['name', 'price_paise', 'for_gender', 'active'],
