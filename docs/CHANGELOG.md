@@ -1,5 +1,17 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Day-care (chemotherapy, infusion, transfusion, dialysis chairs)
+
+- **Settings → Day-care chairs**: chairs and couches by centre and use.
+- **In hospital → Day-care** (`/daycare`): one day at a time. Each chair lists its sessions with time, patient, purpose, course number and doctor, plus the counts for booked, waiting, in the chair, done and did not come. One-tap steps: Arrived, In the chair, Done, Did not come, Undo. "Late" shows 15 minutes after the start with nobody here.
+- **Booking** (`/daycare/new`, or Book day-care on the patient's page): one session or a course (up to 24 sessions, 1 to 90 days apart). Every date is checked for a clash on the chair first; if any clashes, nothing is booked and the dates are named.
+- **Session page**: times of each step, the whole course, and cancel this session or the rest of the course with a reason.
+- **Every morning (09:00)**: "Call to confirm tomorrow's day-care" for the front desk for each session tomorrow (6 hours, then to the unit head). Sessions still "booked" after their day become "did not come". The confirm task closes by itself when the patient arrives or the session is cancelled.
+- A patient booked under a doctor in day-care now counts as that doctor's own patient. Doctors see their patients' sessions but cannot change them.
+- `0092_daycare.sql` (+`0092b`); rights "See day-care bookings" and "Book and run day-care sessions"; Patient 360 shows the next sessions.
+
+How it was tested: rolled-back database checks (a 3-session course 21 days apart got the right dates; a clash on the second date was refused, naming the date; the morning job made one confirm task, closed when the patient arrived; steps out of order and a cancel without a reason refused; cancelling the rest of a course). In the browser at phone width as the demo front desk: the board, Arrived on a patient, booking a 3-session course 28 days apart, and a clash refused with the date; the confirm task in My work opening its session. As the demo doctor: the first look showed his own chemo patient missing, because day-care was not yet counted in "own patients"; fixed in 0092b and checked again. Shilaj demo data now has three chairs, a 6-session chemotherapy course in the chair today, an infusion today and a transfusion tomorrow.
+
 ## 22 Dec 2026 — Questionnaire days and certificate names on screen
 
 - **Settings → Outcome questionnaires:** each questionnaire now has "Days after going home" (for example 90, 180, 365), shown in the list and editable. Whole days from 1 to 730; repeats are dropped and the days are put in order.

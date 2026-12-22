@@ -89,6 +89,16 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'daycare-chairs', title: 'Day-care chairs', group: 'Places', table: 'daycare_chair', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'Chairs and couches for chemotherapy, infusions, transfusions, dialysis and short procedures. Patients are booked onto them by time under Day-care.',
+    columns: ['name', 'centre_id', 'kind', 'active'],
+    fields: [
+      centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'kind', label: 'Used for', type: 'select', required: true, options: [{ value: 'chemo', label: 'Chemotherapy' }, { value: 'infusion', label: 'Infusion' }, { value: 'transfusion', label: 'Blood transfusion' }, { value: 'dialysis', label: 'Dialysis' }, { value: 'procedure', label: 'Short procedure' }, { value: 'other', label: 'Other' }] },
+      order, active,
+    ],
+  },
+  {
     key: 'staff', title: 'Staff', group: 'People', table: 'staff', permission: 'staff.manage', orderBy: 'full_name',
     intro: 'Everyone who signs in. After adding a person, give them a role, then send them a PIN link.',
     columns: ['full_name', 'centre_id', 'mobile', 'active'],

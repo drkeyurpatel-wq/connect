@@ -11,6 +11,7 @@ import { UndoMergeForm } from './PersonForms';
 import { setConsent } from '../actions';
 import { DocumentsCard } from './documents/DocumentsCard';
 import { LoyaltyBox } from './LoyaltyBox';
+import { DaycareBox } from './DaycareBox';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -153,6 +154,7 @@ export default async function PersonPage({ params, searchParams }: { params: { i
 
         <div className="space-y-4">
           {permissions.has('loyalty.view') ? <LoyaltyBox personId={person.id} canManage={permissions.has('loyalty.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
+          {permissions.has('daycare.view') ? <DaycareBox personId={person.id} canManage={permissions.has('daycare.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
 
           {journeys.length > 0 || canStart.length > 0 ? (
             <Card title="Journey">
