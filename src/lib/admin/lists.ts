@@ -335,6 +335,9 @@ export const LISTS: ListDef[] = [
     fields: [
       { name: 'questionnaire_id', label: 'Questionnaire', type: 'lookup', required: true, lookup: { table: 'outcome_questionnaire', label: 'name' } },
       { name: 'label', label: 'The question, as it is asked', type: 'text', required: true },
+      { name: 'patient_label', label: 'The question as the patient reads it on their phone', type: 'text', help: 'For example: How much pain do you have now? Empty: the wording above is shown.' },
+      { name: 'patient_label_gu', label: 'Patient wording in Gujarati', type: 'text' },
+      { name: 'patient_label_hi', label: 'Patient wording in Hindi', type: 'text' },
       { name: 'code', label: 'Short name (small letters)', type: 'text', required: true, help: 'For example: pain. Small letters, numbers and _ only.' },
       { name: 'kind', label: 'Answer', type: 'select', required: true, options: [{ value: 'scale', label: 'A number from 0 to 10' }, { value: 'yes_no', label: 'Yes or No' }] },
       { name: 'higher_is_better', label: 'A higher number, or Yes, is good news', type: 'boolean', help: 'Switch off for questions like pain, where a lower number is better.' },

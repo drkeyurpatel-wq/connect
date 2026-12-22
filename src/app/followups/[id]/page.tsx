@@ -7,6 +7,7 @@ import { todayIST } from '@/lib/appointments';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { FollowupForm } from '../FollowupForm';
 import { OutcomeForm, type OutcomeQuestion } from '../OutcomeForm';
+import { OutcomeLinkForm } from '../OutcomeLinkForm';
 
 type Row = {
   id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; consultant_name: string | null; title: string; kind: string; step_code: string; due_on: string;
@@ -61,6 +62,10 @@ export default async function FollowupPage({ params }: { params: { id: string } 
                 <>
                   <h2 className="mb-3 text-base font-semibold">Ask these on the call</h2>
                   <OutcomeForm followupId={f.id} questions={questions} />
+                  <details className="mt-4 rounded-lg border border-slate-200 p-3">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Send the questions to the patient&apos;s phone instead</summary>
+                    <div className="mt-3"><OutcomeLinkForm followupId={f.id} /></div>
+                  </details>
                   <details className="mt-4 rounded-lg border border-slate-200 p-3">
                     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Could not ask the questions</summary>
                     <div className="mt-3"><FollowupForm followupId={f.id} kind="call" minDate={todayIST()} /></div>

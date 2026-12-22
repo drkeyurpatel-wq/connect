@@ -89,6 +89,7 @@ const LABELS: Record<string, string> = {
   'followup.due': 'Follow-up call due',
   'programme.certificate.issued': 'Event certificate issued',
   'corporate.contract.ending': 'Corporate contract ending: renewal task made',
+  'outcome.link.issued': 'Outcome questions sent to the patient\u2019s phone',
   'grievance.received': 'Grievance received',
   'grievance.acknowledged': 'Grievance acknowledged',
   'grievance.assigned': 'Grievance given to someone',

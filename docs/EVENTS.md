@@ -261,6 +261,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `document.link.issued` | Staff make the patient's documents link (the old one stops) | `document_link_id` |
 | `document.link.revoked` | Staff stop the patient's documents link | (none) |
 | `corporate.contract.ending` | A corporate contract ends within 60 days and a renewal task is made (nightly) | `corporate_account_id`, `contract_id`, `ends_on`, `task_id` |
+| `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
 | `grievance.received` | A grievance is recorded, or a ward complaint enters the register | `grievance_id`, `ref_no`, `channel`, `category`, `severity` (`complaint_id` for ward complaints) |
 | `grievance.acknowledged` / `assigned` / `investigated` / `resolved` / `closed` / `reopened` | A step on a grievance | `grievance_id`, `ref_no`, `severity` |
 | `loyalty.card.issued` | A loyalty card is issued | `loyalty_card_id`, `tier`, `fee_paise`, `members` |

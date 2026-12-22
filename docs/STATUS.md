@@ -39,7 +39,6 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 
 ## 3. Not built yet (no outside wait)
 
-- Patients answering outcome questions on their own phone.
 - Changing a questionnaire's days and the certificate signature names on screen.
 - Camp screening capture (the camp list exists; screening results are not recorded).
 - Separate development and staging databases (there is one live database today).

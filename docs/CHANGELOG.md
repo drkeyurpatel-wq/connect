@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Patients answer outcome questions on their own phone
+
+- **On a day 90/180/365 outcome follow-up**, besides asking on a call, the desk can tap **Send the questions to the patient's phone instead**: a link with a QR code, shown once, to send on WhatsApp. It works until 30 days after the follow-up is due (at least 7 days); a new link stops the old one.
+- **The patient's page** (`/q/<link>`, no sign-in): one question per card with big 0–10 or Yes/No buttons, in English, Gujarati or Hindi by the patient's language, an optional "anything worrying you?" box and "Please call me back". Missing answers are named before sending; after sending, the page says the answers reached the doctor's team, and opening it again says they are already answered.
+- **Same result as a call:** the answers are scored the same way, the follow-up closes, and a worry or call-back request closes it as a concern and gives the doctor's team the usual concern task. History shows "answered by the patient".
+- **Patient wording:** each question now has patient wording ("Can you walk without a stick?") in English, Gujarati and Hindi, filled in for all 25 questions and editable in Settings → Outcome questions. Staff wording is unchanged.
+- `0090_outcome_link.sql`.
+
+How it was tested: rolled-back database checks (link made by the follow-up desk; page opened without sign-in shows 5 questions in patient wording and Gujarati; incomplete answers refused; full answers with a call-back saved a score, closed the follow-up as a concern and made the concern task; a second answer refused; a wrong link shows nothing). In the browser at phone width: made the link from the follow-up screen, answered on the patient page (missing answer named, then sent), reloaded to "already answered", checked the follow-up and concern task, and opened a Gujarati patient's page. The generic "0 = none, 10 = worst" line under each scale was removed because it contradicted questions like "satisfied". Practice records removed.
+
 ## 21 Dec 2026 — Contract renewal reminders and outcome scores by doctor
 
 - **Corporate contracts:** 60 days before a contract ends, the account's owner (or the marketing head) gets "Renew the contract with <company> (ends <date>)" in My work, due 14 days before the end and opening the corporate account. A nightly job raises it once per contract; none is raised when a newer contract has already been entered. Late ones go to the unit head.
