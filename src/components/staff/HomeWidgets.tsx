@@ -1,0 +1,102 @@
+import Link from 'next/link';
+
+export type HomeNumbers = Record<string, number>;
+type Tile = { key: string; label: string; href: string; sub?: string; tone?: 'late' | 'warn' | 'good' };
+type Group = { title: string; tiles: Tile[] };
+
+/** Which tiles each kind of role sees on its home screen. Every tile opens the list behind its number. */
+export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeNumbers, isDoctor: boolean): Group[] {
+  const v = (k: string) => Number(n[k] ?? 0);
+  const late = (k: string): Tile['tone'] => (v(k) > 0 ? 'late' : undefined);
+  const frontDesk: Group = { title: 'Front desk today', tiles: [
+    { key: 'appts_today', label: 'Appointments today', href: '/appointments', sub: `${v('appts_to_arrive')} still to arrive` },
+    { key: 'opd_waiting', label: 'Waiting in OPD now', href: '/opd', tone: v('opd_waiting') > 5 ? 'warn' : undefined },
+    { key: 'opd_seen', label: 'Seen by a doctor', href: '/opd' },
+    { key: 'daycare_today', label: 'Day-care today', href: '/daycare', sub: `${v('daycare_in_chair')} in the chair` },
+    { key: 'confirm_calls', label: 'Confirm calls to make', href: '/?show=calls', tone: late('confirm_calls') },
+    { key: 'beds_free', label: 'Beds free', href: '/beds', sub: `of ${v('beds_total')}` },
+    { key: 'insurance_waiting', label: 'Insurance approvals waiting', href: '/cashless' },
+    { key: 'admissions_tomorrow', label: 'Admissions tomorrow', href: '/cases', sub: v('preop_calls') ? `${v('preop_calls')} day-before calls to make` : undefined },
+  ] };
+  const callCentre: Group = { title: 'Call centre today', tiles: [
+    { key: 'leads_today', label: 'New enquiries today', href: '/leads' },
+    { key: 'leads_not_called', label: 'Not called yet', href: '/leads', tone: late('leads_not_called') },
+    { key: 'lead_calls_due', label: 'Calls due now', href: '/', sub: v('lead_calls_late') ? `${v('lead_calls_late')} late` : 'none late', tone: late('lead_calls_late') },
+    { key: 'confirm_calls', label: 'Confirm tomorrow\u2019s appointments', href: '/', sub: `${v('appts_tomorrow')} booked for tomorrow` },
+    { key: 'no_show_calls', label: 'Did not come: call back', href: '/', tone: late('no_show_calls') },
+    { key: 'booked_today', label: 'Appointments booked today', href: '/appointments', tone: 'good' },
+    { key: 'followups_due', label: 'Follow-up calls due', href: '/followups' },
+    { key: 'opinions_open', label: 'Second opinions open', href: '/opinions' },
+  ] };
+  const hospital: Group = { title: 'In hospital today', tiles: [
+    { key: 'inpatients', label: 'In-patients', href: '/inpatients', sub: `${v('beds_free')} of ${v('beds_total')} beds free` },
+    { key: 'admissions_today', label: 'Admitted today', href: '/admissions' },
+    { key: 'ot_today', label: 'Theatre cases today', href: '/ot' },
+    { key: 'going_home', label: 'Fit to go home', href: '/discharge' },
+    { key: 'admissions_tomorrow', label: 'Admissions tomorrow', href: '/cases', sub: v('preop_calls') ? `${v('preop_calls')} day-before calls open` : undefined },
+    { key: 'insurance_waiting', label: 'Insurance approvals waiting', href: '/cashless' },
+  ] };
+  const manager: Group[] = [
+    { title: 'Enquiry to OPD today', tiles: [
+      { key: 'leads_today', label: 'New enquiries', href: '/leads', sub: `${v('leads_not_called')} not called yet`, tone: late('leads_not_called') },
+      { key: 'booked_today', label: 'Appointments booked', href: '/appointments' },
+      { key: 'appts_today', label: 'Appointments today', href: '/appointments', sub: `${v('appts_to_arrive')} still to arrive` },
+      { key: 'opd_seen', label: 'Seen in OPD', href: '/opd', sub: `${v('opd_waiting')} waiting now` },
+      { key: 'advised_today', label: 'Advised admission', href: '/cases', sub: `${v('cases_deciding')} still deciding` },
+      { key: 'daycare_today', label: 'Day-care sessions', href: '/daycare' },
+    ] },
+    hospital,
+    { title: 'Needs attention', tiles: [
+      { key: 'tasks_late', label: 'Late work', href: '/cockpit/late', sub: `of ${v('tasks_open')} open`, tone: late('tasks_late') },
+      { key: 'grievances_open', label: 'Open grievances', href: '/grievances', tone: late('grievances_open') },
+      { key: 'followups_due', label: 'Follow-up calls due', href: '/followups' },
+      { key: 'opinions_open', label: 'Second opinions open', href: '/opinions' },
+    ] },
+  ];
+  const keep = (g: Group[]) => g.map((x) => ({ ...x, tiles: x.tiles.filter((t) => allowed(t.href, has)) })).filter((x) => x.tiles.length > 0);
+  if (isDoctor) return keep([{ title: 'My patients today', tiles: [
+    { key: 'opinions_open', label: 'Second opinions for me', href: '/opinions', tone: late('opinions_open') },
+    { key: 'daycare_today', label: 'My day-care sessions', href: '/daycare' },
+    { key: 'ot_today', label: 'My theatre cases', href: '/ot' },
+    { key: 'inpatients', label: 'My in-patients', href: '/inpatients' },
+    { key: 'cases_deciding', label: 'Advised, still deciding', href: '/cases' },
+    { key: 'followups_due', label: 'Follow-up calls due', href: '/followups' },
+  ] }]);
+  if (['cmd', 'unit_head', 'medical_director', 'app_admin', 'team_lead'].includes(roleCode)) return keep(manager);
+  if (['call_centre_agent', 'call_centre_head', 'followup_desk'].includes(roleCode)) return keep([callCentre]);
+  if (['nursing_incharge', 'room_coordinator', 'ot_coordinator', 'admission_desk', 'cashless_desk', 'billing'].includes(roleCode)) return keep([hospital]);
+  return keep([frontDesk]);
+}
+
+const NEED: Record<string, string> = {
+  '/appointments': 'appointment.view', '/opd': 'opd.view', '/daycare': 'daycare.view', '/beds': 'bed.view', '/cashless': 'cashless.view', '/cases': 'case.view',
+  '/leads': 'lead.view', '/followups': 'followup.view', '/opinions': 'opinion.view', '/inpatients': 'bed.view', '/admissions': 'bed.view', '/ot': 'ot.view',
+  '/discharge': 'bed.view', '/grievances': 'grievance.view', '/cockpit/late': 'cockpit.view',
+};
+function allowed(href: string, has: (p: string) => boolean) {
+  const path = href.split('?')[0];
+  return path === '/' || !NEED[path] || has(NEED[path]);
+}
+
+export function HomeWidgets({ groups, n }: { groups: Group[]; n: HomeNumbers }) {
+  if (groups.length === 0) return null;
+  const tone = { late: 'text-red-700', warn: 'text-amber-700', good: 'text-emerald-700' } as const;
+  return (
+    <div className="mb-6 space-y-4">
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h2 className="text-base font-semibold text-slate-800">{g.title}</h2>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {g.tiles.map((t) => (
+              <Link key={`${g.title}-${t.key}`} href={t.href.startsWith('/?') ? '/' : t.href} className="card block p-3 transition hover:border-brand">
+                <span className={`block text-3xl font-semibold leading-tight ${t.tone ? tone[t.tone] : ''}`}>{Number(n[t.key] ?? 0)}</span>
+                <span className="block text-sm font-medium text-slate-700">{t.label}</span>
+                {t.sub ? <span className="block text-xs text-slate-500">{t.sub}</span> : null}
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

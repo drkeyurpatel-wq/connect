@@ -1,5 +1,16 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — The whole patient journey, dashboards on every home screen, day-before calls
+
+- **Journey map** (`/people/<id>/journey`, button "See the whole journey" on every patient): 15 steps from the first enquiry (with the campaign and landing page) to the last follow-up call, each with its time and a link to the screen where it was done. Anyone who may open the patient sees that each step happened; a step links only if the role can open that screen.
+- **Home tiles for every role**, each opening its list: front desk (appointments, waiting, seen, day-care, confirm calls, beds, insurance, admissions tomorrow), call centre (new, not called, calls due and late, confirm calls, no-shows, booked today, follow-ups), doctor (own second opinions, day-care, theatre, in-patients, deciding, follow-ups), unit head / CMD / medical director (enquiry to OPD, in hospital, needs attention). `crm.home_numbers`.
+- **Confirm call**: every hour from 08:40 to 19:40 the call centre gets "Call to confirm tomorrow's appointment" for each appointment tomorrow; the appointment page records Confirmed / Could not reach / Wants another time.
+- **Day-before-admission call**: the admission desk gets "Call the day before admission: fasting, documents, time to come" for each admission planned tomorrow; the case page has the checklist and the outcome.
+- **Demo**: Meena Desai's finished 30-day story (Instagram landing page to follow-up), Kiran Shah as a fresh enquiry to click through live (`docs/DEMO-JOURNEY.md`), two appointments tomorrow with confirm calls, logins for the call centre and admission desk, and the all-desks login renamed "Demo All Desks".
+- `0094_day_before_calls.sql`, `0095_journey_map.sql`, `0096_home_numbers.sql`, `supabase/seed/demo/03_story.sql`.
+
+How it was tested: database checks of each call and the journey map for the front desk and CMD; in the browser on a build made exactly like Vercel's (no settings): tiles for front desk, call centre, CMD and doctor, a tile opening its list, Meena's journey (15 of 15, ten steps linked for the front desk), a step opening its screen, and the confirm call saved as "Could not reach" with the call kept open. Outpatient tests are advised at the OPD visit (orders are for in-patients), so the journey's test step reads that outcome.
+
 ## 22 Dec 2026 — Preview works; teleconsult and second opinion
 
 - **The Vercel preview now signs in.** The Supabase address and publishable key (both public) are fallbacks in `src/lib/supabase/public-config.ts` when the environment does not set them. Environment variables still win. The server key is not included; the patient document download still needs it in Vercel.

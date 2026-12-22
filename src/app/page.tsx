@@ -10,6 +10,7 @@ import { getPermissions } from '@/lib/staff';
 import { todayIST } from '@/lib/appointments';
 import { minutes, openLink, percent, type CentreRow } from '@/lib/cockpit';
 import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from '@/components/staff/TaskRow';
+import { HomeWidgets, tilesFor, type HomeNumbers } from '@/components/staff/HomeWidgets';
 
 type TaskLive = {
   id: string; title: string; colour: TaskRowData['colour']; seconds_left: number | null;
@@ -32,6 +33,7 @@ export default async function HomePage() {
   let loadError = false;
   let stages: RailStage[] = [];
   let doctor: { id: string; full_name: string } | null = null;
+  let widgetGroups: ReturnType<typeof tilesFor> = []; let homeNumbers: HomeNumbers = {};
   if (role) {
     const permissions = await getPermissions();
     const has = (p: string) => permissions.has(p);
@@ -74,6 +76,13 @@ export default async function HomePage() {
         stages = raw.filter((st) => st.stops.length > 0);
       }
     }
+
+    // Today's tiles for this role, each opening the list behind it.
+    const { data: hn } = await createClient().schema('crm').rpc('home_numbers', { p_centre: role.centre_id ?? null });
+    homeNumbers = (hn ?? {}) as HomeNumbers;
+    widgetGroups = tilesFor(role.role_code, has, homeNumbers, !!doctor);
+    // The manager rail repeats some tiles; keep it only for roles without tiles.
+    if (widgetGroups.length > 0) stages = [];
 
     const supabase = createClient();
     // Tasks given to me by name always show. Tasks nobody owns show for the role and centre I am working in.
@@ -123,7 +132,7 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
-      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion',
+      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion' || t.subject_type === 'appointment',
       href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}`
         : t.subject_type === 'conversation' && t.subject_id ? `/inbox/${t.subject_id}`
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`
@@ -144,6 +153,7 @@ export default async function HomePage() {
         : t.subject_type === 'grievance' && t.subject_id ? `/grievances/${t.subject_id}`
         : t.subject_type === 'daycare_session' && t.subject_id ? `/daycare/${t.subject_id}`
         : t.subject_type === 'second_opinion' && t.subject_id ? `/opinions/${t.subject_id}`
+        : t.subject_type === 'appointment' && t.subject_id ? `/appointments/${t.subject_id}`
         : t.subject_type === 'corporate_account' && t.subject_id ? `/network/accounts/${t.subject_id}`
         : t.subject_type === 'readmission' && t.subject_id ? `/inpatients/${t.subject_id}`
         : t.subject_type === 'critical_result' && t.subject_id ? `/inpatients/${t.subject_id}#tests`
@@ -175,6 +185,7 @@ export default async function HomePage() {
           <DoctorDay consultantId={doctor.id} name={doctor.full_name} w={doctorWords} />
         </div>
       ) : null}
+      <HomeWidgets groups={widgetGroups} n={homeNumbers} />
       {stages.length > 0 ? (
         <div className="mb-6">
           <JourneyRail title={`${t('home.rail.title', 'Today')}${role?.centre_name ? ` at ${role.centre_name}` : ''}`} note={t('home.rail.note', 'Tap a number to see the patients behind it.')} stages={stages} />

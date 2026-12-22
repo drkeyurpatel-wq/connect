@@ -9,6 +9,7 @@ import { StaffShell } from '@/components/staff/StaffShell';
 import { CancelForm, MoveForm, NoShowForm } from '../Forms';
 import { SlotPicker } from '../SlotPicker';
 import { TeleconsultForm } from '../TeleconsultForm';
+import { ConfirmCallForm } from '../CallForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTICE: Record<string, string> = {
@@ -55,6 +56,8 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const isVideo = typeCode === 'TELECONSULT' || typeCode === 'SECOND_OPINION';
   const { data: tele } = isVideo ? await crm.from('teleconsult').select('created_at, patient_joined_at').eq('appointment_id', a.id).is('deleted_at', null).maybeSingle() : { data: null };
   const t = tele as { created_at: string; patient_joined_at: string | null } | null;
+  const { data: conf } = await crm.from('appointment').select('confirmed_at').eq('id', a.id).maybeSingle();
+  const confirmedAt = (conf as { confirmed_at: string | null } | null)?.confirmed_at ?? null;
   const timeline = (events.data ?? []) as { id: string; name: string; occurred_at: string; payload: Record<string, unknown> }[];
   const others = slots.filter((s) => s.slot_start !== a.slot_start);
   const free = others.filter((s) => s.booked < s.capacity).length;
@@ -118,6 +121,14 @@ export default async function AppointmentPage({ params, searchParams }: { params
             </ol>
           </Card>
         </div>
+        {a.status === 'booked' && (canChange || confirmedAt || permissions.has('lead.work')) ? (
+          <div className="lg:col-span-2">
+            <Card title="Confirm call">
+              {confirmedAt ? <p className="text-sm text-emerald-800">Confirmed with the patient on {formatDateTimeIST(confirmedAt)}.</p>
+                : (permissions.has('appointment.manage') || permissions.has('lead.work')) ? <ConfirmCallForm appointmentId={a.id} /> : <p className="text-sm text-slate-600">Not confirmed yet.</p>}
+            </Card>
+          </div>
+        ) : null}
         {isVideo && (canChange || t) ? (
           <div className="lg:col-span-2">
             <Card title="Video call">

@@ -1,3 +1,5 @@
+-- Before running: set demo.pin to the demo PIN for this session, e.g. select set_config('demo.pin', '<six digits>', false);
+-- The PIN is never written in the repository.
 -- Demo data for Health1 Shilaj, part 1: the demo-data staff record that owns every demo row, demo logins, wards, beds,
 -- theatres and doctors. Every row is created by the staff record "Health1 Demo Data" (mobile +919000000090), so
 -- supabase/seed/demo/99_remove.sql can soft-delete all of it. Names of doctors end in "(demo)"; patients are made up.
@@ -10,16 +12,16 @@ begin
   select v_demo, r2.id, v_shilaj, true, v_demo from crm.role r2
   where r2.code in ('cmd', 'unit_head', 'front_desk', 'counsellor', 'admission_desk', 'room_coordinator', 'nursing_incharge', 'patient_coordinator',
                     'ot_coordinator', 'diagnostics_desk', 'billing', 'followup_desk', 'cashless_desk', 'call_centre_agent', 'marketing_head', 'medical_director');
-  -- demo logins (PIN 271828), staff rows owned by the demo-data record
+  -- demo logins (PIN from the demo.pin setting), staff rows owned by the demo-data record
   for r in select * from (values ('Demo Front Desk', '+919000000091', 'front_desk'), ('Demo Unit Head', '+919000000093', 'unit_head'),
                                   ('Demo CMD', '+919000000094', 'cmd'), ('Dr Arjun Mehta (demo)', '+919000000092', 'consultant')) x(name, mobile, role) loop
     insert into crm.staff (centre_id, full_name, mobile, active, created_by) values (v_shilaj, r.name, r.mobile, true, v_demo) returning id into v_w;
     insert into crm.staff_role (staff_id, role_id, centre_id, active, created_by) select v_w, id, v_shilaj, true, v_demo from crm.role where code = r.role;
     v_tok := crm_private.issue_pin_link(v_w);
-    perform crm_private.staff_set_pin(v_tok, '271828');
+    perform crm_private.staff_set_pin(v_tok, current_setting('demo.pin'));
     if r.role = 'consultant' then v_doc_staff := v_w; end if;
   end loop;
-  v_tok := crm_private.issue_pin_link(v_demo); perform crm_private.staff_set_pin(v_tok, '271828'); perform crm_private.staff_sign_in('+919000000090', '271828');
+  v_tok := crm_private.issue_pin_link(v_demo); perform crm_private.staff_set_pin(v_tok, current_setting('demo.pin')); perform crm_private.staff_sign_in('+919000000090', current_setting('demo.pin'));
 
   -- wards and beds
   for r in select * from (values ('GW', 'General Ward', 'ward', 'General', 10, 1), ('TS', 'Twin Sharing', 'ward', 'Twin sharing', 6, 2),
