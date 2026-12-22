@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Home-care handover
+
+- **"Arrange home care after going home"** on the in-patient page, and **Home care** on the patient page: pick the care (nurse visit, physiotherapy, wound dressing, injection or drip, blood sample at home, equipment, trained attendant), the address, a mobile to call before visits, the start day, how many visits and every how many days.
+- The **follow-up / home-care desk** gets "Accept the home-care request and plan the visits". Accepting makes the visits; each morning the desk gets "Home visit due today" for each visit. Each visit is marked **Visit done** or **Missed** (with a reason). After the last visit the desk gets "Call to ask how home care went" and writes what the patient said.
+- **Menu → Home care** (`/home-care`): visits due today or late, requests waiting to be accepted, care going on. Cancel with a reason.
+- `0102_home_care.sql`.
+
+How it was tested: rolled-back database checks (no care picked refused; accept task; 3 visits on the right days; today's visit task; missed without a reason refused; last visit closes the request and makes the call task; nothing left open after the call). Browser at phone width as the demo desk: arranged physio and dressing for Ramesh Trivedi from his stay, accepted it, marked visit 1 done, and saw it on the Home care list.
+
 ## 22 Dec 2026 — Visitor and attendant passes
 
 - **Settings → Visiting hours**: times for wards and for ICUs (starting values: wards 10 am–12 pm and 5–8 pm, 2 at the bedside; ICU 11–11:30 am and 6–6:30 pm, 1 at the bedside) and how many visitors at once.

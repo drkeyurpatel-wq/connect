@@ -11,7 +11,7 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Appointments and OPD:** booking, check-in, token, queue, waiting-room screen, visit outcome.
 - **Admission:** admission case, estimates with versions, discount approval, pre-admission checklist, arrivals, admission, ward handover.
 - **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), insurance approvals for the cashless desk (new), cross-consults, shift handover.
-- **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days.
+- **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days, home-care requests with planned home visits and a call afterwards.
 - **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
 - **Package prices** (new): procedure prices by centre, room and payer, loaded from a sheet; no real prices loaded yet.
 - **Grievance register** (new): every complaint by any channel with NABH clocks, root cause and actions, review, monthly numbers and Excel download.
@@ -53,7 +53,7 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 - **Social media calendar and social inbox.**
 - **A/B landing pages** and pictures on landing pages.
 - **AI features** (call intelligence, reply drafts, conversion risk, no-show prediction, length-of-stay prediction, "ask the data", WhatsApp and website assistant).
-- **Additions from section 18:** new consultant launch kit, knowledge base and call scripts, home-care handover.
+- **Additions from section 18:** new consultant launch kit, knowledge base and call scripts.
 
 ## 5. Ideas beyond the plan
 

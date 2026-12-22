@@ -265,6 +265,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
 | `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
+| `home_care.requested`, `.accepted`, `.cancelled`, `.visit.done`, `.visit.missed`, `.done`, `.call.done` | Home care after going home | `home_care_request_id`, `services`, `visit_no`, `note` |
 | `visitor.pass.issued`, `visitor.pass.stopped` | A visitor or attendant pass is given or stopped | `visitor_pass_id`, `kind` |
 | `education.sent` | Leaflets or videos sent to a patient | `education_link_id`, `items`, `language` |
 | `family.update.posted`, `family.contact.added`, `family.contact.stopped`, `family.link.issued` | Family updates during a stay | `family_update_id`, `kind`, `source`, `family_contact_id`, `relation`, `family_link_id` |

@@ -234,6 +234,7 @@ export default async function StayPage({ params }: { params: { id: string } }) {
       </section>
 
       <div className="mt-4"><FamilyCard stayId={s.id} canSend={permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} home={false} /></div>
+      {permissions.has('discharge.work') || permissions.has('followup.work') || permissions.has('stay.plan') || permissions.has('admission.manage') ? <div className="mt-4"><Link href={`/home-care/new?person=${s.person_id}&stay=${s.id}`} className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Arrange home care after going home</Link></div> : null}
       <div className="mt-4"><VisitorCard stayId={s.id} canIssue={permissions.has('visitor.scan') || permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} inHospital /></div>
 
       {permissions.has('cashless.view') ? (

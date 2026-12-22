@@ -286,6 +286,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The payer list follows ClaimOne, Health1's claims app**, so both apps name payers the same way; insurers ClaimOne does not have yet come from the General Insurance Council's member list. When the ClaimOne connector is built, payers are matched by name.
 - **The patient's documents link opens a file with the server key, in one server route only.** The database first checks the link and the document and logs the opening; the key never reaches the browser. Staff open files with their own session.
 - **A patient's documents link lasts 30 days** and is shown once; staff make a new one when needed. Documents are shared with the patient unless staff untick it.
+- **Home care is run by the follow-up desk** (no separate home-care role yet); visits are planned at fixed gaps from the start day. Home-care charges wait for billing.
 - **Visitor passes**: one attendant pass per stay at a time (a new one stops the old); visitor passes last until midnight; visiting hours are starting values for the owner to set. Gate scans are recorded in their own table, not the event log, to keep the log to state changes.
 - **Health-check prices are placeholders** until the owner sets them in Settings; the price is copied onto each booking so later changes do not alter booked checks.
 - **The scoreboard shows each person only their own card**; managers see the team. It counts work and steps, never money, and is for coaching, not pay.

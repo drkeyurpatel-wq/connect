@@ -31,7 +31,7 @@ export async function StaffShell({ profile, activeRole, children }: {
       ...item(has('cashless.view'), '/cashless', 'nav.cashless', 'Insurance'), ...item(has('bed.view'), '/complaints', 'nav.complaints', 'Complaints'), ...item(has('grievance.view'), '/grievances', 'nav.grievances', 'Grievance register'), ...item(has('bed.view'), '/discharge', 'nav.discharge', 'Discharge'),
     ] },
     { label: t('nav.group.after', 'After going home'), items: [
-      ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),
+      ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('followup.view') || has('discharge.work') || has('stay.plan'), '/home-care', 'nav.homecare', 'Home care'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),
     ] },
     { label: t('nav.group.growth', 'Growth'), items: [
       ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'), ...item(has('loyalty.view'), '/loyalty', 'nav.loyalty', 'Loyalty cards'), ...item(has('camp.screen') || has('marketing.view'), '/camps', 'nav.camps', 'Health camps'),

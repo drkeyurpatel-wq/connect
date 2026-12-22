@@ -514,5 +514,16 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.ef323328a2f7e2', 'Stop pass', 'પાસ બંધ કરો', 'पास बंद करें', false),
   ('w.060bf2d587991d', 'Check', 'તપાસો', 'जाँचें', false),
   ('w.fa28d04a0bfeaf', 'inside now', 'હમણાં અંદર', 'अभी अंदर', false),
-  ('w.b6ea79bab0cef0', 'turned back', 'પાછા મોકલ્યા', 'वापस भेजे', false)
+  ('w.b6ea79bab0cef0', 'turned back', 'પાછા મોકલ્યા', 'वापस भेजे', false),
+  ('w.e44a2f65dc5da0', 'Home care', 'ઘરે સંભાળ', 'घर पर देखभाल', false),
+  ('w.5c1db668e18791', 'Arrange home care', 'ઘરે સંભાળ ગોઠવો', 'घर पर देखभाल तय करें', false),
+  ('w.883bd2fd62cf78', 'Arrange home care after going home', 'ઘરે ગયા પછી સંભાળ ગોઠવો', 'घर जाने के बाद देखभाल तय करें', false),
+  ('w.18e58efb21bad5', 'Send to the home-care team', 'હોમ-કેર ટીમને મોકલો', 'होम-केयर टीम को भेजें', false),
+  ('w.2ac208af6667c1', 'Accept and plan the visits', 'સ્વીકારો અને મુલાકાતો ગોઠવો', 'स्वीकार करें और विज़िट तय करें', false),
+  ('w.b38dd93b44ab24', 'Visit done', 'મુલાકાત થઈ', 'विज़िट हो गई', false),
+  ('w.ca9e83a6c347b2', 'Missed', 'ચૂકી ગયા', 'छूट गई', false),
+  ('w.3657150a65ddbf', 'Cancel home care', 'ઘરે સંભાળ રદ કરો', 'घर पर देखभाल रद्द करें', false),
+  ('w.346ca22c19c6b8', 'Call done', 'કૉલ થઈ ગયો', 'कॉल हो गया', false),
+  ('w.ab336f22b76687', 'Visits due today', 'આજની મુલાકાતો', 'आज की विज़िट', false),
+  ('w.c1132e66d371c6', 'Care going on', 'સંભાળ ચાલુ છે', 'देखभाल जारी है', false)
 on conflict (key) do nothing;

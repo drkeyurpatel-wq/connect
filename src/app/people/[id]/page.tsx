@@ -14,6 +14,7 @@ import { LoyaltyBox } from './LoyaltyBox';
 import { DaycareBox } from './DaycareBox';
 import { EducationBox } from './EducationBox';
 import { HealthCheckBox } from './HealthCheckBox';
+import { HomeCareBox } from './HomeCareBox';
 
 type Person = {
   id: string; health1_id: string; full_name: string; date_of_birth: string | null; gender: string | null;
@@ -157,6 +158,7 @@ export default async function PersonPage({ params, searchParams }: { params: { i
 
         <div className="space-y-4">
           {permissions.has('loyalty.view') ? <LoyaltyBox personId={person.id} canManage={permissions.has('loyalty.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
+          {permissions.has('followup.view') || permissions.has('discharge.work') || permissions.has('stay.plan') ? <HomeCareBox personId={person.id} canAdd={(permissions.has('discharge.work') || permissions.has('followup.work') || permissions.has('stay.plan') || permissions.has('admission.manage')) && !person.merged_into_id && !person.deleted_at} /> : null}
           {permissions.has('appointment.view') ? <HealthCheckBox personId={person.id} canBook={permissions.has('appointment.manage') && !person.merged_into_id && !person.deleted_at} /> : null}
           <EducationBox personId={person.id} centreId={person.centre_id} language={person.preferred_language ?? 'gu'} canSend={!person.merged_into_id && !person.deleted_at && ['person.edit', 'stay.service', 'opd.manage', 'case.work', 'followup.work', 'opd.outcome'].some((x) => permissions.has(x))} />
           {permissions.has('daycare.view') ? <DaycareBox personId={person.id} canManage={permissions.has('daycare.manage')} open={!person.merged_into_id && !person.deleted_at} /> : null}
