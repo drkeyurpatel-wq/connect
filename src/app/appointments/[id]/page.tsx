@@ -8,6 +8,7 @@ import { addDays, readDay, slotsFor, STATUS_LABEL, todayIST } from '@/lib/appoin
 import { StaffShell } from '@/components/staff/StaffShell';
 import { CancelForm, MoveForm, NoShowForm } from '../Forms';
 import { SlotPicker } from '../SlotPicker';
+import { TeleconsultForm } from '../TeleconsultForm';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOTICE: Record<string, string> = {
@@ -49,6 +50,11 @@ export default async function AppointmentPage({ params, searchParams }: { params
     canChange ? slotsFor(a.consultant_id, a.centre_id, day) : Promise.resolve([]),
     crm.rpc('log_read', { p_table: 'appointment', p_row_id: a.id, p_person_id: a.person_id, p_centre_id: a.centre_id }),
   ]);
+  const { data: typeRow } = await crm.from('appointment').select('appointment_type:appointment_type_id(code)').eq('id', a.id).maybeSingle();
+  const typeCode = ((typeRow as { appointment_type: { code: string } | null } | null)?.appointment_type?.code) ?? '';
+  const isVideo = typeCode === 'TELECONSULT' || typeCode === 'SECOND_OPINION';
+  const { data: tele } = isVideo ? await crm.from('teleconsult').select('created_at, patient_joined_at').eq('appointment_id', a.id).is('deleted_at', null).maybeSingle() : { data: null };
+  const t = tele as { created_at: string; patient_joined_at: string | null } | null;
   const timeline = (events.data ?? []) as { id: string; name: string; occurred_at: string; payload: Record<string, unknown> }[];
   const others = slots.filter((s) => s.slot_start !== a.slot_start);
   const free = others.filter((s) => s.booked < s.capacity).length;
@@ -112,6 +118,14 @@ export default async function AppointmentPage({ params, searchParams }: { params
             </ol>
           </Card>
         </div>
+        {isVideo && (canChange || t) ? (
+          <div className="lg:col-span-2">
+            <Card title="Video call">
+              <p className="mb-3 text-sm text-slate-700">{t ? `The patient's link was made ${formatDateTimeIST(t.created_at)}. ${t.patient_joined_at ? `The patient joined at ${formatDateTimeIST(t.patient_joined_at)}.` : 'The patient has not joined yet.'}` : 'No call link yet. Ask the doctor for the call link, paste it here and send the patient their link.'}</p>
+              {canChange ? <TeleconsultForm appointmentId={a.id} hasLink={!!t} /> : null}
+            </Card>
+          </div>
+        ) : null}
         {canChange ? (
           <div className="space-y-4">
             {started ? <Card title="Patient did not come"><NoShowForm appointmentId={a.id} /></Card> : null}

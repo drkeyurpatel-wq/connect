@@ -20,7 +20,7 @@ export async function DocumentsCard({ personId, centreId, canManage, open }: { p
   const docs = (docRows ?? []) as Doc[];
   const live = ((linkRows ?? []) as { created_at: string; expires_at: string; uses: number }[])[0] ?? null;
   return (
-    <section className="card p-4">
+    <section id="documents" className="card scroll-mt-20 p-4">
       <h2 className="mb-3 text-base font-semibold">Documents</h2>
       {docs.length === 0 ? <p className="text-sm text-slate-600">No documents yet.</p> : (
         <ul className="divide-y divide-slate-100">

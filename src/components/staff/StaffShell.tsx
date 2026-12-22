@@ -22,7 +22,7 @@ export async function StaffShell({ profile, activeRole, children }: {
     { label: t('nav.group.before', 'Before admission'), items: [
       ...item(has('lead.view'), '/leads', 'nav.leads', 'Leads'), ...item(has('lead.view') || has('call.view_all'), '/calls', 'nav.calls', 'Calls'),
       ...item(has('inbox.view'), '/inbox', 'nav.whatsapp', 'WhatsApp'), ...item(has('appointment.view'), '/appointments', 'nav.appointments', 'Appointments'),
-      ...item(has('opd.view'), '/opd', 'nav.opd', 'OPD'), ...item(has('case.view'), '/cases', 'nav.cases', 'Admissions'), ...item(has('lead.view') || has('case.view') || has('opd.view'), '/packages', 'nav.packages', 'Package prices'),
+      ...item(has('opd.view'), '/opd', 'nav.opd', 'OPD'), ...item(has('case.view'), '/cases', 'nav.cases', 'Admissions'), ...item(has('lead.view') || has('case.view') || has('opd.view'), '/packages', 'nav.packages', 'Package prices'), ...item(has('opinion.view'), '/opinions', 'nav.opinions', 'Second opinions'),
     ] },
     { label: t('nav.group.stay', 'In hospital'), items: [
       ...item(has('bed.view'), '/admissions', 'nav.arrivals', 'Arrivals'), ...item(has('bed.view'), '/beds', 'nav.beds', 'Beds'),
