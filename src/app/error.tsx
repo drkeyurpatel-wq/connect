@@ -6,7 +6,7 @@ import { BrandMark } from '@/components/shared/BrandMark';
 /** Shown when a screen fails to load. Offers a retry; the details stay in the server log, not on the screen. */
 export default function ScreenError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <div className="card w-full max-w-sm p-6">
         <BrandMark />
         <h1 className="mt-5 text-xl font-semibold">This screen did not load</h1>

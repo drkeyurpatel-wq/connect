@@ -6,7 +6,7 @@ export const metadata = { title: 'Page not found · Health1 Connect' };
 /** Shown for any address that leads nowhere: says so plainly and offers the way back. */
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <div className="card w-full max-w-sm p-6">
         <BrandMark />
         <h1 className="mt-5 text-xl font-semibold">This page is not here</h1>

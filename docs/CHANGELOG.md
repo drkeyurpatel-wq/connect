@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — The Health1 HRMS look
+
+- **Same look and feel as the Health1 HRMS** (taken from the live HRMS at hrmshealth1.co.in): the Health1 logo, Inter type, the same teal (#0F766E), white cards with a thin border, and the four logo colours as a bar on the sign-in page.
+- **Navigation as in the HRMS**: a white side menu with one entry per area (Today, Before admission, In hospital, After going home, Growth, Numbers), each with an icon; the area's screens as a tab strip above the page; a sticky top bar with "Search screens" (Ctrl K jumps to any screen by name) and the account menu (role, screen language, sign out). The side menu can be hidden on a computer; on a phone it slides in and lists every screen.
+- **Home dashboard as in the HRMS**: "Good day, <name>" with the date and centre, and number cards with a coloured icon, a large number and a short note, rising in one after another.
+- **Sign-in and set-PIN pages** in the HRMS layout: teal panel with the logo on the left, the form card on the right.
+- `lucide-react` icons (the set the HRMS uses).
+
+How it was tested: screenshots at desktop and phone width (sign-in, home, beds); the phone menu, a menu link, the account menu and Ctrl K search walked in the browser.
+
 ## 22 Dec 2026 — Wrap-up: full check, home tiles, go-live checklist
 
 - **Whole-app check** signed in as four roles (CMD, all desks, front desk, doctor): about 1,000 page opens, every link followed. One fault found and fixed: the pre-admission checklist link on the bed, in-patient and theatre pages showed to roles that cannot open it ("This page is not here"). It now shows only to roles that work on checklists, and the room and theatre coordinators (who own checklist items but cannot open admission cases) can now open the checklist itself.

@@ -11,8 +11,8 @@ html, body {
 }
 
 body {
-  @apply bg-[#f4f7f6] text-slate-900 dark:bg-slate-950 dark:text-slate-100;
-  font-family: var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  font-family: var(--font-latin), var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
 }
@@ -51,12 +51,26 @@ body {
 @layer components {
   /* A white surface: cards, lists, panels. */
   .card {
-    @apply rounded-2xl bg-white ring-1 ring-slate-200/90;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    @apply rounded-xl border border-slate-200 bg-white;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   }
   /* The page title on every staff screen. */
   .page-title {
-    @apply text-2xl font-semibold leading-tight text-slate-900;
+    @apply break-words text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl;
+  }
+  /* Cards on a dashboard rise in one after another, as in the HRMS. */
+  .stagger > * {
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 240ms; }
+  /* The Health1 logo colours, as the thin bar across the top of the sign-in page. */
+  .brand-bar {
+    background: linear-gradient(90deg, #e53935 0 25%, #f9b800 25% 50%, #1fa58a 50% 75%, #1d4f9c 75% 100%);
   }
 }
 
@@ -83,12 +97,22 @@ button.border-slate-400:hover:not(:disabled) {
   background-color: #f0f7f6;
   border-color: #0f766e;
 }
+a.card {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
 a.card:hover {
-  --tw-ring-color: rgba(15, 118, 110, 0.55);
+  border-color: rgba(15, 118, 110, 0.4);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

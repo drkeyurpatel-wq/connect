@@ -1,14 +1,11 @@
-import { BrandMark } from '@/components/shared/BrandMark';
+import { SignInFrame } from '@/components/shared/SignInFrame';
 import Link from 'next/link';
 import { SetPinForm } from './SetPinForm';
 
 export default function SetPinPage({ searchParams }: { searchParams: { token?: string } }) {
   const token = searchParams.token ?? '';
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
-      <div className="w-full max-w-sm card p-6 shadow-sm">
-        <div className="mb-2"><BrandMark /></div>
-        <p className="mb-5 text-sm text-slate-600">Set your PIN</p>
+    <SignInFrame title="Set your PIN" intro="Pick a 6-digit PIN to sign in to Health1 Connect.">
         {token.length >= 10 ? (
           <>
             <SetPinForm token={token} />
@@ -24,7 +21,6 @@ export default function SetPinPage({ searchParams }: { searchParams: { token?: s
             <Link href="/login" className="mt-4 inline-block text-sm font-medium text-brand">Go to sign-in</Link>
           </>
         )}
-      </div>
-    </div>
+    </SignInFrame>
   );
 }

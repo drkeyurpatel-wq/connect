@@ -1,4 +1,8 @@
 import Link from 'next/link';
+import {
+  AlarmClock, Armchair, BedDouble, CalendarCheck, CalendarClock, CalendarDays, ClipboardList, DoorOpen, FileText, HeartPulse, Home, Hourglass, LayoutGrid, LogIn, LogOut,
+  MessageSquareText, MessageSquareWarning, PhoneCall, PhoneForwarded, PhoneMissed, Scissors, ShieldCheck, Stethoscope, UserPlus, Users,
+} from 'lucide-react';
 
 export type HomeNumbers = Record<string, number>;
 type Tile = { key: string; label: string; href: string; sub?: string; tone?: 'late' | 'warn' | 'good' };
@@ -17,7 +21,7 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
     { key: 'beds_free', label: 'Beds free', href: '/beds', sub: `of ${v('beds_total')}` },
     { key: 'insurance_waiting', label: 'Insurance approvals waiting', href: '/cashless' },
     { key: 'admissions_tomorrow', label: 'Admissions tomorrow', href: '/cases', sub: v('preop_calls') ? `${v('preop_calls')} day-before calls to make` : undefined },
-    { key: 'hc_today', label: 'Health checks today', href: '/health-checks', sub: v('hc_reports') ? `${v('hc_reports')} reports awaited` : undefined },
+    { key: 'hc_today', label: 'Health checks today', href: '/health-checks', sub: v('hc_reports') ? `${v('hc_reports')} report${v('hc_reports') === 1 ? '' : 's'} awaited` : undefined },
     { key: 'visitors_inside', label: 'Visitors inside now', href: '/visitors' },
   ] };
   const callCentre: Group = { title: 'Call centre today', tiles: [
@@ -29,7 +33,7 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
     { key: 'booked_today', label: 'Appointments booked today', href: '/appointments', tone: 'good' },
     { key: 'followups_due', label: 'Follow-up calls due', href: '/followups' },
     { key: 'opinions_open', label: 'Second opinions open', href: '/opinions' },
-    { key: 'homecare_visits', label: 'Home visits due', href: '/home-care', sub: v('homecare_accept') ? `${v('homecare_accept')} requests to accept` : undefined, tone: late('homecare_accept') },
+    { key: 'homecare_visits', label: 'Home visits due', href: '/home-care', sub: v('homecare_accept') ? `${v('homecare_accept')} request${v('homecare_accept') === 1 ? '' : 's'} to accept` : undefined, tone: late('homecare_accept') },
   ] };
   const hospital: Group = { title: 'In hospital today', tiles: [
     { key: 'inpatients', label: 'In-patients', href: '/inpatients', sub: `${v('beds_free')} of ${v('beds_total')} beds free` },
@@ -83,22 +87,40 @@ function allowed(href: string, has: (p: string) => boolean) {
   return path === '/' || !NEED[path] || has(NEED[path]);
 }
 
+const TILE_ICON: Record<string, [typeof Users, string]> = {
+  appts_today: [CalendarDays, 'bg-teal-50 text-teal-700'], opd_waiting: [Hourglass, 'bg-amber-50 text-amber-700'], opd_seen: [Stethoscope, 'bg-emerald-50 text-emerald-700'],
+  daycare_today: [Armchair, 'bg-indigo-50 text-indigo-700'], confirm_calls: [PhoneCall, 'bg-sky-50 text-sky-700'], beds_free: [BedDouble, 'bg-teal-50 text-teal-700'],
+  insurance_waiting: [ShieldCheck, 'bg-violet-50 text-violet-700'], admissions_tomorrow: [CalendarClock, 'bg-indigo-50 text-indigo-700'], hc_today: [HeartPulse, 'bg-rose-50 text-rose-700'],
+  visitors_inside: [DoorOpen, 'bg-slate-100 text-slate-700'], leads_today: [UserPlus, 'bg-teal-50 text-teal-700'], leads_not_called: [PhoneMissed, 'bg-rose-50 text-rose-700'],
+  lead_calls_due: [PhoneCall, 'bg-amber-50 text-amber-700'], no_show_calls: [PhoneForwarded, 'bg-orange-50 text-orange-700'], booked_today: [CalendarCheck, 'bg-emerald-50 text-emerald-700'],
+  followups_due: [ClipboardList, 'bg-sky-50 text-sky-700'], opinions_open: [MessageSquareText, 'bg-violet-50 text-violet-700'], homecare_visits: [Home, 'bg-emerald-50 text-emerald-700'],
+  inpatients: [Users, 'bg-teal-50 text-teal-700'], admissions_today: [LogIn, 'bg-emerald-50 text-emerald-700'], ot_today: [Scissors, 'bg-indigo-50 text-indigo-700'],
+  going_home: [LogOut, 'bg-sky-50 text-sky-700'], advised_today: [FileText, 'bg-amber-50 text-amber-700'], tasks_late: [AlarmClock, 'bg-rose-50 text-rose-700'],
+  grievances_open: [MessageSquareWarning, 'bg-orange-50 text-orange-700'], cases_deciding: [FileText, 'bg-amber-50 text-amber-700'],
+};
+
 export function HomeWidgets({ groups, n }: { groups: Group[]; n: HomeNumbers }) {
   if (groups.length === 0) return null;
   const tone = { late: 'text-red-700', warn: 'text-amber-700', good: 'text-emerald-700' } as const;
   return (
-    <div className="mb-6 space-y-4">
+    <div className="mb-8 space-y-6">
       {groups.map((g) => (
         <section key={g.title}>
-          <h2 className="text-base font-semibold text-slate-800">{g.title}</h2>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {g.tiles.map((t) => (
-              <Link key={`${g.title}-${t.key}`} href={t.href.startsWith('/?') ? '/' : t.href} className="card block p-3 transition hover:border-brand">
-                <span className={`block text-3xl font-semibold leading-tight ${t.tone ? tone[t.tone] : ''}`}>{Number(n[t.key] ?? 0)}</span>
-                <span className="block text-sm font-medium text-slate-700">{t.label}</span>
-                {t.sub ? <span className="block text-xs text-slate-500">{t.sub}</span> : null}
-              </Link>
-            ))}
+          <h2 className="text-base font-semibold text-slate-900">{g.title}</h2>
+          <div className="stagger mt-3 grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-6">
+            {g.tiles.map((t) => {
+              const [Icon, chip] = TILE_ICON[t.key] ?? [LayoutGrid, 'bg-teal-50 text-teal-700'];
+              return (
+                <Link key={`${g.title}-${t.key}`} href={t.href.startsWith('/?') ? '/' : t.href} className="card group block p-3.5 sm:p-5">
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 pt-0.5 text-xs font-medium leading-snug text-slate-600 sm:text-sm">{t.label}</span>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${chip}`}><Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden /></span>
+                  </span>
+                  <span className={`mt-2 block text-2xl font-bold tabular-nums tracking-tight sm:mt-3 lg:text-3xl ${t.tone ? tone[t.tone] : 'text-slate-900'}`}>{Number(n[t.key] ?? 0)}</span>
+                  {t.sub ? <span className="mt-1 block text-xs text-slate-500">{t.sub}</span> : null}
+                </Link>
+              );
+            })}
           </div>
         </section>
       ))}
