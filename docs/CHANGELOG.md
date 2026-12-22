@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Demo data in Health1 Shilaj
+
+- **People and places:** wards General (10 beds), Twin Sharing (6), Private Rooms (6) and ICU (6); Theatre 1, Theatre 2 and a cath lab; five doctors named "(demo)" seeing patients 8 am to 9 pm every day.
+- **30 made-up patients** taken through the app's own steps: 6 enquiries, 4 booked, 3 waiting in OPD, 3 seen, 3 deciding with an estimate, 1 lost, 5 in beds, 2 being discharged, 3 gone home with follow-ups planned. Also: a knee replacement in Theatre 1, a lab test and an X-ray, two insurance requests, a bedside round that opened a complaint, four grievances, three loyalty cards (one per tier), two reviews, six package prices, a referring doctor with one patient sent, and first calls on 26 enquiries.
+- **Four demo logins:** front desk, Dr Arjun Mehta (demo), unit head and CMD, all at Shilaj. The PIN is not written in the repository.
+- **Removal:** `supabase/seed/demo/99_remove.sql` soft-deletes everything the demo record created and switches the demo logins off. `docs/DEMO.md` has the logins, a 25-minute walk and how to remake the data.
+
+How it was tested: each journey stage was tried in a rolled-back run first; then loaded. Signed in on the local build as all four demo logins and opened their main screens: the OPD queue (a Care Plus patient first with a priority badge), the bed board (7 occupied), the doctor's My day (6 patients, only his own), the unit head's dashboard, cockpit, huddle and grievance register, and the CMD's reports, insurance desk and package prices. Two things were tidied after the first look: patients advised admission had not left OPD, and no enquiry had a first call.
+
 ## 22 Dec 2026 — Patients answer outcome questions on their own phone
 
 - **On a day 90/180/365 outcome follow-up**, besides asking on a call, the desk can tap **Send the questions to the patient's phone instead**: a link with a QR code, shown once, to send on WhatsApp. It works until 30 days after the follow-up is due (at least 7 days); a new link stops the old one.

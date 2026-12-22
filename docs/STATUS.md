@@ -21,6 +21,8 @@ Every stage of the patient's journey has its screens, from first enquiry to the 
 - **Events:** RoboLapCon 2026 (822 delegates) and new events, registration page, QR check-in, badges, certificates, wall screen.
 - **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, bedside rounds and pre-admission checklists work with no network, audit log on patient data, money hidden from roles without the right (event log closed today).
 
+**Demo:** Shilaj has a full set of demo data and four demo logins (see `docs/DEMO.md`).
+
 ## 2. Built but waiting on something outside the app
 
 | Piece | Waiting for |
