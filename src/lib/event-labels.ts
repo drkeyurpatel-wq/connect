@@ -93,6 +93,7 @@ const LABELS: Record<string, string> = {
   'camp.screened': 'Screened at a health camp',
   'daycare.booked': 'Day-care booked',
   'family.update.posted': 'Update sent to the family',
+  'education.sent': 'Leaflets or videos sent',
   'family.contact.added': 'Family member added for updates',
   'family.contact.stopped': 'Family member stopped getting updates',
   'family.link.issued': 'Family link made',

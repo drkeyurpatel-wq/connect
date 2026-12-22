@@ -390,6 +390,20 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'education', title: 'Patient leaflets and videos', group: 'Care', table: 'education_item', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'What staff can send to a patient on a link: a leaflet in plain words, or a video or web page. Write it in English, and in Gujarati and Hindi where you can. Tick "Checked by a doctor" once a doctor has read it.',
+    columns: ['title', 'stage', 'kind', 'reviewed', 'active'],
+    fields: [
+      centre(false), { name: 'title', label: 'Title (English)', type: 'text', required: true }, { name: 'title_gu', label: 'Title (Gujarati)', type: 'text' }, { name: 'title_hi', label: 'Title (Hindi)', type: 'text' },
+      { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'leaflet', label: 'Leaflet (text)' }, { value: 'video', label: 'Video (link)' }, { value: 'link', label: 'Web page (link)' }] },
+      { name: 'stage', label: 'When it helps', type: 'select', required: true, options: [{ value: 'before_visit', label: 'Before the OPD visit' }, { value: 'before_surgery', label: 'Before an operation' }, { value: 'after_surgery', label: 'After an operation' }, { value: 'after_discharge', label: 'After going home' }, { value: 'general', label: 'Any time' }] },
+      { name: 'speciality_id', label: 'For patients of', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'Every speciality' },
+      { name: 'url', label: 'Link (videos and web pages)', type: 'text', help: 'The full address, starting with https://' },
+      { name: 'body', label: 'Leaflet text (English)', type: 'longtext' }, { name: 'body_gu', label: 'Leaflet text (Gujarati)', type: 'longtext' }, { name: 'body_hi', label: 'Leaflet text (Hindi)', type: 'longtext' },
+      { name: 'reviewed', label: 'Checked by a doctor', type: 'boolean' }, order, active,
+    ],
+  },
+  {
     key: 'loyalty-tiers', title: 'Loyalty card tiers', group: 'Care', table: 'loyalty_tier', permission: 'masters.manage', orderBy: 'rank',
     intro: 'What each loyalty card tier costs and gives. A card bought at one tier moves up by itself when the family spends the next tier\'s amount in 12 months. Changes apply to every card of that tier from now on.',
     columns: ['name', 'yearly_fee_paise', 'spend_level_paise', 'active'],

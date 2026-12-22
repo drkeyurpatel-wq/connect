@@ -492,5 +492,8 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.fc3af5224fadc2', 'Confirm call', 'પુષ્ટિ કૉલ', 'पुष्टि कॉल', false),
   ('w.2f62684a121d73', 'Confirmed, they will come', 'પુષ્ટિ થઈ, તેઓ આવશે', 'पुष्टि हुई, वे आएँगे', false),
   ('w.e0b48274d32849', 'Could not reach', 'સંપર્ક ન થયો', 'संपर्क नहीं हुआ', false),
-  ('w.bd14ff982cbcf9', 'Call the day before admission', 'દાખલ થવાના આગલા દિવસે ફોન', 'भर्ती से एक दिन पहले फ़ोन', false)
+  ('w.bd14ff982cbcf9', 'Call the day before admission', 'દાખલ થવાના આગલા દિવસે ફોન', 'भर्ती से एक दिन पहले फ़ोन', false),
+  ('w.0b10cbeabe0ca9', 'Leaflets and videos', 'માહિતી પત્રિકા અને વિડિયો', 'जानकारी पत्र और वीडियो', false),
+  ('w.477581030906ad', 'Send to the patient', 'દર્દીને મોકલો', 'मरीज़ को भेजें', false),
+  ('w.76175129e41991', 'Sent before', 'પહેલાં મોકલેલ', 'पहले भेजा गया', false)
 on conflict (key) do nothing;

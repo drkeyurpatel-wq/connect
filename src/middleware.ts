@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { IDLE_MINUTES, SEEN_COOKIE } from '@/lib/session';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/public-config';
 
-const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out', '/go', '/enquire', '/p', '/b', '/s', '/r', '/d', '/c', '/q', '/v', '/f'];
+const PUBLIC_PATHS = ['/login', '/set-pin', '/auth/callback', '/auth/sign-out', '/go', '/enquire', '/p', '/b', '/s', '/r', '/d', '/c', '/q', '/v', '/f', '/e'];
 const PUBLIC_API_PREFIXES = ['/api/v1/', '/api/webhooks/', '/api/public/', '/api/health'];
 
 export async function middleware(request: NextRequest) {

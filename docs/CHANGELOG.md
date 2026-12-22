@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 22 Dec 2026 — Patient education library
+
+- **Settings → Patient leaflets and videos**: leaflets (plain text), videos and web pages, by stage (before the OPD visit, before an operation, after an operation, after going home, any time) and speciality, in English, Gujarati and Hindi, with "Checked by a doctor".
+- **Patient page → Leaflets and videos**: tick and send (up to 10); the ones for the patient's stage and speciality are ticked already. A signed link `/e/<token>` (QR, shown once, six months) shows them in the chosen language, falling back to English where a translation is missing. "Sent before" shows what was sent and how often it was opened. A WhatsApp message is queued (draft template `education_share`).
+- Four starter leaflets (getting ready for an operation; the first two weeks after a knee or hip replacement; when to call the hospital after going home; your first OPD visit), in three languages, **marked not yet checked by a doctor**.
+- `0098_education_library.sql`.
+
+How it was tested: in the browser at phone width as the demo front desk on Meena Desai (already home): the after-going-home leaflet was ticked by itself, sent, and the patient's page opened in Gujarati; Settings shows the list but the front desk cannot change it.
+
 ## 22 Dec 2026 — Family updates during a stay
 
 - **In-patient page → Family updates**: add up to five family members (relation, mobile, language); send updates (today's update, after the round, condition, shifted, general); see what was sent and how often the family link was opened.

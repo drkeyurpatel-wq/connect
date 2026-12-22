@@ -53,7 +53,7 @@ These are in `docs/BUILD_PLAN.md` but have no screens yet:
 - **Social media calendar and social inbox.**
 - **A/B landing pages** and pictures on landing pages.
 - **AI features** (call intelligence, reply drafts, conversion risk, no-show prediction, length-of-stay prediction, "ask the data", WhatsApp and website assistant).
-- **Additions from section 18:** patient education library, new consultant launch kit, knowledge base and call scripts, staff scoreboard, health-check and membership plans, visitor and attendant passes, home-care handover.
+- **Additions from section 18:** new consultant launch kit, knowledge base and call scripts, staff scoreboard, health-check and membership plans, visitor and attendant passes, home-care handover.
 
 ## 5. Ideas beyond the plan
 
