@@ -1,5 +1,21 @@
 # H1 Connect — changelog
 
+## 23 Dec 2026 — Dashboards with charts, live feed and today's lists
+
+- **Every home screen** now has, under its number cards, a **Trends** section with 7 / 30 / 90 days:
+  - **Managers** (CMD, unit head, medical director, marketing head): enquiries, OPD and admissions by day; the enquiry-to-admission funnel; who pays for admissions; enquiries by source; admissions by speciality; admissions, discharges and theatre by day.
+  - **Call centre and follow-up desk**: enquiries and appointments by day, enquiries by source, the funnel.
+  - **Front desk**: appointments and OPD by day, OPD visits by doctor.
+  - **Ward, admission, theatre and insurance desks**: admissions, discharges and theatre by day, payer mix, admissions by speciality.
+  - **Doctors**: their own OPD, admissions advised and theatre by day, and their payer mix.
+  - Beside the charts: **Just happened** (the live patient-journey feed, first names only, each line opening the patient) and today's short lists (next appointments, theatre today, going home, oldest late work).
+- **Cockpit**: trends across your centres (the same charts) above the centre cards. **Reports**: a trend chart, and breakdowns where they help, above each report.
+- Charts use the Health1 teal first and a colour-blind-checked colour order; each line chart has a legend with totals, a hover tooltip and **Show as table**.
+- `0106_dashboard_data.sql` (series, breakdowns, lists, feed), `0107_dashboard_speed.sql` (the same answers about 20 times faster).
+- **Demo history**: `supabase/seed/demo/04_history.sql` fills Shilaj with 90 days of enquiries, appointments, OPD visits, admissions, theatre cases and discharges (all removed by `99_remove.sql`).
+
+How it was tested: database checks as the demo CMD, front desk and doctor (a doctor sees only his own patients and no enquiries); every role's home, the cockpit and a report opened in the browser with no errors; screenshots checked.
+
 ## 23 Dec 2026 — New consultant launch kit
 
 - **Menu → Growth → Doctor launches** (`/launches`): start a launch for a joining doctor (pick the doctor and the joining day). Ten steps are planned from that day: profile ready and photo (7 days before), OPD days in the calendar (3 days before), call centre told (1 day before), landing page and launch campaign (joining day), introductions to referring doctors (day 14), first health camp and 30-day review (day 30), 90-day review (day 90). Each step goes to a role (marketing head, unit head, call centre head, CMD), opens the screen where it is done, and is ticked "Done" with a note.

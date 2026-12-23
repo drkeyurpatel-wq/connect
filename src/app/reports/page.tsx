@@ -1,3 +1,4 @@
+import { ChartsBlock } from '@/components/charts/ChartsBlock';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
@@ -34,6 +35,17 @@ type Ref = { referrer_id: string; referrer_name: string; area: string | null; ti
 const score = (v: number | null, of: number) => (v === null ? '—' : `${Number(v).toFixed(1)} of ${of}`);
 type Outcome = { consultant_id: string; consultant_name: string; centre_id: string; questionnaire_name: string; day_offset: number; answers: number; average_score: number | null; best_score: number | null; worst_score: number | null };
 type Work = { role_name: string; staff_name: string; closed: number; in_time: number; late_closed: number; open_late: number };
+
+type ChartKey = 'leads' | 'appointments' | 'opd' | 'advised' | 'admitted' | 'discharged' | 'theatre';
+/** The trend shown above each report: from the first day chosen up to today. */
+const REPORT_CHART: Record<string, { keys: ChartKey[]; title: string; extras?: ('funnel' | 'source' | 'payer' | 'speciality' | 'doctor')[] } | undefined> = {
+  opd: { keys: ['appointments', 'opd'], title: 'Appointments and OPD visits by day', extras: ['doctor'] },
+  conversion: { keys: ['advised', 'admitted'], title: 'Admissions advised and admitted by day', extras: ['funnel', 'payer'] },
+  discharge: { keys: ['admitted', 'discharged'], title: 'Admissions and discharges by day' },
+  beds: { keys: ['admitted', 'discharged'], title: 'Admissions and discharges by day', extras: ['speciality'] },
+  theatre: { keys: ['theatre'], title: 'Theatre cases by day' },
+  calls: { keys: ['leads', 'appointments'], title: 'Enquiries and appointments by day', extras: ['source', 'funnel'] },
+};
 
 /** Reports for the days chosen. Counts open the list behind them, set to that centre and doctor. */
 export default async function ReportsPage({ searchParams }: { searchParams: { tab?: string; from?: string; to?: string } }) {
@@ -425,6 +437,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
               </ul>
             </section>
           ) : null}
+          {REPORT_CHART[tab] ? <div className="mt-4"><ChartsBlock keys={REPORT_CHART[tab]!.keys} title={REPORT_CHART[tab]!.title} days={Math.min(120, Math.max(7, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400000) + 1))} extras={REPORT_CHART[tab]!.extras} /></div> : null}
           {body}
         </>
       )}

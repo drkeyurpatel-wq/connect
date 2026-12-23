@@ -7,9 +7,12 @@ import { readDay, todayIST } from '@/lib/appointments';
 import { minutes, openLink, percent, type CentreRow } from '@/lib/cockpit';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { Block, DayRange, Num } from './Parts';
+import { ChartsBlock } from '@/components/charts/ChartsBlock';
+import { RangePicker } from '@/components/charts/RangePicker';
+import { readRange } from '@/lib/chart';
 
 /** The cockpit: one card per centre with the funnel, beds, discharge and what needs attention. Every count opens the list behind it. */
-export default async function CockpitPage({ searchParams }: { searchParams: { from?: string; to?: string } }) {
+export default async function CockpitPage({ searchParams }: { searchParams: { from?: string; to?: string; range?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   const crm = createClient().schema('crm');
   if (!permissions.has('cockpit.view')) {
@@ -37,6 +40,11 @@ export default async function CockpitPage({ searchParams }: { searchParams: { fr
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include the cockpit.</p>
       ) : (
         <>
+          <section className="mt-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-base font-semibold">Trends across your centres</h2><RangePicker days={readRange(searchParams.range)} base={`/cockpit?${days}`} /></div>
+            <ChartsBlock keys={['leads', 'opd', 'admitted']} title="Enquiries, OPD and admissions" days={readRange(searchParams.range)} extras={['funnel', 'payer', 'source', 'speciality']} />
+          </section>
+          <h2 className="mt-8 text-base font-semibold">Each centre, for the days chosen</h2>
           <DayRange from={from} to={to} today={today} />
           <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Tap any teal number to see the patients behind it. Practice records are left out.</p>
           {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No centre to show.</p> : (
