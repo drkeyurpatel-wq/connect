@@ -1,5 +1,25 @@
 # H1 Connect — changelog
 
+## 23 Dec 2026 — New consultant launch kit
+
+- **Menu → Growth → Doctor launches** (`/launches`): start a launch for a joining doctor (pick the doctor and the joining day). Ten steps are planned from that day: profile ready and photo (7 days before), OPD days in the calendar (3 days before), call centre told (1 day before), landing page and launch campaign (joining day), introductions to referring doctors (day 14), first health camp and 30-day review (day 30), 90-day review (day 90). Each step goes to a role (marketing head, unit head, call centre head, CMD), opens the screen where it is done, and is ticked "Done" with a note.
+- On its due day each open step becomes a task in that role's My work; ticking it done closes the task. The launch closes itself when every step is done; it can be stopped with a reason.
+- **First-90-day scorecard** on the launch: appointments booked, OPD visits, advised admission, admitted, theatre cases and patients sent by referring doctors.
+- **Settings → Doctor launch steps** to change the steps, days and roles.
+- `0105_consultant_launch.sql`. Demo: a launch for Dr Arjun Mehta (demo), joined 10 days ago.
+
+How it was tested: rolled-back database check (10 steps, 6 due tasks to the right roles, a second launch for the same doctor refused, a done step closes its task, scorecard counts). Browser at phone width as the demo CMD: started the launch, ticked "Photo taken" done, and saw progress on the list.
+
+## 22 Dec 2026 — The Health1 HRMS look
+
+- **Same look and feel as the Health1 HRMS** (taken from the live HRMS at hrmshealth1.co.in): the Health1 logo, Inter type, the same teal (#0F766E), white cards with a thin border, and the four logo colours as a bar on the sign-in page.
+- **Navigation as in the HRMS**: a white side menu with one entry per area (Today, Before admission, In hospital, After going home, Growth, Numbers), each with an icon; the area's screens as a tab strip above the page; a sticky top bar with "Search screens" (Ctrl K jumps to any screen by name) and the account menu (role, screen language, sign out). The side menu can be hidden on a computer; on a phone it slides in and lists every screen.
+- **Home dashboard as in the HRMS**: "Good day, <name>" with the date and centre, and number cards with a coloured icon, a large number and a short note, rising in one after another.
+- **Sign-in and set-PIN pages** in the HRMS layout: teal panel with the logo on the left, the form card on the right.
+- `lucide-react` icons (the set the HRMS uses).
+
+How it was tested: screenshots at desktop and phone width (sign-in, home, beds); the phone menu, a menu link, the account menu and Ctrl K search walked in the browser.
+
 ## 22 Dec 2026 — Wrap-up: full check, home tiles, go-live checklist
 
 - **Whole-app check** signed in as four roles (CMD, all desks, front desk, doctor): about 1,000 page opens, every link followed. One fault found and fixed: the pre-admission checklist link on the bed, in-patient and theatre pages showed to roles that cannot open it ("This page is not here"). It now shows only to roles that work on checklists, and the room and theatre coordinators (who own checklist items but cannot open admission cases) can now open the checklist itself.

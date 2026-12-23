@@ -1,4 +1,4 @@
-import { BrandMark } from '@/components/shared/BrandMark';
+import { SignInFrame } from '@/components/shared/SignInFrame';
 import { LoginForm } from './LoginForm';
 
 const NOTICES: Record<string, string> = {
@@ -11,16 +11,12 @@ const NOTICES: Record<string, string> = {
 export default function LoginPage({ searchParams }: { searchParams: { next?: string; notice?: string } }) {
   const notice = searchParams.notice ? NOTICES[searchParams.notice] : undefined;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f4f7f6] p-4">
-      <div className="w-full max-w-sm card p-6 shadow-sm">
-        <div className="mb-2"><BrandMark /></div>
-        <p className="mb-5 text-sm text-slate-600">Staff sign-in</p>
-        {notice ? <p className="mb-4 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{notice}</p> : null}
-        <LoginForm next={searchParams.next} />
-        <p className="mt-5 text-xs text-slate-500">
-          Forgot your PIN? Ask your supervisor for a new PIN link.
-        </p>
-      </div>
-    </div>
+    <SignInFrame title="Sign in to Health1 Connect" intro="For hospital staff: your work list, patients and boards.">
+      {notice ? <p className="mb-4 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{notice}</p> : null}
+      <LoginForm next={searchParams.next} />
+      <p className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        First time? Open the PIN link your supervisor sent you and set a 6-digit PIN. Forgot your PIN? Ask your supervisor for a new link.
+      </p>
+    </SignInFrame>
   );
 }

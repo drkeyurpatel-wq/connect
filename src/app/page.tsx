@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveRole, getStaffProfile } from '@/lib/staff';
@@ -135,7 +136,7 @@ export default async function HomePage() {
       colour: t.colour,
       timeText: left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`,
       personLine: p ? `${p.full_name} (${p.health1_id})` : null,
-      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion' || t.subject_type === 'appointment' || t.subject_type === 'family_update_due' || t.subject_type === 'health_check' || t.subject_type === 'home_care_request' || t.subject_type === 'home_care_visit',
+      openOnly: t.subject_type === 'lead' || t.subject_type === 'conversation' || t.subject_type === 'admission_case' || t.subject_type === 'checklist_item' || t.subject_type === 'admission' || t.subject_type === 'bed' || t.subject_type === 'service_request' || t.subject_type === 'complaint' || t.subject_type === 'order' || t.subject_type === 'discharge_step' || t.subject_type === 'followup' || t.subject_type === 'service_recovery' || t.subject_type === 'review' || t.subject_type === 'cross_consult' || t.subject_type === 'insurance_request' || t.subject_type === 'loyalty_card' || t.subject_type === 'grievance' || t.subject_type === 'corporate_account' || t.subject_type === 'daycare_session' || t.subject_type === 'second_opinion' || t.subject_type === 'appointment' || t.subject_type === 'family_update_due' || t.subject_type === 'health_check' || t.subject_type === 'home_care_request' || t.subject_type === 'home_care_visit' || t.subject_type === 'launch_step',
       href: t.subject_type === 'lead' && t.subject_id ? `/leads/${t.subject_id}`
         : t.subject_type === 'conversation' && t.subject_id ? `/inbox/${t.subject_id}`
         : t.subject_type === 'admission_case' && t.subject_id ? `/cases/${t.subject_id}`
@@ -161,6 +162,7 @@ export default async function HomePage() {
         : t.subject_type === 'health_check' && t.subject_id ? `/health-checks/${t.subject_id}`
         : t.subject_type === 'home_care_request' && t.subject_id ? `/home-care/${t.subject_id}`
         : t.subject_type === 'home_care_visit' ? '/home-care'
+        : t.subject_type === 'launch_step' && t.subject_id ? `/launches/step/${t.subject_id}`
         : t.subject_type === 'corporate_account' && t.subject_id ? `/network/accounts/${t.subject_id}`
         : t.subject_type === 'readmission' && t.subject_id ? `/inpatients/${t.subject_id}`
         : t.subject_type === 'critical_result' && t.subject_id ? `/inpatients/${t.subject_id}#tests`
@@ -178,6 +180,14 @@ export default async function HomePage() {
 
   return (
     <StaffShell profile={profile} activeRole={role}>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}{role?.centre_name ? ` · ${role.centre_name}` : ''}</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t('home.greeting', 'Good day')}, <span data-keep-words>{profile.full_name.split(/\s+/)[0]}</span></h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('home.greeting_sub', 'Today at a glance. Tap any number to see the patients behind it.')}</p>
+        </div>
+        <Link href="/people" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg">{t('home.find_patient', 'Find a patient')}</Link>
+      </div>
       {sentUp.length > 0 ? (
         <section className="mb-6">
           <h2 className="text-xl font-semibold text-red-800">{t('home.late_title', 'Late work sent up to you')}</h2>
@@ -200,7 +210,7 @@ export default async function HomePage() {
       ) : null}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div>
-          <h1 className="page-title">{t('home.title', 'My work')}</h1>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">{t('home.title', 'My work')}</h2>
           <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
         </div>
         {rows.length > 0 ? (

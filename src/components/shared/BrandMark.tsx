@@ -1,10 +1,11 @@
-/** The Health1 Connect mark: the same on sign-in, error pages and the staff header. */
+/** The Health1 logo with "Connect", the same on sign-in, error pages and patient pages. */
 export function BrandMark({ size = 'md' }: { size?: 'md' | 'lg' }) {
-  const box = size === 'lg' ? 'h-10 w-10 text-base' : 'h-8 w-8 text-sm';
+  const h = size === 'lg' ? 'h-14' : 'h-11';
   return (
-    <span className="flex items-center gap-2 text-lg font-semibold text-brand">
-      <span className={`grid place-items-center rounded-lg bg-brand font-bold text-brand-fg ${box}`} aria-hidden>H1</span>
-      <span><span className="text-slate-900">Health1</span> Connect</span>
+    <span className="flex items-center gap-2.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/health1-logo.webp" alt="Health1" className={`${h} w-auto object-contain`} />
+      <span className="whitespace-nowrap border-l border-slate-200 pl-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Connect</span>
     </span>
   );
 }
