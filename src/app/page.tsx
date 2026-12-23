@@ -1,3 +1,7 @@
+import { Suspense } from 'react';
+import { DashboardLoading } from '@/components/charts/DashboardLoading';
+import { RoleDashboard, dashKind } from '@/components/charts/RoleDashboard';
+import { readRange } from '@/lib/chart';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -21,7 +25,13 @@ type TaskLive = {
 type Esc = { id: string; level: number; raised_at: string; task: { title: string; person_id: string | null } | null };
 
 /** Home: what is waiting on me, oldest first, for the role and centre I am working in. */
-export default async function HomePage() {
+/** The name to greet with: the first name, keeping a title such as Dr. */
+function greetName(full: string): string {
+  const w = full.trim().split(/\s+/);
+  return /^(dr|mr|mrs|ms|prof)\.?$/i.test(w[0] ?? '') && w[1] ? `${w[0]} ${w[1]}` : w[0] ?? full;
+}
+
+export default async function HomePage({ searchParams }: { searchParams?: { range?: string } }) {
   const profile = await getStaffProfile();
   if (!profile) redirect('/auth/sign-out');
   const role = getActiveRole(profile);
@@ -183,7 +193,7 @@ export default async function HomePage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-500">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}{role?.centre_name ? ` · ${role.centre_name}` : ''}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t('home.greeting', 'Good day')}, <span data-keep-words>{profile.full_name.split(/\s+/)[0]}</span></h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t('home.greeting', 'Good day')}, <span data-keep-words>{greetName(profile.full_name)}</span></h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('home.greeting_sub', 'Today at a glance. Tap any number to see the patients behind it.')}</p>
         </div>
         <Link href="/people" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg">{t('home.find_patient', 'Find a patient')}</Link>
@@ -203,6 +213,7 @@ export default async function HomePage() {
         </div>
       ) : null}
       <HomeWidgets groups={widgetGroups} n={homeNumbers} />
+      {role && dashKind(role.role_code, !!doctor) ? <Suspense fallback={<DashboardLoading />}><RoleDashboard kind={dashKind(role.role_code, !!doctor)!} centreId={role.centre_id ?? null} days={readRange(searchParams?.range)} /></Suspense> : null}
       {stages.length > 0 ? (
         <div className="mb-6">
           <JourneyRail title={`${t('home.rail.title', 'Today')}${role?.centre_name ? ` at ${role.centre_name}` : ''}`} note={t('home.rail.note', 'Tap a number to see the patients behind it.')} stages={stages} />
