@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 23 Dec 2026 — New consultant launch kit
+
+- **Menu → Growth → Doctor launches** (`/launches`): start a launch for a joining doctor (pick the doctor and the joining day). Ten steps are planned from that day: profile ready and photo (7 days before), OPD days in the calendar (3 days before), call centre told (1 day before), landing page and launch campaign (joining day), introductions to referring doctors (day 14), first health camp and 30-day review (day 30), 90-day review (day 90). Each step goes to a role (marketing head, unit head, call centre head, CMD), opens the screen where it is done, and is ticked "Done" with a note.
+- On its due day each open step becomes a task in that role's My work; ticking it done closes the task. The launch closes itself when every step is done; it can be stopped with a reason.
+- **First-90-day scorecard** on the launch: appointments booked, OPD visits, advised admission, admitted, theatre cases and patients sent by referring doctors.
+- **Settings → Doctor launch steps** to change the steps, days and roles.
+- `0105_consultant_launch.sql`. Demo: a launch for Dr Arjun Mehta (demo), joined 10 days ago.
+
+How it was tested: rolled-back database check (10 steps, 6 due tasks to the right roles, a second launch for the same doctor refused, a done step closes its task, scorecard counts). Browser at phone width as the demo CMD: started the launch, ticked "Photo taken" done, and saw progress on the list.
+
 ## 22 Dec 2026 — The Health1 HRMS look
 
 - **Same look and feel as the Health1 HRMS** (taken from the live HRMS at hrmshealth1.co.in): the Health1 logo, Inter type, the same teal (#0F766E), white cards with a thin border, and the four logo colours as a bar on the sign-in page.

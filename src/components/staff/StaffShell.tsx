@@ -33,7 +33,7 @@ export async function StaffShell({ profile, activeRole, children }: {
       ...item(has('followup.view'), '/followups', 'nav.followups', 'Follow-ups'), ...item(has('followup.view') || has('discharge.work') || has('stay.plan'), '/home-care', 'nav.homecare', 'Home care'), ...item(has('survey.view'), '/surveys', 'nav.surveys', 'Feedback'),
     ] },
     { key: 'growth', label: t('nav.group.growth', 'Growth'), items: [
-      ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'), ...item(has('loyalty.view'), '/loyalty', 'nav.loyalty', 'Loyalty cards'), ...item(has('camp.screen') || has('marketing.view'), '/camps', 'nav.camps', 'Health camps'),
+      ...item(has('marketing.view'), '/marketing', 'nav.marketing', 'Marketing'), ...item(has('network.view') || has('network.manage'), '/network', 'nav.network', 'Network'), ...item(has('loyalty.view'), '/loyalty', 'nav.loyalty', 'Loyalty cards'), ...item(has('camp.screen') || has('marketing.view'), '/camps', 'nav.camps', 'Health camps'), ...item(has('marketing.view') || has('cockpit.view') || has('network.view'), '/launches', 'nav.launches', 'Doctor launches'),
       ...item(true, '/events', 'nav.events', 'Events'),
     ] },
     { key: 'numbers', label: t('nav.group.numbers', 'Numbers'), items: [

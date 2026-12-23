@@ -390,6 +390,19 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'launch-steps', title: 'Doctor launch steps', group: 'Care', table: 'launch_step_template', permission: 'masters.manage', orderBy: 'display_order',
+    intro: 'The checklist used when a new doctor joins. Each step is due a number of days from the joining day (a minus number means before joining) and goes to one role. Changes apply to launches started from now on.',
+    columns: ['label', 'offset_days', 'owner_role_id', 'active'],
+    fields: [
+      centre(false), { name: 'label', label: 'Step', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
+      { name: 'help', label: 'What to do', type: 'text' },
+      { name: 'offset_days', label: 'Days from joining (minus = before)', type: 'number', min: -60, max: 180, required: true },
+      { name: 'owner_role_id', label: 'Done by', type: 'lookup', lookup: { table: 'role', label: 'name' }, required: true },
+      { name: 'link_hint', label: 'Link to', type: 'select', options: [{ value: 'consultant', label: "The doctor's details" }, { value: 'landing', label: 'Landing pages' }, { value: 'campaign', label: 'New campaign' }, { value: 'network', label: 'Referring doctors' }, { value: 'camp', label: 'Health camps' }, { value: 'scorecard', label: 'The scorecard' }] },
+      order, active,
+    ],
+  },
+  {
     key: 'knowledge', title: 'Knowledge base', group: 'Care', table: 'kb_article', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Short articles staff can look up: call scripts, answers to common patient questions, hospital rules, and how to do things in the app. In the text, a line starting with "Say:" shows as words to read out, and lines starting with "- " show as a list. Tick "Checked" once a team lead has read it.',
     columns: ['title', 'kind', 'desk', 'reviewed', 'active'],
