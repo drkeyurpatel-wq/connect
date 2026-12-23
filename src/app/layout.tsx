@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Hind, Hind_Vadodara, Inter } from 'next/font/google';
+import { Suspense } from 'react';
 import { PwaSetup } from '@/components/shared/PwaSetup';
+import { NavProgress } from '@/components/shared/NavProgress';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -20,7 +22,7 @@ export const viewport: Viewport = { themeColor: '#0f766e' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${latin.variable} ${latinGujarati.variable} ${devanagari.variable}`}>
-      <body>{children}<PwaSetup /></body>
+      <body><Suspense fallback={null}><NavProgress /></Suspense>{children}<PwaSetup /></body>
     </html>
   );
 }
