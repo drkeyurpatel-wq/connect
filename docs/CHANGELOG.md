@@ -1,5 +1,10 @@
 # H1 Connect — changelog
 
+## 23 Dec 2026 — Faster clicks
+
+- **The app's servers now run in Mumbai (`bom1`), next to the database** (`vercel.json` `regions`). Before, they ran in Washington (Vercel's default) and every database question crossed the world and back (about a quarter of a second each, 10 to 20 per screen).
+- **A tap is always seen**: a thin teal bar runs across the top the moment a link or button is pressed, and a page outline (`src/app/loading.tsx`) shows while the next screen is prepared.
+
 ## 23 Dec 2026 — Dashboards with charts, live feed and today's lists
 
 - **Every home screen** now has, under its number cards, a **Trends** section with 7 / 30 / 90 days:
