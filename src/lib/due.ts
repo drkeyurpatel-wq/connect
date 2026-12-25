@@ -21,12 +21,12 @@ export function clock(iso: string | number): string {
   return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-/** "28 Dec" in India time; a plain date ("2026-12-28") is taken as it is. The year is added when it is not this one. */
+/** "28 Dec" in India time; a plain date ("2026-12-28") is taken as it is. The year is added when it is another one and the date is more than half a year away: around New Year "4 Jan" is clear. */
 export function dayMonth(value: string, now = Date.now()): string {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Date.parse(value) + IST;
   const d = new Date(t);
   const year = d.getUTCFullYear();
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year === new Date(now + IST).getUTCFullYear() ? '' : ` ${year}`}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year === new Date(now + IST).getUTCFullYear() || Math.abs(t - now) < 183 * DAY ? '' : ` ${year}`}`;
 }
 
 /** Days from today to a plain date or a time, in India: 0 today, 1 tomorrow, -1 yesterday. */

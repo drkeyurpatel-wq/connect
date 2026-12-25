@@ -12,7 +12,7 @@ const now = Date.parse('2026-12-26T06:00:00Z'); // 11:30 am in India
 describe('times on the lists', () => {
   it('are said in one unit and in India time', () => {
     expect(span(20 * 60_000)).toBe('20 min'); expect(span(3 * 3600_000)).toBe('3 h'); expect(span(25 * 3600_000)).toBe('1 day'); expect(clock('2026-12-26T06:00:00Z')).toBe('11:30 am'); expect(clock('2026-12-25T18:30:00Z')).toBe('12:00 am');
-    expect(dayMonth('2026-12-28', now)).toBe('28 Dec'); expect(dayMonth('2027-01-08', now)).toBe('8 Jan 2027'); expect(dayMonth('2026-12-25T19:00:00Z', now)).toBe('26 Dec');
+    expect(dayMonth('2026-12-28', now)).toBe('28 Dec'); expect(dayMonth('2027-01-08', now)).toBe('8 Jan'); expect(dayMonth('2027-09-08', now)).toBe('8 Sep 2027'); expect(dayMonth('2025-12-28', now)).toBe('28 Dec 2025'); expect(dayMonth('2026-12-25T19:00:00Z', now)).toBe('26 Dec');
     expect(daysFrom('2026-12-27', now)).toBe(1); expect(dayWord('2026-12-25', now)).toBe('yesterday'); expect(dayWord('2026-12-26', now)).toBe('today'); expect(dayWord(null)).toBe('');
   });
   it('say late, soon or when', () => {

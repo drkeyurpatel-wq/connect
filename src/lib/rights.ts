@@ -3,7 +3,7 @@
  * person's role cannot open is not offered; the screens themselves and the database check the same rights again.
  */
 const NEEDS: Record<string, string[]> = {
-  '/cases': ['case.view'], '/cases/*/checklist': ['checklist.work', 'case.view'], '/cases/checklist': ['checklist.work', 'case.view'],
+  '/cases': ['case.view'], '/cases/*': ['case.view', 'checklist.work'], '/cases/lost': ['case.view'], '/cases/*/checklist': ['checklist.work', 'case.view'], '/cases/checklist': ['checklist.work', 'case.view'],
   '/ot': ['ot.view'], '/ot/new': ['ot.manage'],
   '/inpatients': ['bed.view'], '/discharge': ['bed.view'], '/beds': ['bed.view'], '/admissions': ['bed.view'], '/admissions/direct': ['admission.manage'], '/complaints': ['bed.view'], '/requests': ['bed.view'],
   '/cashless': ['cashless.view'], '/cashless/new': ['cashless.manage'],

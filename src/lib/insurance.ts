@@ -4,6 +4,8 @@ export const STATUS: Record<string, string> = {
   to_send: 'To send', sent: 'With the insurer', query: 'Insurer asked a question', approved: 'Approved', partly_approved: 'Partly approved', refused: 'Refused', withdrawn: 'Withdrawn',
 };
 export const OPEN = ['to_send', 'sent', 'query'];
+/** One request, as the step beside a list and the page of an operation need it. Amounts in paise, only for desks that may see money. */
+export type RequestFacts = { id: string; status: string; kind: string; payer: string; tpa: string | null; ref: string | null; asked: number | null; given: number | null; sent_at: string | null; query: string | null; note: string | null; can: boolean };
 export function statusTone(status: string): string {
   if (status === 'approved') return 'bg-emerald-100 text-emerald-900';
   if (status === 'partly_approved' || status === 'query') return 'bg-amber-100 text-amber-900';

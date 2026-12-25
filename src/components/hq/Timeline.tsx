@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BedDouble, CalendarDays, CalendarX2, ClipboardList, DoorOpen, FileText, FlaskConical, HeartPulse, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, type LucideIcon } from 'lucide-react';
+import { BedDouble, CalendarDays, CalendarX2, ClipboardCheck, ClipboardList, DoorOpen, FileText, FlaskConical, HeartPulse, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
@@ -10,16 +10,21 @@ import { plain } from '@/lib/line';
 import type { LogItem } from '@/lib/patient-chart';
 import { cx } from './ui';
 
-type Look = { icon: LucideIcon; word: string; /** What stands after the word: a fact, a fixed word, or an amount. */ as?: 'fact' | 'word' | 'money' | 'when' | 'call' | 'bed' };
+type Look = { icon: LucideIcon; word: string; /** What stands after the word: a fact, a fixed word, or an amount. */ as?: 'fact' | 'word' | 'money' | 'when' | 'date' | 'call' | 'bed' | 'told' | 'name' };
 const KIND: Record<string, Look> = {
   enquiry: { icon: UserRoundPlus, word: 'Enquiry', as: 'word' }, call: { icon: Phone, word: 'Call', as: 'call' }, booked: { icon: CalendarDays, word: 'Visit booked for', as: 'when' }, missed: { icon: CalendarX2, word: 'Did not come to', as: 'fact' }, appt_cancelled: { icon: CalendarX2, word: 'Visit cancelled' },
   visit: { icon: Stethoscope, word: 'OPD visit', as: 'word' }, report: { icon: FlaskConical, word: 'Report ready', as: 'fact' }, test_declined: { icon: FlaskConical, word: 'Does not want', as: 'fact' }, advised: { icon: HeartPulse, word: 'Advised', as: 'fact' }, lost: { icon: UserRoundX, word: 'Did not go ahead', as: 'word' }, cost: { icon: IndianRupee, word: 'Cost told', as: 'money' },
   counselling: { icon: ClipboardList, word: 'Cost and plan explained' }, follow_up: { icon: Phone, word: 'Follow-up call' }, consultant_callback: { icon: Stethoscope, word: 'Doctor called back' },
   insurer_sent: { icon: ShieldCheck, word: 'Sent to', as: 'fact' }, insurer_asked: { icon: ShieldCheck, word: 'Question from', as: 'fact' }, insurer_approved: { icon: ShieldCheck, word: 'Approved by', as: 'fact' }, insurer_partly_approved: { icon: ShieldCheck, word: 'Partly approved by', as: 'fact' }, insurer_refused: { icon: ShieldCheck, word: 'Refused by', as: 'fact' },
   admitted: { icon: BedDouble, word: 'Admitted', as: 'bed' }, operated: { icon: HeartPulse, word: 'Operation done', as: 'fact' }, op_cancelled: { icon: HeartPulse, word: 'Operation cancelled', as: 'fact' }, went_home: { icon: DoorOpen, word: 'Went home' }, followup: { icon: Phone, word: 'Follow-up', as: 'fact' },
+  agreed: { icon: IndianRupee, word: 'The family agreed to the cost' }, dated: { icon: CalendarDays, word: 'Admission date fixed for', as: 'date' }, date_moved: { icon: CalendarDays, word: 'Admission date changed to', as: 'date' }, op_booked: { icon: HeartPulse, word: 'Theatre booked for', as: 'when' }, op_moved: { icon: HeartPulse, word: 'Operation moved to', as: 'when' },
+  bed_kept: { icon: BedDouble, word: 'Bed kept', as: 'fact' }, told: { icon: Phone, word: 'Called the day before', as: 'told' }, paper_ok: { icon: ClipboardCheck, word: 'Ready', as: 'name' }, paper_waived: { icon: ClipboardCheck, word: 'Not needed', as: 'name' }, paper_stuck: { icon: ClipboardCheck, word: 'Stuck', as: 'name' },
   complaint: { icon: MessageSquareWarning, word: 'Complaint', as: 'fact' }, message_in: { icon: MessageCircle, word: 'Message from the patient' }, message_out: { icon: MessageCircle, word: 'Message sent' }, survey: { icon: Smile, word: 'Feedback, score', as: 'fact' }, paper: { icon: FileText, word: 'Paper added', as: 'fact' },
 };
 const PARTS: [string, string][] = [['', 'Everything'], ['visits', 'Visits'], ['tests', 'Tests'], ['stay', 'Operation and stay'], ['calls', 'Calls and messages'], ['money', 'Cost and insurance'], ['papers', 'Papers']];
+const TOLD: Record<string, string> = { ready: ', ready to come', needs_change: ', something has to change', not_reached: ', not reached' };
+/** Papers that went right are only shown when somebody asks for the papers: twenty ticks would hide what happened. */
+const SMALL = new Set(['paper_ok', 'paper_waived']);
 const DECISION: Record<string, string> = { thinking: 'still thinking', comparing: 'comparing with another hospital', declined: 'does not want it', date_given: 'agreed to a date' };
 
 /** The kind of a line of the timeline: its picture and its word. */
@@ -28,14 +33,14 @@ export const lookOf = (kind: string): Look => KIND[kind] ?? { icon: ClipboardLis
 /** What happened, in words: the kind, the fact and what was said. The same on the chart and beside a list. */
 export function LogText({ l }: { l: LogItem }) {
   const k = lookOf(l.kind);
-  const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
+  const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'date' ? <span data-keep-words>{dayMonth(l.what)}</span> : k.as === 'told' ? <span>{TOLD[l.what] ?? ''}</span> : k.as === 'name' ? <>: <span>{l.what}</span></> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
   const note = l.note ? (l.kind.startsWith('insurer_') && /^\d+$/.test(l.note) ? formatRupeesShort(Number(l.note)) : l.note) : null; const choice = ['counselling', 'follow_up', 'consultant_callback'].includes(l.kind) && l.what ? DECISION[l.what] : null;
-  return <><span className="font-medium">{k.word}</span>{fact ? <> {fact}</> : null}{choice ? <>, <span>{choice}</span></> : null}{note ? <span className="text-slate-600" data-keep-words>{l.kind === 'complaint' || l.kind === 'insurer_asked' ? `: ${note}` : /^₹/.test(note) ? `, ${note}` : `. “${note}”`}</span> : null}</>;
+  return <><span className="font-medium">{k.word}</span>{fact ? <>{k.as === 'name' ? null : ' '}{fact}</> : null}{choice ? <>, <span>{choice}</span></> : null}{note ? <span className="text-slate-600" data-keep-words>{l.kind === 'complaint' || l.kind === 'insurer_asked' ? `: ${note}` : /^₹/.test(note) ? `, ${note}` : `. “${note}”`}</span> : null}</>;
 }
 
 /** Everything that happened to the patient, newest first, in one line each. */
-export function Timeline({ log, all }: { log: LogItem[]; all: string }) {
-  const [part, setPart] = useState(''); const [more, setMore] = useState(false); const parts = PARTS.filter(([k]) => !k || log.some((l) => l.part === k)); const rows = part ? log.filter((l) => l.part === part) : log; const shown = more ? rows : rows.slice(0, 14);
+export function Timeline({ log, all }: { log: LogItem[]; /** Where every step is listed, for readers who may open it. */ all?: string }) {
+  const [part, setPart] = useState(''); const [more, setMore] = useState(false); const parts = PARTS.filter(([k]) => !k || log.some((l) => l.part === k)); const rows = part ? log.filter((l) => l.part === part) : log.filter((l) => !SMALL.has(l.kind)); const shown = more ? rows : rows.slice(0, 14);
   if (log.length === 0) return <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing has happened yet.</p>;
   let day = '';
   return (
@@ -52,7 +57,7 @@ export function Timeline({ log, all }: { log: LogItem[]; all: string }) {
           </>);
         return <li key={`${l.at}${l.kind}${i}`}>{l.href ? <Link href={l.href} className="flex items-start gap-2.5 px-3 py-1 hover:bg-slate-50">{body}</Link> : <div className="flex items-start gap-2.5 px-3 py-1">{body}</div>}</li>;
       })}</ol>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-grid">{rows.length > shown.length ? <button type="button" onClick={() => setMore(true)} className="font-medium text-teal-800 hover:underline"><span>Show more</span> <span data-keep-words>({rows.length - shown.length})</span></button> : null}<Link href={all} className="font-medium text-teal-800 hover:underline">Every step with its time</Link></div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-grid">{rows.length > shown.length ? <button type="button" onClick={() => setMore(true)} className="font-medium text-teal-800 hover:underline"><span>Show more</span> <span data-keep-words>({rows.length - shown.length})</span></button> : null}{all ? <Link href={all} className="font-medium text-teal-800 hover:underline">Every step with its time</Link> : null}</div>
     </div>
   );
 }

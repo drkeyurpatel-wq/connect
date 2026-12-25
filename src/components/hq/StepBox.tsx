@@ -6,6 +6,7 @@ import Link from '@/components/shared/Link';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
 import { clock, dayWord, dueOf, span } from '@/lib/due';
+import type { RequestFacts } from '@/lib/insurance';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
 import { InsuranceStep } from './InsuranceStep';
 import { Box, Do, Go, Line, More } from './step-parts';
@@ -19,7 +20,7 @@ export type Facts = {
   home?: { id: string; admission: string; status: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
   order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
   visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
-  insurance?: { id: string; status: string; kind: string; payer: string; tpa: string | null; ref: string | null; asked: number | null; given: number | null; sent_at: string | null; query: string | null; note: string | null; can: boolean };
+  insurance?: RequestFacts;
   appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
   case?: { id: string; planned_on: string | null; room: string | null; papers: { total: number; ok: number; late: number } | null; can_arrive: boolean; theatre: 'no' | 'booked' | 'open'; can_theatre: boolean; bed: string | null; can_bed: boolean };
 };
@@ -28,7 +29,7 @@ export type Facts = {
 export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
-export function StepBox({ m, papers, onDone }: { m: Facts; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; onDone: () => void }) {
+export function StepBox({ m, papers, room, onDone }: { m: Facts; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
   if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
   if (m.home) return <HomeStep h={m.home} onDone={onDone} />;
@@ -36,6 +37,7 @@ export function StepBox({ m, papers, onDone }: { m: Facts; /** The desk's papers
   if (m.visit) return <VisitStep v={m.visit} onDone={onDone} />;
   if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
   if (m.insurance) return <InsuranceStep q={m.insurance} onDone={onDone} />;
+  if (m.case && room) return m.case.can_arrive ? <Box title="Admission" right={<span className="text-xs text-slate-600" data-keep-words>{dayWord(m.case.planned_on)}</span>}><Do what="arrived" id={m.case.id} onDone={onDone}><Go>Patient has arrived</Go></Do></Box> : null;
   if (m.case) return <CaseStep c={m.case} papers={papers} onDone={onDone} />;
   return null;
 }

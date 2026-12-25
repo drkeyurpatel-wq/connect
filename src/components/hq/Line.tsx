@@ -91,8 +91,8 @@ export function PatientLine({ stops, on, hrefFor }: { stops: Stop[]; on?: string
         );
         return (
           <li key={s.key} className="relative min-w-0 flex-1">
-            {!last ? <span className={cx('absolute left-1/2 top-[11px] h-0.5 w-full', nextPast ? 'bg-brand' : 'bg-slate-200')} aria-hidden /> : null}
-            {!last && s.gap ? <span className="absolute left-full top-0 z-10 -translate-x-1/2 whitespace-nowrap bg-white px-1 text-tiny font-medium text-slate-600" style={{ top: 12, transform: 'translate(-50%, -50%)' }}>{s.gap}</span> : null}
+            {!last ? <span className={cx('absolute left-1/2 top-[19px] h-0.5 w-full', nextPast ? 'bg-brand' : 'bg-slate-200')} aria-hidden /> : null}
+            {!last && s.gap ? <span className="absolute left-full top-0 z-10 -translate-x-1/2 whitespace-nowrap bg-white px-1 text-tiny font-medium text-slate-600" style={{ top: 20, transform: 'translate(-50%, -50%)' }}>{s.gap}</span> : null}
             {hrefFor ? <Link href={hrefFor(s.key)} aria-current={on === s.key ? 'true' : undefined} className={cx('block rounded-md px-1 pb-1 pt-2 hover:bg-slate-50', on === s.key && 'bg-teal-50')}>{body}</Link> : <div className="px-1 pb-1 pt-2">{body}</div>}
           </li>
         );

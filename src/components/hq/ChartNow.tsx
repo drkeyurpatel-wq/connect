@@ -16,7 +16,7 @@ import { Timeline } from './Timeline';
 import { btn, Chip, cx, Panel, PanelHead, type Tone } from './ui';
 
 const TEST: Record<string, [string, Tone]> = { advised: ['Not done yet', 'warn'], ordered: ['To do now', 'none'], taken: ['Report awaited', 'none'], reported: ['Doctor to see', 'warn'], seen: ['Tell the patient', 'warn'], closed: ['Seen by the doctor', 'good'], declined: ['Does not want it', 'bad'], cancelled: ['Cancelled', 'none'] };
-const TICK: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
+const TICK: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['papers', 'Papers and consent'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 const TICK_WORD: Record<string, [string, Tone]> = { done: ['done', 'good'], doing: ['under way', 'warn'], open: ['open', 'none'], na: ['not needed', 'none'], stop: ['stopped', 'bad'] };
 
 /**
@@ -45,7 +45,7 @@ export function ChartNow({ c, at, start, asks, ask }: { c: ChartData; /** When t
           {ask ? <div className="border-t border-line px-3 py-2">{ask}</div> : null}
         </Panel>
         {k?.open || (c.tests && c.tests.length > 0) ? <div className={cx('grid gap-3', k?.open && c.tests && c.tests.length > 0 && 'lg:grid-cols-2')}>
-          {k?.open ? <Panel><PanelHead title="Ready for the operation" icon={HeartPulse} note={<span data-keep-words>{TICK.filter(([x]) => ['done', 'na'].includes(k.ticks?.[x] ?? '')).length} / 6</span>} />
+          {k?.open ? <Panel><PanelHead title="Ready for the operation" icon={HeartPulse} note={<span data-keep-words>{TICK.filter(([x]) => ['done', 'na'].includes(k.ticks?.[x] ?? '')).length} / {TICK.length}</span>} />
             <ul className={cx('text-grid', c.tests && c.tests.length > 0 ? 'divide-y divide-line' : 'grid sm:grid-cols-2')}>{TICK.map(([x, l]) => { const [w, t] = TICK_WORD[k.ticks?.[x] ?? 'open']; return <li key={x} className="flex items-center gap-2 px-3 py-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', t === 'good' ? 'border-brand bg-brand text-white' : t === 'warn' ? 'border-amber-500 bg-amber-100' : t === 'bad' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{t === 'good' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="font-medium">{l}</span><span className={cx('ml-auto text-xs', t === 'bad' ? 'font-semibold text-red-700' : 'text-slate-600')}>{x === 'estimate' && k.amount ? <span data-keep-words>{formatRupeesShort(k.amount)}, </span> : null}<span>{w}</span></span></li>; })}
               <li className="px-3 py-1.5 sm:col-span-2"><Link href={`/cases/${k.id}`} className={cx(btn('quiet'), '-ml-2.5')}><span>Cost, papers and dates</span>{k.papers ? <span className="font-normal text-slate-600" data-keep-words>{k.papers.ok} / {k.papers.total}</span> : null}</Link></li></ul></Panel> : null}
           {c.tests && c.tests.length > 0 ? <Tests rows={c.tests} open={new Set(c.open.filter((o) => o.may).map((o) => o.id))} onPick={pick} /> : null}
