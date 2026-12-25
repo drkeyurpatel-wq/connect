@@ -1,5 +1,37 @@
 # H1 Connect — changelog
 
+## 26 Dec 2026 — The hospital-network revamp
+
+The owner's word: "Epic, eClinicalWorks, Athena level software with AI layers that makes sure pt goes from landing page to the full cycle including post op followup… network of 6 hospitals, 1000s of patients every months". The design is in `docs/superpowers/specs/2026-12-25-enterprise-platform-design.md`, how the HMIS is built on it in `docs/HMIS_SKELETON.md`.
+
+**No patient falls between two desks any more** (`0109` to `0126`)
+- Every test a doctor advises is an order with one path for OPD and in-patients: advised, planned, done, report ready, seen by the doctor, patient told. The advice at an OPD visit has several parts, and each goes to its own desk.
+- A missed admission date, a cancelled operation, an insurer's answer, a missed appointment, a follow-up nobody reached: each raises the next step at the right desk.
+- A patient nobody has is found every 15 minutes and given a step.
+- What one desk finishes shows up at the next by itself: papers tick themselves, a finished admission stops the reminders, a family that says no lets go of theatre, bed and insurer request together.
+- Desks have working hours; a call raised in the evening falls due in the morning.
+
+**One line, one list** (`0127` to `0131`)
+- `crm.line_row`: one worked-out row for each open step of each patient, kept up to date by triggers, repaired every five minutes.
+- Command centre, eight work queues in one design, a panel beside every list in which the step is done, boards for OPD, beds and theatre with a clock.
+- The chart (`0132`): who the patient is, what is open, where they stand, and one timeline.
+
+**AI layers** (`0133`, `0140`)
+- Risk of losing the patient with its reasons; five agents with 13 rules that prepare messages, calls, beds, days and workload every quarter of an hour; a person approves.
+- Questions in plain words in the search box.
+- A language model for long questions and for wording, off until a key is set. Names, numbers and dates never leave the server.
+
+**Rights and safety** (`0134` to `0141`)
+- Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
+- Screens lock after 30 minutes. Downloads are logged every time.
+- Everyone who may keep a bed can now open the screen that does it (found by opening every screen as each of 22 roles).
+
+**Languages**: about 2,900 labels in Gujarati and Hindi, also those with numbers in them. First draft; a native speaker has to check them.
+
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 roles; about 60 kinds of saves done in the browser; 117 automatic tests; the two rights tests; accessibility checks of the main screens. The version that was live before was opened against the changed database too, and works.
+
+Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
+
 ## 25 Dec 2026 — Simpler and faster: call centre and front desk first
 
 The owner found the app too complicated, slow and confusing. First pass, keeping everything built but out of the way:

@@ -1,10 +1,10 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffProfile } from '@/lib/staff';
+import { inWords, type Words } from '@/lib/screen-words';
 
 export type Labels = (key: string, fallback: string) => string;
 export type Lang = 'en' | 'gu' | 'hi';
-type Words = Record<string, string>;
 
 const KEEP_MS = 5 * 60_000;
 const kept = new Map<Lang, { at: number; words: Words }>();
@@ -27,7 +27,7 @@ export const getScreenWords = cache(async (): Promise<{ lang: Lang; words: Words
 /** Turns a fixed English phrase into the signed-in person's language on the server, for the frame and page titles. */
 export const getSay = cache(async (): Promise<(english: string) => string> => {
   const { words } = await getScreenWords();
-  return (english) => words[english] ?? english;
+  return (english) => inWords(english, words) ?? english;
 });
 
 /** The same for screens that name their labels by key: the English in the code is what is looked up. */

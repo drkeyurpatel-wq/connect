@@ -28,7 +28,7 @@ export default async function EstimatePrintPage({ params }: { params: { id: stri
         <div><dt className="text-slate-500">Patient</dt><dd className="font-medium">{k.full_name} ({k.health1_id})</dd></div>
         <div><dt className="text-slate-500">Doctor</dt><dd className="font-medium">{k.consultant_name}</dd></div>
         <div><dt className="text-slate-500">Advised</dt><dd className="font-medium">{k.procedure_name ?? '—'}</dd></div>
-        <div><dt className="text-slate-500">Expected stay</dt><dd className="font-medium">{k.expected_stay_days !== null ? `${k.expected_stay_days} days` : '—'}</dd></div>
+        <div><dt className="text-slate-500">Expected stay</dt><dd className="font-medium">{k.expected_stay_days !== null ? `${k.expected_stay_days} ${k.expected_stay_days === 1 ? 'day' : 'days'}` : '—'}</dd></div>
         <div><dt className="text-slate-500">Room type</dt><dd className="font-medium">{e.room_type ?? '—'}</dd></div>
         <div><dt className="text-slate-500">Who pays</dt><dd className="font-medium">{e.payer_type ? PAYER[e.payer_type] : '—'}</dd></div>
       </dl>

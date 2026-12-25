@@ -13,7 +13,7 @@ type Row = { id: string; name: string; h1: string; age: number | null; sex: stri
 /** Patients advised surgery who did not go ahead with us in the last 60 days: why, and where they went. */
 export default async function LostPage() {
   const { role, permissions } = await requireStaff();
-  if (!permissions.has('case.view') && !permissions.has('leak.view')) notFound();
+  if (!permissions.has('case.view')) notFound();
   const { data, error } = await createClient().schema('crm').rpc('surgery_board', { p_centre: role?.centre_id ?? getFilters().centre ?? null, p_tab: 'lost' });
   const rows = (data as { rows: Row[] } | null)?.rows ?? [];
   return (
@@ -21,7 +21,7 @@ export default async function LostPage() {
       <SubHead back="Surgery and admission" backTo="/cases" title="Lost patients" note={<span>in the last 60 days</span>} />
       {error ? <Failed /> : <>
         {rows.length > 8 ? <ListFilter list="lost" label="Name, operation, doctor or reason" /> : null}
-        <Table id="lost" rows={rows} none="Nobody was lost in the last 60 days." href={(r) => (permissions.has('case.view') ? `/cases/${r.id}` : null)} cols={[
+        <Table id="lost" rows={rows} none="Nobody was lost in the last 60 days." href={(r) => `/cases/${r.id}`} cols={[
           { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.name} h1={r.h1} age={sexAge(r.age, r.sex)} /> }, { key: 'w', label: 'Advised', cell: (r) => <span data-keep-words>{r.what}<span className="block text-xs text-slate-500">{plain(r.doctor)}</span></span> },
           { key: 'r', label: 'Why', cell: (r) => <span><span className="font-medium">{r.lost_reason ?? 'No reason given'}</span>{r.lost_to ? <span className="block text-xs text-slate-500" data-keep-words>{r.lost_to}</span> : null}</span> }, { key: 'c', label: 'Counsellor', cell: (r) => <span data-keep-words>{plain(r.counsellor) || '–'}</span> },
           { key: 'a', label: 'Advised on', right: true, cell: (r) => <span data-keep-words>{dayMonth(r.advised_at)}</span> }, { key: 'd', label: 'Lost on', right: true, cell: (r) => <span data-keep-words>{r.closed_at ? dayMonth(r.closed_at) : '–'}</span> },

@@ -38,14 +38,14 @@ export default async function StayPage({ params, searchParams }: { params: { id:
   const [{ data }, { data: fl }, { data: ex }, { data: dc }, { count }] = await Promise.all([
     crm.from('inpatient_live').select('id, centre_id, person_id, full_name, health1_id, date_of_birth, gender, admission_case_id, consultant_name, speciality_name, payer_type, admitted_at, current_bed_id, bed_code, ward_name, procedure_text, plan_text, plan_is_today, is_training, day_of_stay, expected_stay_days, expected_discharge_on, long_stay, no_discharge_date, no_plan_today, manual_flags').eq('id', params.id).maybeSingle(),
     crm.from('flag').select('id, note, flag_type:flag_type_id(code, name, is_automatic)').eq('admission_id', params.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
-    crm.from('stay_experience_live').select('waitingrequests, waitingcomplaints').eq('admission_id', params.id).maybeSingle(),
+    crm.from('stay_experience_live').select('open_requests, open_complaints').eq('admission_id', params.id).maybeSingle(),
     crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', params.id).is('deleted_at', null).maybeSingle(),
     crm.from('care_order').select('id', { count: 'exact', head: true }).eq('admission_id', params.id).is('deleted_at', null).in('status', ['ordered', 'taken']),
     crm.rpc('log_read', { p_table: 'admission', p_row_id: params.id, p_person_id: null, p_centre_id: null }),
   ]);
   const s = data as Stay | null;
   if (!s) notFound();
-  const flags = ((fl ?? []) as unknown as Flag[]).filter((f) => f.flag_type); const needs = ex as { waitingrequests: number; waitingcomplaints: number } | null;
+  const flags = ((fl ?? []) as unknown as Flag[]).filter((f) => f.flag_type); const needs = ex as { open_requests: number; open_complaints: number } | null;
   const leaving = dc as { id: string; status: string; planned_on: string | null } | null;
   const insurance = has.has('cashless.view') && s.payer_type !== 'cash';
   const tab = TABS.find((t) => t === searchParams.tab && (t !== 'insurance' || insurance)) ?? 'now'; const at = (t: string) => `/inpatients/${s.id}?tab=${t}`;
@@ -64,7 +64,7 @@ export default async function StayPage({ params, searchParams }: { params: { id:
             {has.has('stay.flag') && f.flag_type && !f.flag_type.is_automatic ? <OneTap action={setFlag} fields={{ admission_id: s.id, flag_code: f.flag_type.code, raise: 'no' }} kind="plain">Remove</OneTap> : null}</div>))}
       </HeadSlip>
       <Tabs label="Parts of this page" current={tab} tabs={[
-        { key: 'now', label: 'Today', href: `/inpatients/${s.id}` }, { key: 'tests', label: 'Tests', href: at('tests'), n: count ?? 0 }, { key: 'needs', label: 'Requests and complaints', href: at('needs'), n: (needs?.waitingrequests ?? 0) + (needs?.waitingcomplaints ?? 0), late: needs?.waitingcomplaints },
+        { key: 'now', label: 'Today', href: `/inpatients/${s.id}` }, { key: 'tests', label: 'Tests', href: at('tests'), n: count ?? 0 }, { key: 'needs', label: 'Requests and complaints', href: at('needs'), n: (needs?.open_requests ?? 0) + (needs?.open_complaints ?? 0), late: needs?.open_complaints },
         { key: 'family', label: 'Family and passes', href: at('family') }, ...(insurance ? [{ key: 'insurance', label: 'Insurance', href: at('insurance') }] : []),
       ]} />
       {tab === 'now' ? <Today s={s} flags={flags} leaving={leaving} has={has} crm={crm} /> : tab === 'tests' ? <Tests s={s} has={has} crm={crm} /> : tab === 'needs' ? <Needs s={s} has={has} crm={crm} /> : tab === 'family' ? <Family s={s} has={has} />

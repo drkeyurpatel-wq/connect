@@ -330,11 +330,33 @@ No event in this group carries a fee, commission or payout.
 | `staff.synced` | HRMS sends a staff change | `staff_id`, `change` (`joined`, `role_changed`, `exited`) |
 | `staff.signed_in` | A staff member signs in | `device_id` |
 
+## 14a. Added with the patient line (25 Dec 2026)
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `opd.visit.step_undone` | A step of a visit is taken back at the desk | `visit_id`, `from`, `to` |
+| `visit.due.created` | A visit is due: the doctor said "come back", or a referral to another Health1 doctor | `followup_task_id`, `kind` (`review`, `referral`), `due_on`, `visit_id` |
+| `visit.due.planned` | The patient names a day for it | `followup_task_id`, `due_on` |
+| `visit.due.booked` | An appointment is made for it | `followup_task_id`, `appointment_id` |
+| `visit.due.arrived` | The patient came for it | `followup_task_id`, `visit_id` |
+| `visit.due.declined` | The patient does not want to come | `followup_task_id`, `reason_code` |
+| `ot.details.changed` | Implant, team or equipment of a booked operation changes | `ot_booking_id`, `implant_ready` |
+| `expected_discharge.changed` | The day for going home changes, also when a prepared step is approved | `admission_id`, `from`, `to` |
+| `task.tried` | A call did not reach the patient and will be tried again | `task_id`, `task_code`, `answer`, `attempt_no` |
+| `desk.asked` | A desk asks another desk something about a patient | `desk_ask_id`, `to_role_id` |
+| `desk.answered` | The answer is given | `desk_ask_id` |
+| `ai.step.approved` | A person approves a step the AI desk prepared | `ai_action_id`, `rule`, `kind` (`message`, `doctor`, `bed`, `day`, `person`) |
+
+Tests have one path for in-patients and OPD patients. Beside the names above there are `order.advised` (the doctor asks for a test at an OPD visit), `order.planned` (`planned_on`, or `outside`: true), `order.declined` (`reason_code`), `order.seen` (`next_step`: `fine`, `come_back`, `surgery`, `call_now`), `order.patient_told` and `order.cancelled`. `subject_type` is `order`, `subject_id` the row in `crm.care_order`.
+
+The language model writes no events. Its log is `crm.ai_call`.
+
 ## 15. What leaves Health1
 
 - **Meta and Google** receive three stage names only (`appointment_booked`, `visit_done`, `admitted`) with a hashed identifier. Diagnosis, speciality, procedure and amount are never sent.
 - **Referrers** receive a status only (`seen`, `admitted`, `discharged`, `summary_shared`), and only with the patient's recorded consent.
 - **Other Health1 software** receives the events its API key is scoped to (see `docs/API.md`, section 6).
+- **The language model** (only when a key is set, and only when a person presses a button) receives text in which every name, number, date, hospital and doctor is replaced by a mark. Every text is kept in `crm.ai_call` before it is sent.
 
 ## 16. Phase 0 scope
 

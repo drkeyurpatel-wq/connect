@@ -312,3 +312,66 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Points corrections need both the loyalty right and the money right** (unit head, billing, CMD), with a reason.
 - **Tier percentages are whole numbers** in Settings.
 - **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.
+
+## The hospital-network revamp (25 and 26 December 2026)
+
+**The shape of the app**
+
+- **The menu is the patient line**: enquiry, appointment, OPD, tests, surgery, insurance, beds, theatre, going home, recovery. A role sees its own stops. "My work" and "Command centre" are the names used everywhere.
+- **One list design for every desk**, dense on computers, cards with large buttons on phones. One type scale with two sets of values. Light look only.
+- **Calls and next steps are done in the panel beside the list.** After a step the panel stays and shows which desk has the patient now. Finished lists have their own address.
+- **Teal means "do it", blue only ever means "the AI prepared this", red and amber only mean an exception.** A stop turns red when more than a third of its patients are late.
+- **Insurance is its own stop on the line**, because its patients wait for someone outside the hospital.
+- **A link to a screen the role cannot open is not offered** (one list of rules in `src/lib/rights.ts`).
+- **One hospital shows "Work by desk"**; a manager may open the list of any desk and sees that it is that desk's list.
+
+**What happens to a patient**
+
+- Follow-up visits are called about two days before; follow-ups that could not be reached come back; a follow-up is never closed without an answer.
+- Papers tick themselves when the app knows the fact (cost agreed, theatre booked, bed kept, insurer asked). Clinical, identity and consent papers never do. A person's own mark is never taken back by the app.
+- Fixing the date counts as agreeing to the cost. An operation cannot be booked before the admission day. When a family does not go ahead, theatre, bed and insurer request are let go together.
+- Appointments made for today or tomorrow count as confirmed. A moved date is told again.
+- The theatre desk must say whether an implant is needed. An admission without an operation asks only for the papers that apply.
+- A family with a fixed date is not called "silent" before five days.
+- Work that a desk cannot do at night waits for the morning: office desks 8 am to 8 pm, wards, theatre, tests and the admission desk day and night. Both in Settings.
+- Work for a doctor who has no login goes to the desk beside the doctor, with the doctor's name after the action.
+- A patient nobody has can be given to a person and then gets a next step of the right kind. Giving an enquiry or a surgery patient to a colleague hands over the whole patient.
+
+**Risk and AI**
+
+- The risk of losing a patient is a sum of visible rules that Settings can change, on a curve that never reaches 99, and always shows its reasons.
+- The AI order of a queue is risk, lateness and value together; work due later sinks.
+- The AI prepares, a person approves. Messages one by one, steps inside the hospital together. One prepared message for a patient at a time, none when a doctor is asked to call.
+- Messages to patients never name a test, an operation or a diagnosis. Every message can be read in English before it is sent.
+- "Later" comes back after a day, "Not needed" and "Wrong" after two weeks. An agent can be switched off for a hospital, a rule everywhere.
+- Own words in a prepared message only from people who answer patients, or the counsellor for surgery messages.
+- A question in plain words only ever picks filters of a list the person may see. Unclear doctor names are offered one by one.
+- The chart's summary is worked out from the record, never written by a model.
+- **The language model is off until a key and a model name are set.** It is asked only when a person presses a button, gets only words of the app's own word list (names, numbers, dates and links become marks), and its answer is thrown away when a mark is lost or a number appears. It fills a text box or picks filters that exist, nothing else. Every text is written down before it leaves. Each use can be switched off for each hospital. One person may ask 200 times in 24 hours. When it declines, no second model is asked. The model's name is a setting, not code.
+
+**Numbers**
+
+- "% lost" counts patients decided in the last 30 days, going elsewhere included. Targets without a number use the usual day of the last week. Visits with no waiting time recorded are left out of the average wait. Colour limits come from the targets list.
+- "No person yet" counts work without a person and patients nobody has, not planned ones.
+- Worked-out tables are not copied into the audit log. Demo rows are audited like any other.
+
+**Rights**
+
+- A right counts at the hospital of the row. The person is one record for the network; stays, costs and notes are read only where the staff member works. Sharing a chart across hospitals would be the owner's decision.
+- The own-patients rule of doctors and the rule for amounts hold in every table and every function, not only on screens. Desks without the right to see money see that the cost was told, when, by whom and whether the family agreed, but no amount.
+- For a doctor, a colleague's operation on the theatre board is only "Taken".
+- A part of a mobile number finds a patient only for people who may see numbers. Every download is written down.
+- Settings that count for all hospitals are changed only by the app admin or the CMD.
+- Screens lock after 30 minutes without a touch, with a question one minute before, and lead back to the same screen. Wall screens never lock. A refresh nobody asked for does not count as work.
+- Everyone who may keep a bed can open the screen that does it; it shows no costs.
+
+**Words**
+
+- Gujarati and Hindi cover every screen on which staff meet patients or patients' work. Settings, marketing, events, reports and the cockpit stay in English for now: they are used by managers.
+- A label with a number in it is looked up with # in its place ("# days left").
+- Names of tests, operations, doctors and rooms are not translated.
+- Technical database messages become one plain sentence.
+
+**Testing**
+
+- Testing at network size happens on a copy, not on the live database (`docs/LOCAL_TEST_COPY.md`). Made-up patients get Health1 IDs H1-9… and mobile numbers 55500…, which cannot belong to anyone.

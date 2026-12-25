@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { inWords } from '@/lib/screen-words';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
 const ATTRS = ['placeholder', 'aria-label', 'title'];
@@ -14,19 +15,14 @@ const attrs = new WeakMap<Element, Map<string, { from: string; to: string }>>();
 const taken = (el: Element | null) => el !== null && Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 
 /**
- * Shows screen labels in Gujarati or Hindi. A label is swapped only when the whole of it is in the word list;
- * names, numbers, notes typed by staff and anything not in the list stay as they are.
+ * Shows screen labels in Gujarati or Hindi. A label is swapped only when the whole of it is in the word list (numbers aside);
+ * names, notes typed by staff and anything not in the list stay as they are.
  * Add data-keep-words to an element to leave everything inside it alone (patient names, for example). Inside such an element, data-words
  * marks a part that is a label after all ("Pick one" at the top of a list of names).
  */
 export function ScreenWords({ lang, words }: { lang: 'en' | 'gu' | 'hi'; words: Record<string, string> }) {
   useEffect(() => {
-    const swap = (text: string): string | null => {
-      const core = text.trim().replace(/\s+/g, ' ');
-      if (core.length < 2 || core.length > 90) return null;
-      const to = words[core] ?? words[core.replace(/'/g, '’')] ?? words[core.replace(/’/g, "'")];
-      return to ? text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_m, a: string, b: string) => `${a}${to}${b}`) : null;
-    };
+    const swap = (text: string) => inWords(text, words);
     const kept = (el: Element | null) => !el || SKIP.has(el.tagName) || (el.closest('[data-keep-words],[data-words]')?.hasAttribute('data-keep-words') ?? false);
     const waiting = new Map<Node, number>();
     const ready = (n: Node, el: Element | null) => {

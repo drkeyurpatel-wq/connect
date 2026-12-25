@@ -44,7 +44,7 @@ export type ListDef = {
 export const isShortCode = (f: Field) => f.label === 'Short code';
 export function codeFrom(name: string, type: FieldType): string {
   const plain = name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  const code = type === 'template_code' ? plain.toLowerCase().replace(/[0-9]/g, '').replace(/^_+/, '').slice(0, 30) : plain.toUpperCase().slice(0, 40);
+  const code = type === 'template_code' ? plain.toLowerCase().replace(/[0-9]/g, '').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 30) : plain.toUpperCase().slice(0, 40);
   return code.length >= 2 ? code : '';
 }
 
@@ -735,7 +735,7 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'labels', title: 'Screen labels', group: 'Words and messages', table: 'translation', permission: 'masters.manage', orderBy: 'key',
-    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English.',
+    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English. # stands for a number, a time or a date: “# days left” is used for 3 days left and 12 days left.',
     columns: ['en', 'gu', 'hi', 'reviewed'],
     fields: [
       { name: 'key', label: 'Label code', type: 'text', required: true, help: 'Small letters, numbers, dots and underscores. Do not change the code of a label that is in use.' },

@@ -44,6 +44,12 @@ export function answersFor(card: Card): Answer[] {
     { key: 'not_interested', label: 'Not interested', after: 'The enquiry is closed, with the reason.', fields: ['reason'] },
     { key: 'wrong', label: 'Wrong number', after: 'The enquiry is closed.' },
   ];
+  // A patient we know who rang and was not picked up. An open enquiry of the patient is dealt with above.
+  if (code === 'MISSED_CALLBACK') return [
+    { key: 'book', label: 'Book an appointment', after: 'You will be reminded to confirm it the day before.', fields: ['slot'] },
+    { key: 'done', label: 'Question answered', after: 'This is finished.', note: 'What did the patient need?' },
+    { key: 'problem', label: 'Has a problem', after: 'The patient desk is told at once.', note: 'What is the problem?' },
+  ];
   if (code === 'VISIT_BOOK' || (code === 'FOLLOWUP' && card.followup?.kind === 'visit')) return [
     { key: 'book', label: 'Book the visit', after: 'The front desk will expect the patient.', fields: ['slot'] },
     { key: 'later', label: 'Will come later', after: 'We call again just before that day.', fields: ['on'], day: { label: 'Around which day?', from: 'tomorrow' } },

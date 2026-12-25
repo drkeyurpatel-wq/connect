@@ -49,3 +49,34 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 
 - **The event log** (21 Dec 2026, `0075`, `0076`): timelines come through `crm.timeline()` with the centre rule, the consultant own-patients rule and money left out without "See amounts"; the raw table needs "See the audit log".
 - **A doctor's login saw every patient's name** on the Patients screen (21 Dec 2026, `0079`, `0080`): now only their own patients, on the owner's word.
+
+# Second review, 25 December 2026: the hospital-network revamp
+
+A fresh independent review of everything new on this branch (database functions, access rules, API routes, screens), my own list, and two tests that stay in the project: `supabase/tests/rights.sql` (43 attempts to read or do what a role may not) and `supabase/tests/money.sql` (every read function, table and view asked as each role that may not see amounts). None of what follows could be reached without a staff sign-in. All of it was fixed before the changes went to the live database, except that numbers 5, 6 and 12 existed in the live version until this branch was applied.
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | High | A doctor could write a plan, set a flag, order a test, start going home or tick a paper for a colleague's patient by calling the function directly. | Every such function asks `can_for(right, hospital, patient)` (`0137`). |
+| 2 | High | A right given at one hospital counted for lists of another in several functions. | Rights are asked at the hospital of the row everywhere (`0137`, `0138`). |
+| 3 | Medium | Tables behind the screens could be asked directly through the database API: stays, tests, theatre, messages, tasks, and amounts of estimates, discounts and prepared steps. | Restrictive rules for own patients and for amounts on every table; `line_row` and `ai_action` cannot be read at all, only through their functions (`0136`). |
+| 4 | Medium | Staff messages and work were readable by everyone in the hospital. | Own messages, own desk, or the right to see the line (`0136`). |
+| 5 | Medium | The page of one surgery patient gave estimate, discount and approved amounts to desks without the right to see money. | `0139`, found by `money.sql`. |
+| 6 | Medium | The grid of doctors gave the value of open estimates to the same roles. | `0139`. |
+| 7 | Medium | A long search or a day far away could keep the database busy. | Searches are cut to 80 letters, days to a year, pages to 200 rows. |
+| 8 | Medium | A download was logged once per screen like a look at a list. | Every download is written down, with every patient in it. |
+| 9 | Low | Own words could be put into a prepared message by anyone who may approve it. | Only by people who answer patients, or the counsellor for surgery messages. |
+| 10 | Low | The last digits of a mobile number found a patient for roles that may not see numbers. | Only for `contact.view`. |
+| 11 | Low | A lock screen did not exist on shared computers beyond the sign-in limit. | Lock after 30 minutes, on every tab of the device. |
+| 12 | Low | A unit head could change settings that count for all hospitals. | App admin and CMD only. |
+| 13 | Low | A form said "Saved" although the database had refused the change. | The answer is checked. |
+| 14 | Low | Signing out ended the person's sign-in on every device. | Only on this device. |
+
+**The language model** (off until a key is set): names, numbers, dates, links, hospital and doctor names are replaced on our server before a text leaves; the answer is checked for lost marks and new numbers; every text is logged in `crm.ai_call`, which only people with the right to read the audit log can open; each use can be switched off for each hospital. It was tested with a stand-in on the build machine, never with the real service.
+
+## Still open after this review
+
+- The points under "Still open" above.
+- WhatsApp sending and the language model with real keys have not been reviewed in use, as neither is connected.
+- The demo PIN was given out in chat and stands in old saved versions of the project. Change it or switch the demo logins off before real patients go in.
+- The service key in Vercel is still missing; when it is set, check that only the server route for patients' documents uses it.
+

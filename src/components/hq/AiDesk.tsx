@@ -9,7 +9,7 @@ import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, singular, stageLabel, stopOf } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { PreparedStep } from './Prepared';
-import { btn, Chip, cx, Face, Panel, Risk } from './ui';
+import { btn, Chip, cx, Face, Panel, Risk, Why } from './ui';
 
 /**
  * The AI desk: five agents that prepare the next step for every patient, and a person who decides. Steps that only move work inside the
@@ -92,7 +92,7 @@ function Row({ r, on, picked, network, narrow, onOpen, onPick }: { r: DeskRow; o
       {msg ? <MessageCircle className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden /> : <input type="checkbox" checked={picked} onChange={onPick} aria-label={`${r.pname ?? ''}, ${r.name}`} className="h-4 w-4 shrink-0 accent-teal-700" />}
       <button type="button" onClick={onOpen} aria-pressed={on} className={cx('grid min-w-0 flex-1 items-center gap-x-4 gap-y-1 text-left sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]', narrow ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_52px_68px]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.7fr)_52px_68px]')}>
         <span className="min-w-0"><span className="block truncate text-grid font-semibold" data-keep-words>{r.pname} <span className="text-tiny font-normal text-slate-500">{sexAge(r.age, r.sex)}</span></span><span className="block truncate text-xs text-slate-600" data-keep-words>{[r.what, network ? place(r.centre) : null].filter(Boolean).join(', ')}</span></span>
-        <span className="min-w-0"><span className="block truncate text-grid"><span className="font-medium">{msg ? r.name : verb}</span>{msg ? null : <span className="font-medium" data-keep-words> {fact}</span>}</span><span className="block truncate text-xs text-slate-600">{singular(r.why)}</span></span>
+        <span className="min-w-0"><span className="block truncate text-grid"><span className="font-medium">{msg ? r.name : verb}</span>{msg ? null : <span className="font-medium" data-keep-words> {fact}</span>}</span><span className="block truncate text-xs text-slate-600"><Why>{singular(r.why)}</Why></span></span>
         {narrow ? null : <span className="hidden min-w-0 lg:block">{words ? <span className="line-clamp-2 border-l-2 border-ai-200 pl-2 text-xs leading-snug text-slate-700" data-keep-words>{words}</span> : <span className="block truncate text-xs text-slate-600" data-keep-words>{plain(r.doctor)}</span>}</span>}
         <span className="hidden lg:block"><Risk v={r.risk} /></span><span className="hidden text-right text-xs tabular-nums text-slate-700 lg:block" data-keep-words>{r.value ? formatRupeesShort(r.value) : ''}</span>
       </button>

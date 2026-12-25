@@ -9,6 +9,12 @@ const CHIP: Record<Tone, string> = {
 export const INK: Record<Tone, string> = { bad: 'text-red-700', warn: 'text-amber-800', good: 'text-emerald-700', info: 'text-ai-700', none: 'text-slate-600' };
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** A reason the app worked out: a fixed sentence and, after a colon, the name of a test or a room. The name is not translated. */
+export function Why({ children }: { children: string }) {
+  const m = /^([^:]*): (?!\d)(.+)$/.exec(children);
+  return m ? <span><span>{m[1]}</span>: <span data-keep-words>{m[2]}</span></span> : <span>{children}</span>;
+}
+
 export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return <section className={cx('min-w-0 rounded-lg border border-line bg-white', className)}>{children}</section>;
 }
