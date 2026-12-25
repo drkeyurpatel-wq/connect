@@ -1,5 +1,13 @@
 # H1 Connect — changelog
 
+## 23 Dec 2026 — Patient journey as a milestone road
+
+- **Patients → a patient → See the whole journey** is redrawn. Instead of a 15-line list it shows:
+  - a **Now** box: where the patient is ("At home, 11 days after going home"), the next step, in red when it is late, and a button to open it;
+  - **five landmarks** on one road (Found us, OPD visits, Surgery plan, In hospital, Recovery), each with one headline (the campaign, the doctor, the procedure, the length of stay, the calls done) and the days between landmarks;
+  - tap a landmark to see only its steps, with times and links; **Show every step** opens them all.
+- `src/lib/journey-road.ts` groups the steps (tested in `tests/journey-road.test.ts`).
+
 ## 23 Dec 2026 — Faster clicks
 
 - **The app's servers now run in Mumbai (`bom1`), next to the database** (`vercel.json` `regions`). Before, they ran in Washington (Vercel's default) and every database question crossed the world and back (about a quarter of a second each, 10 to 20 per screen).
