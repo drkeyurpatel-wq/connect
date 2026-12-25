@@ -29,7 +29,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     <>
-      {words ? <ScreenWords lang={words.lang} words={words.words} /> : null}
+      <ScreenWords lang={words.lang} words={words.words} />
       <StaffFrame menu={main.map((m) => ({ ...m, label: say(m.label), short: say(m.short) }))} finder={finder} canFind={permissions.has('person.view')}
         user={{ name: profile.full_name, role: role ? roleLabel(role) : '', initials }}
         words={{ more: say('More'), find: say('Find a patient'), look: say('Name, mobile or Health1 ID'), close: say('Close'), screens: say('Screens'), noMatch: say('No screen with that name.'), menu: say('Menu') }}

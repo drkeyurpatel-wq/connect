@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
+import { DoctorFilter } from '@/components/line/DoctorFilter';
 import { ListFilter } from '@/components/line/ListFilter';
 import { PageHead } from '@/components/line/PageHead';
 import { Panels, type Panel } from '@/components/line/Panels';
@@ -10,7 +11,7 @@ import { getFilters } from '@/lib/filters';
 import { VISIT_STATUS } from '@/lib/opd';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
-import { CheckInButton, DoctorFilter, FinishButton, VisitButton } from './OpdForms';
+import { CheckInButton, FinishButton, VisitButton } from './OpdForms';
 
 type Here = { id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; token: number; doctor: string | null; status: string; since: string; walk_in: boolean; practice: boolean; tier: string | null; advised: boolean; old: boolean; day: string; to_plan: number };
 type Coming = { id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; at: string; doctor: string | null; type: string | null; type_code: string | null; confirmed: boolean; practice: boolean };
@@ -30,7 +31,7 @@ export default async function OpdPage({ searchParams }: { searchParams: { doctor
   const manage = permissions.has('opd.manage');
   const wall = centre ?? profile.home_centre_id;
   const now = Date.now();
-  const waiting = d?.here.filter((v) => v.status === 'waiting' || v.status === 'vitals_done').length ?? 0;
+  const waiting = d?.here.filter((v) => !v.old && (v.status === 'waiting' || v.status === 'vitals_done')).length ?? 0; const old = d?.here.filter((v) => v.old).length ?? 0;
 
   const panels: Panel[] = !d ? [] : [
     { key: 'here', label: 'Here now', n: d.here.length, late: d.here.some((v) => v.old), node: d.here.length === 0 ? <Empty title="Nobody is in OPD now">Check in a patient under &quot;Coming&quot;, or add one who came without an appointment.</Empty> : (
@@ -61,7 +62,7 @@ export default async function OpdPage({ searchParams }: { searchParams: { doctor
   return (
     <div>
       <AutoRefresh seconds={20} />
-      <PageHead title="OPD today" how={{ id: 'opd', steps: HOW }} sub={d ? <><span>{waiting} waiting</span>, <span>{d.expected.length} still to come</span></> : null} action={manage ? <Go href="/opd/walk-in">Patient without appointment</Go> : null} />
+      <PageHead title="OPD today" how={{ id: 'opd', steps: HOW }} sub={d ? <><span>{waiting} waiting</span>, <span>{d.expected.length} still to come</span>{old > 0 ? <>, <span className="font-semibold text-red-700">{old} not finished from before</span></> : null}</> : null} action={manage ? <Go href="/opd/walk-in">Patient without appointment</Go> : null} />
       {error || !d ? <Failed /> : (
         <>
           {d.doctors.length > 1 || doctor ? <DoctorFilter doctors={d.doctors} current={doctor ?? ''} /> : null}

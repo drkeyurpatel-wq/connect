@@ -68,7 +68,7 @@ export function iconFor(code: string): string {
 /** The small counts above a desk's list. Each opens the list it counts. */
 export const NUMBERS: Record<string, { label: string; href: string }> = {
   not_called: { label: 'enquiries not called yet', href: '/leads' }, tomorrow_unconfirmed: { label: 'coming tomorrow, not confirmed', href: '/appointments?day=tomorrow' },
-  opd_waiting: { label: 'waiting in OPD', href: '/opd' }, coming_today: { label: 'still to come today', href: '/opd#coming' }, tests_not_done: { label: 'with an advised test not done', href: '/diagnostics?tab=not_done' },
+  opd_waiting: { label: 'waiting in OPD', href: '/opd' }, coming_today: { label: 'still to come today', href: '/opd?tab=coming' }, tests_not_done: { label: 'with an advised test not done', href: '/diagnostics?tab=not_done' },
   tests_to_do: { label: 'tests to do', href: '/diagnostics?tab=todo' }, reports_awaited: { label: 'reports awaited', href: '/diagnostics?tab=waiting' },
   in_bed: { label: 'patients in bed', href: '/inpatients' }, going_home: { label: 'going home', href: '/discharge' }, beds_free: { label: 'beds free', href: '/beds' }, admissions_today: { label: 'to be admitted today', href: '/admissions' },
   surgery_open: { label: 'surgery patients open', href: '/cases' }, surgery_soon: { label: 'due in the next 2 days', href: '/cases?tab=dated' },

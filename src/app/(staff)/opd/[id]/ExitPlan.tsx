@@ -2,15 +2,10 @@
 
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
-import { DayPick, Problem, ReasonPick, Save, SlotPicker } from '@/components/line/pick';
+import { bigClass, BigSave, DayPick, Picked, Problem, ReasonPick, Save, SlotPicker } from '@/components/line/pick';
 import type { Doctor, Reason } from '@/lib/answers';
 import type { OpdTest, OpdVisitDue } from '@/lib/opd';
 import { planTests, planVisit, type OpdState } from '../actions';
-
-const big = 'min-h-14 w-full rounded-lg border border-slate-300 bg-white px-4 text-left text-lg font-semibold hover:border-teal-700 hover:bg-teal-50 disabled:opacity-60';
-function Picked({ label, onChange }: { label: string; onChange: () => void }) {
-  return <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-700 bg-teal-50 pl-4 pr-1.5"><span className="text-lg font-semibold text-teal-900">{label}</span><button type="button" onClick={onChange} className="min-h-12 rounded-lg px-3 text-base font-medium text-teal-800 underline underline-offset-4">Change</button></div>;
-}
 
 /** The advised tests: what will the patient do? One answer for all, or untick some and answer them after. */
 export function TestPlan({ visit, tests, reasons }: { visit: string; tests: OpdTest[]; reasons: Reason[] }) {
@@ -27,8 +22,8 @@ export function TestPlan({ visit, tests, reasons }: { visit: string; tests: OpdT
       {plan === '' ? (
         <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <button type="submit" name="plan" value="now" className={big}>Do it now</button><button type="button" onClick={() => setPlan('later')} className={big}>Come another day</button>
-            <button type="submit" name="plan" value="outside" className={big}>Do it somewhere else</button><button type="button" onClick={() => setPlan('declined')} className={big}>Does not want it</button>
+            <BigSave name="plan" value="now">Do it now</BigSave><button type="button" onClick={() => setPlan('later')} className={bigClass}>Come another day</button>
+            <BigSave name="plan" value="outside">Do it somewhere else</BigSave><button type="button" onClick={() => setPlan('declined')} className={bigClass}>Does not want it</button>
           </div></fieldset>
       ) : (
         <><input type="hidden" name="plan" value={plan} /><Picked label={plan === 'later' ? 'Come another day' : 'Does not want it'} onChange={() => setPlan('')} />
@@ -51,9 +46,9 @@ export function VisitPlan({ visit, due, centre, doctors, reasons, canCheckIn }: 
       {plan === '' ? (
         <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {referral && due.consultant_id && canCheckIn ? <button type="submit" name="plan" value="today" className={big}>See the doctor today</button> : null}
-            <button type="button" onClick={() => setPlan('book')} className={big}>Book a time now</button>
-            <button type="submit" name="plan" value="later" className={big}>Not sure yet, call them</button><button type="button" onClick={() => setPlan('declined')} className={big}>Does not want it</button>
+            {referral && due.consultant_id && canCheckIn ? <BigSave name="plan" value="today">See the doctor today</BigSave> : null}
+            <button type="button" onClick={() => setPlan('book')} className={bigClass}>Book a time now</button>
+            <BigSave name="plan" value="later">Not sure yet, call them</BigSave><button type="button" onClick={() => setPlan('declined')} className={bigClass}>Does not want it</button>
           </div></fieldset>
       ) : (
         <><input type="hidden" name="plan" value={plan} /><Picked label={plan === 'book' ? 'Book a time now' : 'Does not want it'} onChange={() => setPlan('')} />

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { useFormState } from 'react-dom';
 import { MobileField } from '@/components/line/KnownNumber';
 import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
@@ -35,17 +34,6 @@ export function FinishButton({ visit, wide }: { visit: string; wide?: boolean })
   return (
     <form action={action}><input type="hidden" name="visit_id" value={visit} /><Save wide={wide}>Patient can go</Save>
       {state.error ? <p role="alert" className="mt-1 max-w-[18rem] text-base text-red-800">{state.error}</p> : null}</form>
-  );
-}
-
-/** Shows one doctor's patients, or everyone. */
-export function DoctorFilter({ doctors, current }: { doctors: { id: string; name: string; n?: number }[]; current: string }) {
-  const router = useRouter(); const path = usePathname() ?? '/opd';
-  return (
-    <label className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-base"><span className="font-medium">Doctor</span>
-      <select value={current} onChange={(e) => router.push(e.target.value ? `${path}?doctor=${e.target.value}` : path)} className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base sm:max-w-xs">
-        <option value="">All doctors</option>{doctors.map((d) => <option key={d.id} value={d.id} data-keep-words>{d.name}{d.n === undefined ? '' : ` (${d.n})`}</option>)}
-      </select></label>
   );
 }
 

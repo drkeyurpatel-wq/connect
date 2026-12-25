@@ -71,7 +71,7 @@ export async function addPerson(_prev: AddPersonState, formData: FormData): Prom
   // Only the age is known: the date of birth is kept as an estimate.
   if (!parsed.data.date_of_birth && typeof parsed.data.age === 'number') await supabase.schema('crm').rpc('person_basics', { p_person: result.person_id, p_age: parsed.data.age, p_gender: null });
   revalidatePath('/people');
-  redirect(`/people/${result.person_id}`);
+  redirect(formData.get('next') === 'book' ? `/appointments/new?person=${result.person_id}` : `/people/${result.person_id}`);
 }
 
 export type MergeState = { error?: string };

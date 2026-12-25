@@ -24,12 +24,12 @@ function refresh(id?: string) {
 /** Books a time with a doctor. The database checks the time is still free. */
 export async function bookAppointment(_prev: ApptState, formData: FormData): Promise<ApptState> {
   const parsed = z.object({
-    person: optUuid, lead: optUuid, consultant: uuid, centre: uuid, slot: instant, type: z.string().trim().min(2).max(40), note: z.string().trim().max(300).optional(),
+    person: optUuid, lead: optUuid, consultant: uuid, centre: uuid, slot: instant, type: z.string().trim().min(2).max(40), note: z.string().trim().max(500).optional(),
   }).safeParse({
     person: formData.get('person_id') ?? '', lead: formData.get('lead_id') ?? '', consultant: formData.get('consultant_id'), centre: formData.get('centre_id'),
     slot: formData.get('slot'), type: formData.get('type_code'), note: formData.get('note') ?? undefined,
   });
-  if (!parsed.success) return { error: 'Pick a time from the list.' };
+  if (!parsed.success) return { error: 'Pick the doctor, the day and the time.' };
   if (!parsed.data.person && !parsed.data.lead) return { error: 'Open this screen from a lead or a patient.' };
   const { data, error } = await createClient().schema('crm').rpc('appointment_book', {
     p_person: parsed.data.person || null, p_lead: parsed.data.lead || null, p_consultant: parsed.data.consultant, p_centre: parsed.data.centre,
@@ -44,7 +44,7 @@ export async function bookAppointment(_prev: ApptState, formData: FormData): Pro
 /** Moves an appointment to another time with the same doctor. */
 export async function moveAppointment(_prev: ApptState, formData: FormData): Promise<ApptState> {
   const parsed = z.object({ id: uuid, slot: instant }).safeParse({ id: formData.get('appointment_id'), slot: formData.get('slot') });
-  if (!parsed.success) return { error: 'Pick the new time from the list.' };
+  if (!parsed.success) return { error: 'Pick the new day and time.' };
   const { error } = await createClient().schema('crm').rpc('appointment_reschedule', { p_appointment: parsed.data.id, p_slot: parsed.data.slot });
   if (error) return { error: plain(error.code, error.message) };
   refresh(parsed.data.id);
@@ -53,9 +53,9 @@ export async function moveAppointment(_prev: ApptState, formData: FormData): Pro
 
 /** Cancels an appointment with a reason. */
 export async function cancelAppointment(_prev: ApptState, formData: FormData): Promise<ApptState> {
-  const parsed = z.object({ id: uuid, reason: z.string().trim().min(2).max(40), note: z.string().trim().max(300).optional() })
-    .safeParse({ id: formData.get('appointment_id'), reason: formData.get('reason_code'), note: formData.get('note') ?? undefined });
-  if (!parsed.success) return { error: 'Pick a reason for cancelling.' };
+  const parsed = z.object({ id: uuid, reason: z.string().trim().min(2).max(40), note: z.string().trim().max(500).optional() })
+    .safeParse({ id: formData.get('appointment_id'), reason: formData.get('reason'), note: formData.get('note') ?? undefined });
+  if (!parsed.success) return { error: 'Pick why it is cancelled.' };
   const { error } = await createClient().schema('crm').rpc('appointment_cancel', {
     p_appointment: parsed.data.id, p_reason_code: parsed.data.reason, p_note: parsed.data.note || null,
   });

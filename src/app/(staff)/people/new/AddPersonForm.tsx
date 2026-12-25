@@ -11,13 +11,15 @@ import { addPerson, type AddPersonState } from '../actions';
 const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-1 block text-base font-semibold">{children}</span>;
 
 /** A new patient record. The mobile number comes first, so someone already on record is found before a second record is made. */
-export function AddPersonForm({ start }: { start: { name: string; mobile: string } }) {
+export function AddPersonForm({ start, next }: { start: { name: string; mobile: string }; next?: 'book' }) {
+  const open = next === 'book' ? '/appointments/new?person={id}' : '/people/{id}'; const verb = next === 'book' ? 'Book' : 'Open';
   const [state, action] = useFormState<AddPersonState, FormData>(addPerson, {});
   const v = state.values ?? {}; const matches = state.matches ?? [];
   const [sex, setSex] = useState(''); const [language, setLanguage] = useState('gu');
   return (
     <form action={action} className="mt-6 max-w-2xl space-y-5">
-      <MobileField start={v.mobile ?? start.mobile} use="/people/{id}" verb="Open" />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      <MobileField start={v.mobile ?? start.mobile} use={open} verb={verb} />
       <label className="block"><Label>Full name</Label><input name="full_name" required maxLength={120} defaultValue={v.full_name ?? start.name} autoComplete="off" className={fieldClass} /></label>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-5">
         <label className="block"><Label>Age</Label><input name="age" type="number" inputMode="numeric" min={0} max={120} defaultValue={v.age} autoComplete="off" className={`${fieldClass} !w-28`} /></label>
@@ -33,10 +35,10 @@ export function AddPersonForm({ start }: { start: { name: string; mobile: string
       {matches.length > 0 ? (
         <div role="alert" className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4">
           <p className="text-lg font-semibold">This person may already be on record</p>
-          <ul className="mt-2 space-y-2">{matches.map((m) => <li key={m.person_id} className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 text-lg font-semibold" data-keep-words>{m.full_name} <span className="text-base font-normal text-slate-700">{m.health1_id}</span></span><Link href={`/people/${m.person_id}`} className={buttonClass('main')}>Open</Link></li>)}</ul>
+          <ul className="mt-2 space-y-2">{matches.map((m) => <li key={m.person_id} className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 text-lg font-semibold" data-keep-words>{m.full_name} <span className="text-base font-normal text-slate-700">{m.health1_id}</span></span><Link href={open.replace('{id}', m.person_id)} className={buttonClass('main')}>{verb}</Link></li>)}</ul>
           <div className="mt-4"><Save name="confirm_new" value="yes" kind="plain">This is someone else. Add them</Save></div>
         </div>
-      ) : <Save wide>Save the patient</Save>}
+      ) : <Save wide>{next === 'book' ? 'Save, then pick the time' : 'Save the patient'}</Save>}
     </form>
   );
 }

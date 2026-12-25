@@ -50,47 +50,34 @@ export async function addLead(_prev: LeadState, formData: FormData): Promise<Lea
   redirect(task ? `/do/${(task as { id: string }).id}` : `/leads/${result.lead_id}`);
 }
 
-/** Logs what happened on a call. The lead's stage and tasks follow from it. */
-export async function logCall(_prev: LeadState, formData: FormData): Promise<LeadState> {
-  const parsed = z.object({
-    lead: uuid, outcome: z.enum(['spoke', 'no_answer', 'busy', 'switched_off', 'wrong_number']), note: z.string().trim().max(500).optional(),
-  }).safeParse({ lead: formData.get('lead_id'), outcome: formData.get('outcome'), note: formData.get('note') ?? undefined });
-  if (!parsed.success) return { error: 'Pick what happened on the call.' };
-  const { error } = await createClient().schema('crm').rpc('lead_log_call', {
-    p_lead: parsed.data.lead, p_outcome: parsed.data.outcome, p_note: parsed.data.note || null,
-  });
-  if (error) return { error: plain(error.code, error.message) };
-  revalidatePath(`/leads/${parsed.data.lead}`); revalidatePath('/leads'); revalidatePath('/');
-  return { notice: 'Call saved.' };
-}
+const say = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-/** Fixes a callback time. The time typed is India time. */
-export async function setCallback(_prev: LeadState, formData: FormData): Promise<LeadState> {
-  const parsed = z.object({
-    lead: uuid, at: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/), note: z.string().trim().max(300).optional(),
-  }).safeParse({ lead: formData.get('lead_id'), at: formData.get('at'), note: formData.get('note') ?? undefined });
-  if (!parsed.success) return { error: 'Pick the date and time to call back.' };
-  const { error } = await createClient().schema('crm').rpc('lead_set_callback', {
-    p_lead: parsed.data.lead, p_at: `${parsed.data.at}:00+05:30`, p_note: parsed.data.note || null,
-  });
+/** A change to an enquiry outside a call: a call written down, the next call fixed, the enquiry closed, or given to somebody else. */
+export async function changeLead(_prev: LeadState, formData: FormData): Promise<LeadState> {
+  const p = z.object({ id: uuid, what: z.enum(['call', 'later', 'no', 'give']), note: z.string().max(500).nullable() }).safeParse({ id: formData.get('lead_id'), what: formData.get('what'), note: say(formData.get('note')) });
+  if (!p.success) return { error: 'Pick what to do with the enquiry.' };
+  const { id, what, note } = p.data; const crm = createClient().schema('crm');
+  let error: { code?: string; message: string } | null = null;
+  if (what === 'call') {
+    const outcome = z.enum(['spoke', 'no_answer', 'busy', 'switched_off']).safeParse(formData.get('outcome'));
+    if (!outcome.success) return { error: 'Pick what happened on the call.' };
+    ({ error } = await crm.rpc('lead_log_call', { p_lead: id, p_outcome: outcome.data, p_note: note }));
+  } else if (what === 'later') {
+    const at = z.string().datetime({ offset: true }).safeParse(formData.get('at'));
+    if (!at.success) return { error: 'Pick when to call again.' };
+    ({ error } = await crm.rpc('lead_set_callback', { p_lead: id, p_at: at.data, p_note: note }));
+  } else if (what === 'no') {
+    const reason = say(formData.get('reason'));
+    if (!reason) return { error: 'Pick why.' };
+    ({ error } = await crm.rpc('lead_close', { p_lead: id, p_reason_code: reason, p_note: note, p_deferred_until: say(formData.get('on')) }));
+  } else {
+    const staff = uuid.safeParse(formData.get('staff_id'));
+    if (!staff.success) return { error: 'Pick who takes the enquiry.' };
+    ({ error } = await crm.rpc('lead_assign', { p_lead: id, p_staff: staff.data }));
+  }
   if (error) return { error: plain(error.code, error.message) };
-  revalidatePath(`/leads/${parsed.data.lead}`); revalidatePath('/leads'); revalidatePath('/');
-  return { notice: 'Callback saved.' };
-}
-
-/** Closes a lead. A reason is always needed; "Will decide later" also needs a date. */
-export async function closeLead(_prev: LeadState, formData: FormData): Promise<LeadState> {
-  const parsed = z.object({
-    lead: uuid, reason: z.string().min(2).max(40), note: z.string().trim().max(500).optional(),
-    until: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/).optional().or(z.literal('')),
-  }).safeParse({ lead: formData.get('lead_id'), reason: formData.get('reason'), note: formData.get('note') ?? undefined, until: formData.get('until') ?? '' });
-  if (!parsed.success) return { error: 'Pick a reason for closing.' };
-  const { error } = await createClient().schema('crm').rpc('lead_close', {
-    p_lead: parsed.data.lead, p_reason_code: parsed.data.reason, p_note: parsed.data.note || null, p_deferred_until: parsed.data.until || null,
-  });
-  if (error) return { error: plain(error.code, error.message) };
-  revalidatePath(`/leads/${parsed.data.lead}`); revalidatePath('/leads'); revalidatePath('/');
-  return { notice: 'Lead closed.' };
+  revalidatePath(`/leads/${id}`); revalidatePath('/leads'); revalidatePath('/work'); revalidatePath('/');
+  return { notice: 'Saved.' };
 }
 
 /** Gives the lead to a staff member, or takes it for oneself. */

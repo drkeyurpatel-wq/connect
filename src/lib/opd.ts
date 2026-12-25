@@ -27,7 +27,7 @@ export function testState(t: OpdTest): { word: string; rest: string } {
 /** What will happen with a return visit or a visit to another doctor. */
 export function visitState(v: OpdVisitDue): { word: string; rest: string } {
   if (v.status === 'cancelled') return { word: 'Not coming', rest: v.reason ?? '' };
-  if (v.status === 'done') return { word: 'Came', rest: '' };
+  if (v.status === 'done') return v.step === 'REFERRAL' ? { word: 'Checked in with the doctor', rest: '' } : { word: 'Came', rest: '' };
   if (v.appointment_at) return { word: 'Booked for', rest: `${dayWord(v.appointment_at)}, ${clock(v.appointment_at)}` };
   if (v.call_on) return { word: 'We call the patient to book it', rest: '' };
   return { word: 'No plan yet', rest: '' };

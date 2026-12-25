@@ -108,7 +108,7 @@ const LABELS: Record<string, Partial<Record<string, string>>> = {
 /** Names that fit under a picture on the bar of a phone. */
 const SHORT: Record<string, string> = {
   'Calls to make': 'Calls', 'Hospital now': 'Hospital', 'Not followed up': 'Late', 'Where we lose patients': 'Losses', 'Find a patient': 'Find', 'Find or add a patient': 'Find', 'Call scripts': 'Scripts', 'Call scripts and rules': 'Scripts',
-  'Surgery patients': 'Surgery', 'Patients in bed': 'In bed', 'Package prices': 'Prices', 'Referring doctors': 'Doctors',
+  'Surgery patients': 'Surgery', 'Patients in bed': 'In bed', 'Package prices': 'Prices', 'Referring doctors': 'Doctors', Appointments: 'Bookings',
 };
 
 /** The short menu for a role, and everything else the person may open. */

@@ -60,7 +60,7 @@ export function Slip({ stub, children, side, action, below, id, marked, group }:
   );
 }
 
-const BUTTON = 'inline-flex min-h-12 min-w-[6.5rem] items-center justify-center rounded-lg px-4 text-base font-semibold disabled:opacity-60';
+const BUTTON = 'inline-flex min-h-12 min-w-[6.5rem] items-center justify-center rounded-lg px-4 text-base font-semibold active:opacity-80 disabled:opacity-60';
 export const buttonClass = (kind: 'main' | 'plain' = 'main') => `${BUTTON} ${kind === 'main' ? 'bg-brand text-brand-fg' : 'border border-slate-300 bg-white text-slate-900'}`;
 export function Go({ href, children, kind = 'main' }: { href: string; children: React.ReactNode; kind?: 'main' | 'plain' }) {
   return <Link href={href} className={buttonClass(kind)}>{children}</Link>;

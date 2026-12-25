@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
-import { DayPick, Note, Problem, ReasonPick, Save } from '@/components/line/pick';
+import { DayPick, Note, Picked, Problem, ReasonPick, Save } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
 import { saveDecision, type CaseState } from '../actions';
 
@@ -28,7 +28,7 @@ export function Decision({ id, dated, reasons }: { id: string; dated: boolean; r
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="case_id" value={id} /><input type="hidden" name="answer" value={answer} />
-      <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-700 bg-teal-50 pl-4 pr-1.5"><span className="text-lg font-semibold text-teal-900">{label(answer)}</span><button type="button" onClick={() => setAnswer('')} className="min-h-12 rounded-lg px-3 text-base font-medium text-teal-800 underline underline-offset-4">Change</button></div>
+      <Picked label={label(answer)} onChange={() => setAnswer('')} />
       {answer === 'date' ? <DayPick label="Which day?" /> : answer === 'lost' ? <ReasonPick reasons={reasons} /> : null}
       {answer === 'date' ? null : <Note big={answer === 'talk'} label={answer === 'talk' ? 'What was said?' : undefined} />}
       <Problem error={state.error} />

@@ -1,91 +1,51 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { useRouter } from 'next/navigation';
+import { bigClass, BigSave, fieldClass, Note, OneOf, Picked, Problem, ReasonPick, Save, SlotPicker } from '@/components/line/pick';
+import type { Doctor, Reason } from '@/lib/answers';
 import { bookAppointment, cancelAppointment, markNoShow, moveAppointment, type ApptState } from './actions';
 
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
-
-function Submit({ label, busy, tone = 'main' }: { label: string; busy: string; tone?: 'main' | 'quiet' | 'danger' }) {
-  const { pending } = useFormStatus();
-  const look = tone === 'main' ? 'bg-brand text-brand-fg' : tone === 'danger' ? 'border border-red-300 bg-white text-red-800' : 'border border-slate-400 bg-white';
-  return (
-    <button type="submit" disabled={pending} className={`h-12 w-full rounded-lg px-5 text-base font-semibold disabled:opacity-60 ${look}`}>
-      {pending ? busy : label}
-    </button>
-  );
-}
-
-function Problem({ state }: { state: ApptState }) {
-  return state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null;
-}
-
-/** Wraps the time buttons (drawn on the server) with the kind of visit, a note and the Book button. */
-export function BookForm({ hidden, types, children }: {
-  hidden: Record<string, string>; types: { value: string; label: string }[]; children: React.ReactNode;
-}) {
-  const [state, action] = useFormState<ApptState, FormData>(bookAppointment, {});
+/** Move it, cancel it, or mark that the patient did not come. Only what the picked answer needs is asked. */
+export function ChangeAppointment({ id, centre, doctor, past, reasons }: { id: string; centre: string; doctor: Doctor; past: boolean; reasons: Reason[] }) {
+  const [what, setWhat] = useState<'' | 'move' | 'cancel'>('');
+  const [state, action] = useFormState<ApptState, FormData>((prev, f) => (f.get('what') === 'move' ? moveAppointment : f.get('what') === 'cancel' ? cancelAppointment : markNoShow)(prev, f), {});
   return (
     <form action={action} className="space-y-4">
-      {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      {children}
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Kind of visit</span>
-        <select name="type_code" defaultValue={types[0]?.value} required className={control}>
-          {types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Note (optional)</span>
-        <input name="note" maxLength={300} autoComplete="off" className={control} />
-      </label>
-      <Problem state={state} />
-      <Submit label="Book appointment" busy="Booking…" />
+      <input type="hidden" name="appointment_id" value={id} />
+      {what === '' ? (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <button type="button" onClick={() => setWhat('move')} className={bigClass}>Move to another time</button><button type="button" onClick={() => setWhat('cancel')} className={bigClass}>Cancel the appointment</button>
+          {past ? <BigSave name="what" value="no_show">Patient did not come</BigSave> : null}
+        </div>
+      ) : (
+        <><input type="hidden" name="what" value={what} /><Picked label={what === 'move' ? 'Move to another time' : 'Cancel the appointment'} onChange={() => setWhat('')} />
+          {what === 'move' ? <SlotPicker centre={centre} doctors={[doctor]} doctor={doctor.id} /> : <><ReasonPick reasons={reasons} /><Note /></>}
+          <Save wide>{what === 'move' ? 'Move it' : 'Cancel it'}</Save></>
+      )}
+      <Problem error={state.error} />
     </form>
   );
 }
 
-export function MoveForm({ appointmentId, children }: { appointmentId: string; children: React.ReactNode }) {
-  const [state, action] = useFormState<ApptState, FormData>(moveAppointment, {});
+/** A doctor, a day, a time and the kind of visit, on one page. */
+export function BookForm({ person, lead, centre, centres, doctors, doctor, speciality, types, seen }: { person: string; lead: string | null; centre: string; centres: { id: string; name: string }[]; doctors: Doctor[]; doctor: string | null; speciality: string | null; types: { code: string; name: string }[]; seen: boolean }) {
+  const [state, action] = useFormState<ApptState, FormData>(bookAppointment, {});
+  const [type, setType] = useState(seen ? 'FOLLOW_UP' : 'NEW'); const router = useRouter();
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="appointment_id" value={appointmentId} />
-      {children}
-      <Problem state={state} />
-      <Submit label="Move to this time" busy="Moving…" />
-    </form>
-  );
-}
-
-export function CancelForm({ appointmentId, reasons }: { appointmentId: string; reasons: { value: string; label: string }[] }) {
-  const [state, action] = useFormState<ApptState, FormData>(cancelAppointment, {});
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="appointment_id" value={appointmentId} />
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Reason</span>
-        <select name="reason_code" required defaultValue="" className={control}>
-          <option value="" disabled>Choose…</option>
-          {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Note (optional)</span>
-        <input name="note" maxLength={300} autoComplete="off" className={control} />
-      </label>
-      <Problem state={state} />
-      <Submit label="Cancel appointment" busy="Cancelling…" tone="danger" />
-    </form>
-  );
-}
-
-export function NoShowForm({ appointmentId }: { appointmentId: string }) {
-  const [state, action] = useFormState<ApptState, FormData>(markNoShow, {});
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="appointment_id" value={appointmentId} />
-      <p className="text-sm text-slate-600">The call centre will get a task to call the patient today.</p>
-      <Problem state={state} />
-      <Submit label="Patient did not come" busy="Saving…" tone="quiet" />
+    <form action={action} className="mt-6 max-w-2xl space-y-5">
+      {lead ? <input type="hidden" name="lead_id" value={lead} /> : <input type="hidden" name="person_id" value={person} />}<input type="hidden" name="centre_id" value={centre} />
+      {centres.length > 1 ? <label className="block"><span className="mb-1 block text-base font-semibold">Hospital</span><select value={centre} onChange={(e) => router.replace(`/appointments/new?${new URLSearchParams({ ...(lead ? { lead } : { person }), centre: e.target.value })}`)} className={fieldClass} data-keep-words>{centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
+      {doctors.length === 0 ? <p className="rounded-lg bg-amber-50 px-4 py-3 text-base text-amber-900">No doctor has OPD timings at this hospital yet. An admin adds them in Settings, under OPD timings.</p> : (
+        <>
+          <SlotPicker key={centre} centre={centre} doctors={doctors} doctor={doctor} speciality={speciality} />
+          <OneOf name="type_code" label="What for?" options={types.map((t) => ({ value: t.code, label: t.name }))} value={type} onPick={setType} />
+          <Note />
+          <Problem error={state.error} />
+          <Save wide>Book the appointment</Save>
+        </>
+      )}
     </form>
   );
 }

@@ -1,20 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useTransition } from 'react';
 import { setLanguage } from '@/app/actions';
 
 const LANGS = [['en', 'EN', 'English'], ['gu', 'ગુ', 'ગુજરાતી'], ['hi', 'हि', 'हिन्दी']] as const;
 
-/** Three buttons in the header. The screen is loaded again so every label changes at once. */
+/** Three buttons in the header. The words change where they stand; anything half typed on the screen stays. */
 export function LanguageSwitch({ current }: { current: 'en' | 'gu' | 'hi' }) {
-  const [busy, setBusy] = useState(false);
-  async function pick(code: string) {
-    if (busy || code === current) return;
-    setBusy(true);
-    const data = new FormData(); data.set('lang', code);
-    await setLanguage(data);
-    window.location.reload();
-  }
+  const [busy, start] = useTransition();
+  const pick = (code: string) => { if (busy || code === current) return; const data = new FormData(); data.set('lang', code); start(async () => { await setLanguage(data); }); };
   return (
     <div className="flex" role="group" aria-label="Language" data-keep-words>
       {LANGS.map(([code, short, name], i) => (

@@ -4,6 +4,8 @@ import Link from '@/components/shared/Link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, LayoutGrid, Search, X } from 'lucide-react';
+import { PageOutline } from '@/components/shared/PageOutline';
+import { useGoing } from '@/lib/going';
 import { ICONS } from './icons';
 import type { MenuItem } from '@/lib/menu';
 
@@ -21,13 +23,22 @@ export function StaffFrame({ menu, finder, canFind, user, account, tools, words,
   user: { name: string; role: string; initials: string };
   account: React.ReactNode; tools: React.ReactNode; words: FrameWords; children: React.ReactNode;
 }) {
-  const path = usePathname() ?? '/';
+  const at = usePathname() ?? '/';
+  const going = useGoing(); const path = going ?? at;
+  const [slow, setSlow] = useState(false);
   const wall = useSearchParams()?.get('wall') === '1';
   const [find, setFind] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setUserMenu(false); setFind(false); }, [path]);
+  // The menu follows a tap at once. When the screen itself takes longer than a blink, its outline shows; another tab of the same screen only fades.
+  useEffect(() => {
+    setSlow(false);
+    if (!going) return;
+    const t = setTimeout(() => setSlow(true), 180);
+    return () => clearTimeout(t);
+  }, [going]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFind((v) => !v); }
@@ -103,7 +114,7 @@ export function StaffFrame({ menu, finder, canFind, user, account, tools, words,
           </div>
         </header>
 
-        <main className="flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7 print:p-0"><div className="mx-auto max-w-6xl">{children}</div></main>
+        <main aria-busy={slow} className="flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7 print:p-0"><div className="mx-auto max-w-6xl">{slow && going !== at ? <PageOutline /> : null}<div className={slow ? going === at ? 'opacity-50 transition-opacity' : 'hidden' : undefined}>{children}</div></div></main>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label={words.menu}>

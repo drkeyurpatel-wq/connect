@@ -26,6 +26,17 @@ export function Save({ children, kind = 'main', name, value, wide }: { children:
   const { pending } = useFormStatus();
   return <button type="submit" name={name} value={value} disabled={pending} className={`${buttonClass(kind)} ${wide ? 'w-full sm:w-auto' : ''}`}>{pending ? 'Saving' : children}</button>;
 }
+
+export const bigClass = 'min-h-14 w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-left text-lg font-semibold hover:border-teal-700 hover:bg-teal-50 disabled:opacity-60';
+/** A large answer that saves at once. The one that was pressed says that it is saving. */
+export function BigSave({ name, value, children }: { name: string; value: string; children: React.ReactNode }) {
+  const { pending, data } = useFormStatus();
+  return <button type="submit" name={name} value={value} disabled={pending} className={bigClass}>{pending && data?.get(name) === value ? 'Saving' : children}</button>;
+}
+/** The answer that was picked, with a way back to the others. */
+export function Picked({ label, onChange }: { label: string; onChange: () => void }) {
+  return <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-700 bg-teal-50 pl-4 pr-1.5"><span className="text-lg font-semibold text-teal-900">{label}</span><button type="button" onClick={onChange} className="min-h-12 rounded-lg px-3 text-base font-medium text-teal-800 underline underline-offset-4">Change</button></div>;
+}
 export const Problem = ({ error }: { error?: string }) => (error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-base text-red-900">{error}</p> : null);
 
 /** One of a few, as large buttons. */
@@ -161,8 +172,8 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
               <div className="divide-y divide-slate-100">
                 {Array.from(hours.entries()).map(([h, list]) => (
                   <div key={h} className="flex items-start gap-3 py-1.5">
-                    <span className="w-14 shrink-0 pt-3 text-base text-slate-600">{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
-                    <div className="flex flex-wrap gap-1.5">{list.map((iso) => <button key={iso} type="button" aria-pressed={slot === iso} aria-label={clock(iso)} onClick={() => setSlot(iso)} className={`${chip(slot === iso)} min-w-[4rem] !px-2`}>{clock(iso).split(' ')[0]}</button>)}</div>
+                    <span className="w-12 shrink-0 pt-3 text-base text-slate-600">{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
+                    <div className="grid flex-1 grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">{list.map((iso) => <button key={iso} type="button" aria-pressed={slot === iso} aria-label={clock(iso)} onClick={() => setSlot(iso)} className={`${chip(slot === iso)} !px-0 sm:min-w-[4.25rem]`}>{clock(iso).split(' ')[0]}</button>)}</div>
                   </div>
                 ))}
               </div>
