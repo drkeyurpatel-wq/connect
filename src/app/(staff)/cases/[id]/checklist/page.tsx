@@ -1,100 +1,73 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { Check, Minus } from 'lucide-react';
+import { Back, HeadSlip } from '@/components/line/HeadSlip';
+import { Stub } from '@/components/line/Slip';
+import { clock, dayWord } from '@/lib/due';
 import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatDateTimeIST } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 import { ChecklistSync, ItemActions } from '../../ChecklistForms';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const GROUPS: [string, string][] = [
-  ['identity', 'Identity and documents'], ['money', 'Money'], ['clinical', 'Clinical readiness'], ['consent', 'Consent and counselling'],
-  ['theatre', 'Theatre readiness'], ['room', 'Room'], ['instructions', 'Instructions to the patient'],
-];
+const GROUPS: [string, string][] = [['identity', 'Identity and papers'], ['money', 'Money'], ['clinical', 'Fit for the operation'], ['consent', 'Consent'], ['theatre', 'Theatre'], ['room', 'Room'], ['instructions', 'Told to the patient']];
 type Item = { id: string; group_code: string; name: string; owner_role_id: string; owner_role_name: string; due_at: string; status: string; note: string | null; done_at: string | null; done_by_name: string | null; is_late: boolean };
+type Head = { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; procedure_name: string | null; consultant_name: string; planned_admission_on: string | null; lost_reason_name: string | null };
 
-/** Everything that must be ready before the patient arrives, grouped, with who owns each item and when it is due. */
+/** Everything that must be ready before the patient comes in: my desk's part first, then what the other desks still have to do. */
 export default async function ChecklistPage({ params }: { params: { id: string } }) {
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
   const crm = createClient().schema('crm');
-  let { data: c } = await crm.from('admission_case_live').select('id, centre_id, person_id, full_name, health1_id, procedure_name, consultant_name, planned_admission_on, lost_reason_name').eq('id', params.id).maybeSingle();
-  // Ward and theatre roles own checklist items without seeing the admission case itself: build the heading from the checklist and the stay.
-  if (!c && permissions.has('checklist.work')) {
-    const { data: inst } = await crm.from('checklist_instance').select('admission_case_id, centre_id, admit_on').eq('admission_case_id', params.id).is('deleted_at', null).maybeSingle();
+  const [{ data: found }, summary, items] = await Promise.all([
+    crm.from('admission_case_live').select('id, centre_id, person_id, full_name, health1_id, procedure_name, consultant_name, planned_admission_on, lost_reason_name').eq('id', params.id).maybeSingle(),
+    crm.from('checklist_summary').select('items_total, items_ok, items_blocked, items_late').eq('admission_case_id', params.id).maybeSingle(),
+    crm.from('checklist_item_live').select('id, group_code, name, owner_role_id, owner_role_name, due_at, status, note, done_at, done_by_name, is_late').eq('admission_case_id', params.id).order('display_order').limit(200),
+    crm.rpc('log_read', { p_table: 'checklist_instance', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id }),
+  ]);
+  let k = found as Head | null;
+  // Ward and theatre desks own parts of the list without seeing the case itself: the heading then comes from the list and the stay.
+  if (!k && permissions.has('checklist.work')) {
+    const [{ data: inst }, { data: stay }] = await Promise.all([
+      crm.from('checklist_instance').select('centre_id, admit_on').eq('admission_case_id', params.id).is('deleted_at', null).maybeSingle(),
+      crm.from('admission').select('person_id').eq('admission_case_id', params.id).is('deleted_at', null).limit(1).maybeSingle(),
+    ]);
     if (inst) {
-      const { data: stay } = await crm.from('admission').select('person_id').eq('admission_case_id', params.id).is('deleted_at', null).limit(1).maybeSingle();
-      const pid = (stay as { person_id: string } | null)?.person_id ?? null;
-      const { data: pe } = pid ? await crm.from('person').select('full_name, health1_id').eq('id', pid).maybeSingle() : { data: null };
-      const who = pe as { full_name: string; health1_id: string } | null;
-      c = { id: params.id, centre_id: (inst as { centre_id: string }).centre_id, person_id: pid ?? '', full_name: who?.full_name ?? 'Patient', health1_id: who?.health1_id ?? '',
-        procedure_name: null, consultant_name: '', planned_admission_on: (inst as { admit_on: string | null }).admit_on, lost_reason_name: null };
+      const pid = (stay as { person_id: string } | null)?.person_id ?? null; const { data: pe } = pid ? await crm.from('person').select('full_name, health1_id').eq('id', pid).maybeSingle() : { data: null }; const who = pe as { full_name: string; health1_id: string } | null;
+      k = { id: params.id, centre_id: (inst as { centre_id: string }).centre_id, person_id: pid ?? '', full_name: who?.full_name ?? 'Patient', health1_id: who?.health1_id ?? '', procedure_name: null, consultant_name: '', planned_admission_on: (inst as { admit_on: string | null }).admit_on, lost_reason_name: null };
     }
   }
-  if (!c) notFound();
-  const seesCase = permissions.has('case.view');
-  const k = c as { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; procedure_name: string | null; consultant_name: string; planned_admission_on: string | null; lost_reason_name: string | null };
-  const [summary, items] = await Promise.all([
-    crm.from('checklist_summary').select('items_total, items_ok, items_blocked, items_late, readiness_percent, cleared_at').eq('admission_case_id', k.id).maybeSingle(),
-    crm.from('checklist_item_live').select('id, group_code, name, owner_role_id, owner_role_name, due_at, status, note, done_at, done_by_name, is_late').eq('admission_case_id', k.id).order('display_order').limit(200),
-    crm.rpc('log_read', { p_table: 'checklist_instance', p_row_id: null, p_person_id: k.person_id, p_centre_id: k.centre_id }),
-  ]);
-  const s = summary.data as { items_total: number; items_ok: number; items_blocked: number; items_late: number; readiness_percent: number } | null;
-  const rows = (items.data ?? []) as Item[];
-  const canWork = permissions.has('checklist.work') && !k.lost_reason_name;
-  const mine = role?.role_id;
+  if (!k) notFound();
+  const s = summary.data as { items_total: number; items_ok: number; items_blocked: number; items_late: number } | null; const rows = (items.data ?? []) as Item[];
+  const canWork = permissions.has('checklist.work') && !k.lost_reason_name; const ok = (i: Item) => i.status === 'done' || i.status === 'waived';
+  const mine = canWork ? rows.filter((i) => !ok(i) && i.owner_role_id === role?.role_id) : []; const others = rows.filter((i) => !ok(i) && !mine.includes(i)); const ready = rows.filter(ok);
+  const row = (i: Item) => (
+    <li key={i.id} id={i.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3.5 [&:target]:bg-teal-50">
+      <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full ${i.status === 'done' ? 'bg-teal-700 text-white' : i.status === 'waived' ? 'bg-slate-200 text-slate-600' : i.is_late || i.status === 'blocked' ? 'border-2 border-red-700' : 'border-2 border-slate-400'}`} aria-hidden>{i.status === 'done' ? <Check className="h-4 w-4" strokeWidth={3} /> : i.status === 'waived' ? <Minus className="h-4 w-4" /> : null}</span>
+      <span className="min-w-0 flex-1 basis-56"><span className={`block break-words text-lg font-semibold ${ok(i) ? 'text-slate-600' : ''}`}>{i.name}</span>
+        <span className="block text-base text-slate-600"><span>{i.owner_role_name}</span>, {i.status === 'done' ? <><span>done</span> <span data-keep-words>{dayWord(i.done_at)}{i.done_by_name ? `, ${i.done_by_name}` : ''}</span></> : i.status === 'waived' ? <span>not needed</span> : i.status === 'blocked' ? <span className="font-semibold text-red-700">stuck</span> : <span className={i.is_late ? 'font-semibold text-red-700' : ''}><span>{i.is_late ? 'was due' : 'due'}</span> <span data-keep-words>{dayWord(i.due_at)}, {clock(i.due_at)}</span></span>}</span>
+        {i.note ? <span className="block break-words text-base" data-keep-words>{i.note}</span> : null}</span>
+      {canWork ? <ItemActions itemId={i.id} caseId={params.id} status={i.status} label={i.name} staffId={profile.staff_id} mine={i.owner_role_id === role?.role_id} /> : null}
+    </li>);
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      {seesCase ? <Link href={`/cases/${k.id}`} className="text-sm font-medium text-brand">‹ {k.full_name}</Link> : null}
-      <h1 className="mt-2 page-title">Before admission</h1>
-      <p className="mt-1 text-base">{k.full_name} <span className="text-slate-600">{k.health1_id}</span> · {k.procedure_name ?? 'Admission'}{k.consultant_name ? ` · ${k.consultant_name}` : ''}</p>
-      {!s ? (
-        <p className="mt-4 card p-5 text-sm text-slate-600">
-          {k.planned_admission_on ? 'No checklist template fits this case. An admin sets templates in Settings, under Pre-admission checklists.' : 'The checklist starts when the admission date is booked on the case.'}
-        </p>
-      ) : (
+    <div className="max-w-4xl">
+      <Back href={permissions.has('case.view') ? `/cases/${k.id}` : '/'}>{permissions.has('case.view') ? 'Surgery patient’s page' : 'Back to the list'}</Back>
+      <HeadSlip stub={<Stub ticket={null} icon="surgery" tone={(s?.items_late ?? 0) > 0 ? 'late' : undefined} />} person={k.person_id || null} name={k.full_name} h1={k.health1_id}
+        side={s ? <p className="text-base"><span className="block text-2xl font-bold">{s.items_ok} / {s.items_total}</span><span className="text-slate-600">ready</span></p> : null}>
+        <p className="text-lg font-semibold" data-keep-words>{[k.procedure_name ?? 'Admission', k.consultant_name].filter(Boolean).join(', ')}</p>
+        <p className="text-base">{k.planned_admission_on ? <><span>Comes in</span> <b data-keep-words>{dayWord(k.planned_admission_on)}</b></> : null}{(s?.items_late ?? 0) > 0 ? <span className="font-semibold text-red-700">, {s?.items_late} <span>late</span></span> : null}{(s?.items_blocked ?? 0) > 0 ? <span className="font-semibold text-red-700">, {s?.items_blocked} <span>stuck</span></span> : null}</p>
+      </HeadSlip>
+      {!s ? <p className="mt-5 rounded-lg border border-dashed border-slate-300 p-6 text-base text-slate-600">{k.planned_admission_on ? 'No list of papers fits this patient. An admin sets the lists in Settings, under Pre-admission checklists.' : 'The list starts when the admission date is fixed.'}</p> : (
         <>
           {canWork ? <ChecklistSync caseId={k.id} /> : null}
-          <section className="mt-3 card p-4">
-            <p className="text-lg font-semibold">{s.items_ok} of {s.items_total} ready ({s.readiness_percent}%)</p>
-            <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200" aria-hidden><div className="h-full bg-brand" style={{ width: `${s.readiness_percent}%` }} /></div>
-            <p className="mt-2 text-sm text-slate-700">
-              Admission on {k.planned_admission_on ? formatDateIST(`${k.planned_admission_on}T12:00:00+05:30`) : '—'}
-              {s.items_late > 0 ? <span className="font-semibold text-red-800"> · {s.items_late} late</span> : null}
-              {s.items_blocked > 0 ? <span className="font-semibold text-red-800"> · {s.items_blocked} stuck</span> : null}
-              {s.items_ok === s.items_total ? <span className="font-semibold text-teal-800"> · everything is ready</span> : null}
-            </p>
-          </section>
+          {ready.length === rows.length ? <p className="mt-5 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900">Everything is ready.</p> : null}
+          {mine.length > 0 ? <section className="mt-6"><h2 className="text-lg font-semibold"><span>For your desk</span> <span className="font-normal text-slate-600">{mine.length}</span></h2><ul className="divide-y divide-slate-200 border-b border-slate-200">{mine.map(row)}</ul></section> : null}
+          {others.length > 0 && mine.length > 0 ? <h2 className="mt-8 text-lg font-semibold">What other desks still have to do</h2> : null}
           {GROUPS.map(([code, title]) => {
-            const group = rows.filter((r) => r.group_code === code);
-            if (group.length === 0) return null;
-            return (
-              <section key={code} className="mt-5">
-                <h2 className="text-base font-semibold">{title} <span className="font-normal text-slate-600">· {group.filter((g) => g.status === 'done' || g.status === 'waived').length} of {group.length}</span></h2>
-                <ul className="mt-2 space-y-2">
-                  {group.map((it) => {
-                    const ok = it.status === 'done' || it.status === 'waived';
-                    return (
-                      <li key={it.id} id={it.id} className={`rounded-xl border p-4 ${it.status === 'blocked' || it.is_late ? 'border-red-300 bg-red-50' : ok ? 'border-slate-200 bg-slate-50' : 'border-slate-200 bg-white'}`}>
-                        <div className={`break-words text-base font-medium ${ok ? 'text-slate-600' : ''}`}>{ok ? '✓ ' : ''}{it.name}</div>
-                        <div className="mt-0.5 text-sm text-slate-700">
-                          {it.owner_role_name}{it.owner_role_id === mine && !ok ? ' (your role)' : ''} ·{' '}
-                          {it.status === 'done' ? `done ${formatDateTimeIST(it.done_at)}${it.done_by_name ? ` by ${it.done_by_name}` : ''}`
-                            : it.status === 'waived' ? `not needed${it.done_by_name ? `, ${it.done_by_name}` : ''}`
-                            : it.status === 'blocked' ? 'stuck' : `${it.is_late ? 'late, was due' : 'due'} ${formatDateTimeIST(it.due_at)}`}
-                        </div>
-                        {it.note ? <div className="mt-0.5 text-sm text-slate-700">Reason: {it.note}</div> : null}
-                        {canWork ? <ItemActions itemId={it.id} caseId={k.id} status={it.status} label={it.name} staffId={profile.staff_id} /> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
+            const group = others.filter((i) => i.group_code === code);
+            return group.length === 0 ? <span key={code} id={code} /> : <section key={code} id={code} className="mt-5 scroll-mt-20"><h3 className="text-base font-semibold text-slate-600"><span>{title}</span> {group.length}</h3><ul className="divide-y divide-slate-200 border-b border-slate-200">{group.map(row)}</ul></section>;
           })}
-        </>
-      )}
-    </StaffShell>
+          {ready.length > 0 && ready.length < rows.length ? <details className="mt-6"><summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold"><span>Ready</span>&nbsp;<span className="font-normal text-slate-600">{ready.length}</span></summary><ul className="divide-y divide-slate-200 border-y border-slate-200">{ready.map(row)}</ul></details> : ready.length > 0 ? <ul className="mt-5 divide-y divide-slate-200 border-y border-slate-200">{ready.map(row)}</ul> : null}
+        </>)}
+    </div>
   );
 }

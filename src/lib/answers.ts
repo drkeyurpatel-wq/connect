@@ -101,7 +101,13 @@ export function answersFor(card: Card): Answer[] {
       { key: 'book', label: 'Book the health check', after: '', href: `/health-checks/new?person=${person}` },
       { key: 'declined', label: 'Not this year', after: 'It is closed, with the reason.', fields: ['reason'] },
     ];
-    case 'FOLLOWUP': return [
+    case 'FOLLOWUP': return card.followup?.step.startsWith('OUTCOMEQ:') ? [
+      { key: 'questions', label: 'Ask the questions', after: '', href: `/followups/${card.followup.id}` },
+      { key: 'concern', label: 'Has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },
+    ] : card.followup?.kind === 'survey' ? [
+      { key: 'score', label: 'Take the feedback', after: '', href: `/surveys/new?followup=${card.followup.id}` },
+      { key: 'concern', label: 'Has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },
+    ] : [
       { key: 'fine', label: 'All fine', after: 'The next follow-up comes on its own day.' },
       { key: 'concern', label: 'Has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },
     ];

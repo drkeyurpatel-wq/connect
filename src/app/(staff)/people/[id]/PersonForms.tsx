@@ -26,7 +26,7 @@ export function DetailsForm({ personId, current, today, estimated }: { personId:
   const v = state.values ?? current;
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="person" value={personId} />{estimated ? <input type="hidden" name="estimated_dob" value={estimated} /> : null}
+      <input type="hidden" hidden name="person" value={personId} />{estimated ? <input type="hidden" hidden name="estimated_dob" value={estimated} /> : null}
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} className={`${control} h-12`} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date of birth (optional)"><input type="date" name="date_of_birth" max={today} defaultValue={v.date_of_birth ?? ''} className={`${control} h-12`} /></Field>
@@ -55,7 +55,7 @@ export function MobileForm({ personId }: { personId: string }) {
   const [state, action] = useFormState<PersonEditState, FormData>(setPersonMobile, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person" value={personId} />
+      <input type="hidden" hidden name="person" value={personId} />
       <Field label="New main mobile number"><input name="mobile" required inputMode="numeric" defaultValue={state.saved ? '' : state.values?.mobile ?? ''} key={state.saved ? 'done' : 'open'} className={`${control} h-12`} /></Field>
       <Go label="Change mobile number" tone="plain" />
       <Result state={state} />
@@ -70,7 +70,7 @@ export function UndoMergeForm({ logId, personId }: { logId: string; personId: st
     <details className="mt-2">
       <summary className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Undo this merge</summary>
       <form action={action} className="mt-2 space-y-2 rounded-lg bg-amber-50 p-3">
-        <input type="hidden" name="log" value={logId} /><input type="hidden" name="person" value={personId} />
+        <input type="hidden" hidden name="log" value={logId} /><input type="hidden" hidden name="person" value={personId} />
         <p className="text-sm text-amber-900">The other record comes back, with everything that was moved from it.</p>
         <Go label="Yes, undo the merge" tone="plain" />
         <Result state={state} />

@@ -37,14 +37,14 @@ export default async function StayPage({ params, searchParams }: { params: { id:
   const [{ data }, { data: fl }, { data: ex }, { data: dc }, { count }] = await Promise.all([
     crm.from('inpatient_live').select('id, centre_id, person_id, full_name, health1_id, date_of_birth, gender, admission_case_id, consultant_name, speciality_name, payer_type, admitted_at, current_bed_id, bed_code, ward_name, procedure_text, plan_text, plan_is_today, is_training, day_of_stay, expected_stay_days, expected_discharge_on, long_stay, no_discharge_date, no_plan_today, manual_flags').eq('id', params.id).maybeSingle(),
     crm.from('flag').select('id, note, flag_type:flag_type_id(code, name, is_automatic)').eq('admission_id', params.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
-    crm.from('stay_experience_live').select('open_requests, open_complaints').eq('admission_id', params.id).maybeSingle(),
+    crm.from('stay_experience_live').select('waitingrequests, waitingcomplaints').eq('admission_id', params.id).maybeSingle(),
     crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', params.id).is('deleted_at', null).maybeSingle(),
     crm.from('care_order').select('id', { count: 'exact', head: true }).eq('admission_id', params.id).is('deleted_at', null).in('status', ['ordered', 'taken']),
     crm.rpc('log_read', { p_table: 'admission', p_row_id: params.id, p_person_id: null, p_centre_id: null }),
   ]);
   const s = data as Stay | null;
   if (!s) notFound();
-  const flags = ((fl ?? []) as unknown as Flag[]).filter((f) => f.flag_type); const needs = ex as { open_requests: number; open_complaints: number } | null;
+  const flags = ((fl ?? []) as unknown as Flag[]).filter((f) => f.flag_type); const needs = ex as { waitingrequests: number; waitingcomplaints: number } | null;
   const leaving = dc as { id: string; status: string; planned_on: string | null } | null;
   const insurance = has.has('cashless.view') && s.payer_type !== 'cash';
   const tab = TABS.find((t) => t === searchParams.tab && (t !== 'insurance' || insurance)) ?? 'now'; const at = (t: string) => `/inpatients/${s.id}?tab=${t}`;
@@ -63,7 +63,7 @@ export default async function StayPage({ params, searchParams }: { params: { id:
             {has.has('stay.flag') && f.flag_type && !f.flag_type.is_automatic ? <OneTap action={setFlag} fields={{ admission_id: s.id, flag_code: f.flag_type.code, raise: 'no' }} kind="plain">Remove</OneTap> : null}</div>))}
       </HeadSlip>
       <Tabs label="Parts of this page" current={tab} tabs={[
-        { key: 'now', label: 'Today', href: `/inpatients/${s.id}` }, { key: 'tests', label: 'Tests', href: at('tests'), n: count ?? 0 }, { key: 'needs', label: 'Requests and complaints', href: at('needs'), n: (needs?.open_requests ?? 0) + (needs?.open_complaints ?? 0), late: needs?.open_complaints },
+        { key: 'now', label: 'Today', href: `/inpatients/${s.id}` }, { key: 'tests', label: 'Tests', href: at('tests'), n: count ?? 0 }, { key: 'needs', label: 'Requests and complaints', href: at('needs'), n: (needs?.waitingrequests ?? 0) + (needs?.waitingcomplaints ?? 0), late: needs?.waitingcomplaints },
         { key: 'family', label: 'Family and passes', href: at('family') }, ...(insurance ? [{ key: 'insurance', label: 'Insurance', href: at('insurance') }] : []),
       ]} />
       {tab === 'now' ? <Today s={s} flags={flags} leaving={leaving} has={has} crm={crm} /> : tab === 'tests' ? <Tests s={s} has={has} crm={crm} /> : tab === 'needs' ? <Needs s={s} has={has} crm={crm} /> : tab === 'family' ? <Family s={s} has={has} />
@@ -75,11 +75,11 @@ export default async function StayPage({ params, searchParams }: { params: { id:
 async function Today({ s, flags, leaving, has, crm }: { s: Stay; flags: Flag[]; leaving: { id: string; status: string; planned_on: string | null } | null; has: Has; crm: Crm }) {
   const canPlan = has.has('stay.plan'); const written = Boolean(s.plan_is_today && s.plan_text);
   const [{ data: ts }, { data: ps }, { data: ft }] = await Promise.all([
-    crm.from('task_live').select('id, title, due_at, colour, owner_role_name').eq('person_id', s.person_id).eq('status', 'open').order('due_at', { nullsFirst: false }).limit(60),
+    crm.from('task_live').select('id, title, due_at, colour, owner_role_name, task_type_code').eq('person_id', s.person_id).eq('status', 'open').order('due_at', { nullsFirst: false }).limit(60),
     crm.from('daily_plan').select('id, plan_date, plan_text').eq('admission_id', s.id).is('deleted_at', null).order('plan_date', { ascending: false }).limit(30),
     has.has('stay.flag') ? crm.from('flag_type').select('code, name').eq('active', true).eq('is_automatic', false).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
   ]);
-  const tasks = (ts ?? []) as { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string }[]; const plans = ((ps ?? []) as { id: string; plan_date: string; plan_text: string }[]).filter((p) => daysFrom(p.plan_date) < 0);
+  const waiting = (ts ?? []) as (TaskRow & { task_type_code: string })[]; const tasks = waiting.filter((t) => t.task_type_code !== 'CHECKLIST_ITEM'); const papers = waiting.length - tasks.length; const seePapers = Boolean(s.admission_case_id) && (has.has('checklist.work') || has.has('case.view')); const plans = ((ps ?? []) as { id: string; plan_date: string; plan_text: string }[]).filter((p) => daysFrom(p.plan_date) < 0);
   const open = new Set(flags.map((f) => f.flag_type?.code)); const types = ((ft ?? []) as { code: string; name: string }[]).filter((t) => !open.has(t.code)).map((t) => ({ value: t.code, label: t.name }));
   const goes = s.expected_discharge_on && daysFrom(s.expected_discharge_on) >= 0 ? s.expected_discharge_on : '';
   return (
@@ -107,14 +107,17 @@ async function Today({ s, flags, leaving, has, crm }: { s: Stay; flags: Flag[]; 
       </div>
       <section className="min-w-0">
         <h2 className="text-lg font-semibold"><span>Waiting for this patient</span> <span className="font-normal text-slate-600">{tasks.length}</span></h2>
-        {tasks.length === 0 ? <p className="mt-1 text-base text-slate-600">Nothing is waiting.</p> : <TaskList rows={tasks.slice(0, 8)} />}
+        {tasks.length === 0 && papers === 0 ? <p className="mt-1 text-base text-slate-600">Nothing is waiting.</p> : null}
+        {papers > 0 ? <p className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-slate-200 py-2.5 text-base"><span className="font-medium">{papers} <span>{papers === 1 ? 'paper before the operation is not ready' : 'papers before the operation are not ready'}</span></span>{seePapers ? <Link href={`/cases/${s.admission_case_id}/checklist`} className={quietLink}>Open the list</Link> : null}</p> : null}
+        {tasks.length > 0 ? <TaskList rows={tasks.slice(0, 8)} /> : null}
         {tasks.length > 8 ? <details className="text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800"><span>Show all</span></summary><TaskList rows={tasks.slice(8)} /></details> : null}
-        <Quiet>{s.current_bed_id ? <Link href={`/beds/${s.current_bed_id}`} className={quietLink}>Move to another bed</Link> : null}{s.admission_case_id && (has.has('checklist.work') || has.has('case.view')) ? <Link href={`/cases/${s.admission_case_id}/checklist`} className={quietLink}>Papers for the admission</Link> : null}</Quiet>
+        <Quiet>{s.current_bed_id ? <Link href={`/beds/${s.current_bed_id}`} className={quietLink}>Move to another bed</Link> : null}{seePapers && papers === 0 ? <Link href={`/cases/${s.admission_case_id}/checklist`} className={quietLink}>Papers for the admission</Link> : null}</Quiet>
       </section>
     </div>
   );
 }
-const TaskList = ({ rows }: { rows: { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string }[] }) => (
+type TaskRow = { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string };
+const TaskList = ({ rows }: { rows: TaskRow[] }) => (
   <ul className="divide-y divide-slate-200">{rows.map((t) => <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block break-words font-medium" data-keep-words>{t.title}</span><span className="text-slate-600">{t.owner_role_name}</span></span><DueText due={dueOf(t.due_at, t.colour)} /></li>)}</ul>);
 
 const ORDER: Record<string, string> = { advised: 'Not planned yet', ordered: 'To be done', taken: 'Done, report awaited', reported: 'Report ready for the doctor', seen: 'Seen by the doctor', closed: 'Finished', declined: 'Not done', cancelled: 'Cancelled' };

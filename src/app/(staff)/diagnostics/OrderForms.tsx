@@ -18,9 +18,9 @@ export function OrderStepButton({ orderId, step, label, tone, critical }: { orde
   const [state, action] = useFormState<OrderState, FormData>(orderStep, {});
   return (
     <form action={action}>
-      <input type="hidden" name="order_id" value={orderId} />
-      <input type="hidden" name="step" value={step} />
-      {critical ? <input type="hidden" name="critical" value="yes" /> : null}
+      <input type="hidden" hidden name="order_id" value={orderId} />
+      <input type="hidden" hidden name="step" value={step} />
+      {critical ? <input type="hidden" hidden name="critical" value="yes" /> : null}
       <Go label={label} tone={tone} wide />
       <Problem state={state} />
     </form>
@@ -31,7 +31,7 @@ export function OrderForm({ admissionId }: { admissionId: string }) {
   const [state, action] = useFormState<OrderState, FormData>(placeOrder, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="admission_id" value={admissionId} />
+      <input type="hidden" hidden name="admission_id" value={admissionId} />
       <div className="grid grid-cols-2 gap-2">
         {[['lab', 'Lab test'], ['radiology', 'Radiology']].map(([value, label]) => (
           <label key={value} className="relative block cursor-pointer">

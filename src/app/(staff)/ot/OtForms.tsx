@@ -14,7 +14,7 @@ function Length({ value }: { value: string }) {
   return (
     <div><OneOf label="How long does it take?" options={[...LENGTHS, { value: 'other', label: 'Other' }]} value={other ? 'other' : v} onPick={(x) => { setOther(x === 'other'); if (x !== 'other') set(x); }} />
       {other ? <label className="mt-2 block sm:w-56"><span className="sr-only">Minutes</span><input type="number" min={10} max={720} step={5} inputMode="numeric" value={v} onChange={(e) => set(e.target.value)} className={fieldClass} aria-label="Minutes" /></label> : null}
-      <input type="hidden" name="duration_minutes" value={v} /></div>
+      <input type="hidden" hidden name="duration_minutes" value={v} /></div>
   );
 }
 
@@ -23,7 +23,7 @@ export function NextStep({ id, step, label, reasons, plain }: { id: string; step
   const [state, action] = useFormState<OtState, FormData>(caseStep, {}); const [why, setWhy] = useState(''); const [to, setTo] = useState('');
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="booking_id" value={id} /><input type="hidden" name="step" value={step} />
+      <input type="hidden" hidden name="booking_id" value={id} /><input type="hidden" hidden name="step" value={step} />
       {reasons ? <OneOf name="reason_code" label="It starts late. Why?" options={reasons} value={why} onPick={setWhy} /> : null}
       {step === 'out' ? <OneOf name="out_to" label="Where does the patient go?" options={[{ value: 'recovery', label: 'Recovery' }, { value: 'icu', label: 'ICU' }, { value: 'ward', label: 'Ward' }]} value={to} onPick={setTo} /> : null}
       <Problem error={state.error} />
@@ -39,7 +39,7 @@ export function ChangeCase({ id, day, time, minutes, reasons }: { id: string; da
   if (what === '') return <div className="grid gap-2.5 sm:grid-cols-2"><button type="button" onClick={() => setWhat('move')} className={bigClass}>Move to another time</button><button type="button" onClick={() => setWhat('cancel')} className={bigClass}>Cancel the operation</button></div>;
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="booking_id" value={id} /><input type="hidden" name="what" value={what} />
+      <input type="hidden" hidden name="booking_id" value={id} /><input type="hidden" hidden name="what" value={what} />
       <Picked label={what === 'move' ? 'Move to another time' : 'Cancel the operation'} onChange={() => setWhat('')} />
       {what === 'move' ? <><DayPick name="date" label="Which day?" value={day} /><label className="block sm:w-56"><Label>Start time</Label><input type="time" name="time" required defaultValue={time} className={fieldClass} /></label><Length value={String(minutes)} /></>
         : <><OneOf name="reason_code" label="Why?" options={reasons} value={why} onPick={setWhy} /><p className="text-base text-slate-600">The counsellor is asked to fix a new date and to tell the patient.</p></>}

@@ -7,7 +7,7 @@ import { placeOrder, type OrderState } from '../diagnostics/actions';
 import { askOpinion, closeComplaint, closeOpinion, openComplaint, raiseRequest, recordRound, setFlag, setPlan, type StayState } from './actions';
 
 type Option = { value: string; label: string };
-const Stay = ({ id }: { id: string }) => <input type="hidden" name="admission_id" value={id} />;
+const Stay = ({ id }: { id: string }) => <input type="hidden" hidden name="admission_id" value={id} />;
 const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-1 block text-base font-semibold">{children}</span>;
 const Saved = ({ on, children }: { on?: boolean; children: React.ReactNode }) => (on ? <p role="status" className="rounded-lg bg-teal-50 px-4 py-3 text-base font-semibold text-teal-900">{children}</p> : null);
 
@@ -29,7 +29,7 @@ export function FlagForm({ stay, flags }: { stay: string; flags: Option[] }) {
   const [state, action] = useFormState<StayState, FormData>(setFlag, {}); const [flag, setCode] = useState('');
   return (
     <form action={action} className="space-y-4">
-      <Stay id={stay} /><input type="hidden" name="raise" value="yes" />
+      <Stay id={stay} /><input type="hidden" hidden name="raise" value="yes" />
       <OneOf name="flag_code" label="What should everyone know?" options={flags} value={flag} onPick={setCode} />
       <Note /><Problem error={state.error} /><Save>Show it on every list</Save>
     </form>
@@ -57,7 +57,7 @@ export function RoundForm({ stay }: { stay: string }) {
       <Stay id={stay} />
       <p className="text-base text-slate-600">Ask the patient or family. 1 is poor, 5 is very good.</p>
       {ROUND.map(([k, label]) => (
-        <fieldset key={k} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5"><legend className="sr-only">{label}</legend><span className="text-base font-semibold" aria-hidden>{label}</span><input type="hidden" name={k} value={marks[k] ?? ''} />
+        <fieldset key={k} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5"><legend className="sr-only">{label}</legend><span className="text-base font-semibold" aria-hidden>{label}</span><input type="hidden" hidden name={k} value={marks[k] ?? ''} />
           <span className="flex gap-1.5">{['1', '2', '3', '4', '5'].map((n) => <button key={n} type="button" aria-pressed={marks[k] === n} onClick={() => setMarks((m) => ({ ...m, [k]: n }))} className={`h-12 w-12 rounded-lg border text-lg ${marks[k] === n ? 'border-teal-700 bg-teal-700 font-semibold text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`}>{n}</button>)}</span>
         </fieldset>))}
       <label className="block"><Label>What did they say?</Label><textarea name="comment" maxLength={500} rows={2} className={`${fieldClass} py-2.5`} /></label>
@@ -80,7 +80,7 @@ export function ComplaintForm({ stay }: { stay: string }) {
 }
 export function CloseComplaint({ stay, complaint }: { stay: string; complaint: string }) {
   const [state, action] = useFormState<StayState, FormData>(closeComplaint, {});
-  return <form action={action} className="mt-2 space-y-3"><Stay id={stay} /><input type="hidden" name="complaint_id" value={complaint} /><label className="block"><Label>What was done about it?</Label><input name="note" required minLength={2} maxLength={500} autoComplete="off" className={fieldClass} /></label><Problem error={state.error} /><Save kind="plain">Close the complaint</Save></form>;
+  return <form action={action} className="mt-2 space-y-3"><Stay id={stay} /><input type="hidden" hidden name="complaint_id" value={complaint} /><label className="block"><Label>What was done about it?</Label><input name="note" required minLength={2} maxLength={500} autoComplete="off" className={fieldClass} /></label><Problem error={state.error} /><Save kind="plain">Close the complaint</Save></form>;
 }
 
 /** Asks a doctor of another speciality to see the patient. */
@@ -101,7 +101,7 @@ export function AnswerOpinion({ stay, consult }: { stay: string; consult: string
   const [state, action] = useFormState<StayState, FormData>(closeOpinion, {});
   return (
     <form action={action} className="mt-2 space-y-3">
-      <Stay id={stay} /><input type="hidden" name="consult_id" value={consult} />
+      <Stay id={stay} /><input type="hidden" hidden name="consult_id" value={consult} />
       <label className="block"><Label>What is the opinion?</Label><textarea name="note" required minLength={3} maxLength={1000} rows={2} className={`${fieldClass} py-2.5`} /></label>
       <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="cancel" value="yes" className="h-6 w-6" /><span>It is no longer needed (say why above)</span></label>
       <Problem error={state.error} /><Save>Save</Save>

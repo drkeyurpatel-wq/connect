@@ -22,7 +22,7 @@ export function ChangeLead({ id, reasons, staff }: { id: string; reasons: Reason
   );
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="lead_id" value={id} /><input type="hidden" name="what" value={what} />
+      <input type="hidden" hidden name="lead_id" value={id} /><input type="hidden" hidden name="what" value={what} />
       <Picked label={WORD[what]} onChange={() => setWhat('')} />
       {what === 'call' ? <OneOf name="outcome" label="What happened?" options={RESULT} value={result} onPick={setResult} /> : what === 'later' ? <WhenPick /> : what === 'no' ? <ReasonPick reasons={reasons} />
         : <label className="block"><span className="mb-1 block text-base font-semibold">Who takes it?</span><select name="staff_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled>-</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
@@ -35,5 +35,5 @@ export function ChangeLead({ id, reasons, staff }: { id: string; reasons: Reason
 
 export function TakeLead({ id, me }: { id: string; me: string }) {
   const [state, action] = useFormState<LeadState, FormData>(assignLead, {});
-  return <form action={action}><input type="hidden" name="lead_id" value={id} /><input type="hidden" name="staff_id" value={me} /><Save kind="plain">I take this enquiry</Save><Problem error={state.error} /></form>;
+  return <form action={action}><input type="hidden" hidden name="lead_id" value={id} /><input type="hidden" hidden name="staff_id" value={me} /><Save kind="plain">I take this enquiry</Save><Problem error={state.error} /></form>;
 }

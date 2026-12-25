@@ -93,7 +93,7 @@ export default async function EventPage({ params, searchParams }: { params: { id
       <div className="mt-4 flex flex-wrap items-end gap-2">
         {searchable ? (
           <form className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-            <input type="hidden" name="tab" value={tabKey} />
+            <input type="hidden" hidden name="tab" value={tabKey} />
             <label className="block min-w-0 flex-1"><span className="mb-1 block text-sm font-medium">Find by name</span><input name="q" defaultValue={q} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" /></label>
             {tabKey === 'delegates' ? (
               <label className="block"><span className="mb-1 block text-sm font-medium">Status</span>

@@ -11,7 +11,7 @@ export function BedPick({ beds, value = '', onPick }: { beds: FreeBed[]; value?:
   if (beds.length === 0) return <p className="rounded-lg bg-amber-50 px-4 py-3 text-base text-amber-950">No bed is free. Ask the room coordinator to free one.</p>;
   return (
     <div className="space-y-4">
-      <input type="hidden" name="bed_id" value={bed} />
+      <input type="hidden" hidden name="bed_id" value={bed} />
       {wards.map((w) => (
         <fieldset key={w}>
           <legend className="mb-1.5 text-base font-semibold" data-keep-words>{w}</legend>

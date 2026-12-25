@@ -15,7 +15,7 @@ export function ReferrerLinkForm({ referrerId, live }: { referrerId: string; liv
   const hasLive = !state.stopped && (live || state.url);
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="referrer_id" value={referrerId} />
+      <input type="hidden" hidden name="referrer_id" value={referrerId} />
       <Go tone="main" label={hasLive ? 'Make a new link (the old one stops working)' : 'Make the doctor’s link'} />
       {hasLive ? <Go tone="quiet" name="stop" value="yes" label="Stop the link" /> : null}
       {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}

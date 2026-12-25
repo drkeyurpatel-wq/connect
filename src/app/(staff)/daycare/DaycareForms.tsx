@@ -23,7 +23,7 @@ export function BookForm({ personId, chairs, doctors, today }: { personId: strin
   const [cycles, setCycles] = useState('1');
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person_id" value={personId} />
+      <input type="hidden" hidden name="person_id" value={personId} />
       <label className="block text-sm font-medium">What it is for<input name="purpose" required minLength={3} maxLength={120} placeholder="For example: Chemotherapy, or Iron infusion" className={field} /></label>
       <label className="block text-sm font-medium">Chair
         <select name="chair_id" required defaultValue="" className={field}><option value="" disabled>Choose…</option>{chairs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -61,7 +61,7 @@ export function StepButtons({ sessionId, status }: { sessionId: string; status: 
       <div className="flex flex-wrap gap-2">
         {steps.map((s, i) => (
           <form key={s.step} action={action}>
-            <input type="hidden" name="session" value={sessionId} /><input type="hidden" name="step" value={s.step} />
+            <input type="hidden" hidden name="session" value={sessionId} /><input type="hidden" hidden name="step" value={s.step} />
             <Go label={s.label} tone={i === 0 ? 'main' : 'quiet'} />
           </form>
         ))}
@@ -76,7 +76,7 @@ export function CancelForm({ sessionId, laterCount }: { sessionId: string; later
   const [state, action] = useFormState<DaycareState, FormData>(stepDaycare, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="session" value={sessionId} />
+      <input type="hidden" hidden name="session" value={sessionId} />
       <label className="block text-sm font-medium">Why is it cancelled?<input name="note" required maxLength={300} className={field} /></label>
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="step" value="cancel" className="min-h-11 rounded-lg border border-red-300 bg-white px-4 text-base font-semibold text-red-700">Cancel this session</button>

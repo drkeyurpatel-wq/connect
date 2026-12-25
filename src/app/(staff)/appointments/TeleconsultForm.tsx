@@ -13,7 +13,7 @@ export function TeleconsultForm({ appointmentId, hasLink }: { appointmentId: str
   const [state, action] = useFormState<TeleState, FormData>(setTeleconsult, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="appointment" value={appointmentId} />
+      <input type="hidden" hidden name="appointment" value={appointmentId} />
       <label className="block text-sm font-medium">The doctor&apos;s call link (Google Meet, Zoom, WhatsApp video…)
         <input name="video" required inputMode="url" maxLength={500} placeholder="https://meet.google.com/…" className="mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
       </label>

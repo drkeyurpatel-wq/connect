@@ -28,7 +28,7 @@ export function NewGrievanceForm({ person, centres, nowLocal }: {
   const [severity, setSeverity] = useState('minor');
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="person_id" value={person?.id ?? ''} />
+      <input type="hidden" hidden name="person_id" value={person?.id ?? ''} />
       {person ? (
         <p className="text-base">For <span className="font-semibold">{person.full_name}</span> · {person.health1_id}</p>
       ) : (
@@ -76,8 +76,8 @@ export function StepForm({ id, step, label, tone, people, severity, values }: {
   const needsRca = severity === 'major' || severity === 'critical';
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="step" value={step} />
+      <input type="hidden" hidden name="id" value={id} />
+      <input type="hidden" hidden name="step" value={step} />
       {(step === 'acknowledge' || step === 'assign') && people ? (
         <label className="block text-sm font-medium">{step === 'acknowledge' ? 'Who will resolve it' : 'Give it to'}
           <select name="owner_staff_id" defaultValue={values?.owner ?? ''} required={step === 'assign'} className={field}>

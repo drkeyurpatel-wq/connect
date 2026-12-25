@@ -1,69 +1,38 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { fieldClass, Problem, Save, Score } from '@/components/line/pick';
 import { closeRecovery, recordSurvey, type SurveyState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-brand';
 
-function Go({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg disabled:opacity-60">{pending ? '…' : label}</button>;
-}
-function Problem({ state }: { state: SurveyState }) {
-  return state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null;
-}
-
+/** One mark from 0 to 10, what it is about, and the patient's own words. */
 export function SurveyForm({ admissionId, followupId, tags }: { admissionId: string; followupId: string; tags: Option[] }) {
-  const [state, action] = useFormState<SurveyState, FormData>(recordSurvey, {});
+  const [state, action] = useFormState<SurveyState, FormData>(recordSurvey, {}); const [on, setOn] = useState<string[]>([]);
   return (
-    <form action={action} className="space-y-4">
-      <input type="hidden" name="admission_id" value={admissionId} />
-      <input type="hidden" name="followup_id" value={followupId} />
-      <fieldset>
-        <legend className="mb-1 text-sm font-medium">How likely are you to recommend Health1 to family and friends?</legend>
-        <p className="mb-2 text-sm text-slate-600">0 is not at all, 10 is certainly.</p>
-        <div className="grid grid-cols-6 gap-2">
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-            <label key={n} className="relative block cursor-pointer">
-              <input type="radio" name="score" value={n} required className="peer sr-only" />
-              <span className="flex h-12 items-center justify-center rounded-lg border border-slate-300 bg-white text-lg peer-checked:border-brand peer-checked:bg-teal-50 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-brand">{n}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">What is the score about? Tick any that apply.</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {tags.map((t) => (
-            <label key={t.value} className="relative block cursor-pointer">
-              <input type="checkbox" name="tags" value={t.value} className="peer sr-only" />
-              <span className="flex min-h-12 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm peer-checked:border-brand peer-checked:bg-teal-50 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-brand">{t.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">In the patient’s words (optional)</span>
-        <textarea name="comment" maxLength={1000} rows={3} className={control} />
-      </label>
-      <Go label="Save feedback" />
-      <Problem state={state} />
+    <form action={action} className="mt-5 space-y-6">
+      <input type="hidden" hidden name="admission_id" value={admissionId} /><input type="hidden" hidden name="followup_id" value={followupId} />
+      <Score name="score" label="Would you tell family and friends to come to Health1?" hint="0 is never, 10 is certainly." />
+      <fieldset><legend className="mb-2 text-base font-semibold">What is it about? <span className="font-normal text-slate-600">(tick all that fit)</span></legend>
+        {on.map((t) => <input key={t} type="hidden" name="tags" value={t} />)}
+        <div className="flex flex-wrap gap-2">{tags.map((t) => <button key={t.value} type="button" aria-pressed={on.includes(t.value)} onClick={() => setOn((o) => (o.includes(t.value) ? o.filter((x) => x !== t.value) : [...o, t.value]))} className={`inline-flex min-h-12 items-center rounded-lg border px-4 text-base ${on.includes(t.value) ? 'border-teal-700 bg-teal-700 font-semibold text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`}>{t.label}</button>)}</div></fieldset>
+      <label className="block"><span className="mb-1 block text-base font-semibold">In the patient’s own words <span className="font-normal text-slate-600">(only if said)</span></span><textarea name="comment" maxLength={1000} rows={3} className={`${fieldClass} py-2.5`} /></label>
+      <Problem error={state.error} />
+      <Save wide>Save the feedback</Save>
     </form>
   );
 }
 
+/** The unit head called an unhappy patient. */
 export function RecoveryCloseForm({ recoveryId }: { recoveryId: string }) {
   const [state, action] = useFormState<SurveyState, FormData>(closeRecovery, {});
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="recovery_id" value={recoveryId} />
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">What did the patient say, and what was done?</span>
-        <textarea name="note" required minLength={5} maxLength={1000} rows={3} className={control} />
-      </label>
-      <Go label="Close this case" />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" hidden name="recovery_id" value={recoveryId} />
+      <label className="block"><span className="mb-1 block text-base font-semibold">What did the patient say, and what was done?</span><textarea name="note" required minLength={5} maxLength={1000} rows={3} className={`${fieldClass} py-2.5`} /></label>
+      <Problem error={state.error} />
+      <Save>Close it</Save>
     </form>
   );
 }

@@ -3,10 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { getFilters } from '@/lib/filters';
-import { getActiveRole, getStaffProfile } from '@/lib/staff';
+import { afterCall } from '@/lib/next-call';
 import { createClient } from '@/lib/supabase/server';
-import { CALLS } from '@/lib/work';
 
 export type DoState = { error?: string; ok?: number };
 
@@ -29,13 +27,7 @@ export async function saveCall(_prev: DoState, form: FormData): Promise<DoState>
   const { error } = await crm.rpc('call_save', { p_task: task.data, p_answer: answer, p });
   if (error) return { error: error.message };
   for (const path of ['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/followups']) revalidatePath(path);
-  let next: string | null = null;
-  if (form.get('stay') !== 'yes') {
-    const profile = await getStaffProfile();
-    const role = profile ? getActiveRole(profile) : null;
-    if (role) next = (await crm.rpc('next_call', { p_role: role.role_id, p_centre: role.centre_id ?? getFilters().centre ?? null, p_codes: [...CALLS], p_not: task.data })).data as string | null;
-  }
-  redirect(next ? `/do/${next}?ok=1` : '/');
+  redirect(form.get('stay') === 'yes' ? '/' : await afterCall(task.data));
 }
 
 /** The doctor has seen a report, and says what is next for the patient. */

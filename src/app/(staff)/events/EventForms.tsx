@@ -24,7 +24,7 @@ export function EventForm({ centres, types, initial }: { centres: Option[]; type
   const isNew = !initial.id;
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="id" value={initial.id ?? ''} />
+      <input type="hidden" hidden name="id" value={initial.id ?? ''} />
       <Field label="Name of the event"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Kind of event">
         <select name="programme_type" defaultValue={v.programme_type || 'conference'} className={`${control} h-12`}>{types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
@@ -70,7 +70,7 @@ export function RowForm({ eventId, tab, rowId, fields, initial }: { eventId: str
   const v = state.values ?? initial;
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="event_id" value={eventId} /><input type="hidden" name="tab" value={tab} /><input type="hidden" name="row_id" value={rowId} />
+      <input type="hidden" hidden name="event_id" value={eventId} /><input type="hidden" hidden name="tab" value={tab} /><input type="hidden" hidden name="row_id" value={rowId} />
       {fields.map((f) => f.type === 'boolean' ? (
         <label key={f.name} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={f.name} defaultChecked={rowId ? initial[f.name] === 'true' : true} className="h-5 w-5" /> {f.label}</label>
       ) : (
@@ -94,7 +94,7 @@ export function DelegateForm({ eventId, categories }: { eventId: string; categor
   const v = state.values ?? {};
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="event_id" value={eventId} />
+      <input type="hidden" hidden name="event_id" value={eventId} />
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>
       <Field label="Mobile number"><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={`${control} h-12`} /></Field>
       {categories.length > 0 ? (
@@ -117,7 +117,7 @@ export function CheckInButton({ eventId, registrationId, kind, label, tone }: { 
   const [state, action] = useFormState<EventState, FormData>(checkInDelegate, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="event_id" value={eventId} /><input type="hidden" name="registration_id" value={registrationId} /><input type="hidden" name="scan_type" value={kind} />
+      <input type="hidden" hidden name="event_id" value={eventId} /><input type="hidden" hidden name="registration_id" value={registrationId} /><input type="hidden" hidden name="scan_type" value={kind} />
       <Go label={label} tone={tone} />
       <Problem state={state} />
       {state.saved ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Recorded.</p> : null}
@@ -129,7 +129,7 @@ export function StatusForm({ eventId, registrationId, current, statuses }: { eve
   const [state, action] = useFormState<EventState, FormData>(setDelegateStatus, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="event_id" value={eventId} /><input type="hidden" name="registration_id" value={registrationId} />
+      <input type="hidden" hidden name="event_id" value={eventId} /><input type="hidden" hidden name="registration_id" value={registrationId} />
       <Field label="Status">
         <select name="status" defaultValue={current} className={`${control} h-12`}>{statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
       </Field>

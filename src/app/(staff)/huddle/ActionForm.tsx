@@ -16,7 +16,7 @@ export function ActionForm({ centre, people }: { centre: string; people: { staff
   const v = state.saved ? {} : state.values ?? {};
   return (
     <form action={action} key={state.saved ? Date.now() : 'form'} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
-      <input type="hidden" name="centre" value={centre} />
+      <input type="hidden" hidden name="centre" value={centre} />
       <label className="block"><span className="mb-1 block text-sm font-medium">What needs to be done</span>
         <input name="title" required minLength={3} maxLength={200} defaultValue={v.title} placeholder="For example: free two beds on 3rd floor by noon" className={control} /></label>
       <label className="block"><span className="mb-1 block text-sm font-medium">Who</span>

@@ -19,7 +19,7 @@ export function AddHomeCareForm({ personId, stayId, today, address, mobile }: { 
   const [s, action] = useFormState<HomeState, FormData>(addHomeCare, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person_id" value={personId} /><input type="hidden" name="admission_id" value={stayId} />
+      <input type="hidden" hidden name="person_id" value={personId} /><input type="hidden" hidden name="admission_id" value={stayId} />
       <fieldset><legend className="text-sm font-medium">What care is needed at home?</legend>
         <div className="mt-1 grid gap-1 sm:grid-cols-2">{HOME_SERVICES.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="services" value={k} className="h-5 w-5" /> {l}</label>)}</div>
       </fieldset>
@@ -40,7 +40,7 @@ export function HomeStepForm({ id, step, label, needNote, noteLabel, tone }: { i
   const [s, action] = useFormState<HomeState, FormData>(stepHomeCare, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value={step} />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value={step} />
       {needNote ? <label className="block text-sm font-medium">{noteLabel}<input name="note" required maxLength={300} className={field} /></label> : null}
       <Go label={label} tone={tone ?? 'main'} /><Msg s={s} />
     </form>
@@ -51,7 +51,7 @@ export function VisitButtons({ id }: { id: string }) {
   const [s, action] = useFormState<HomeState, FormData>(stepVisit, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       <input name="note" maxLength={300} placeholder="Short note (needed if missed)" className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
       <div className="flex flex-wrap gap-2"><Go name="step" value="done" label="Visit done" /><Go name="step" value="missed" label="Missed" tone="quiet" /></div>
       <Msg s={s} />

@@ -43,7 +43,8 @@ export default async function OtCasePage({ params }: { params: { id: string } })
       </HeadSlip>
       <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-8">
-          {canManage && steps.length > 0 ? <section className="space-y-4 rounded-lg border-2 border-teal-700 p-4"><h2 className="text-lg font-semibold">What happens now?</h2>{steps.map((s, i) => <NextStep key={s.step} id={c.id} step={s.step} label={s.label} plain={i > 0} reasons={s.step === 'in_ot' && c.is_late ? reasons : undefined} />)}</section> : null}
+          {canManage && steps.length > 0 ? <section className="space-y-4 rounded-lg border-2 border-teal-700 p-4"><h2 className="text-lg font-semibold">What happens now?</h2><NextStep key={steps[0].step} id={c.id} step={steps[0].step} label={steps[0].label} reasons={steps[0].step === 'in_ot' && c.is_late ? reasons : undefined} />
+            {steps.slice(1).map((s) => <details key={s.step}><summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-teal-800"><span>Already further</span>:&nbsp;<span>{s.label}</span></summary><div className="mt-3"><NextStep id={c.id} step={s.step} label={s.label} plain reasons={s.step === 'in_ot' && c.is_late ? reasons : undefined} /></div></details>)}</section> : null}
           {canManage && before ? <section><h2 className="mb-3 text-lg font-semibold">Does something change?</h2><ChangeCase key={c.slot_start} id={c.id} day={c.slot_date} time={time} minutes={c.duration_minutes} reasons={reasons} /></section> : null}
         </div>
         <div className="min-w-0 space-y-8">

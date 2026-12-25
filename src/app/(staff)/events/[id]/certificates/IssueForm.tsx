@@ -12,7 +12,7 @@ export function IssueForm({ eventId, due }: { eventId: string; due: number }) {
   const [state, action] = useFormState<IssueState, FormData>(issueCertificates, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="event_id" value={eventId} />
+      <input type="hidden" hidden name="event_id" value={eventId} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">CME hours to print (leave empty if none)</span>
         <input name="cme_hours" type="number" inputMode="decimal" min={0} max={100} step="0.5" className="h-12 w-32 rounded-lg border border-slate-300 bg-white px-3 text-base" />

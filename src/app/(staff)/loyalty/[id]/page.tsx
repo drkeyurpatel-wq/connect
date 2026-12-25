@@ -138,7 +138,7 @@ export default async function LoyaltyCardPage({ params, searchParams }: { params
                   <span className="text-slate-600"> {m.person?.health1_id}{m.person_id === card.holder_person_id ? ' · holder' : ''}</span>
                   {canManage && m.person_id !== card.holder_person_id && card.status !== 'cancelled' ? (
                     <details className="mt-1"><summary className="cursor-pointer text-sm text-slate-600">Take off the card</summary>
-                      <div className="mt-2"><ChangeForm cardId={card.id} step="remove" label="Take off the card" tone="danger"><input type="hidden" name="person_id" value={m.person_id} /></ChangeForm></div>
+                      <div className="mt-2"><ChangeForm cardId={card.id} step="remove" label="Take off the card" tone="danger"><input type="hidden" hidden name="person_id" value={m.person_id} /></ChangeForm></div>
                     </details>
                   ) : null}
                 </li>

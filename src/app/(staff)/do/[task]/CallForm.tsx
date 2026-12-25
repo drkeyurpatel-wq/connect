@@ -26,7 +26,7 @@ export function CallForm(p: Props) {
   const has = (f: string) => picked.fields?.includes(f as never) ?? false;
   return (
     <form action={action} className="space-y-5">
-      <input type="hidden" name="task_id" value={p.task} /><input type="hidden" name="answer" value={picked.key} />
+      <input type="hidden" hidden name="task_id" value={p.task} /><input type="hidden" hidden name="answer" value={picked.key} />
       <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-700 bg-teal-50 pl-4 pr-1.5">
         <span className="text-lg font-semibold text-teal-900">{picked.label}</span>
         <button type="button" onClick={() => setPicked(null)} className="min-h-12 rounded-lg px-3 text-base font-medium text-teal-800 underline underline-offset-4">Change</button>
@@ -47,7 +47,7 @@ export function CallForm(p: Props) {
 function TestTicks({ tests }: { tests: CardTest[] }) {
   return (
     <fieldset>
-      <input type="hidden" name="needs_tests" value="yes" />
+      <input type="hidden" hidden name="needs_tests" value="yes" />
       <legend className="mb-1 text-base font-semibold">Which tests?</legend>
       {tests.map((t) => <label key={t.id} className="flex min-h-12 items-center gap-3 text-base"><input type="checkbox" name="tests" value={t.id} defaultChecked className="h-6 w-6 accent-teal-700" /><span data-keep-words>{t.name}</span></label>)}
     </fieldset>
@@ -59,7 +59,7 @@ export function NoteForm({ task, answer, label, button }: { task: string; answer
   const [state, action] = useFormState<DoState, FormData>(saveCall, {});
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="task_id" value={task} /><input type="hidden" name="answer" value={answer} /><input type="hidden" name="stay" value="yes" />
+      <input type="hidden" hidden name="task_id" value={task} /><input type="hidden" hidden name="answer" value={answer} /><input type="hidden" hidden name="stay" value="yes" />
       <Note label={label} big /><Problem error={state.error} /><Save wide>{button}</Save>
     </form>
   );

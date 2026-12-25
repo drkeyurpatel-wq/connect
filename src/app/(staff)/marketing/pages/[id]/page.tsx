@@ -61,7 +61,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
                         <Link href={`/marketing/pages/${page.id}/block/${i}`} className={`${small} flex items-center`}>Change</Link>
                         {(['up', 'down', 'remove'] as const).map((what) => ((what === 'up' && i === 0) || (what === 'down' && i === blocks.length - 1) ? null : (
                           <form key={what} action={changeBlockOrder}>
-                            <input type="hidden" name="id" value={page.id} /><input type="hidden" name="index" value={i} /><input type="hidden" name="what" value={what} />
+                            <input type="hidden" hidden name="id" value={page.id} /><input type="hidden" hidden name="index" value={i} /><input type="hidden" hidden name="what" value={what} />
                             <button type="submit" className={small}>{what === 'up' ? 'Move up' : what === 'down' ? 'Move down' : 'Remove'}</button>
                           </form>
                         )))}

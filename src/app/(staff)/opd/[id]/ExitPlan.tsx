@@ -15,7 +15,7 @@ export function TestPlan({ visit, tests, reasons }: { visit: string; tests: OpdT
   const chosen = ids.filter((i) => tests.some((t) => t.id === i));
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="visit_id" value={visit} />{chosen.map((i) => <input key={i} type="hidden" name="order_id" value={i} />)}
+      <input type="hidden" hidden name="visit_id" value={visit} />{chosen.map((i) => <input key={i} type="hidden" name="order_id" value={i} />)}
       <ul>{tests.map((t) => (
         <li key={t.id}><label className="flex min-h-12 items-center gap-3 text-lg">{tests.length > 1 ? <input type="checkbox" checked={chosen.includes(t.id)} onChange={() => setIds((l) => (l.includes(t.id) ? l.filter((x) => x !== t.id) : [...l, t.id]))} className="h-6 w-6 shrink-0 accent-teal-700" /> : null}
           <span><span className="font-semibold" data-keep-words>{t.name}</span>{t.urgency !== 'routine' ? <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Urgent</span> : null}{t.fasting ? <span className="block text-base text-slate-600">Needs an empty stomach</span> : null}</span></label></li>))}</ul>
@@ -26,7 +26,7 @@ export function TestPlan({ visit, tests, reasons }: { visit: string; tests: OpdT
             <BigSave name="plan" value="outside">Do it somewhere else</BigSave><button type="button" onClick={() => setPlan('declined')} className={bigClass}>Does not want it</button>
           </div></fieldset>
       ) : (
-        <><input type="hidden" name="plan" value={plan} /><Picked label={plan === 'later' ? 'Come another day' : 'Does not want it'} onChange={() => setPlan('')} />
+        <><input type="hidden" hidden name="plan" value={plan} /><Picked label={plan === 'later' ? 'Come another day' : 'Does not want it'} onChange={() => setPlan('')} />
           {plan === 'later' ? <DayPick label="Which day?" from="tomorrow" /> : <ReasonPick reasons={reasons} />}<Save wide>Save</Save></>
       )}
       <Problem error={state.error} />
@@ -42,7 +42,7 @@ export function VisitPlan({ visit, due, centre, doctors, reasons, canCheckIn }: 
   const list = due.speciality_id && !due.consultant_id ? doctors.filter((d) => d.speciality_id === due.speciality_id) : doctors;
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="visit_id" value={visit} /><input type="hidden" name="followup_id" value={due.id} />
+      <input type="hidden" hidden name="visit_id" value={visit} /><input type="hidden" hidden name="followup_id" value={due.id} />
       {plan === '' ? (
         <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -51,7 +51,7 @@ export function VisitPlan({ visit, due, centre, doctors, reasons, canCheckIn }: 
             <BigSave name="plan" value="later">Not sure yet, call them</BigSave><button type="button" onClick={() => setPlan('declined')} className={bigClass}>Does not want it</button>
           </div></fieldset>
       ) : (
-        <><input type="hidden" name="plan" value={plan} /><Picked label={plan === 'book' ? 'Book a time now' : 'Does not want it'} onChange={() => setPlan('')} />
+        <><input type="hidden" hidden name="plan" value={plan} /><Picked label={plan === 'book' ? 'Book a time now' : 'Does not want it'} onChange={() => setPlan('')} />
           {plan === 'book' ? <SlotPicker centre={centre} doctors={list} doctor={due.consultant_id} speciality={due.speciality_id} from={referral ? null : due.due_on} /> : <ReasonPick reasons={reasons} />}<Save wide>Save</Save></>
       )}
       <Problem error={state.error} />

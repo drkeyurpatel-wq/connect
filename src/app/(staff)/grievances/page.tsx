@@ -84,7 +84,7 @@ export default async function GrievancesPage({ searchParams }: { searchParams: {
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="text-base font-semibold">{monthName(month)}: by kind</h2>
               <form className="ml-auto flex items-center gap-2">
-                <input type="hidden" name="show" value={show} />
+                <input type="hidden" hidden name="show" value={show} />
                 <label htmlFor="month" className="text-sm text-slate-600">Month</label>
                 <select id="month" name="month" defaultValue={month} className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">
                   {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}

@@ -76,7 +76,7 @@ export function DocumentLinkForm({ personId, live }: { personId: string; live: {
   const hasLive = !state.stopped && (live || state.url);
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person" value={personId} />
+      <input type="hidden" hidden name="person" value={personId} />
       <Go tone="main" label={hasLive ? 'Make a new link (the old one stops working)' : 'Make the patient’s documents link'} />
       {hasLive ? <Go tone="quiet" name="stop" value="yes" label="Stop the link" /> : null}
       {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}

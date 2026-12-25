@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { SeeReport } from '@/components/line/SeeReport';
 import { DueText, Go, Stub, Who } from '@/components/line/Slip';
@@ -32,8 +31,6 @@ export default async function DoPage({ params, searchParams }: { params: { task:
   if (!card) return <div>{back}<h1 className="page-title mt-2">This is not on your list</h1><p className="mt-2 max-w-xl text-base text-slate-600">Another desk has it now, or it is already finished. Your list shows what is waiting for you.</p><div className="mt-5"><Go href="/">Open my list</Go></div></div>;
 
   const { task: t, person: pe, followup: f } = card;
-  if (t.status === 'open' && f?.step.startsWith('OUTCOMEQ:')) redirect(`/followups/${f.id}`);
-  if (t.status === 'open' && t.code === 'FOLLOWUP' && f?.kind === 'survey') redirect(`/surveys/new?followup=${f.id}`);
   const isCall = (CALLS as readonly string[]).includes(t.code);
   const answers = answersFor(card);
   const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? null;

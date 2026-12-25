@@ -31,13 +31,13 @@ export async function DocumentsCard({ personId, centreId, canManage, open }: { p
               {canManage && open ? (
                 <span className="mt-1 flex flex-wrap gap-2">
                   <form action={changeDocument}>
-                    <input type="hidden" name="document" value={d.id} /><input type="hidden" name="person" value={personId} />
-                    <input type="hidden" name="step" value={d.shared ? 'unshare' : 'share'} />
+                    <input type="hidden" hidden name="document" value={d.id} /><input type="hidden" hidden name="person" value={personId} />
+                    <input type="hidden" hidden name="step" value={d.shared ? 'unshare' : 'share'} />
                     <button type="submit" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium">{d.shared ? 'Hide from patient' : 'Show to patient'}</button>
                   </form>
                   <form action={changeDocument}>
-                    <input type="hidden" name="document" value={d.id} /><input type="hidden" name="person" value={personId} />
-                    <input type="hidden" name="step" value="remove" />
+                    <input type="hidden" hidden name="document" value={d.id} /><input type="hidden" hidden name="person" value={personId} />
+                    <input type="hidden" hidden name="step" value="remove" />
                     <button type="submit" className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-red-700">Take off the record</button>
                   </form>
                 </span>

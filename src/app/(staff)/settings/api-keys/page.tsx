@@ -51,7 +51,7 @@ export default async function ApiKeysPage({ searchParams }: { searchParams?: { p
                   </div>
                   {k.active ? (
                     <form action={revokeApiKey}>
-                      <input type="hidden" name="id" value={k.id} />
+                      <input type="hidden" hidden name="id" value={k.id} />
                       <button type="submit" className="h-11 rounded-lg border border-slate-400 px-4 text-sm font-medium">Switch off</button>
                     </form>
                   ) : null}
@@ -74,11 +74,11 @@ export default async function ApiKeysPage({ searchParams }: { searchParams?: { p
                   {w.last_error ? <div className="mt-1 text-slate-700">{w.last_error}</div> : null}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <form action={retryDelivery}>
-                      <input type="hidden" name="id" value={w.id} />
+                      <input type="hidden" hidden name="id" value={w.id} />
                       <button type="submit" className="h-11 rounded-lg border border-slate-400 px-4 text-sm font-medium">Try again</button>
                     </form>
                     <form action={setAsideDelivery}>
-                      <input type="hidden" name="id" value={w.id} />
+                      <input type="hidden" hidden name="id" value={w.id} />
                       <button type="submit" className="h-11 rounded-lg border border-slate-400 px-4 text-sm font-medium">Looked at, take off the list</button>
                     </form>
                   </div>

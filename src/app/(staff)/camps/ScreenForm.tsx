@@ -29,7 +29,7 @@ export function ScreenForm({ campaignId, specialities }: { campaignId: string; s
         </div>
       ) : null}
       <form ref={form} action={action} className="space-y-3">
-        <input type="hidden" name="campaign_id" value={campaignId} />
+        <input type="hidden" hidden name="campaign_id" value={campaignId} />
         <label className="block text-sm font-medium">Name<input name="full_name" required minLength={2} maxLength={120} className={field} /></label>
         <label className="block text-sm font-medium">Mobile<input name="mobile" required inputMode="tel" maxLength={14} className={field} /></label>
         <div className="grid grid-cols-2 gap-3">

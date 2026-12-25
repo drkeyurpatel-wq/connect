@@ -55,7 +55,7 @@ export function SpendForm({ campaignId, today }: { campaignId: string; today: st
   const [state, action] = useFormState<MarketingState, FormData>(addSpend, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="campaign_id" value={campaignId} />
+      <input type="hidden" hidden name="campaign_id" value={campaignId} />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date"><input type="date" name="spent_on" required defaultValue={today} max={today} className={control} /></Field>
         <Field label="Amount in rupees"><input name="amount" required inputMode="numeric" className={control} /></Field>

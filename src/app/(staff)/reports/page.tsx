@@ -414,7 +414,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Which report">
             {Object.entries(TABS).map(([k, label]) => <Link key={k} href={`/reports?tab=${k}&${days}`} className={`flex h-11 items-center rounded-lg border px-4 text-sm font-medium ${tab === k ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>{label}</Link>)}
           </nav>
-          <DayRange from={from} to={to} today={today}><input type="hidden" name="tab" value={tab} /></DayRange>
+          <DayRange from={from} to={to} today={today}><input type="hidden" hidden name="tab" value={tab} /></DayRange>
           <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Practice records are left out.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <a href={`/reports/export?tab=${tab}&${days}`} className="flex h-11 items-center rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Download for Excel</a>

@@ -29,7 +29,7 @@ export function IssueForm({ personId, tiers, household }: { personId: string; ti
   const tier = tiers.find((t) => t.id === tierId);
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="person_id" value={personId} />
+      <input type="hidden" hidden name="person_id" value={personId} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Tier</legend>
         {tiers.map((t) => (
@@ -159,8 +159,8 @@ export function ChangeForm({ cardId, step, tiers, defaultTierId, children, label
   const tier = tiers?.find((t) => t.id === tierId);
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="card_id" value={cardId} />
-      <input type="hidden" name="step" value={step} />
+      <input type="hidden" hidden name="card_id" value={cardId} />
+      <input type="hidden" hidden name="step" value={step} />
       {tiers && (step === 'renew' || step === 'tier') ? (
         <label className="block text-sm font-medium">Tier
           <select name="tier_id" value={tierId} onChange={(e) => setTierId(e.target.value)} className={field}>
@@ -209,7 +209,7 @@ export function CardLinkForm({ cardId, hasLink }: { cardId: string; hasLink: boo
   const [state, action] = useFormState<CardLinkState, FormData>(makeCardLink, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="card_id" value={cardId} />
+      <input type="hidden" hidden name="card_id" value={cardId} />
       <Submit tone="quiet" label={hasLink || state.url ? 'Make a new card link (the old one stops working)' : 'Make the patient’s card link'} />
       {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
       {state.url && state.qr ? (

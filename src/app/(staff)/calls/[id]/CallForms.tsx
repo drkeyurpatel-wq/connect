@@ -31,7 +31,7 @@ export function ScoreForm({ callId, criteria, critical, again }: { callId: strin
   const [state, action] = useFormState<CallState, FormData>(scoreCall, {});
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="call_id" value={callId} />
+      <input type="hidden" hidden name="call_id" value={callId} />
       {criteria.map((c) => (
         <fieldset key={c.code} className="rounded-lg border border-slate-200 p-3">
           <legend className="px-1 text-sm font-medium">{c.label} <span className="font-normal text-slate-500">({c.weight})</span></legend>
@@ -69,8 +69,8 @@ export function OverrideForm({ callId, scoreId }: { callId: string; scoreId: str
   const [state, action] = useFormState<CallState, FormData>(overrideScore, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="call_id" value={callId} />
-      <input type="hidden" name="score_id" value={scoreId} />
+      <input type="hidden" hidden name="call_id" value={callId} />
+      <input type="hidden" hidden name="score_id" value={scoreId} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">New score (0 to 100)</span>
         <input name="total" type="number" inputMode="numeric" min={0} max={100} required className={`${control} h-12`} />

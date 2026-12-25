@@ -28,8 +28,8 @@ export function MergeForm({ keepId, other }: {
         {[other.mobile_masked, other.date_of_birth ? `Born ${other.date_of_birth}` : null].filter(Boolean).join(' · ')}
       </div>
       <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
-        <input type="hidden" name="keep" value={keepId} />
-        <input type="hidden" name="merge" value={other.person_id} />
+        <input type="hidden" hidden name="keep" value={keepId} />
+        <input type="hidden" hidden name="merge" value={other.person_id} />
         <label className="min-w-0 flex-1">
           <span className="mb-1 block text-xs font-medium text-slate-600">Why are these the same person?</span>
           <input name="reason" required minLength={3} maxLength={300} placeholder="For example: same patient entered twice"
@@ -57,8 +57,8 @@ export function StartJourneyForm({ personId, journey }: { personId: string; jour
   const [state, action] = useFormState<StartState, FormData>(startPracticeJourney, {});
   return (
     <form action={action}>
-      <input type="hidden" name="person_id" value={personId} />
-      <input type="hidden" name="journey_id" value={journey.id} />
+      <input type="hidden" hidden name="person_id" value={personId} />
+      <input type="hidden" hidden name="journey_id" value={journey.id} />
       <Start name={journey.name} />
       {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
     </form>

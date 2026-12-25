@@ -18,7 +18,7 @@ export function SeeReport({ id, inBed, home, desk }: { id: string; inBed: boolea
   const [next, setNext] = useState(inBed ? 'fine' : '');
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="order_id" value={id} /><input type="hidden" name="next" value={next} />{home ? <input type="hidden" name="go" value="home" /> : null}
+      <input type="hidden" hidden name="order_id" value={id} /><input type="hidden" hidden name="next" value={next} />{home ? <input type="hidden" hidden name="go" value="home" /> : null}
       {inBed ? null : <OneOf label={desk ? 'What did the doctor say?' : 'You have seen the report. What is next?'} options={desk ? NEXT.map((o) => ({ ...o, label: SAID[o.value] })) : NEXT} value={next} onPick={setNext} />}
       {next === 'come_back' ? <DayPick label="When?" from="tomorrow" quick={[{ label: 'Tomorrow', days: 1 }, { label: 'In 3 days', days: 3 }, { label: 'In 1 week', days: 7 }, { label: 'In 2 weeks', days: 14 }, { label: 'In 1 month', days: 30 }]} /> : null}
       {next === 'surgery' ? <label className="block"><span className="mb-1 block text-base font-semibold">Which operation or treatment?</span><input name="what" maxLength={200} autoComplete="off" className={fieldClass} /></label> : null}

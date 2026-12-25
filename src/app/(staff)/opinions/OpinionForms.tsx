@@ -19,7 +19,7 @@ export function NewOpinionForm({ personId, centreId, doctors, specialities }: { 
   const [state, action] = useFormState<OpinionState, FormData>(addOpinion, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person_id" value={personId} /><input type="hidden" name="centre_id" value={centreId} />
+      <input type="hidden" hidden name="person_id" value={personId} /><input type="hidden" hidden name="centre_id" value={centreId} />
       <label className="block text-sm font-medium">The patient&apos;s question<textarea name="question" required minLength={10} maxLength={2000} rows={3} placeholder="For example: another hospital advised a knee replacement. Is surgery needed now?" className={`${field} py-2`} /></label>
       <label className="block text-sm font-medium">What they were told elsewhere (optional)<textarea name="current_advice" maxLength={1000} rows={2} className={`${field} py-2`} /></label>
       <label className="block text-sm font-medium">Speciality
@@ -41,7 +41,7 @@ export function AssignForm({ id, doctors, label }: { id: string; doctors: Option
   const [state, action] = useFormState<OpinionState, FormData>(opinionStep, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value="assign" />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value="assign" />
       <select name="consultant" required defaultValue="" className={`${field} h-12`}><option value="" disabled>Choose a doctor…</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
       <Go label={label} /><Msg state={state} />
     </form>
@@ -52,7 +52,7 @@ export function WriteOpinionForm({ id }: { id: string }) {
   const [state, action] = useFormState<OpinionState, FormData>(opinionStep, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value="opinion" />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value="opinion" />
       <label className="block text-sm font-medium">The opinion<textarea name="text" required minLength={10} maxLength={4000} rows={5} className={`${field} py-2`} /></label>
       <fieldset className="space-y-1"><legend className="text-sm font-medium">Advice</legend>
         {Object.entries(OPINION_ADVICE).map(([v, l]) => <label key={v} className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="advice" value={v} required className="h-5 w-5" /> {l}</label>)}
@@ -66,7 +66,7 @@ export function ShareForm({ id }: { id: string }) {
   const [state, action] = useFormState<OpinionState, FormData>(opinionStep, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value="share" />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value="share" />
       <label className="block text-sm font-medium">How the patient was told
         <select name="how" required defaultValue="" className={`${field} h-12`}><option value="" disabled>Choose…</option>{Object.entries(SHARED_HOW).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       </label>
@@ -79,7 +79,7 @@ export function CancelOpinionForm({ id }: { id: string }) {
   const [state, action] = useFormState<OpinionState, FormData>(opinionStep, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value="cancel" />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value="cancel" />
       <label className="block text-sm font-medium">Why is it cancelled?<input name="text" required maxLength={300} className={`${field} h-12`} /></label>
       <Go label="Cancel the request" tone="danger" /><Msg state={state} />
     </form>

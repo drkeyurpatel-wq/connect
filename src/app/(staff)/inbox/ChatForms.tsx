@@ -27,7 +27,7 @@ export function ReplyForm({ conversationId, canFreeText, templates }: { conversa
   const [state, action] = useFormState<ChatState, FormData>(sendReply, {});
   return (
     <form action={action} key={state.stamp ?? 0} className="space-y-3">
-      <input type="hidden" name="conversation_id" value={conversationId} />
+      <input type="hidden" hidden name="conversation_id" value={conversationId} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">{canFreeText ? 'Your reply, or a note for the team' : 'A note for the team'}</span>
         <textarea name="body" rows={3} maxLength={4000} className={`${field} py-2`} />
@@ -66,14 +66,14 @@ export function OwnerForm({ conversationId, me, isMine, hasOwner, staff }: { con
     <div className="space-y-3">
       {!isMine ? (
         <form action={action}>
-          <input type="hidden" name="conversation_id" value={conversationId} />
-          <input type="hidden" name="staff_id" value={me} />
+          <input type="hidden" hidden name="conversation_id" value={conversationId} />
+          <input type="hidden" hidden name="staff_id" value={me} />
           <Go label="Take this chat" busy="Taking…" tone="main" />
         </form>
       ) : null}
       {staff ? (
         <form action={action} className="flex flex-wrap items-end gap-2">
-          <input type="hidden" name="conversation_id" value={conversationId} />
+          <input type="hidden" hidden name="conversation_id" value={conversationId} />
           <label className="block min-w-0 flex-1">
             <span className="mb-1 block text-sm font-medium">Give to</span>
             <select name="staff_id" defaultValue="" required className={`${field} h-12`}>
@@ -86,8 +86,8 @@ export function OwnerForm({ conversationId, me, isMine, hasOwner, staff }: { con
       ) : null}
       {hasOwner && (isMine || staff) ? (
         <form action={action}>
-          <input type="hidden" name="conversation_id" value={conversationId} />
-          <input type="hidden" name="staff_id" value="" />
+          <input type="hidden" hidden name="conversation_id" value={conversationId} />
+          <input type="hidden" hidden name="staff_id" value="" />
           <Go label="Put back for anyone" busy="Saving…" />
         </form>
       ) : null}
@@ -100,8 +100,8 @@ export function StatusForm({ conversationId, open }: { conversationId: string; o
   const [state, action] = useFormState<ChatState, FormData>(setChatStatus, {});
   return (
     <form action={action}>
-      <input type="hidden" name="conversation_id" value={conversationId} />
-      <input type="hidden" name="status" value={open ? 'closed' : 'open'} />
+      <input type="hidden" hidden name="conversation_id" value={conversationId} />
+      <input type="hidden" hidden name="status" value={open ? 'closed' : 'open'} />
       <Go label={open ? 'Close chat' : 'Open chat again'} busy="Saving…" />
       <Result state={state} />
     </form>

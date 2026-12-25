@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { afterCall } from '@/lib/next-call';
 import { createClient } from '@/lib/supabase/server';
 
 export type SurveyState = { error?: string };
@@ -23,7 +24,7 @@ export async function recordSurvey(_prev: SurveyState, formData: FormData): Prom
   });
   if (error) return { error: plain(error.code, error.message) };
   revalidatePath('/surveys', 'layout'); revalidatePath('/discharge', 'layout'); revalidatePath('/followups', 'layout'); revalidatePath('/');
-  redirect(`/surveys/${String(data)}`);
+  redirect(parsed.data.followup ? await afterCall(null) : `/surveys/${String(data)}`);
 }
 
 export async function closeRecovery(_prev: SurveyState, formData: FormData): Promise<SurveyState> {

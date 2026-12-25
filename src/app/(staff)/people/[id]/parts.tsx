@@ -91,7 +91,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
                 <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">{label}</span><span className="block text-slate-600">{now ? <><span>{now.granted ? 'Yes' : 'No'}</span>, {formatDateIST(now.captured_at)}</> : 'Not asked yet'}</span></span>
                 {has('person.edit') && open ? <span className="flex gap-2">{(['yes', 'no'] as const).map((answer) => (
                   <form key={answer} action={setConsent}>
-                    <input type="hidden" name="person" value={id} /><input type="hidden" name="purpose" value={purpose} /><input type="hidden" name="granted" value={answer} />
+                    <input type="hidden" hidden name="person" value={id} /><input type="hidden" hidden name="purpose" value={purpose} /><input type="hidden" hidden name="granted" value={answer} />
                     <button type="submit" disabled={now ? now.granted === (answer === 'yes') : false} className="min-h-12 min-w-14 rounded-lg border border-slate-300 bg-white px-4 text-base font-medium disabled:border-teal-700 disabled:bg-teal-700 disabled:text-white">{answer === 'yes' ? 'Yes' : 'No'}</button>
                   </form>))}</span> : null}
               </li>

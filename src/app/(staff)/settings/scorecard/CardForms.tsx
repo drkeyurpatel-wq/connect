@@ -25,7 +25,7 @@ export function UseVersion({ scorecardId }: { scorecardId: string }) {
   const [state, action] = useFormState<CardState, FormData>(useVersion, {});
   return (
     <form action={action}>
-      <input type="hidden" name="scorecard_id" value={scorecardId} />
+      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
       <Btn label="Use this version from now on" tone="main" />
       <Problem state={state} />
     </form>
@@ -36,9 +36,9 @@ export function LineForm({ scorecardId, line }: { scorecardId: string; line: Dra
   const [state, action] = useFormState<CardState, FormData>(saveLine, {});
   return (
     <form action={action} className="rounded-lg border border-slate-200 p-3">
-      <input type="hidden" name="scorecard_id" value={scorecardId} />
-      <input type="hidden" name="item_id" value={line.id} />
-      <input type="hidden" name="kind" value={line.kind} />
+      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
+      <input type="hidden" hidden name="item_id" value={line.id} />
+      <input type="hidden" hidden name="kind" value={line.kind} />
       <label className="block">
         <span className="sr-only">What is checked</span>
         <input name="label" defaultValue={line.label} required minLength={3} maxLength={160} className={`${control} h-11 w-full`} />
@@ -49,7 +49,7 @@ export function LineForm({ scorecardId, line }: { scorecardId: string; line: Dra
             <span className="mb-1 block text-xs text-slate-600">Weight</span>
             <input name="weight" type="number" inputMode="numeric" min={0} max={100} defaultValue={line.weight} required className={`${control} h-11 w-24`} />
           </label>
-        ) : <input type="hidden" name="weight" value="0" />}
+        ) : <input type="hidden" hidden name="weight" value="0" />}
         <Btn label="Save" name="do" value="save" />
         <Btn label="Remove" name="do" value="remove" tone="danger" />
       </div>
@@ -64,8 +64,8 @@ export function AddLine({ scorecardId, kind }: { scorecardId: string; kind: 'cri
   useEffect(() => { if (state.saved) form.current?.reset(); }, [state]);
   return (
     <form ref={form} action={action} className="rounded-lg border border-dashed border-slate-300 p-3">
-      <input type="hidden" name="scorecard_id" value={scorecardId} />
-      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
+      <input type="hidden" hidden name="kind" value={kind} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">{kind === 'criterion' ? 'Add a thing to check' : 'Add a critical fail'}</span>
         <input name="label" required minLength={3} maxLength={160} className={`${control} h-11 w-full`} />
@@ -76,7 +76,7 @@ export function AddLine({ scorecardId, kind }: { scorecardId: string; kind: 'cri
             <span className="mb-1 block text-xs text-slate-600">Weight</span>
             <input name="weight" type="number" inputMode="numeric" min={0} max={100} defaultValue={10} required className={`${control} h-11 w-24`} />
           </label>
-        ) : <input type="hidden" name="weight" value="0" />}
+        ) : <input type="hidden" hidden name="weight" value="0" />}
         <Btn label="Add" name="do" value="save" />
       </div>
       <Problem state={state} />

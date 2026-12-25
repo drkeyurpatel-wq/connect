@@ -86,8 +86,8 @@ export default async function LoyaltyPage({ searchParams }: { searchParams: { ti
             <h2 className="text-base font-semibold">{heading}{searchParams.tier ? ` · ${tiers.find((t) => t.code === searchParams.tier)?.name ?? ''}` : ''} ({shown.length})</h2>
             {searchParams.tier || searchParams.show ? <Link href="/loyalty" className="text-sm font-medium text-brand">Show all cards in use</Link> : null}
             <form className="ml-auto flex w-full gap-2 sm:w-auto">
-              {searchParams.show ? <input type="hidden" name="show" value={searchParams.show} /> : null}
-              {searchParams.tier ? <input type="hidden" name="tier" value={searchParams.tier} /> : null}
+              {searchParams.show ? <input type="hidden" hidden name="show" value={searchParams.show} /> : null}
+              {searchParams.tier ? <input type="hidden" hidden name="tier" value={searchParams.tier} /> : null}
               <input name="q" defaultValue={q} placeholder="Name, Health1 ID or card number" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base sm:w-72" />
               <button type="submit" className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Find</button>
             </form>

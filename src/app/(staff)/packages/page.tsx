@@ -40,7 +40,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: { q
         {permissions.has('masters.manage') ? <Link href="/packages/import" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Load prices from a sheet</Link> : null}
       </div>
       <form className="mt-3 flex gap-2" role="search">
-        {pay ? <input type="hidden" name="pay" value={pay} /> : null}
+        {pay ? <input type="hidden" hidden name="pay" value={pay} /> : null}
         <input name="q" defaultValue={q} placeholder="Procedure or speciality, for example knee" aria-label="Find a procedure" className="h-12 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base" />
         <button type="submit" className="h-12 rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Find</button>
       </form>

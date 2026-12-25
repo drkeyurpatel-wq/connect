@@ -26,7 +26,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: { 
         {permissions.has('masters.manage') ? <Link href="/settings/knowledge" className="ml-auto text-sm font-medium text-brand">Add or change articles</Link> : null}
       </div>
       <form className="mt-3 flex gap-2">
-        {kind ? <input type="hidden" name="kind" value={kind} /> : null}
+        {kind ? <input type="hidden" hidden name="kind" value={kind} /> : null}
         <input name="q" defaultValue={q} placeholder="Search: fasting, cashless, upset, visiting…" className="h-12 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base" />
         <button type="submit" className="h-12 rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Search</button>
       </form>

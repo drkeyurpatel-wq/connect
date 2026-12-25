@@ -17,7 +17,7 @@ export function TickButton({ taskId, how, subject, verb }: { taskId: string; how
   const [state, action] = useFormState<WorkState, FormData>(tickTask, {});
   return (
     <form action={action}>
-      <input type="hidden" name="task_id" value={taskId} /><input type="hidden" name="how" value={how} />{subject ? <input type="hidden" name="subject_id" value={subject} /> : null}
+      <input type="hidden" hidden name="task_id" value={taskId} /><input type="hidden" hidden name="how" value={how} />{subject ? <input type="hidden" hidden name="subject_id" value={subject} /> : null}
       <Submit>{verb}</Submit><Problem s={state} />
     </form>
   );
@@ -30,7 +30,7 @@ export function LateAnswer({ taskId, person }: { taskId: string; person: string 
   if (!open) return <button type="button" onClick={() => setOpen(true)} className={buttonClass('main')}>Deal with it</button>;
   return (
     <form action={action} className="w-full basis-full border-t border-slate-200 pt-3">
-      <input type="hidden" name="task_id" value={taskId} />
+      <input type="hidden" hidden name="task_id" value={taskId} />
       <label className="block text-base font-medium" htmlFor={`late-${taskId}`}>What did you do about it?</label>
       <textarea id={`late-${taskId}`} name="note" rows={2} maxLength={500} autoFocus placeholder="For example: spoke to the desk, they will call by 5 pm" className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-base" />
       <div className="mt-2 flex flex-wrap gap-2">

@@ -11,7 +11,7 @@ import { checkIn, finishVisit, visitStep, walkIn, type OpdState } from './action
 export function CheckInButton({ appointmentId }: { appointmentId: string }) {
   const [state, action] = useFormState<OpdState, FormData>(checkIn, {});
   return (
-    <form action={action}><input type="hidden" name="appointment_id" value={appointmentId} /><Save>Check in</Save>
+    <form action={action}><input type="hidden" hidden name="appointment_id" value={appointmentId} /><Save>Check in</Save>
       {state.error ? <p role="alert" className="mt-1 max-w-[14rem] text-base text-red-800">{state.error}</p> : null}</form>
   );
 }
@@ -21,7 +21,7 @@ export function VisitButton({ visit, step, children, kind = 'main', then, wide }
   const [state, action] = useFormState<OpdState, FormData>(visitStep, {});
   return (
     <form action={action}>
-      <input type="hidden" name="visit_id" value={visit} /><input type="hidden" name="step" value={step} />{then ? <input type="hidden" name="then" value={then} /> : null}
+      <input type="hidden" hidden name="visit_id" value={visit} /><input type="hidden" hidden name="step" value={step} />{then ? <input type="hidden" hidden name="then" value={then} /> : null}
       <Save kind={kind} wide={wide}>{children}</Save>
       {state.error ? <p role="alert" className="mt-1 max-w-[18rem] text-base text-red-800">{state.error}</p> : null}
     </form>
@@ -32,7 +32,7 @@ export function VisitButton({ visit, step, children, kind = 'main', then, wide }
 export function FinishButton({ visit, wide }: { visit: string; wide?: boolean }) {
   const [state, action] = useFormState<OpdState, FormData>(finishVisit, {});
   return (
-    <form action={action}><input type="hidden" name="visit_id" value={visit} /><Save wide={wide}>Patient can go</Save>
+    <form action={action}><input type="hidden" hidden name="visit_id" value={visit} /><Save wide={wide}>Patient can go</Save>
       {state.error ? <p role="alert" className="mt-1 max-w-[18rem] text-base text-red-800">{state.error}</p> : null}</form>
   );
 }
@@ -46,7 +46,7 @@ export function WalkInForm({ centre, doctors, reasons, known, start }: { centre:
   const areas = Array.from(new Set(doctors.map((d) => d.speciality ?? 'Other'))).sort();
   return (
     <form action={action} className="mt-6 max-w-2xl space-y-5">
-      <input type="hidden" name="centre_id" value={centre} />{known ? <input type="hidden" name="person_id" value={known.id} /> : null}
+      <input type="hidden" hidden name="centre_id" value={centre} />{known ? <input type="hidden" hidden name="person_id" value={known.id} /> : null}
       {known ? null : (
         <>
           <MobileField start={start.mobile} use="/opd/walk-in?person={id}" verb="Yes, check in" />

@@ -11,7 +11,7 @@ import { orderStep, planOrder, type OrderState } from './actions';
 export function StepButton({ order, step, children, kind = 'main', critical }: { order: string; step: 'taken' | 'reported' | 'undo' | 'cancelled'; children: React.ReactNode; kind?: 'main' | 'plain'; critical?: boolean }) {
   const [state, action] = useFormState<OrderState, FormData>(orderStep, {});
   return (
-    <form action={action}><input type="hidden" name="order_id" value={order} /><input type="hidden" name="step" value={step} />{critical ? <input type="hidden" name="critical" value="yes" /> : null}
+    <form action={action}><input type="hidden" hidden name="order_id" value={order} /><input type="hidden" hidden name="step" value={step} />{critical ? <input type="hidden" hidden name="critical" value="yes" /> : null}
       <Save kind={kind}>{children}</Save>{state.error ? <p role="alert" className="mt-1 max-w-[16rem] text-base text-red-800">{state.error}</p> : null}</form>
   );
 }
@@ -35,14 +35,14 @@ export function NotDone({ order, outside, reasons }: { order: string; outside: b
   if (!open) {
     return (
       <div className="flex flex-wrap gap-2">
-        {outside ? <StepButton order={order} step="reported">Report is here</StepButton> : <form action={action}><input type="hidden" name="order_id" value={order} /><Save name="plan" value="now">Patient is here</Save><Problem error={state.error} /></form>}
+        {outside ? <StepButton order={order} step="reported">Report is here</StepButton> : <form action={action}><input type="hidden" hidden name="order_id" value={order} /><Save name="plan" value="now">Patient is here</Save><Problem error={state.error} /></form>}
         <button type="button" onClick={() => setOpen(true)} className={buttonClass('plain')}>Change</button>
       </div>
     );
   }
   return (
     <form action={action} className="w-full basis-full space-y-4 border-t border-slate-200 pt-3">
-      <input type="hidden" name="order_id" value={order} />
+      <input type="hidden" hidden name="order_id" value={order} />
       {plan === '' ? (
         <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
           <div className="flex flex-wrap gap-2">
@@ -51,7 +51,7 @@ export function NotDone({ order, outside, reasons }: { order: string; outside: b
             <button type="button" onClick={() => setOpen(false)} className="min-h-12 px-3 text-base font-medium text-teal-800 underline underline-offset-4">Back</button>
           </div></fieldset>
       ) : (
-        <><input type="hidden" name="plan" value={plan} />{plan === 'later' ? <DayPick label="Which day?" from="tomorrow" /> : <ReasonPick reasons={reasons} />}
+        <><input type="hidden" hidden name="plan" value={plan} />{plan === 'later' ? <DayPick label="Which day?" from="tomorrow" /> : <ReasonPick reasons={reasons} />}
           <div className="flex flex-wrap gap-2"><Save>Save</Save><button type="button" onClick={() => setPlan('')} className={buttonClass('plain')}>Back</button></div></>
       )}
       <Problem error={state.error} />

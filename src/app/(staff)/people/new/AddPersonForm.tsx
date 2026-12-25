@@ -18,7 +18,7 @@ export function AddPersonForm({ start, next }: { start: { name: string; mobile: 
   const [sex, setSex] = useState(''); const [language, setLanguage] = useState('gu');
   return (
     <form action={action} className="mt-6 max-w-2xl space-y-5">
-      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {next ? <input type="hidden" hidden name="next" value={next} /> : null}
       <MobileField start={v.mobile ?? start.mobile} use={open} verb={verb} />
       <label className="block"><Label>Full name</Label><input name="full_name" required maxLength={120} defaultValue={v.full_name ?? start.name} autoComplete="off" className={fieldClass} /></label>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-5">

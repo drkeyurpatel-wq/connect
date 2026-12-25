@@ -32,7 +32,7 @@ export function StepButtons({ id, done }: { id: string; done: boolean }) {
   const [s, action] = useFormState<LaunchState, FormData>(setStep, {});
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       {done ? <Go name="done" value="0" label="Open again" tone="quiet" /> : (
         <>
           <input name="note" maxLength={300} placeholder="Note (optional)" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm" />
@@ -48,7 +48,7 @@ export function StopLaunchForm({ id }: { id: string }) {
   const [s, action] = useFormState<LaunchState, FormData>(stopLaunch, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       <label className="block text-sm font-medium">Why is the launch stopped?<input name="note" required minLength={3} maxLength={500} className={field} /></label>
       <Go label="Stop the launch" tone="danger" /><Msg s={s} />
     </form>

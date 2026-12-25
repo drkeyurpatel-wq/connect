@@ -44,8 +44,22 @@ export function OneOf({ name, label, options, value, onPick }: { name?: string; 
   return (
     <fieldset>
       <legend className="mb-2 text-base font-semibold">{label}</legend>
-      {name ? <input type="hidden" name={name} value={value} /> : null}
+      {name ? <input type="hidden" hidden name={name} value={value} /> : null}
       <div className="flex flex-wrap gap-2">{options.map((o) => <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onPick(o.value)} className={chip(value === o.value)}>{o.label}</button>)}</div>
+    </fieldset>
+  );
+}
+
+/** A mark from 0 to 10, or yes or no, as one tap. */
+export function Score({ name, label, hint, yesNo }: { name: string; label: string; hint?: string; yesNo?: boolean }) {
+  const [v, set] = useState('');
+  const options = yesNo ? [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] : Array.from({ length: 11 }, (_, n) => ({ value: String(n), label: String(n) }));
+  return (
+    <fieldset>
+      <legend className="mb-2 text-base font-semibold">{label}{hint ? <span className="block font-normal text-slate-600">{hint}</span> : null}</legend>
+      <div className={yesNo ? 'flex gap-2' : 'grid grid-cols-6 gap-2 sm:grid-cols-11'}>{options.map((o) => (
+        <label key={o.value} className={`relative cursor-pointer ${chip(v === o.value)} ${yesNo ? 'min-w-24' : '!px-0'} has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal-700`}>
+          <input type="radio" name={name} value={o.value} required checked={v === o.value} onChange={() => set(o.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />{o.label}</label>))}</div>
     </fieldset>
   );
 }
@@ -60,7 +74,7 @@ export function DayPick({ name = 'on', label, from = 'today', value = '', quick,
   return (
     <fieldset>
       <legend className="mb-2 text-base font-semibold">{label}</legend>
-      <input type="hidden" name={name} value={day} />
+      <input type="hidden" hidden name={name} value={day} />
       <div className="flex flex-wrap gap-2">
         {near.map((n) => <button key={n.label} type="button" aria-pressed={!other && day === n.day} onClick={() => { setDay(n.day); setOther(false); }} className={chip(!other && day === n.day)}>{n.label}</button>)}
         <button type="button" aria-pressed={other} onClick={() => { setOther(true); setDay(''); }} className={chip(other)}>Another day</button>
@@ -83,7 +97,7 @@ export function WhenPick({ name = 'at' }: { name?: string }) {
   return (
     <fieldset>
       <legend className="mb-2 text-base font-semibold">When should we call again?</legend>
-      <input type="hidden" name={name} value={value} />
+      <input type="hidden" hidden name={name} value={value} />
       <div className="flex flex-wrap gap-2">
         {options.map((o) => <button key={o.label} type="button" aria-pressed={!other && value === o.iso} onClick={() => { setValue(o.iso); setOther(false); }} className={chip(!other && value === o.iso)}>{o.label}</button>)}
         <button type="button" aria-pressed={other} onClick={() => { setOther(true); setValue(''); }} className={chip(other)}>Another time</button>
@@ -145,7 +159,7 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
 
   return (
     <div className="space-y-4">
-      <input type="hidden" name="needs_slot" value="yes" /><input type="hidden" name="slot" value={slot} /><input type="hidden" name="consultant_id" value={doc} />
+      <input type="hidden" hidden name="needs_slot" value="yes" /><input type="hidden" hidden name="slot" value={slot} /><input type="hidden" hidden name="consultant_id" value={doc} />
       <label className="block"><span className="mb-1 block text-base font-semibold">Doctor</span>
         <select value={doc} onChange={(e) => setDoc(e.target.value)} className={fieldClass} data-keep-words>
           <option value="">Pick the doctor</option>

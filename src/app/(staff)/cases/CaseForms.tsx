@@ -31,7 +31,7 @@ export function AdviceForm({ caseId, v, procedures }: { caseId: string; v: Recor
   const [state, action] = useFormState<CaseState, FormData>(saveAdvice, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       {procedures.length > 0 ? (
         <Field label="Procedure from the list (optional)">
           <select name="procedure_id" defaultValue={v.procedure_id ?? ''} className={control}>
@@ -39,7 +39,7 @@ export function AdviceForm({ caseId, v, procedures }: { caseId: string; v: Recor
             {procedures.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
         </Field>
-      ) : <input type="hidden" name="procedure_id" value="" />}
+      ) : <input type="hidden" hidden name="procedure_id" value="" />}
       <Field label="What was advised"><input name="procedure_text" maxLength={200} defaultValue={v.procedure_text ?? ''} autoComplete="off" className={control} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="How urgent">
@@ -73,7 +73,7 @@ export function EstimateForm({ caseId, start, roomType, payerType, hasEarlier }:
   const set = (i: number, key: 'label' | 'amount', value: string) => setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l)));
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Kind">
           <select name="kind" defaultValue="itemised" className={control}><option value="itemised">Itemised</option><option value="package">Package</option></select>
@@ -112,7 +112,7 @@ export function ContactForm({ caseId }: { caseId: string }) {
   const [state, action] = useFormState<CaseState, FormData>(logContact, {});
   return (
     <form action={action} key={state.stamp ?? 0} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       <Field label="What did the patient or family say?"><textarea name="note" rows={2} maxLength={1000} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-brand" /></Field>
       <Field label="Where do they stand?">
         <select name="decision" defaultValue="" className={control}>
@@ -133,7 +133,7 @@ export function DateForm({ caseId, current, min }: { caseId: string; current: st
   const [state, action] = useFormState<CaseState, FormData>(bookDate, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       <Field label="Admission date"><input type="date" name="admit_on" required min={min} defaultValue={current} className={control} /></Field>
       <Result state={state} />
       <Go label={current ? 'Change date' : 'Book admission date'} busy="Saving…" tone={current ? 'quiet' : 'main'} />
@@ -146,7 +146,7 @@ export function LostForm({ caseId, reasons }: { caseId: string; reasons: Option[
   const [reason, setReason] = useState('');
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       <Field label="Why is the patient not coming?">
         <select name="reason_code" required value={reason} onChange={(e) => setReason(e.target.value)} className={control}>
           <option value="" disabled>Choose…</option>
@@ -170,7 +170,7 @@ export function TakeForm({ caseId, me }: { caseId: string; me: string }) {
   const [state, action] = useFormState<CaseState, FormData>(takeCase, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="case_id" value={caseId} /><input type="hidden" name="staff_id" value={me} />
+      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="staff_id" value={me} />
       <Result state={state} />
       <Go label="Take this case" busy="Taking…" tone="quiet" />
     </form>
@@ -181,7 +181,7 @@ export function DiscountRequestForm({ caseId }: { caseId: string }) {
   const [state, action] = useFormState<CaseState, FormData>(requestDiscount, {});
   return (
     <form action={action} key={state.stamp ?? 0} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} />
+      <input type="hidden" hidden name="case_id" value={caseId} />
       <Field label="Discount asked for, in rupees"><input name="amount" required inputMode="decimal" autoComplete="off" className={control} /></Field>
       <Field label="Why"><input name="reason" required maxLength={500} autoComplete="off" className={control} /></Field>
       <Result state={state} />
@@ -194,7 +194,7 @@ export function DiscountDecideForm({ caseId, requestId, asked }: { caseId: strin
   const [state, action] = useFormState<CaseState, FormData>(decideDiscount, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="case_id" value={caseId} /><input type="hidden" name="request_id" value={requestId} />
+      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="request_id" value={requestId} />
       <Field label={`Amount to approve in rupees (asked: ${asked}). Leave empty to approve all of it.`}><input name="approved" inputMode="decimal" autoComplete="off" className={control} /></Field>
       <Field label="Note (needed when refusing)"><input name="note" maxLength={500} autoComplete="off" className={control} /></Field>
       <Result state={state} />

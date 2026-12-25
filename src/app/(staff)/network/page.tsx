@@ -61,7 +61,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: { ta
               </div>
               <p className="mt-2 text-sm text-slate-700">{sent} {sent === 1 ? 'patient' : 'patients'} referred in the last 90 days. Practice records are left out.</p>
               <form className="mt-3 flex gap-2">
-                {show !== 'all' ? <input type="hidden" name="show" value={show} /> : null}
+                {show !== 'all' ? <input type="hidden" hidden name="show" value={show} /> : null}
                 <input name="q" defaultValue={q} placeholder="Search by name, clinic or area" className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
                 <button type="submit" className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Search</button>
               </form>

@@ -33,7 +33,7 @@ export default async function InpatientsPage({ searchParams }: { searchParams: {
   return (
     <div>
       <AutoRefresh seconds={30} />
-      <PageHead title="Patients in bed" how={{ id: 'ward', steps: HOW }} action={permissions.has('stay.service') ? <Go href="/rounds">Start the round</Go> : null} sub={<><span>{rows.length} patients</span>, <span>{home.length} going home by tomorrow</span></>} />
+      <PageHead title="Patients in bed" how={{ id: 'ward', steps: HOW }} action={permissions.has('stay.service') ? <Go href="/rounds">Start the round</Go> : null} sub={<><span>{rows.length} {rows.length === 1 ? 'patient' : 'patients'}</span>, <span>{home.length} going home by tomorrow</span></>} />
       <Quiet><Link href="/inpatients/handover" className={quietLink}>Shift handover</Link>{centre ? <Link href={`/inpatients/wall?centre=${centre}`} className={quietLink}>Wall screen</Link> : null}</Quiet>
       {error ? <Failed /> : (
         <>

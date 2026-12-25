@@ -56,7 +56,7 @@ export function PageDetailsForm({ id, title, language, languages }: { id: string
   const [state, action] = useFormState<PageState, FormData>(savePageDetails, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       <Field label="Title"><input name="title" required minLength={3} maxLength={120} defaultValue={title} className={`${control} h-12`} /></Field>
       <Field label="Language of the page"><select name="language" defaultValue={language} className={`${control} h-12`}>{languages.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></Field>
       <Go label="Save" tone="plain" />
@@ -70,8 +70,8 @@ export function StatusForm({ id, live }: { id: string; live: boolean }) {
   const [state, action] = useFormState<PageState, FormData>(setPageStatus, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={live ? 'draft' : 'published'} />
+      <input type="hidden" hidden name="id" value={id} />
+      <input type="hidden" hidden name="status" value={live ? 'draft' : 'published'} />
       <Go label={live ? 'Take the page down' : 'Put the page live'} tone={live ? 'plain' : 'main'} />
       <Problem state={state} />
     </form>
@@ -83,7 +83,7 @@ export function BlockForm({ id, index, type, fields, values, isNew }: { id: stri
   const v = state.values ?? values;
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="index" value={index} /><input type="hidden" name="type" value={type} />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="index" value={index} /><input type="hidden" hidden name="type" value={type} />
       {fields.map((f) => (
         <Field key={f.key} label={`${f.label}${f.required ? '' : ' (optional)'}`} hint={f.hint}>
           {f.kind === 'long' || f.kind === 'lines'

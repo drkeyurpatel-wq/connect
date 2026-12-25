@@ -1,90 +1,60 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
+import { ShowOnce } from '@/components/line/ShowOnce';
 import { FAMILY_KIND, STAFF_KINDS } from '@/lib/family';
 import { addFamily, makeFamilyLink, postFamilyUpdate, stopFamily, type FamilyState } from './family-actions';
 
-const field = 'mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base';
-function Go({ label, tone = 'main' }: { label: string; tone?: 'main' | 'quiet' }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className={`min-h-12 rounded-lg px-4 text-base font-semibold disabled:opacity-60 ${tone === 'main' ? 'bg-brand text-brand-fg' : 'border border-slate-300 bg-white'}`}>{pending ? '…' : label}</button>;
-}
-function Msg({ s }: { s: FamilyState }) {
-  if (s.error) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{s.error}</p>;
-  if (s.saved) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{s.saved}</p>;
-  return null;
-}
+const LANGUAGES = [{ value: 'gu', label: 'ગુજરાતી' }, { value: 'hi', label: 'हिंदी' }, { value: 'en', label: 'English' }];
+const Said = ({ s }: { s: FamilyState }) => (s.error ? <Problem error={s.error} /> : s.saved ? <p role="status" className="rounded-lg bg-teal-50 px-3 py-2.5 text-base font-medium text-teal-900">{s.saved}</p> : null);
+const Stay = ({ id }: { id: string }) => <input type="hidden" hidden name="stay" value={id} />;
 
+/** Tells the family how the patient is. They read it on their own phone, in their language. */
 export function PostUpdateForm({ stayId }: { stayId: string }) {
-  const [s, action] = useFormState<FamilyState, FormData>(postFamilyUpdate, {});
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (s.stamp) ref.current?.reset(); }, [s.stamp]);
+  const [s, action] = useFormState<FamilyState, FormData>(postFamilyUpdate, {}); const [kind, setKind] = useState('daily');
   return (
-    <form ref={ref} action={action} className="space-y-3">
-      <input type="hidden" name="stay" value={stayId} />
-      <label className="block text-sm font-medium">Kind of update
-        <select name="kind" defaultValue="daily" className={field}>{STAFF_KINDS.map((k) => <option key={k} value={k}>{FAMILY_KIND[k].en}</option>)}</select>
-      </label>
-      <label className="block text-sm font-medium">What to tell the family
-        <textarea name="note" required minLength={5} maxLength={500} rows={3} placeholder="For example: comfortable, walked with support today, pain is less." className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base" />
-      </label>
-      <p className="text-xs text-slate-600">Plain words, no medicine names or reports. The family reads this on their phone.</p>
-      <Go label="Send to the family" /><Msg s={s} />
+    <form key={s.stamp} action={action} className="space-y-4">
+      <Stay id={stayId} />
+      <OneOf name="kind" label="What is it about?" options={STAFF_KINDS.map((k) => ({ value: k, label: FAMILY_KIND[k].en }))} value={kind} onPick={setKind} />
+      <label className="block"><span className="mb-1 block text-base font-semibold">What do we tell the family?</span><textarea name="note" required minLength={5} maxLength={500} rows={3} className={`${fieldClass} py-2.5`} /></label>
+      <p className="text-base text-slate-600">Plain words. No medicine names and no reports.</p>
+      <Said s={s} /><Save>Send to the family</Save>
     </form>
   );
 }
 
 export function AddFamilyForm({ stayId }: { stayId: string }) {
-  const [s, action] = useFormState<FamilyState, FormData>(addFamily, {});
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (s.stamp) ref.current?.reset(); }, [s.stamp]);
+  const [s, action] = useFormState<FamilyState, FormData>(addFamily, {}); const [lang, setLang] = useState('gu');
   return (
-    <form ref={ref} action={action} className="space-y-3">
-      <input type="hidden" name="stay" value={stayId} />
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block text-sm font-medium">Name<input name="name" required minLength={2} maxLength={80} className={field} /></label>
-        <label className="block text-sm font-medium">Relation<input name="relation" required minLength={2} maxLength={40} placeholder="Son, wife…" className={field} /></label>
+    <form key={s.stamp} action={action} className="space-y-4">
+      <Stay id={stayId} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block"><span className="mb-1 block text-base font-semibold">Name</span><input name="name" required minLength={2} maxLength={80} autoComplete="off" className={fieldClass} /></label>
+        <label className="block"><span className="mb-1 block text-base font-semibold">Mobile</span><input name="mobile" required inputMode="tel" maxLength={16} autoComplete="off" className={fieldClass} /></label>
+        <label className="block"><span className="mb-1 block text-base font-semibold">Who are they to the patient?</span><input name="relation" required minLength={2} maxLength={40} autoComplete="off" className={fieldClass} /></label>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block text-sm font-medium">Mobile<input name="mobile" required inputMode="tel" maxLength={16} className={field} /></label>
-        <label className="block text-sm font-medium">Language
-          <select name="language" defaultValue="gu" className={field}><option value="gu">ગુજરાતી</option><option value="hi">हिंदी</option><option value="en">English</option></select>
-        </label>
-      </div>
-      <Go label="Add to the updates" tone="quiet" /><Msg s={s} />
+      <OneOf name="language" label="Which language do they read?" options={LANGUAGES} value={lang} onPick={setLang} />
+      <Said s={s} /><Save>Add</Save>
     </form>
   );
 }
 
 export function StopFamilyButton({ stayId, contactId }: { stayId: string; contactId: string }) {
   const [s, action] = useFormState<FamilyState, FormData>(stopFamily, {});
-  return (
-    <form action={action} className="inline">
-      <input type="hidden" name="stay" value={stayId} /><input type="hidden" name="contact" value={contactId} />
-      <button type="submit" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm">Stop updates</button>
-      {s.error ? <span role="alert" className="ml-2 text-sm text-red-800">{s.error}</span> : null}
-    </form>
-  );
+  return <form action={action}><Stay id={stayId} /><input type="hidden" hidden name="contact" value={contactId} /><Save kind="plain">Stop</Save><Problem error={s.error} /></form>;
 }
 
 export function FamilyLinkForm({ stayId, hasLink }: { stayId: string; hasLink: boolean }) {
-  const [s, action] = useFormState<FamilyState, FormData>(makeFamilyLink, {});
+  const [s, action] = useFormState<FamilyState, FormData>(makeFamilyLink, {}); const [lang, setLang] = useState('gu');
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="stay" value={stayId} />
-      <label className="block text-sm font-medium">Page language
-        <select name="language" defaultValue="gu" className={field}><option value="gu">ગુજરાતી</option><option value="hi">हिंदी</option><option value="en">English</option></select>
-      </label>
-      <Go label={hasLink ? 'Make a new family link (the old one stops)' : 'Make the family link'} tone="quiet" />
-      <Msg s={s} />
-      {s.url && s.qr ? (
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-medium text-emerald-900">Shown only now: send it on WhatsApp or let the family scan it. It works until three days after going home.</p>
-          <div className="mx-auto mt-3 w-60 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} />
-          <p className="mt-3 break-all rounded-lg bg-white p-2 text-sm">{s.url}</p>
-        </div>
-      ) : null}
+    <form action={action} className="space-y-4">
+      <Stay id={stayId} />
+      <OneOf name="language" label="Which language do they read?" options={LANGUAGES} value={lang} onPick={setLang} />
+      <Said s={s} />
+      {s.url && s.qr ? <ShowOnce url={s.url} qr={s.qr}>Send this now, or let the family scan it. It is shown only once, and works until three days after going home.</ShowOnce>
+        : <><Save kind="plain">{hasLink ? 'Make a new link' : 'Make the link'}</Save>{hasLink ? <p className="text-base text-slate-600">The old link then stops.</p> : null}</>}
     </form>
   );
 }

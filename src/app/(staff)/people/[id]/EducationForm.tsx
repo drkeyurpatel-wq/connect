@@ -13,7 +13,7 @@ export function EducationForm({ personId, items, language }: { personId: string;
   const [s, action] = useFormState<EduState, FormData>(sendEducation, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person" value={personId} />
+      <input type="hidden" hidden name="person" value={personId} />
       <ul className="space-y-1">
         {items.map((i) => (
           <li key={i.id}>

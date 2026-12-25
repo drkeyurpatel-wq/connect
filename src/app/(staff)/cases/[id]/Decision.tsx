@@ -27,7 +27,7 @@ export function Decision({ id, dated, reasons }: { id: string; dated: boolean; r
   }
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="case_id" value={id} /><input type="hidden" name="answer" value={answer} />
+      <input type="hidden" hidden name="case_id" value={id} /><input type="hidden" hidden name="answer" value={answer} />
       <Picked label={label(answer)} onChange={() => setAnswer('')} />
       {answer === 'date' ? <DayPick label="Which day?" /> : answer === 'lost' ? <ReasonPick reasons={reasons} /> : null}
       {answer === 'date' ? null : <Note big={answer === 'talk'} label={answer === 'talk' ? 'What was said?' : undefined} />}

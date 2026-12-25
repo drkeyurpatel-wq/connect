@@ -33,7 +33,7 @@ export default async function OtPage({ searchParams }: { searchParams: { date?: 
   return (
     <div>
       <AutoRefresh seconds={15} />
-      <PageHead title="Theatre" how={{ id: 'theatre', steps: HOW }} action={canManage ? <Go href="/ot/new">Book an operation</Go> : null} sub={<><span>{live.length} operations</span>, <span>{live.filter((r) => r.status === 'out').length} finished</span></>} />
+      <PageHead title="Theatre" how={{ id: 'theatre', steps: HOW }} action={canManage ? <Go href="/ot/new">Book an operation</Go> : null} sub={<><span>{live.length} {live.length === 1 ? 'operation' : 'operations'}</span>, <span>{live.filter((r) => r.status === 'out').length} finished</span></>} />
       <DayStrip path="/ot" current={day} days={days.map((d) => ({ day: d, n: all.filter((r) => r.slot_date === d && r.status !== 'cancelled').length }))} />
       {error ? <Failed /> : rows.length === 0 ? <Empty title="No operation is booked on this day" /> : theatres.map(([id, name]) => {
         const mine = rows.filter((r) => r.theatre_id === id);

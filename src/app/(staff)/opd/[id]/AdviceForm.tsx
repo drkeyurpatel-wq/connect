@@ -60,7 +60,7 @@ export function AdviceForm({ visit, common, kinds, doctors, doctorName, start }:
 
   return (
     <form action={(f) => { if (missing) { setMiss(missing); return; } setMiss(undefined); f.set('advice', JSON.stringify({ ...advice, note: String(f.get('note') ?? '').trim() || null })); action(f); }} className="space-y-3">
-      <input type="hidden" name="visit_id" value={visit} />
+      <input type="hidden" hidden name="visit_id" value={visit} />
       <Part on={medicines} onToggle={() => setMedicines((v) => !v)} title="Medicines" />
       <Part on={testsOn} onToggle={() => setTestsOn((v) => !v)} title="Tests" help="Lab, scans and other tests.">
         <div className="flex flex-wrap gap-2">

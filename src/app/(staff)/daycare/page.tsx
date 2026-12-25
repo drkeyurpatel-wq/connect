@@ -49,7 +49,7 @@ export default async function DaycarePage({ searchParams }: { searchParams: { da
             <Link href={q(addDays(day, 1))} className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-3">Next day ›</Link>
             {day !== todayIST() ? <Link href={q(todayIST())} className="font-medium text-brand">Today</Link> : null}
             {centres.length > 1 ? (
-              <form className="ml-auto flex gap-2"><input type="hidden" name="day" value={day} />
+              <form className="ml-auto flex gap-2"><input type="hidden" hidden name="day" value={day} />
                 <select name="centre" defaultValue={centreId ?? ''} className="h-11 rounded-lg border border-slate-300 bg-white px-2">{centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                 <button className="h-11 rounded-lg border border-slate-300 bg-white px-3">Show</button>
               </form>

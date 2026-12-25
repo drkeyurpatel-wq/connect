@@ -16,7 +16,7 @@ export function BookHcForm({ personId, plans, accounts, today }: { personId: str
   const [s, action] = useFormState<HcState, FormData>(bookHealthCheck, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="person_id" value={personId} />
+      <input type="hidden" hidden name="person_id" value={personId} />
       <fieldset className="space-y-1"><legend className="text-sm font-medium">Plan</legend>
         {plans.map((p, i) => <label key={p.id} className="flex min-h-11 items-center gap-3 text-base"><input type="radio" name="plan_id" value={p.id} defaultChecked={i === 0} required className="h-5 w-5" /> {p.label}</label>)}
       </fieldset>
@@ -24,7 +24,7 @@ export function BookHcForm({ personId, plans, accounts, today }: { personId: str
         <label className="block text-sm font-medium">Day<input name="booked_for" type="date" required min={today} defaultValue={today} className={field} /></label>
         <label className="block text-sm font-medium">Come at<input name="arrive_at" type="time" required defaultValue="08:00" className={field} /></label>
       </div>
-      {accounts.length ? <label className="block text-sm font-medium">Paid by a company (optional)<select name="corporate_account_id" defaultValue="" className={field}><option value="">No, the patient pays</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label> : <input type="hidden" name="corporate_account_id" value="" />}
+      {accounts.length ? <label className="block text-sm font-medium">Paid by a company (optional)<select name="corporate_account_id" defaultValue="" className={field}><option value="">No, the patient pays</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label> : <input type="hidden" hidden name="corporate_account_id" value="" />}
       <label className="block text-sm font-medium">Note (optional)<input name="note" maxLength={300} className={field} /></label>
       <Go label="Book the health check" /><Err s={s} />
     </form>
@@ -37,7 +37,7 @@ export function HcStepButtons({ id, status, canConfirm }: { id: string; status: 
   if (!steps.length) return null;
   return (
     <form action={action}>
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       <div className="flex flex-wrap gap-2">{steps.map((x, i) => <Go key={x.step} name="step" value={x.step} label={x.label} tone={i === 0 ? 'main' : 'quiet'} />)}</div>
       <Err s={s} />
     </form>
@@ -48,7 +48,7 @@ export function CancelHcForm({ id }: { id: string }) {
   const [s, action] = useFormState<HcState, FormData>(stepHealthCheck, {});
   return (
     <form action={action} className="space-y-2">
-      <input type="hidden" name="id" value={id} /><input type="hidden" name="step" value="cancel" />
+      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value="cancel" />
       <label className="block text-sm font-medium">Why is it cancelled?<input name="note" required maxLength={300} className={field} /></label>
       <Go label="Cancel the health check" tone="danger" /><Err s={s} />
     </form>

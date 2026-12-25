@@ -36,7 +36,7 @@ export function ReferrerForm({ centres, staff, current }: { centres: Option[]; s
   const v = state.values ?? current ?? {};
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="id" value={current?.id ?? ''} />
+      <input type="hidden" hidden name="id" value={current?.id ?? ''} />
       <Field label="Name"><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} placeholder="For example: Dr. R Mehta" className={`${control} h-12`} /></Field>
       <Field label="Kind"><Pick name="kind" value={v.kind ?? 'doctor'} options={[{ value: 'doctor', label: 'Doctor' }, { value: 'clinic', label: 'Clinic' }, { value: 'hospital', label: 'Hospital or nursing home' }, { value: 'other', label: 'Other' }]} /></Field>
       <Field label="Clinic or hospital name (optional)"><input name="clinic_name" maxLength={160} defaultValue={v.clinic_name ?? ''} className={`${control} h-12`} /></Field>
@@ -73,8 +73,8 @@ export function VisitForm({ referrerId, today }: { referrerId: string; today: st
   };
   return (
     <form ref={form} action={action} className="space-y-3">
-      <input type="hidden" name="referrer_id" value={referrerId} />
-      <input type="hidden" name="lat" value={place?.lat ?? ''} /><input type="hidden" name="lng" value={place?.lng ?? ''} />
+      <input type="hidden" hidden name="referrer_id" value={referrerId} />
+      <input type="hidden" hidden name="lat" value={place?.lat ?? ''} /><input type="hidden" hidden name="lng" value={place?.lng ?? ''} />
       <Field label="What happened at the visit"><textarea name="notes" required minLength={3} maxLength={1000} rows={3} defaultValue={state.saved ? '' : state.values?.notes ?? ''} key={state.saved ? 'done' : 'open'} className={`${control} py-2`} /></Field>
       <Field label="Next visit on (optional)"><input type="date" name="next_visit_on" min={today} defaultValue={state.saved ? '' : state.values?.next_visit_on ?? ''} className={`${control} h-12`} /></Field>
       <button type="button" onClick={locate} className="h-12 w-full rounded-lg border border-slate-400 bg-white px-4 text-base font-semibold">Add my location</button>
@@ -101,7 +101,7 @@ export function ReferralForm({ referrerId, referrerName }: { referrerId: string;
   const [state, action] = useFormState<NetState, FormData>(addReferral, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="referrer_id" value={referrerId} />
+      <input type="hidden" hidden name="referrer_id" value={referrerId} />
       <PersonFields state={state} who="Patient" />
       <label className="flex items-start gap-3 text-base"><input type="checkbox" name="share_status" className="mt-1 h-6 w-6 shrink-0" /><span>The patient agrees that {referrerName} may be told how they are doing</span></label>
       <Go label="Add referred patient" />
@@ -115,7 +115,7 @@ export function AccountForm({ centres, staff, current }: { centres: Option[]; st
   const v = state.values ?? current ?? {};
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="id" value={current?.id ?? ''} />
+      <input type="hidden" hidden name="id" value={current?.id ?? ''} />
       <Field label="Name"><input name="name" required minLength={2} maxLength={160} defaultValue={v.name ?? ''} className={`${control} h-12`} /></Field>
       <Field label="Kind"><Pick name="kind" value={v.kind ?? 'corporate'} options={[{ value: 'corporate', label: 'Company' }, { value: 'insurer', label: 'Insurer' }, { value: 'tpa', label: 'TPA' }, { value: 'government', label: 'Government scheme' }, { value: 'other', label: 'Other' }]} /></Field>
       <Field label="Health1 centre"><Pick name="centre_id" value={v.centre_id ?? ''} options={centres} empty="Pick a centre" /></Field>
@@ -143,7 +143,7 @@ export function ContractForm({ accountId }: { accountId: string }) {
   const k = state.saved ? 1 : 0;
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="account_id" value={accountId} />
+      <input type="hidden" hidden name="account_id" value={accountId} />
       <Field label="Title"><input name="title" required minLength={2} maxLength={160} defaultValue={v.title ?? ''} key={`t${k}`} placeholder="For example: Tariff agreement 2027" className={`${control} h-12`} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Starts on"><input type="date" name="starts_on" required defaultValue={v.starts_on ?? ''} key={`s${k}`} className={`${control} h-12`} /></Field>
@@ -160,7 +160,7 @@ export function CorporateLeadForm({ accountId }: { accountId: string }) {
   const [state, action] = useFormState<NetState, FormData>(addCorporateLead, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="account_id" value={accountId} />
+      <input type="hidden" hidden name="account_id" value={accountId} />
       <PersonFields state={state} who="Person" />
       <Go label="Add enquiry" />
       <Result state={state} done="Added. The call centre has the lead." />

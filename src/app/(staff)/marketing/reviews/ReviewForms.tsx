@@ -61,7 +61,7 @@ export function ReplyForm({ id }: { id: string }) {
   if (state.saved) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Reply recorded.</p>;
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" hidden name="id" value={id} />
       <Field label="The reply you posted"><textarea name="reply_text" required minLength={10} maxLength={2000} rows={4} defaultValue={state.values?.reply_text ?? ''} className={`${control} py-2`} /></Field>
       <Go label="Record the reply" />
       {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}

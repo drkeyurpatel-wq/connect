@@ -18,7 +18,7 @@ export function ConfirmCallForm({ appointmentId }: { appointmentId: string }) {
   const [s, action] = useFormState<CallState, FormData>(confirmCall, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={appointmentId} />
+      <input type="hidden" hidden name="id" value={appointmentId} />
       <input name="note" maxLength={300} placeholder="Note (optional)" aria-label="Note" className={note} />
       <div className="flex flex-wrap gap-2"><Btn value="confirmed" label="Confirmed, they will come" main /><Btn value="not_reached" label="Could not reach" /><Btn value="wants_change" label="Wants another time" /></div>
       <Msg s={s} />
@@ -30,7 +30,7 @@ export function PreopCallForm({ caseId }: { caseId: string }) {
   const [s, action] = useFormState<CallState, FormData>(preopCall, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="id" value={caseId} />
+      <input type="hidden" hidden name="id" value={caseId} />
       <ul className="list-disc pl-5 text-sm text-slate-700">
         <li>Nothing to eat or drink from midnight, unless the doctor said otherwise</li>
         <li>Bring ID, insurance card, old reports and current medicines</li>

@@ -24,8 +24,8 @@ export function RowForm({ listKey, id, fields, options, initial }: {
   const v = state.values ?? initial;
   return (
     <form action={action} className="mt-4 space-y-4 card p-4" key={JSON.stringify(v)}>
-      <input type="hidden" name="_list" value={listKey} />
-      <input type="hidden" name="_id" value={id ?? ''} />
+      <input type="hidden" hidden name="_list" value={listKey} />
+      <input type="hidden" hidden name="_id" value={id ?? ''} />
       {fields.map((f) => {
         const value = v[f.name] ?? '';
         if (f.type === 'boolean') {
@@ -79,7 +79,7 @@ export function PinLinkForm({ staffId }: { staffId: string }) {
         Making a new link cancels the old one.
       </p>
       <form action={action} className="mt-3">
-        <input type="hidden" name="staff_id" value={staffId} />
+        <input type="hidden" hidden name="staff_id" value={staffId} />
         <Button label="Make PIN link" busy="Making…" quiet />
       </form>
       {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
