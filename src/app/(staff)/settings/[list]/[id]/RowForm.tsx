@@ -26,9 +26,9 @@ function Box({ f, value, choices }: { f: Field; value: string; choices: { value:
           {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : f.type === 'longtext' ? <textarea name={f.name} defaultValue={value} required={f.required} rows={5} maxLength={2000} className={`${fieldClass} py-2.5`} /> : (
-        <input name={f.name} defaultValue={value} required={f.required} autoComplete="off" min={f.min} max={f.max} className={fieldClass}
+        <input name={f.name} defaultValue={value} required={f.required} autoComplete="off" min={f.min} max={f.max} step={f.decimals ? 'any' : undefined} className={fieldClass}
           type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
-          inputMode={f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined} />
+          inputMode={f.decimals ? 'decimal' : f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined} />
       )}
       {f.help ? <span className="mt-1 block text-base text-slate-600">{f.help}</span> : null}
     </label>

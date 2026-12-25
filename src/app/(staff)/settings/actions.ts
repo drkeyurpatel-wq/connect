@@ -30,7 +30,7 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
     }
     case 'number': {
       const n = Number(v);
-      if (!Number.isInteger(n)) return { error: `${field.label} must be a whole number.` };
+      if (field.decimals ? !Number.isInteger(Math.round(n * 1e6) / 1e4) : !Number.isInteger(n)) return { error: field.decimals ? `${field.label}: a number with at most two decimals.` : `${field.label} must be a whole number.` };
       if (field.min !== undefined && n < field.min) return { error: `${field.label} cannot be less than ${field.min}.` };
       if (field.max !== undefined && n > field.max) return { error: `${field.label} cannot be more than ${field.max}.` };
       return { value: n };

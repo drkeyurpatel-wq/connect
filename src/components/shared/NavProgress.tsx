@@ -35,7 +35,8 @@ export function NavProgress() {
       if (!save && !screen) return real(input, init);
       const url = new URL(input instanceof Request ? input.url : String(input), window.location.href); url.searchParams.delete('_rsc');
       if (!save && url.pathname === window.location.pathname && url.search === window.location.search) return real(input, init);
-      open.current += 1; start(); if (!save) setGoing(url.pathname);
+      // The router asks for a screen while it draws, so the bar is switched on just after.
+      open.current += 1; queueMicrotask(() => { start(); if (!save) setGoing(url.pathname); });
       try {
         const answer = await real(input, init);
         // A new screen ends the bar when it is drawn (the address changes); this is for an answer that stays on the same screen.

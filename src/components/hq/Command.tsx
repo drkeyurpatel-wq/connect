@@ -3,7 +3,7 @@ import Link from '@/components/shared/Link';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
 import { Failed } from '@/components/line/Slip';
 import { AGENTS } from '@/lib/ai';
-import { clock } from '@/lib/due';
+import { clock, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { place, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
 import { createClient } from '@/lib/supabase/server';
@@ -17,9 +17,10 @@ type Hospital = { id: string; name: string; enquiry: N; opd: N; tests: N; undate
 type Watch = { code: string; centre_id: string; centre: string; n: number; value: number | null; text: string; advice: string; x: number; name: string; serious: boolean };
 type Risky = { id: string; pid: string; name: string; age: number | null; sex: string | null; what: string | null; centre: string; stop: string; risk: number; why: string | null; value: number | null };
 type Goal = { code: string; name: string; unit: 'count' | 'minutes' | 'percent'; more: boolean; value: number | null; usual: number | null; target: number | null };
+type Desk = { code: string; name: string; n: number; late: number; people: number; oldest: string | null };
 export type CommandData = {
   at: string; stops: Record<string, { n: number; late: number }>; lost: Record<string, number | null>; people: number; late: number; undated: { n: number; value: number | null }; done_today: number;
-  prepared: Record<string, number> | null; hospitals: Hospital[]; watch: Watch[]; risky: Risky[]; beds: { day: string; cap: number; stays: number; planned: number; usual: number }[]; today: Goal[];
+  prepared: Record<string, number> | null; desks: Desk[] | null; desks_open: boolean; hospitals: Hospital[]; watch: Watch[]; risky: Risky[]; beds: { day: string; cap: number; stays: number; planned: number; usual: number }[]; today: Goal[];
 };
 
 /** Where a warning is dealt with. */
@@ -73,7 +74,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
       </section>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_330px]">
-        {one ? <div className="flex flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
+        {one ? <div className="flex min-w-0 flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{d.desks?.length ? <Desks rows={d.desks} open={d.desks_open && !wall} now={now} /> : null}{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
           <Panel className="flex flex-col">
             <PanelHead title="Hospitals" note="Red and amber are off target. Tap a hospital to see only that one." />
             <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-grid tabular-nums">
@@ -100,7 +101,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
 
         <Panel className="border-ai-200">
           <PanelHead title="AI watch" icon={BrainCircuit} tone="ai"><span className="text-xs text-ai-700"><span data-keep-words>{watch.length}</span> <span>now</span></span></PanelHead>
-          {watch.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing is off its limit right now.</p> : <ul className="max-h-[23rem] divide-y divide-line overflow-y-auto">{watch.map((w) => (
+          {watch.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing is off its limit right now.</p> : <ul className={cx('divide-y divide-line overflow-y-auto', one ? 'max-h-[32rem]' : 'max-h-[23rem]')}>{watch.map((w) => (
             <li key={w.code}>{(() => { const body = (
               <><span className="flex items-start gap-2 text-grid font-semibold leading-snug"><span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', w.serious ? 'bg-red-600' : 'bg-amber-500')} aria-hidden /><span className="min-w-0 flex-1">{w.text}{w.value && money ? <span className="font-normal text-slate-600" data-keep-words>, {formatRupeesShort(w.value)}</span> : null}</span>{wall ? null : <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />}</span>
                 <span className="block pl-4 text-xs leading-snug text-slate-600">{w.places.length > 1 || !one ? <span className="font-medium text-slate-800" data-keep-words>{w.places.slice(0, 3).map((x) => (w.low ? x.name : `${x.name} ${x.n}`)).join(', ')}{w.places.length > 3 ? ` +${w.places.length - 3}` : ''}. </span> : null}<span>{w.advice}</span></span></>); return wall ? <div className="px-3 py-2">{body}</div> : <Link href={WATCH_AT[w.code] ?? '/slipping'} className="block px-3 py-2 hover:bg-ai-50">{body}</Link>; })()}</li>))}</ul>}
@@ -163,6 +164,22 @@ function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: { ca
     <Panel>
       <PanelHead title="This hospital" note="Tap a number to open its patients.">{trend.length > 1 ? <span className="flex items-center gap-2 text-xs text-slate-600"><span>Lost in 30 days</span><Spark points={trend} tone={(h.lost ?? 0) > lim.lost * 1.2 ? 'red' : 'teal'} w={60} h={20} /><b className={cx('text-grid font-semibold tabular-nums', (h.lost ?? 0) > lim.lost * 1.2 ? 'text-red-700' : 'text-slate-900')}>{h.lost}%</b></span> : null}</PanelHead>
       <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">{t.map((x) => <li key={x.l} className="bg-white"><Link href={x.href} className="block px-3 py-3 hover:bg-slate-50"><span className="block text-xs text-slate-600">{x.l}</span><span className={cx('block text-xl font-semibold tracking-tight tabular-nums', x.tone === 'bad' ? 'text-red-700' : x.tone === 'warn' ? 'text-amber-800' : '')} data-keep-words>{x.v}</span><span className="block text-xs text-slate-500">{x.s}</span></Link></li>)}</ul>
+    </Panel>
+  );
+}
+
+/** What every desk of the hospital has to do today. The bar is the part that is late; a manager opens the desk's own list from here. */
+function Desks({ rows, open, now }: { rows: Desk[]; open: boolean; now: number }) {
+  return (
+    <Panel>
+      <PanelHead title="Work by desk" note={open ? 'Due today, and what is late. Tap a desk to open its list.' : 'Due today, and what is late.'} />
+      <ul className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">{rows.slice(0, 12).map((r) => {
+        const share = r.n ? r.late / r.n : 0; const tone: Tone = r.late === 0 ? 'good' : share > 0.5 ? 'bad' : 'warn';
+        const body = <><span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-grid font-medium">{r.name}</span><b className="text-head font-semibold tabular-nums" data-keep-words>{r.n}</b></span>
+          <Meter v={r.late === 0 ? 100 : share * 100} tone={tone} className="my-1 w-full" />
+          <span className="flex gap-2 text-tiny text-slate-600">{r.late > 0 ? <span className={cx('font-semibold', tone === 'bad' ? 'text-red-700' : 'text-amber-800')}><span data-keep-words>{r.late}</span> <span>late</span></span> : <span className="text-emerald-800">On time</span>}{r.oldest ? <span><span>longest</span> <span data-keep-words>{span(now - Date.parse(r.oldest))}</span></span> : null}<span className={cx('ml-auto', r.people === 0 && 'font-semibold text-red-700')}>{r.people === 0 ? 'nobody there' : <><span data-keep-words>{r.people}</span> <span>{r.people === 1 ? 'person' : 'people'}</span></>}</span></span></>;
+        return <li key={r.code} className="bg-white">{open ? <Link href={`/work?desk=${r.code}`} className="block px-3 py-2 hover:bg-slate-50">{body}</Link> : <div className="px-3 py-2">{body}</div>}</li>;
+      })}</ul>
     </Panel>
   );
 }

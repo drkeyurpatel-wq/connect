@@ -73,7 +73,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
           {d?.row || row ? <div className="border-b border-line px-3 py-2.5">
             {d?.home || row?.id.startsWith('home:') ? <p className="text-head font-semibold leading-snug">Going home</p> : <p className="text-head font-semibold leading-snug" data-keep-words>{d?.row?.what ?? row?.what ?? row?.type}</p>}
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
-            <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) ? <p className="mt-0.5 truncate text-xs text-slate-600"><span>{d.row.state}</span>{d.row.state_on ? <span data-keep-words> {dayWord(d.row.state_on)}</span> : null}</p> : null}</div>
+            <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>
           </div> : null}
           {over ? <p className="flex items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span>This step is finished</span></p> : null}
           {reasons.length > 0 && !over && !bare ? (
@@ -159,4 +159,10 @@ function TickHere({ task, how, subject, verb, onSaved }: { task: string; how: st
 export function CopyButton({ text }: { text: string }) {
   const [ok, setOk] = useState(false); const copy = useCallback(() => { void navigator.clipboard.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 2000); }); }, [text]);
   return <button type="button" onClick={copy} className={cx(btn('quiet'), 'h-7 text-xs')}><Copy className="h-3.5 w-3.5" aria-hidden /><span>{ok ? 'Copied' : 'Copy'}</span></button>;
+}
+
+/** "Admission on 28 Dec", but "Admission tomorrow". */
+function StateLine({ state, on }: { state: string; on: string | null }) {
+  const day = on ? dayWord(on) : ''; const near = /^(today|tomorrow|yesterday)$/.test(day);
+  return <><span>{near ? state.replace(/ on$/, '') : state}</span>{day ? <> {near ? <span>{day}</span> : <span data-keep-words>{day}</span>}</> : null}</>;
 }

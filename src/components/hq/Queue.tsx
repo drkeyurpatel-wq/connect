@@ -12,7 +12,7 @@ import { Side } from './Side';
 import { btn, Chip, cx, INK, Panel, Risk, riskTone } from './ui';
 
 type View = { key: string; label: string; always?: boolean };
-const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now', label: 'Needs us now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk', always: true }, { key: 'me', label: 'Mine' }, { key: 'nobody', label: 'Nobody has it' }];
+const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now', label: 'Needs us now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk', always: true }, { key: 'me', label: 'Mine' }, { key: 'nobody', label: 'No person yet' }];
 const MY_VIEWS: View[] = [{ key: '', label: 'To do now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk' }, { key: 'up', label: 'Sent up to me' }, { key: 'desk', label: 'Whole desk', always: true }, { key: 'later', label: 'Later', always: true }];
 
 const when = (r: QueueRow) => { const v = r.at ?? r.plan_on; if (!v) return null; const n = daysFrom(v); return { day: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : dayMonth(v), time: r.at ? clock(r.at) : null, past: n < 0 }; };
@@ -50,7 +50,7 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
 }
 
 export type QueueProps = {
-  list: ListKey; title: string; none: string; centre: string | null; network: boolean; role: string | null; first: QueueData; params: QueueParams; open: string | null;
+  list: ListKey; title: string; none: string; centre: string | null; network: boolean; role: string | null; /** The desk a manager is looking at, kept in the address. */ desk?: string | null; first: QueueData; params: QueueParams; open: string | null;
   can: { give: boolean; download: boolean; money: boolean }; actions?: React.ReactNode; above?: React.ReactNode;
 };
 
@@ -58,7 +58,7 @@ export type QueueProps = {
  * The work queue every department uses. The database sorts, filters and pages; the screen keeps the list, the chosen patient and the
  * call side by side, so nobody has to leave the list to do the next step.
  */
-export function Queue({ list, title, none, centre, network, role, first, params, open: openAt, can, actions, above }: QueueProps) {
+export function Queue({ list, title, none, centre, network, role, desk, first, params, open: openAt, can, actions, above }: QueueProps) {
   const [data, setData] = useState(first); const [p, setP] = useState(params); const [open, setOpen] = useState<string | null>(openAt); const [picked, setPicked] = useState(new Set<string>());
   const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0); const [given, setGiven] = useState<{ n: number; who: string } | null>(null);
   const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open };
@@ -74,7 +74,7 @@ export function Queue({ list, title, none, centre, network, role, first, params,
       setProblem(null); setData(d as QueueData); return d as QueueData;
     } catch { if (mine === asked.current) setProblem('No connection. The list may be old.'); return null; } finally { if (mine === asked.current) setBusy(false); }
   }, [base]);
-  const put = useCallback((next: QueueParams, at: string | null) => { const q = writeParams(next, { open: at }); window.history.replaceState(window.history.state, '', window.location.pathname + q); }, []);
+  const put = useCallback((next: QueueParams, at: string | null) => { const q = writeParams(next, { desk: desk ?? null, open: at }); window.history.replaceState(window.history.state, '', window.location.pathname + q); }, [desk]);
   const change = useCallback((part: Partial<QueueParams>) => { const next = { ...now.current.p, page: 0, ...part }; setP(next); setPicked(new Set()); put(next, now.current.open); void load(next); }, [load, put]);
   const show = useCallback((id: string | null) => { setOpen(id); if (!id) setRun(false); put(now.current.p, id); }, [put]);
 

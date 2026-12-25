@@ -48,9 +48,10 @@ $$;
 -- 3. The open work of a desk: its own, what was sent up to it, and what no other desk can do.
 create or replace function crm_private.my_tasks(p_role uuid, p_centre uuid) returns table (id uuid, tab text, up_from text, own boolean) language sql stable security definer set search_path = '' as $$
   with me as (select crm_private.current_staff_id() as id), ro as (select r.id, r.code, r.code in ('patient_coordinator', 'unit_head') as net from crm.role r where r.id = p_role and r.deleted_at is null),
-  cs as (select array_agg(c.id) as ids from crm.centre c where c.deleted_at is null and (p_centre is null or c.id = p_centre) and crm_private.has_role(p_role, c.id))
+  -- A manager may open the list of any desk of the hospital: there everything counts, not only what the manager has.
+  cs as (select array_agg(c.id) as ids, not bool_or(c.mine) as looks from (select x.id, crm_private.has_role(p_role, x.id) as mine from crm.centre x where x.deleted_at is null and (p_centre is null or x.id = p_centre)) c where c.mine or crm_private.can('journey.manage', c.id))
   select k.id, case when e.id is not null and k.owner_role_id <> p_role and k.owner_staff_id is distinct from me.id then 'up' when k.due_at >= (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata' then 'later' else 'now' end,
-    case when k.owner_role_id <> p_role and k.owner_staff_id is distinct from me.id then o.name end, k.owner_role_id <> p_role or k.owner_staff_id is null or k.owner_staff_id = me.id
+    case when k.owner_role_id <> p_role and k.owner_staff_id is distinct from me.id then o.name end, cs.looks or k.owner_role_id <> p_role or k.owner_staff_id is null or k.owner_staff_id = me.id
   from me, ro, cs, crm.task k join crm.role o on o.id = k.owner_role_id join crm.task_type tt on tt.id = k.task_type_id
   left join lateral (select x.id from crm.escalation x where x.task_id = k.id and x.to_role_id = p_role and x.closed_at is null limit 1) e on true
   where k.status = 'open' and k.deleted_at is null and k.centre_id = any (cs.ids)
@@ -73,7 +74,7 @@ declare
 begin
   if v_me is null then raise exception 'Sign in first' using errcode = 'insufficient_privilege'; end if;
   if v_stop <> 'mine' and not exists (select 1 from crm_private.my_stops(v_centre) s where s.stop = case when v_stop = 'arrivals' then 'bed' else v_stop end or (v_stop in ('late', 'risk') and s.stop not in ('money', 'contact'))) then raise exception 'You are not allowed to see this list' using errcode = 'insufficient_privilege'; end if;
-  if v_stop = 'mine' and not exists (select 1 from crm.centre c where c.deleted_at is null and (v_centre is null or c.id = v_centre) and crm_private.has_role(v_role, c.id)) then raise exception 'You do not have this role here' using errcode = 'insufficient_privilege'; end if;
+  if v_stop = 'mine' and not exists (select 1 from crm.centre c where c.deleted_at is null and (v_centre is null or c.id = v_centre) and (crm_private.has_role(v_role, c.id) or crm_private.can('journey.manage', c.id))) then raise exception 'You do not have this role here' using errcode = 'insufficient_privilege'; end if;
   if v_export then if not crm_private.can_any('export.bulk') then raise exception 'You are not allowed to download lists' using errcode = 'insufficient_privilege'; end if; v_size := 5000; v_page := 0; end if;
   if v_q is not null then
     select coalesce(array_agg(x.id), '{}') into v_ids from (select pe.id from crm.person pe where pe.deleted_at is null and (pe.full_name ilike '%' || v_q || '%' or pe.health1_id ilike '%' || v_q or exists (select 1 from crm.person_contact k where k.person_id = pe.id and k.deleted_at is null and length(regexp_replace(v_q, '\D', '', 'g')) >= 4 and k.value like '%' || regexp_replace(v_q, '\D', '', 'g') || '%')) limit 2000) x;
@@ -96,7 +97,7 @@ begin
       and (v_quiet is null or coalesce(src.last_contact_at, src.since) < now() - v_quiet * interval '1 day')
       and (v_day is null or case v_day when 'today' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 when 'tomorrow' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 + 1 when 'week' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) between v_d0 and v_d0 + 6 when 'past' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) < v_d0 else true end)),
   w as materialized (
-    select * from b where case v_view when 'all' then true when 'now' then case when v_stop = 'mine' then b.tab = 'now' and b.own else b.today end when 'late' then b.late and b.own when 'high' then b.risk >= 70 when 'nobody' then b.nobody or b.staff_id is null when 'me' then b.staff_id = v_me when 'desk' then b.tab = 'now' when 'later' then b.tab = 'later' and b.own when 'up' then b.tab = 'up' else true end),
+    select * from b where case v_view when 'all' then true when 'now' then case when v_stop = 'mine' then b.tab = 'now' and b.own else b.today end when 'late' then b.late and b.own when 'high' then b.risk >= 70 when 'nobody' then b.nobody or (b.staff_id is null and b.task_id is not null) when 'me' then b.staff_id = v_me when 'desk' then b.tab = 'now' when 'later' then b.tab = 'later' and b.own when 'up' then b.tab = 'up' else true end),
   f as materialized (select * from w where v_stage is null or w.stage = any (string_to_array(v_stage, ',')) or w.stop = v_stage),
   pg as materialized (
     select f.*, pe.full_name, pe.health1_id, pe.date_of_birth, pe.gender, pe.preferred_language from f left join crm.person pe on pe.id = f.person_id
@@ -105,7 +106,7 @@ begin
       case when v_sort = 'stage' and v_up then f.stage end, case when v_sort = 'stage' and not v_up then f.stage end desc, case when v_sort = 'since' and v_up then f.since end nulls last, case when v_sort = 'since' and not v_up then f.since end desc nulls last, case when v_sort = 'plan' and v_up then coalesce(f.at, f.plan_on::timestamptz) end nulls last, case when v_sort = 'plan' and not v_up then coalesce(f.at, f.plan_on::timestamptz) end desc nulls last, f.risk desc, f.subject_id
     limit v_size offset v_page * v_size)
   select jsonb_build_object('total', (select count(*) from f), 'people', (select count(distinct f.person_id) from f), 'late', (select count(*) from f where f.late), 'value', (select sum(f.value_paise) from f join st on st.stop = 'money' and f.centre_id = any (st.centres)), 'page', v_page, 'size', v_size,
-    'views', (select jsonb_build_object('all', count(*), 'now', count(*) filter (where case when v_stop = 'mine' then b.tab = 'now' and b.own else b.today end), 'late', count(*) filter (where b.late and b.own), 'high', count(*) filter (where b.risk >= 70), 'nobody', count(*) filter (where b.nobody or b.staff_id is null), 'me', count(*) filter (where b.staff_id = v_me),
+    'views', (select jsonb_build_object('all', count(*), 'now', count(*) filter (where case when v_stop = 'mine' then b.tab = 'now' and b.own else b.today end), 'late', count(*) filter (where b.late and b.own), 'high', count(*) filter (where b.risk >= 70), 'nobody', count(*) filter (where b.nobody or (b.staff_id is null and b.task_id is not null)), 'me', count(*) filter (where b.staff_id = v_me),
         'desk', count(*) filter (where b.tab = 'now'), 'later', count(*) filter (where b.tab = 'later' and b.own), 'up', count(*) filter (where b.tab = 'up')) from b),
     'stages', coalesce((select jsonb_object_agg(z.k, jsonb_build_object('n', z.n, 'late', z.late, 'value', z.value, 'days', z.days)) from (select case when v_stop in ('mine', 'late', 'risk') then w.stop else w.stage end as k, count(*) as n, count(*) filter (where w.late) as late, sum(case when m.stop is not null then w.value_paise end) as value,
         round((extract(epoch from avg(now() - coalesce(w.stage_since, w.since))) / 86400)::numeric, 1) as days from w left join st m on m.stop = 'money' and w.centre_id = any (m.centres) group by 1) z), '{}'::jsonb),

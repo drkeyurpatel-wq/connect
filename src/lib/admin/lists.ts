@@ -17,6 +17,8 @@ export type Field = {
   emptyLabel?: string;
   min?: number;
   max?: number;
+  /** A number that may have up to two decimals. */
+  decimals?: boolean;
   /** For selects whose stored value is a number. */
   asNumber?: boolean;
   /** What a new row starts with. */
@@ -586,11 +588,15 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'risk-rules', title: 'What raises the risk of losing a patient', group: 'AI and targets', table: 'risk_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
-    intro: 'The risk of a patient is the sum of these points, from 0 to 99, and always shows its reasons. A rule with points below 0 makes the risk smaller.',
-    columns: ['name', 'max_points', 'active'],
+    intro: 'The risk of a patient is the sum of these points, from 0 to 99, and always shows its reasons. Points below 0 make the risk smaller, for example for a confirmed visit.',
+    columns: ['name', 'points', 'max_points', 'active'],
     fields: [
-      { name: 'name', label: 'Rule', type: 'text', required: true }, { name: 'reason', label: 'What staff read as the reason', type: 'text', required: true, help: '{n} is replaced by the number, for example days or calls.' },
-      { name: 'advice', label: 'What to do about it', type: 'text' }, { name: 'max_points', label: 'Most points it can give', type: 'number', required: true, min: 0, max: 60 }, order, active,
+      { name: 'name', label: 'Rule', type: 'text', required: true },
+      { name: 'reason', label: 'What staff read as the reason', type: 'text', help: '{n} is replaced by the number, for example days or calls. Empty: the points count, but no reason is shown.' },
+      { name: 'advice', label: 'What to do about it', type: 'text' },
+      { name: 'points', label: 'Points for each', type: 'number', required: true, decimals: true, min: -60, max: 60, help: 'For each day, hour, minute or call named in the rule. A rule without a number gives them once.' },
+      { name: 'start_at', label: 'Starts counting after', type: 'number', required: true, decimals: true, min: 0, max: 1000, help: 'For example 20: the first 20 minutes give no points.' },
+      { name: 'max_points', label: 'Never more points than', type: 'number', required: true, decimals: true, min: 0, max: 60 }, order, active,
     ],
   },
   {
