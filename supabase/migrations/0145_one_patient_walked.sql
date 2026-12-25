@@ -244,8 +244,8 @@ declare v_def text; v_new text;
 begin
   v_def := pg_get_functiondef('crm_private.call_save(uuid,text,jsonb)'::regprocedure);
   v_new := replace(v_def, E'      if p_answer in (''told'', ''date'', ''thinking'') then v_done := coalesce(v_note, ''Told the patient''); end if;\n', E'      if p_answer in (''told'', ''date'', ''thinking'') then v_done := coalesce(v_note, ''Told the patient''); end if;\n    elsif v_code = ''INSURANCE_TELL'' and p_answer = ''told'' and c.planned_admission_on >= crm_private.today_ist() then\n      -- The date is fixed and stays. The talk is written down, the decision is not touched.\n      perform crm_private.case_for_work(v_case);\n      perform crm_private.case_log_contact(v_case, ''counselling'', coalesce(v_note, ''Told what the insurer decided, the date stays''), null); v_done := ''Told the patient, the date stays'';\n');
-  if v_new <> v_def then execute v_new; elsif position('the date stays' in v_def) = 0 then raise exception 'call_save is not what this migration expects'; end if;
+  if position('the date stays' in v_def) = 0 then if v_new = v_def then raise exception 'call_save is not what this migration expects'; end if; execute v_new; end if;
   v_def := pg_get_functiondef('crm_private.call_card(uuid)'::regprocedure);
   v_new := replace(v_def, '''status'', q.status, ''note'', q.note)); end if;', '''status'', q.status, ''note'', q.note, ''asked'', case when crm_private.can(''financial.view'', k.centre_id) then q.requested_paise end, ''given'', case when crm_private.can(''financial.view'', k.centre_id) then q.approved_paise end)); end if;');
-  if v_new <> v_def then execute v_new; elsif position('q.approved_paise' in v_def) = 0 then raise exception 'call_card is not what this migration expects'; end if;
+  if position('q.approved_paise' in v_def) = 0 then if v_new = v_def then raise exception 'call_card is not what this migration expects'; end if; execute v_new; end if;
 end $$;

@@ -9,7 +9,7 @@ import { poll } from '@/lib/presence';
 import { giveTasks, staffFor } from '@/app/(staff)/queue-actions';
 import { Grid, Two, WorkTitle, type Col } from './Grid';
 import { MiniLine } from './Line';
-import { useNow } from './live';
+import { useBackCloses, useNow } from './live';
 import { Side } from './Side';
 import { btn, Chip, cx, INK, Panel, Risk, riskTone } from './ui';
 
@@ -84,6 +84,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
   const put = useCallback((next: QueueParams, at: string | null) => { const q = writeParams(next, { desk: desk ?? null, open: at }); window.history.replaceState(window.history.state, '', window.location.pathname + q); }, [desk]);
   const change = useCallback((part: Partial<QueueParams>) => { const next = { ...now.current.p, page: 0, ...part }; setP(next); setPicked(new Set()); put(next, now.current.open); void load(next); }, [load, put]);
   const show = useCallback((id: string | null) => { setOpen(id); if (!id) setRun(false); put(now.current.p, id); }, [put]);
+  useBackCloses(open ? 1 : 0, () => show(null));
 
   // The list stays fresh by itself: once a minute while the tab is in front, and as soon as the person comes back to it.
   useEffect(() => {
@@ -112,8 +113,10 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
     window.dispatchEvent(new Event('h1:changed')); const d = await load(now.current.p, true); if (now.current.open !== at) return; const did = finished ?? at?.replace(/^task:/, '');
     const left = (here?.tasks ?? []).filter((t) => t !== did); const same = here?.pid && d ? d.rows.find((r) => r.pid === here.pid) : null; const rest = same?.tasks?.filter((t) => left.includes(t)) ?? [];
     if (rest.length > 0) { if (at?.startsWith('task:') && rest.includes(at.slice(5))) setRev((n) => n + 1); else show(`task:${same?.task && rest.includes(same.task) ? same.task : rest[0]}`); return; }
+    // The same patient can go on under a new step of this list: arrived, and now a bed. That step comes up by itself.
+    if (same && at && same.id !== at && list !== 'mine' && !rows.some((r) => r.id === same.id)) { show(same.id); setRev((n) => n + 1); return; }
     setRev((n) => n + 1); if (run) show((d ? after.find((id) => d.rows.some((r) => r.id === id && r.pid !== here?.pid)) : after[0]) ?? null);
-  }, [data.rows, load, show, run]);
+  }, [data.rows, load, show, run, list]);
 
   const sort = p.sort ? { key: p.sort, up: p.up } : null; const s0 = firstSort(list); const time = useNow(data.at, 30);
   const cols = useMemo(() => columns(cross ? (can.money && list !== 'mine' ? ['risk', 'patient', 'what', 'where', 'next', 'due', 'value'] : ['risk', 'patient', 'what', 'where', 'next', 'due']) : (stop?.cols ?? []).filter((c) => c !== 'value' || can.money), list, network, stop?.when ?? 'When', time), [cross, can.money, list, network, stop, time]);
@@ -161,7 +164,12 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
           {problem ? <p role="alert" className="border-b border-line bg-red-50 px-3 py-2 text-grid text-red-800">{problem}</p> : null}
           {given && picked.size === 0 ? <p role="status" className="flex items-center gap-1.5 border-b border-line bg-teal-50 px-3 py-1.5 text-grid text-teal-900"><b className="font-semibold" data-keep-words>{given.n}</b> <span>{given.n === 1 ? 'patient given to' : 'patients given to'}</span> <span data-keep-words>{given.who}</span><button type="button" onClick={() => setGiven(null)} aria-label="Close" className="ml-auto grid h-7 w-7 place-items-center rounded hover:bg-teal-100"><X className="h-3.5 w-3.5" aria-hidden /></button></p> : null}
           {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={(n, who) => { setPicked(new Set()); setGiven({ n, who }); window.dispatchEvent(new Event('h1:changed')); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
-          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : null}</div> : (
+          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : (
+            /* An empty list of one's own is a chance to help the desk, not the end of the road. */
+            list === 'mine' && (viewN('desk') > 0 || viewN('later') > 0) ? <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {viewN('desk') > 0 ? <button type="button" onClick={() => change({ view: 'desk' })} className={btn('main', 'md')}><span>Help the desk</span> <span data-keep-words>({viewN('desk')})</span></button> : null}
+              {viewN('later') > 0 ? <button type="button" onClick={() => change({ view: 'later' })} className={btn('plain', 'md')}><span>See what comes later</span> <span data-keep-words>({viewN('later')})</span></button> : null}
+            </div> : null)}</div> : (
             <div className={cx('transition-opacity', busy && 'opacity-60')}>
               <div className="hidden md:block"><Grid cols={open ? cols.filter((c) => (list === 'arrivals' ? c.key !== 'payer' : cross || cols.length < 7 || c.key !== 'where')) : cols} rows={data.rows} open={current?.id ?? null} onOpen={(id) => show(id === current?.id ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
               <ul className="divide-y divide-line md:hidden">{data.rows.map((r, i) => <Card key={`${r.id}.${r.task ?? i}`} r={r} now={time} work={cross} network={network} on={current?.id === r.id} onOpen={() => show(r.id)} />)}</ul>

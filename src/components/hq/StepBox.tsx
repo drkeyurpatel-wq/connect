@@ -130,6 +130,20 @@ function TestStep({ o, reasons, onDone }: { o: NonNullable<Facts['order']>; reas
   return null;
 }
 
+/** What the front desk still has to ask: without age and sex the doctor and the lab work blind. Shows only while something is missing. */
+export function Basics({ person, onDone }: { person: { id: string; age: number | null; sex: string | null }; onDone: () => void }) {
+  const [sex, setSex] = useState('');
+  return (
+    <Box title="Ask and fill in" right={<Chip tone="warn"><span>Missing on the record</span></Chip>}>
+      <Do what="basics" id={person.id} onDone={onDone} className="flex flex-wrap items-end gap-2">
+        {person.age === null ? <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Age</span><input name="age" type="number" inputMode="numeric" min={0} max={120} autoComplete="off" className="h-11 w-20 rounded-md border border-slate-300 px-2.5 text-base xl:h-9 xl:text-grid" /></label> : null}
+        {person.sex === null ? <div role="group" aria-label="Man or woman"><span className="mb-1 block text-xs font-medium text-slate-600">Man or woman</span><input type="hidden" hidden name="gender" value={sex} /><div className="flex gap-1.5">{[['male', 'Man'], ['female', 'Woman'], ['other', 'Other']].map(([k, l]) => <button key={k} type="button" aria-pressed={sex === k} onClick={() => setSex(k)} className={cx(btn('plain', 'md'), 'px-2.5', sex === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></div> : null}
+        <Go wide={false} kind="plain">Save</Go>
+      </Do>
+    </Box>
+  );
+}
+
 function VisitStep({ v, onDone }: { v: NonNullable<Facts['visit']>; onDone: () => void }) {
   const waiting = v.status === 'waiting' || v.status === 'vitals_done';
   return (

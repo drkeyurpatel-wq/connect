@@ -18,6 +18,23 @@ export function useLive<T>(url: string, first: T, seconds = 30): { data: T; load
   return { data, load, stale };
 }
 
+/**
+ * On the phone a patient opens over the list. The phone's own Back key closes the patient again and leaves the person on the list, instead of taking
+ * them out of it. "depth" is how many things lie over the list: a patient is one, a report opened over the patient two.
+ */
+export function useBackCloses(depth: number, close: () => void) {
+  const pushed = useRef(0); const skip = useRef(false); const shut = useRef(close); shut.current = close;
+  useEffect(() => {
+    if (window.innerWidth >= 1280 && pushed.current === 0) return;
+    while (pushed.current < depth) { window.history.pushState({ ...window.history.state }, '', window.location.href); pushed.current += 1; }
+    if (pushed.current > depth) { const n = pushed.current - depth; pushed.current = depth; skip.current = true; window.history.go(-n); }
+  }, [depth]);
+  useEffect(() => {
+    const pop = () => { if (skip.current) { skip.current = false; return; } if (pushed.current > 0) { pushed.current -= 1; shut.current(); } };
+    window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop);
+  }, []);
+}
+
 /** The patient open beside a board, kept in the address so that a reload or a shared link shows the same. */
 export function useOpen(start: string | null): [string | null, (id: string | null) => void] {
   const [open, set] = useState(start);
@@ -25,6 +42,7 @@ export function useOpen(start: string | null): [string | null, (id: string | nul
     set(id); const u = new URL(window.location.href); if (id) u.searchParams.set('open', id); else u.searchParams.delete('open'); window.history.replaceState(window.history.state, '', u.pathname + u.search);
   }, []);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input, select, textarea, [role=dialog]')) show(null); }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, [show]);
+  useBackCloses(open ? 1 : 0, () => show(null));
   return [open, show];
 }
 

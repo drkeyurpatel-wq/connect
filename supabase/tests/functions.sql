@@ -13,4 +13,4 @@ found as (
   select f.proname || case when f.rel <> 0 then ' on ' || f.rel::regclass::text else '' end || ', line ' || coalesce(c.lineno::text, '?') || ': ' || c.message || coalesce(' (' || c.detail || ')', '') as fault
   from fn f, lateral plpgsql_check_function_tb(f.oid::regprocedure, f.rel, fatal_errors => false, other_warnings => false, extra_warnings => false, performance_warnings => false) c
   where c.level = 'error' and f.proname not in ('copy_robolapcon', 'website_pull'))
-select fault from found union all select 'ok: ' || count(distinct oid) || ' functions, no fault' from fn where not exists (select 1 from found);
+select 'FAULT ' || fault from found union all select 'ok: ' || count(distinct oid) || ' functions, no fault' from fn having not exists (select 1 from found);

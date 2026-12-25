@@ -60,6 +60,7 @@ export function WalkInForm({ centre, doctors, reasons, known, start }: { centre:
       <label className="block"><span className="mb-1 block text-base font-semibold">Which doctor?</span>
         <select name="consultant_id" required defaultValue={doctors.length === 1 ? doctors[0].id : ''} className={fieldClass}><option value="" disabled>Pick the doctor</option>
           {areas.map((a) => <optgroup key={a} label={a}>{doctors.filter((d) => (d.speciality ?? 'Other') === a).map((d) => <option key={d.id} value={d.id} data-keep-words>{d.name}</option>)}</optgroup>)}</select></label>
+      <label className="block"><span className="mb-1 block text-base font-semibold">What is the problem? <span className="font-normal text-slate-600">(the doctor reads it before the patient comes in)</span></span><input name="reason" maxLength={200} autoComplete="off" className={fieldClass} /></label>
       {known ? null : (
         <>
           <OneOf name="choice_reason_code" label="Ask: why did you choose Health1?" options={reasons} value={reason} onPick={setReason} />

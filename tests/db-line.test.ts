@@ -1,0 +1,103 @@
+/**
+ * One patient's way through the hospital, as rules of the database. Needs the test copy (docs/LOCAL_TEST_COPY.md); skipped without it:
+ *   TEST_DB="postgresql://postgres@127.0.0.1:5433/h1" npx vitest run tests/db-line.test.ts
+ * Every test runs in a transaction that is rolled back.
+ */
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+
+const DB = process.env.TEST_DB ?? ''; const SHILAJ = 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea'; const DAY = 'crm_private.today_ist()';
+const run = (sql: string) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+/** Acts as the person with this demo login. */
+const as = (last2: string) => `select set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from crm.staff where mobile = '+9190000000${last2}'), 'role', 'authenticated')::text, true) is null;`;
+const keep = (name: string, sql: string) => `select set_config('t.${name}', (${sql})::text, true) is null;`; const kept = (name: string) => `current_setting('t.${name}')::uuid`;
+/** The lines the statements print, without the true/false of the helpers above. */
+const tx = (...sql: string[]) => run(`begin; ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
+const refused = (...sql: string[]) => { try { tx(...sql); return 'nothing was refused'; } catch (e) { return String((e as { stderr?: Buffer }).stderr ?? e).split('\n')[0].replace(/^ERROR:\s*/, ''); } };
+
+/** A surgery patient at Shilaj who has not come in yet, with a doctor and no operation booked. */
+const SURGERY = `select c.id from crm.admission_case c where c.centre_id = '${SHILAJ}' and c.closed_at is null and c.deleted_at is null and c.procedure_text is not null and c.consultant_id is not null
+  and not exists (select 1 from crm.admission a where a.admission_case_id = c.id) and not exists (select 1 from crm.ot_booking o where o.admission_case_id = c.id and o.status <> 'cancelled') order by c.advised_at desc limit 1`;
+const BOOKING = (at: string, theatre = `(select id from crm.theatre where centre_id = '${SHILAJ}' and active and deleted_at is null order by name limit 1)`) => `insert into crm.ot_booking (centre_id, theatre_id, admission_case_id, person_id, consultant_id, procedure_text, slot_start, duration_minutes, slot_end, status)
+  select c.centre_id, ${theatre}, c.id, c.person_id, c.consultant_id, c.procedure_text, ${at}, 90, ${at} + interval '90 minutes', 'booked' from crm.admission_case c where c.id = ${kept('c')};`;
+
+describe.skipIf(!DB)('the work list of a desk', () => {
+  it('has one row for each patient, and the command centre counts the same patients', () => {
+    const rows = tx(as('93'), `select d ->> 'code', (d ->> 'n')::int - (q -> 'views' ->> 'desk')::int, (d ->> 'late')::int - (q -> 'views' ->> 'late')::int,
+        (select count(*) - count(distinct r ->> 'pid') from jsonb_array_elements(q -> 'rows') r where r ->> 'pid' is not null)
+      from jsonb_array_elements((select crm.command(null) -> 'desks')) d cross join lateral (select crm.queue(jsonb_build_object('stop', 'mine', 'role', (select id from crm.role where code = d ->> 'code'), 'view', 'desk', 'size', 200)) as q) q;`);
+    expect(rows.length).toBeGreaterThan(8); expect(rows.filter((r) => !/\|0\|0\|0$/.test(r))).toEqual([]);
+  });
+});
+
+describe.skipIf(!DB)('booking a theatre', () => {
+  const DAY2 = `(${DAY} + 2)`; const at = (h: string) => `((${DAY2} + time '${h}') at time zone 'Asia/Kolkata')`;
+  const start = [keep('c', SURGERY), `update crm.admission_case set planned_admission_on = null where id = ${kept('c')};`, as('70')];
+  it('offers only times that are free: for the theatre, and for the surgeon', () => {
+    const out = tx(...start, keep('p', `crm.ot_plan(${kept('c')}, null, null, null, ${DAY2})`),
+      `select count(*) from jsonb_array_elements(current_setting('t.p')::jsonb -> 'free') f;`,
+      `select count(*) from jsonb_array_elements(current_setting('t.p')::jsonb -> 'free') f join crm.ot_booking o on o.theatre_id = (f ->> 'room')::uuid and o.status in ('booked', 'sent_for') and o.deleted_at is null
+        and tstzrange(o.slot_start, o.slot_end) && tstzrange((f ->> 'at')::timestamptz, (f ->> 'at')::timestamptz + make_interval(mins => (current_setting('t.p')::jsonb ->> 'minutes')::int));`);
+    expect(Number(out[0])).toBeGreaterThan(0); expect(out[1]).toBe('0');
+  });
+  it('refuses a time that is taken, and lets an emergency through', () => {
+    const first = [...start, BOOKING(at('10:00')), keep('b', `select id from crm.ot_booking where admission_case_id = ${kept('c')} order by created_at desc limit 1`),
+      keep('o', `select o.id from crm.ot_booking o where o.centre_id = '${SHILAJ}' and o.status = 'booked' and o.deleted_at is null and o.id <> ${kept('b')} and o.slot_start > now() + interval '1 hour' order by o.slot_start limit 1`)];
+    const same = (force: boolean) => `select crm.ot_place(${kept('b')}, o.theatre_id, o.slot_start, 60, ${force}) is null from crm.ot_booking o where o.id = ${kept('o')};`;
+    expect(refused(...first, same(false))).toMatch(/taken|busy|already/i);
+    expect(tx(...first, same(true), `select is_emergency from crm.ot_booking where id = ${kept('b')} and slot_start = (select slot_start from crm.ot_booking where id = ${kept('o')});`)).toEqual([]);
+  });
+  it('does not take the anaesthetist away when only the implant is saved', () => {
+    expect(tx(...start, BOOKING(at('10:00')), keep('b', `select id from crm.ot_booking where admission_case_id = ${kept('c')} order by created_at desc limit 1`), `select crm.ot_details(${kept('b')}, '{"anaesthetist": "Dr Rao"}'::jsonb) is null;`,
+      `select crm.ot_details(${kept('b')}, '{"implant_needed": "true", "implant_ready": "true"}'::jsonb) is null;`, `select anaesthetist || ' ' || case when implant_needed and implant_ready then 'implant is here' else 'no implant' end from crm.ot_booking where id = ${kept('b')};`)).toEqual(['Dr Rao implant is here']);
+  });
+});
+
+describe.skipIf(!DB)('the papers of a surgery patient', () => {
+  const OPEN = `select count(*) from crm.task k join crm.checklist_item ci on ci.task_id = k.id join crm.checklist_instance i on i.id = ci.checklist_instance_id where i.admission_case_id = ${kept('c')} and k.status = 'open';`;
+  it('rest when the patient did not come, and wake with a new date', () => {
+    const [before, rest, woken] = tx(keep('c', `select c.id from crm.admission_case c join crm.checklist_instance i on i.admission_case_id = c.id and i.deleted_at is null join crm.checklist_item ci on ci.checklist_instance_id = i.id and ci.deleted_at is null and ci.status = 'pending' join crm.task k on k.id = ci.task_id and k.status = 'open'
+        where c.closed_at is null and c.deleted_at is null and c.planned_admission_on >= ${DAY} and not exists (select 1 from crm.admission a where a.admission_case_id = c.id) group by c.id order by count(*) desc limit 1`), OPEN,
+      `update crm.admission_case set planned_admission_on = ${DAY} - 1 where id = ${kept('c')};`, `select crm_private.loops_sweep() is null;`, OPEN,
+      `update crm.admission_case set planned_admission_on = ${DAY} + 4 where id = ${kept('c')};`, `select crm_private.papers_wake(${kept('c')}) is null;`, OPEN).map(Number);
+    expect(before).toBeGreaterThan(0); expect(rest).toBe(0); expect(woken).toBe(before);
+  });
+});
+
+describe.skipIf(!DB)('the day of a doctor', () => {
+  const VISIT = (doctor: string, reason: string) => `insert into crm.opd_visit (centre_id, person_id, consultant_id, visit_date, token_no, status, arrived_at, reason) select '${SHILAJ}', (select p.id from crm.person p where p.deleted_at is null and not exists (select 1 from crm.opd_visit v where v.person_id = p.id) and p.centre_id = '${SHILAJ}' limit 1), (select id from crm.consultant where full_name like '${doctor}%' limit 1), ${DAY}, 901, 'waiting', now() - interval '20 minutes', '${reason}' returning id`;
+  it('says why the patient comes, before the patient walks in', () => {
+    const out = tx(`create temporary table t_v as with v as (${VISIT('Dr Arjun Mehta', 'Cannot lift the arm')}) select id from v;`, as('92'), `select x ->> 'why' from jsonb_array_elements(crm.doctor_day() -> 'opd') x where (x ->> 'id')::uuid = (select id from t_v);`,
+      `select crm.opd_page((select id from t_v)) -> 'brief' ->> 'reason';`);
+    expect(out).toEqual(['Cannot lift the arm', 'Cannot lift the arm']);
+  });
+  it('never opens the patient of a colleague', () => {
+    const out = tx(`create temporary table t_v as with v as (${VISIT('Dr Neha Shah', 'Private matter')}) select id from v;`, as('92'), `select coalesce(crm.opd_page((select id from t_v))::text, 'closed');`,
+      `select count(*) from jsonb_array_elements(crm.doctor_day() -> 'opd') x where (x ->> 'id')::uuid = (select id from t_v);`);
+    expect(out).toEqual(['closed', '0']);
+  });
+});
+
+describe.skipIf(!DB)('from the bed to the follow-up call', () => {
+  const COMES = [keep('c', SURGERY), `update crm.admission_case set planned_admission_on = ${DAY} where id = ${kept('c')};`, as('90')];
+  it('ties the operation to the stay and closes the visit in the OPD when the patient arrives', () => {
+    expect(tx(...COMES, BOOKING(`now() + interval '3 hours'`), `insert into crm.opd_visit (centre_id, person_id, consultant_id, visit_date, token_no, status, outcome_id, arrived_at, consult_ended_at, advice)
+        select c.centre_id, c.person_id, c.consultant_id, ${DAY}, 902, 'consult_done', (select id from crm.visit_outcome limit 1), now() - interval '1 hour', now(), '{}'::jsonb from crm.admission_case c where c.id = ${kept('c')};`,
+      `select crm.admission_arrive(${kept('c')}) is null;`, `select 'tied ' || (o.admission_id = a.id) from crm.ot_booking o join crm.admission a on a.admission_case_id = o.admission_case_id where o.admission_case_id = ${kept('c')};`,
+      `select 'visit ' || v.status from crm.opd_visit v where v.token_no = 902 and v.visit_date = ${DAY};`)).toEqual(['tied true', 'visit left']);
+  });
+  it('tells the ward when the last step is done, and closes that when the patient has left', () => {
+    const LEAVE = `select k.status || ' ' || r.code from crm.task k join crm.task_type tt on tt.id = k.task_type_id join crm.role r on r.id = k.owner_role_id where tt.code = 'DISCHARGE_LEAVE' and k.subject_id = ${kept('d')};`;
+    expect(tx(keep('d', `select d.id from crm.discharge_case d where d.centre_id = '${SHILAJ}' and d.status = 'in_progress' and d.deleted_at is null order by d.fit_at desc limit 1`), as('90'),
+      // All but one step is done without the screen; the last one the way a desk does it.
+      keep('s', `select s.id from crm.discharge_step s where s.discharge_case_id = ${kept('d')} and s.status = 'pending' and s.deleted_at is null order by s.display_order desc limit 1`),
+      `update crm.task set status = 'done', completed_at = now() where status = 'open' and subject_type = 'discharge_step' and subject_id in (select s.id from crm.discharge_step s where s.discharge_case_id = ${kept('d')} and s.id <> ${kept('s')});`,
+      `update crm.discharge_step set status = 'done', done_at = now() where discharge_case_id = ${kept('d')} and status = 'pending' and id <> ${kept('s')};`, LEAVE, `select crm.discharge_step_set(${kept('s')}, 'done', null) is null;`, LEAVE,
+      `select crm_private.line_refresh(array[d.person_id]) is null from crm.discharge_case d where d.id = ${kept('d')};`, `select stage || ' ' || task_code from crm.line_row where kind = 'home' and subject_id = ${kept('d')};`,
+      `select crm.discharge_complete(${kept('d')}) is null;`, LEAVE)).toEqual(['open nursing_incharge', 'ready DISCHARGE_LEAVE', 'done nursing_incharge']);
+  });
+  it('says on every call after going home what the patient was treated for', () => {
+    expect(tx(`select count(*) from crm.line_row where stop = 'followup' and open and kind in ('followup', 'problem', 'unreached') and (what is null or what ~ '^Day \\d+');`)).toEqual(['0']);
+    expect(Number(tx(`select count(*) from crm.line_row where stop = 'followup' and open and kind = 'followup';`)[0])).toBeGreaterThan(0);
+  });
+});

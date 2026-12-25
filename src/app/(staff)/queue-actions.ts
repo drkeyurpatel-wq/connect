@@ -77,6 +77,7 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   test_plan: { rpc: 'order_plan', args: (f) => ({ p_order: f.id, p_plan: f.get('step'), p_on: day.test(f.get('on') ?? '') ? f.get('on') : null, p_reason: f.get('reason'), p_note: null }) },
   test_seen: { rpc: 'order_see', args: (f) => ({ p_order: f.id, p_next: f.get('step'), p_note: f.get('note'), p_on: day.test(f.get('on') ?? '') ? f.get('on') : null, p_text: f.get('what') }) },
   visit: { rpc: 'opd_step', args: (f) => ({ p_visit: f.id, p_step: f.get('step') }) },
+  basics: { rpc: 'person_basics', check: (f) => (f.get('age') || f.get('gender') ? null : 'Fill in the age, or man or woman.'), args: (f) => ({ p_person: f.id, p_age: f.get('age') ? Number(f.get('age')) : null, p_gender: f.get('gender') ?? null }) },
   visit_done: { rpc: 'opd_finish', args: (f) => ({ p_visit: f.id }) },
   check_in: { rpc: 'opd_check_in', args: (f) => ({ p_appointment: f.id }) },
   insurance_new: { rpc: 'insurance_request_create', check: (f) => (!uuid.safeParse(f.get('payer')).success ? 'Pick the insurer or scheme.' : badAmount(f)), args: (f) => ({ p: { [f.get('at_stay') === 'yes' ? 'admission_id' : 'admission_case_id']: f.id, kind: f.get('kind') ?? 'preauth', payer_id: f.get('payer'), tpa_name: f.get('tpa'), requested_paise: paise(f), note: f.get('note') } }) },

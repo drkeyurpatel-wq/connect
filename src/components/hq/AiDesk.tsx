@@ -8,6 +8,7 @@ import { AGENTS, verbOf, type AgentKey, type DeskData, type DeskRow } from '@/li
 import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, singular, stageLabel, stopOf } from '@/lib/line';
 import { poll } from '@/lib/presence';
+import { useBackCloses } from './live';
 import { PreparedStep } from './Prepared';
 import { btn, Chip, cx, Face, Panel, Risk, Why } from './ui';
 
@@ -21,6 +22,7 @@ export function AiDesk({ first, centre, hospital, model }: { first: DeskData; ce
     const me = ++n.current; setBusy(true); const q = new URLSearchParams({ ...(centre ? { centre } : {}), ...(a ? { agent: a } : {}), ...(r ? { rule: r } : {}), page: String(pg) });
     try { const x = await poll(`/api/ai?${q}`); if (me !== n.current) return null; if (!x.ok) { setNote('The steps could not be loaded. Try again.'); return null; } const j = (await x.json()) as DeskData; setD(j); return j; } catch { setNote('No connection. Try again.'); return null; } finally { if (me === n.current) setBusy(false); }
   }, [centre]);
+  useBackCloses(open ? 1 : 0, () => setOpen(null));
   const show = (a: AgentKey | '', r = '', pg = 0) => { setAgent(a); setRule(r); setPage(pg); setPicked(new Set()); setOpen(null); setNote(null); void load(a, r, pg); };
   const saved = async (id: string) => { const i = d.rows.findIndex((x) => x.id === id); const next = d.rows[i + 1]?.id ?? d.rows[i - 1]?.id ?? null; window.dispatchEvent(new Event('h1:changed')); const j = await load(agent, rule, page); setOpen(j ? (j.rows.some((x) => x.id === next) ? next : j.rows[0]?.id ?? null) : null); };
   useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible' && picked.size === 0) void load(agent, rule, page); }, 120_000); return () => clearInterval(t); }, [agent, rule, page, load, picked.size]);

@@ -14,7 +14,7 @@ export type Card = {
   last: { at: string; what: string | null; note: string | null; by: string | null }[];
   appointment?: { id: string; at: string; status: string; consultant_id: string; doctor: string | null; type: string | null };
   lead?: { id: string; concern: string | null; speciality: string | null; source: string | null; campaign: string | null; attempts: number; since: string; city: string | null };
-  followup?: { id: string; kind: string; step: string; title: string; due_on: string; note: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; from_doctor: string | null };
+  followup?: { id: string; kind: string; step: string; title: string; due_on: string; note: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; from_doctor: string | null; /** The stay this call belongs to. */ home?: { on: string; op_on: string | null } | null };
   case?: { id: string; procedure: string | null; doctor: string | null; consultant_id: string | null; advised_at: string; planned_on: string | null; decision: string | null; estimate_shared: boolean; open: boolean; needs_theatre?: boolean };
   insurance?: { id: string; payer: string | null; status: string; note: string | null; /** In paise, for desks that may see amounts. */ asked?: number | null; given?: number | null };
   tests?: CardTest[]; doctors?: Doctor[];

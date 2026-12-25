@@ -25,10 +25,12 @@ describe.skipIf(!DB)('the first call to a new enquiry', () => {
   });
 });
 
-/** Acts as Dr Arjun Mehta on a report of his that is ready, inside a transaction that is rolled back. `then` is read by the owner of the database afterwards. */
+/** Acts as Dr Arjun Mehta on a report of his that has just come in, inside a transaction that is rolled back. `then` is read by the owner of the database afterwards. */
 const asDoctor = (before: string, act: string, then: string) => run(`begin;
-  select set_config('t.o', (select o.id::text from crm.care_order o join crm.consultant c on c.id = o.consultant_id where c.full_name like 'Dr Arjun Mehta%' and o.status = 'reported' and o.deleted_at is null and o.admission_id is null
+  select set_config('t.o', (select o.id::text from crm.care_order o join crm.consultant c on c.id = o.consultant_id where c.full_name like 'Dr Arjun Mehta%' and o.status in ('reported', 'seen', 'told') and o.deleted_at is null and o.admission_id is null
     and not exists (select 1 from crm.appointment a where a.person_id = o.person_id and a.status = 'booked' and a.slot_start > now()) limit 1), true) is null;
+  update crm.task set status = 'cancelled' where subject_id = current_setting('t.o')::uuid and status = 'open'; update crm.care_order set status = 'reported', reported_at = now(), seen_at = null where id = current_setting('t.o')::uuid;
+  select crm_private.new_task('TEST_SEE', o.centre_id, o.person_id, 'order', o.id) is null from crm.care_order o where o.id = current_setting('t.o')::uuid;
   update crm.task set due_at = now() + interval '30 hours', owner_staff_id = null where subject_id = current_setting('t.o')::uuid and status = 'open'; ${before}
   select set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from crm.staff where mobile = '+919000000092'), 'role', 'authenticated')::text, true) is null; ${act}
   ${then}; rollback;`).split('\n').pop();

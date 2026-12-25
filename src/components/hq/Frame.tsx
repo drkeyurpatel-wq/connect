@@ -26,7 +26,7 @@ const NavIcon = ({ name, className }: { name: string; className: string }) => { 
 const under = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 /** Screens that use the whole width: lists, boards and the chart. Forms and settings keep a readable width. */
 const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/ot/new', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done']);
-const isWide = (path: string) => WIDE.has(path) || /^\/people\/[0-9a-f-]{36}$/.test(path);
+const isWide = (path: string) => WIDE.has(path) || /^\/opd\/[0-9a-f-]{36}$/.test(path) || /^\/people\/[0-9a-f-]{36}$/.test(path);
 
 /** One stop of the menu's line: the dot stands on it, red when something there is late. */
 function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first: boolean; last: boolean }) {

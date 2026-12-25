@@ -18,7 +18,7 @@ import { WorkTitle } from './Grid';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
 import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSteps';
-import { hasStep, StepBox, type Facts } from './StepBox';
+import { Basics, hasStep, StepBox, type Facts } from './StepBox';
 import { LogText, lookOf } from './Timeline';
 import { btn, Chip, cx, Face, Risk } from './ui';
 
@@ -30,10 +30,10 @@ export type SideData = {
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; doctor?: string | null; token?: number | null; plan_on: string | null; at: string | null }[];
-  ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces;
+  ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces; /** Another step of this person for the same patient, for after a save. */ go_on?: string | null;
 } & Facts;
 /** Work whose button is already in the box of the next step. */
-const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
+const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
@@ -46,14 +46,14 @@ const wa = (m: string) => `https://wa.me/${m.replace(/\D/g, '')}`;
  * Saving a step brings up the desk's next step for the same patient, and after the last one the next patient.
  */
 export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, onSkip, onOpen }: { id: string; row: QueueRow | null; run: boolean; rev?: number; /** On the chart, where the page itself already says who the patient is and what happened. */ bare?: boolean; onClose: () => void; /** With the task that was finished. */ onSaved: (task?: string) => void; onSkip: () => void; /** Brings up another step of the same patient. */ onOpen: (id: string) => void }) {
-  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const [all, setAll] = useState(false); const [wait, setWait] = useState(false); const box = useRef<HTMLElement>(null); const seen = useRef<string | null>(null); const had = useRef(false); const memory = useRef(freshMemory()); const acted = useRef(false); const saved = (task?: string) => { acted.current = true; onSaved(task); };
+  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const [all, setAll] = useState(false); const [wait, setWait] = useState(false); const box = useRef<HTMLElement>(null); const seen = useRef<string | null>(null); const had = useRef(false); const memory = useRef(freshMemory()); const acted = useRef(false); const next = useRef(onOpen); next.current = onOpen; const saved = (task?: string) => { acted.current = true; onSaved(task); };
   useEffect(() => {
     // The panel belongs to one patient: while the next step loads, the last one stays; when nothing is left for this desk, it says so.
     let on = true; setGone(null); if (seen.current !== id) { box.current?.scrollTo(0, 0); setWait(true); } seen.current = id;
-    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; setWait(false); if (r.ok) { had.current = true; setAll(false); setD(x as SideData); } else if (had.current && r.status === 404) setAll(true); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) { setWait(false); setGone('No connection. Try again.'); } });
+    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; setWait(false); if (r.ok) { had.current = true; setAll(false); const m = x as SideData; setD(m); if (acted.current && m.go_on && !m.mine?.length && !m.task?.mine && !m.row?.open) { acted.current = false; next.current(m.go_on); } } else if (had.current && r.status === 404) setAll(true); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) { setWait(false); setGone('No connection. Try again.'); } });
     return () => { on = false; };
   }, [id, rev]);
-  const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && m.code === 'DISCHARGE_STEP'));
+  const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
   const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
   const act = d?.task && paper && d.papers ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
@@ -99,6 +99,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
                 </div>) : null}
               {paper ? desk : null}
               {all ? null : <StepBox key={`${d.row?.kind}:${d.row?.sid}:${d.row?.stage}`} m={d} papers={mine.some((m) => m.paper)} onDone={save} />}
+              {pe && (pe.age === null || pe.sex === null) && (d.visit?.can || (d.appointment?.can && d.appointment.today)) && !over ? <Basics key={`${pe.id}${pe.age}${pe.sex}`} person={pe} onDone={() => saved()} /> : null}
               {paper ? null : desk}
               {!call && !d.task && !over && !hasStep(d) && d.row && kindHref(d.row.kind, d.row.sid) ? <div className="border-b border-line p-3 last:border-0"><p className="mb-2 text-grid text-slate-600">Nothing is due yet. The desk gets it on its day.</p><Link href={kindHref(d.row.kind, d.row.sid) as string} className={cx(btn('plain', 'md'), 'w-full')}><span>Open</span><ArrowRight className="h-4 w-4" aria-hidden /></Link></div> : null}
               {d.ticks && !bare ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/6</span></p>
@@ -156,6 +157,7 @@ function CallFacts({ card }: { card: Card }) {
   if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
+  if (f?.home) out.push(<span className="text-slate-600"><span>Went home</span> <Day on={f.home.on} />{f.home.op_on ? <>, <span>operation</span> <Day on={f.home.op_on} /></> : null}</span>);
   if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
   if (q) out.push(<InsurerSaid q={q} />);
   if (tests?.length) out.push(<span data-keep-words>{tests.map((x) => x.name).join(', ')}</span>);
@@ -173,6 +175,9 @@ export function CopyButton({ text }: { text: string }) {
   const [ok, setOk] = useState(false); const copy = useCallback(() => { void navigator.clipboard.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 2000); }); }, [text]);
   return <button type="button" onClick={copy} className={cx(btn('quiet'), 'h-7 text-xs')}><Copy className="h-3.5 w-3.5" aria-hidden /><span>{ok ? 'Copied' : 'Copy'}</span></button>;
 }
+
+/** "today", "yesterday" are words to translate; "26 Dec" stays as it is. */
+function Day({ on }: { on: string }) { const d = dayWord(on); return /^(today|tomorrow|yesterday)$/.test(d) ? <span>{d}</span> : <span data-keep-words>{d}</span>; }
 
 /** "Admission on 28 Dec", but "Admission tomorrow". */
 function StateLine({ state, on }: { state: string; on: string | null }) {

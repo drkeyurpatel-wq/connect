@@ -12,6 +12,12 @@ declare v text; begin
   begin execute p_sql into v; perform pg_temp.ok(p_name, false, 'was allowed: ' || left(coalesce(v, 'null'), 80));
   exception when others then perform pg_temp.ok(p_name, true, left(sqlerrm, 90)); end;
 end $$;
+-- True when the statement is refused or gives nothing back.
+create or replace function pg_temp.hidden(p_name text, p_sql text) returns void language plpgsql as $$
+declare v text; begin
+  begin execute p_sql into v; perform pg_temp.ok(p_name, v is null, case when v is null then 'gives nothing' else 'gave: ' || left(v, 80) end);
+  exception when others then perform pg_temp.ok(p_name, true, left(sqlerrm, 90)); end;
+end $$;
 -- On a fresh copy the demo staff have never signed in: give them a sign-in for the length of this test.
 do $$ declare r record; v uuid; begin
   for r in select id from crm.staff where mobile like '+9190000000%' and auth_user_id is null loop
@@ -133,6 +139,37 @@ begin
   perform pg_temp.act_as('93'); j := crm.queue('{"stop":"surgery","export":true}');
   select count(*) into n from jsonb_array_elements(j -> 'rows') x where x ->> 'centre_id' = v_other::text or x ->> 'centre' = (select name from crm.centre where id = v_other);
   perform pg_temp.ok('a download holds only hospitals where the person may download', n = 0 and jsonb_array_length(j -> 'rows') > 0, jsonb_array_length(j -> 'rows') || ' rows');
+
+  -- Theatre, papers, insurance form, the doctor's page: only the desk whose work it is, and only in its hospital.
+  reset role; update crm.staff_role set role_id = (select id from crm.role where code = 'front_desk') where staff_id = (select id from crm.staff where mobile = '+919000000091') and deleted_at is null;
+  select c.id into v_case from crm.admission_case c where c.centre_id = v_c and c.closed_at is null and c.deleted_at is null and c.consultant_id is not null and c.consultant_id <> v_doc and not exists (select 1 from crm.admission a where a.admission_case_id = c.id) limit 1;
+  select b.id into v_task from crm.ot_booking b where b.centre_id = v_c and b.deleted_at is null order by b.slot_start desc limit 1; update crm.ot_booking set status = 'booked', slot_start = now() + interval '2 days', slot_end = now() + interval '2 days 1 hour' where id = v_task;
+  foreach v_txt in array array['91', '95'] loop
+    perform pg_temp.act_as(v_txt);
+    perform pg_temp.hidden(v_txt || ': free times of the theatre', format('select crm.ot_plan(%L, null, null, null, current_date + 3)', v_case));
+    perform pg_temp.refused(v_txt || ': moves an operation', format('select crm.ot_place(%L, null, now() + interval ''4 days'', 60, false)', v_task));
+    perform pg_temp.refused(v_txt || ': changes the team of an operation', format('select crm.ot_details(%L, ''{"anaesthetist": "X"}'')', v_task));
+    perform pg_temp.hidden(v_txt || ': the form for the insurer', format('select crm.insurance_ask_form(%L, null)', v_case));
+    perform pg_temp.hidden(v_txt || ': keeps a bed', format('select crm.bed_keep_page(%L)', v_case));
+  end loop;
+  perform pg_temp.act_as('92');
+  perform pg_temp.hidden('doctor: free times for a colleague''s patient', format('select crm.ot_plan(%L, null, null, null, current_date + 3)', v_case));
+  reset role; select v.id into v_task from crm.opd_visit v where v.centre_id = v_c and v.consultant_id <> v_doc and v.deleted_at is null and not exists (select 1 from crm.opd_visit x where x.person_id = v.person_id and x.consultant_id = v_doc)
+    and not exists (select 1 from crm.appointment x where x.person_id = v.person_id and x.consultant_id = v_doc) and not exists (select 1 from crm.admission_case x where x.person_id = v.person_id and x.consultant_id = v_doc)
+    and not exists (select 1 from crm.admission x where x.person_id = v.person_id and x.consultant_id = v_doc) and not exists (select 1 from crm.care_order x where x.person_id = v.person_id and x.consultant_id = v_doc)
+    and not exists (select 1 from crm.cross_consult x where x.person_id = v.person_id and x.to_consultant_id = v_doc) and not exists (select 1 from crm.second_opinion x where x.person_id = v.person_id and x.consultant_id = v_doc) order by v.visit_date desc limit 1;
+  select v.person_id into v_person from crm.opd_visit v where v.id = v_task; perform pg_temp.act_as('92');
+  if v_task is not null then
+    perform pg_temp.ok('doctor: the visit page of a colleague''s patient', crm.opd_page(v_task) is null);
+    perform pg_temp.refused('doctor: age and sex of a colleague''s patient', format('select crm.person_basics(%L, 40, ''male'')', v_person));
+  end if;
+  reset role; select a.id into v_task from crm.appointment a where a.centre_id = v_c and a.consultant_id <> v_doc and a.deleted_at is null and not exists (select 1 from crm.appointment x where x.person_id = a.person_id and x.consultant_id = v_doc) and not crm_private.is_own_patient(a.person_id) order by a.slot_start desc limit 1;
+  perform pg_temp.act_as('92'); if v_task is not null then perform pg_temp.ok('doctor: who comes to a colleague', crm.coming_page(v_task) is null); end if;
+  -- One of my patients was also seen at another hospital: what was said there stays there.
+  reset role; select v.id, v.person_id into v_task, v_person from crm.opd_visit v where v.consultant_id = v_doc and v.centre_id = v_c and v.deleted_at is null order by v.visit_date desc limit 1;
+  insert into crm.opd_visit (centre_id, person_id, consultant_id, visit_date, token_no, status, arrived_at, reason, outcome_id, outcome_note, consult_ended_at) select v_other, v_person, (select id from crm.consultant where id <> v_doc limit 1), crm_private.today_ist() - 1, 990, 'left', now() - interval '1 day', 'SECRET OF ANOTHER HOSPITAL', (select id from crm.visit_outcome limit 1), 'SECRET NOTE', now() - interval '1 day';
+  perform pg_temp.act_as('92'); j := crm.opd_page(v_task);
+  perform pg_temp.ok('doctor: what another hospital wrote is not in the page of the visit', j is not null and position('SECRET' in j::text) = 0, left(coalesce(j -> 'brief' ->> 'reason', ''), 60));
 
   -- Values that only keep the database busy.
   perform pg_temp.act_as('93'); t0 := clock_timestamp();

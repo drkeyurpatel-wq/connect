@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
 import { clean } from '@/lib/plain-error';
 
-export type OpdState = { error?: string };
+export type OpdState = { error?: string; /** When it was saved, for a form that stays on its page. */ ok?: number; /** The visit that was called in with it. */ called?: string };
 
 const uuid = z.string().uuid();
 
@@ -41,7 +41,7 @@ export async function visitStep(_prev: OpdState, formData: FormData): Promise<Op
   refresh(parsed.data.id);
   if (formData.get('then') === 'open') redirect(`/opd/${parsed.data.id}`);
   if (formData.get('then') === 'list') redirect('/opd');
-  return {};
+  return { ok: Date.now() };
 }
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -53,8 +53,7 @@ const adviceShape = z.object({
   review_on: day.nullable(), medicines: z.boolean(), refer_out: z.string().max(200).nullable(), note: z.string().max(500).nullable(),
 });
 
-/** Records everything the doctor advised, in one go. Each part goes to the desk that has to act on it. */
-export async function saveAdvice(_prev: OpdState, formData: FormData): Promise<OpdState> {
+async function advise(formData: FormData): Promise<{ id?: string; error?: string }> {
   const id = uuid.safeParse(formData.get('visit_id'));
   let raw: unknown = null;
   try { raw = JSON.parse(String(formData.get('advice') ?? '')); } catch { /* handled below */ }
@@ -63,7 +62,26 @@ export async function saveAdvice(_prev: OpdState, formData: FormData): Promise<O
   const { error } = await createClient().schema('crm').rpc('opd_advise', { p_visit: id.data, p: advice.data });
   if (error) return { error: plain(error.code, error.message) };
   refresh(id.data);
-  redirect(`/opd/${id.data}`);
+  return { id: id.data };
+}
+
+/** Records everything the doctor advised, in one go. Each part goes to the desk that has to act on it. */
+export async function saveAdvice(_prev: OpdState, formData: FormData): Promise<OpdState> {
+  const r = await advise(formData);
+  if (!r.id) return { error: r.error };
+  redirect(`/opd/${r.id}`);
+}
+
+/** The same from the doctor's own desk, without leaving it. The next patient can be called in with the same press. */
+export async function adviseHere(_prev: OpdState, formData: FormData): Promise<OpdState> {
+  const r = await advise(formData);
+  if (!r.id) return { error: r.error };
+  const next = uuid.safeParse(formData.get('next'));
+  if (!next.success) return { ok: Date.now() };
+  // The advice is saved in any case. When the front desk has sent the next patient in already, that is no fault.
+  const { error } = await createClient().schema('crm').rpc('opd_step', { p_visit: next.data, p_step: 'called_in' });
+  if (!error) refresh(next.data);
+  return { ok: Date.now(), called: next.data };
 }
 
 /** What the patient does about an advised test: now, on a day, somewhere else, or not at all. Several tests can be planned at once. */
@@ -110,14 +128,14 @@ export async function walkIn(_prev: OpdState, formData: FormData): Promise<OpdSt
   let p: Record<string, unknown>;
   if (known) {
     if (!uuid.safeParse(known).success) return { error: 'Patient not found.' };
-    p = { ...base.data, person_id: known };
+    p = { ...base.data, person_id: known, reason: said(formData.get('reason'))?.slice(0, 200) };
   } else {
     const who = z.object({ full_name: z.string().min(2).max(120), mobile: z.string().min(1), choice_reason_code: z.string().min(2).max(40), city: z.string().max(80).optional(), age: z.coerce.number().int().min(0).max(120).optional(), gender: z.enum(['male', 'female', 'other']).optional() })
       .safeParse({ full_name: said(formData.get('full_name')), mobile: said(formData.get('mobile')), choice_reason_code: said(formData.get('choice_reason_code')), city: said(formData.get('city')), age: said(formData.get('age')), gender: said(formData.get('gender')) });
     if (!who.success) return { error: said(formData.get('choice_reason_code')) ? 'Check the name, the mobile number and the age.' : 'Ask why they chose Health1, and pick the answer.' };
     const mobile = normaliseMobile(who.data.mobile);
     if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.' };
-    p = { ...base.data, ...who.data, mobile, is_training: formData.get('is_training') === 'on' };
+    p = { ...base.data, ...who.data, mobile, reason: said(formData.get('reason'))?.slice(0, 200), is_training: formData.get('is_training') === 'on' };
   }
   const { data, error } = await createClient().schema('crm').rpc('opd_walk_in', { p });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'The patient could not be checked in.') };
