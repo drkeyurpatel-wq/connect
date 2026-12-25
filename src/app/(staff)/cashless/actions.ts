@@ -5,10 +5,11 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { parseRupees } from '@/lib/format';
+import { clean } from '@/lib/plain-error';
 
 export type CashlessState = { error?: string; saved?: string; values?: Record<string, string> };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot record insurance approvals at this centre.' : message);
+const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot record insurance approvals at this centre.' : clean(code, message));
 
 /** Starts a request: pre-authorisation from an admission case, or more approval / final approval during a stay. */
 export async function createRequest(_prev: CashlessState, formData: FormData): Promise<CashlessState> {

@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type DaycareState = { error?: string; saved?: string };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot change day-care here.' : message);
+const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot change day-care here.' : clean(code, message));
 
 /** Books one session or a whole course on a chair. The database checks every date for clashes first. */
 export async function bookDaycare(_prev: DaycareState, f: FormData): Promise<DaycareState> {

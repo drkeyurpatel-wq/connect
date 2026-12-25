@@ -5,8 +5,9 @@ import { BrainCircuit, ChevronLeft, ChevronRight, Download, PlayCircle, RotateCw
 import { dayMonth, daysFrom, clock, dueOf, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { firstSort, HINT, NO_FILTER, PAYER, place, placeOnLine, plain, sexAge, SORT_OF, stageLabel, stopOf, STOPS, writeParams, type ColKey, type Facet, type ListKey, type QueueData, type QueueParams, type QueueRow } from '@/lib/line';
+import { poll } from '@/lib/presence';
 import { giveTasks, staffFor } from '@/app/(staff)/queue-actions';
-import { Grid, Two, type Col } from './Grid';
+import { Grid, Two, WorkTitle, type Col } from './Grid';
 import { MiniLine } from './Line';
 import { Side } from './Side';
 import { btn, Chip, cx, INK, Panel, Risk, riskTone } from './ui';
@@ -39,7 +40,7 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
     // In the list of one stop every patient stands at that stop: the step in words says more than the line would.
     where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
       : { key: 'where', label: 'Step', w: 124, sort: true, cell: (r) => <span className={cx('text-xs font-medium', r.late ? 'text-red-700' : dueOf(r.due)?.tone === 'soon' ? 'text-amber-800' : 'text-slate-700')}>{stageLabel(r.stop, r.stage)}</span> },
-    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={r.title === r.type ? r.type : <span data-keep-words>{r.title}</span>} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
+    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={<WorkTitle title={r.title ?? r.type ?? ''} type={r.type ?? ''} />} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
     when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : null}</span>} />; const w = when(r); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-500">No date</span>; } },
     since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600" data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : '–'}</span> },
     due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell iso={r.due ?? r.late_from} nobody={r.nobody} /> },
@@ -68,7 +69,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
   const load = useCallback(async (next: QueueParams, quiet = false): Promise<QueueData | null> => {
     const mine = ++asked.current; if (!quiet) setBusy(true);
     try {
-      const r = await fetch(`/api/queue?${base}${writeParams(next).replace('?', '&')}`, { cache: 'no-store' }); const d = await r.json();
+      const r = await poll(`/api/queue?${base}${writeParams(next).replace('?', '&')}`); const d = await r.json();
       if (mine !== asked.current) return null;
       if (!r.ok) { setProblem(d.error ?? 'The list could not be loaded.'); return null; }
       setProblem(null); setData(d as QueueData); return d as QueueData;

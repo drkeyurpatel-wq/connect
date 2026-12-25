@@ -4,7 +4,7 @@ import { Back } from '@/components/line/HeadSlip';
 import { ListFilter } from '@/components/line/ListFilter';
 import { PageHead } from '@/components/line/PageHead';
 import { Empty, Failed, Go } from '@/components/line/Slip';
-import { loadOptions, type Options } from '@/lib/admin/data';
+import { loadOptions, mayAt, type Options } from '@/lib/admin/data';
 import { getList, isShortCode, type Field } from '@/lib/admin/lists';
 import { formatDateIST, formatDateTimeIST, formatRupees, maskMobile } from '@/lib/format';
 import { requireStaff } from '@/lib/staff';
@@ -30,16 +30,18 @@ export default async function ListPage({ params, searchParams }: { params: { lis
   const { permissions } = await requireStaff();
   if (!permissions.has(list.permission)) return <><Back href="/settings">Settings</Back><PageHead title={list.title} /><Empty title="Your role cannot change this list">Ask the app admin if something here must change.</Empty></>;
 
-  const [options, { data, error }] = await Promise.all([loadOptions(list), createClient().schema('crm').from(list.table).select('*').is('deleted_at', null).order(list.orderBy).limit(500)]);
+  // A list without a hospital of its own counts everywhere: a manager of one hospital reads it.
+  const [mayAdd, options, { data, error }] = await Promise.all([list.fields.some((f) => f.name === 'centre_id') ? true : mayAt(list.permission, null), loadOptions(list), createClient().schema('crm').from(list.table).select('*').is('deleted_at', null).order(list.orderBy).limit(500)]);
   const rows = (data ?? []) as Record<string, unknown>[];
   const [title, ...rest] = list.columns.map((name) => list.fields.find((f) => f.name === name)!).filter((f) => f && !isShortCode(f) && f.name !== 'active');
   const hasActive = list.fields.some((f) => f.name === 'active');
 
   return (
     <div className="max-w-4xl">
-      <PageHead back={<Back href="/settings">Settings</Back>} title={list.title} sub={list.intro} action={list.noAdd ? null : <Go href={`/settings/${list.key}/new`}>Add</Go>} />
+      <PageHead back={<Back href="/settings">Settings</Back>} title={list.title} sub={list.intro} action={list.noAdd || !mayAdd ? null : <Go href={`/settings/${list.key}/new`}>Add</Go>} />
+      {mayAdd ? null : <p role="note" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-base text-amber-950">This list counts for all hospitals. You can read it here; the app admin or the CMD changes it.</p>}
       {searchParams.saved ? <p role="status" className="mt-4 rounded-lg bg-teal-50 px-3 py-2.5 text-base text-teal-900">Saved.</p> : null}
-      {error ? <Failed /> : rows.length === 0 ? <Empty title="Nothing on this list yet">{list.noAdd ? null : 'Tap Add to make the first one.'}</Empty> : (
+      {error ? <Failed /> : rows.length === 0 ? <Empty title="Nothing on this list yet">{list.noAdd || !mayAdd ? null : 'Tap Add to make the first one.'}</Empty> : (
         <>
           {rows.length > 8 ? <ListFilter list="settings-rows" label="Find on this list" /> : null}
           <ul id="settings-rows" className="mt-4 divide-y divide-slate-200 border-y border-slate-200">

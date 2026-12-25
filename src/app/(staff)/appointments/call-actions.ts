@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type CallState = { error?: string; saved?: string };
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot record this call.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot record this call.' : clean(code, m));
 
 /** The day-before call to confirm an OPD appointment. */
 export async function confirmCall(_p: CallState, f: FormData): Promise<CallState> {

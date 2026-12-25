@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile, parseRupees } from '@/lib/format';
 import { codeFrom, getList, isShortCode, type Field } from '@/lib/admin/lists';
+import { clean } from '@/lib/plain-error';
 
 export type SaveState = { error?: string; values?: Record<string, string> };
 
@@ -70,7 +71,7 @@ function friendly(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to change this list for that centre.';
   if (code === '23514' || code === '23502') return 'Something needed is missing or not allowed. Check each box and try again.';
   if (code === '23503') return 'One of the choices is no longer on its list. Refresh the page and pick again.';
-  return message;
+  return clean(code, message);
 }
 
 /** Adds or changes one row of a settings list. The database decides whether this person may do it. */
@@ -113,8 +114,15 @@ export async function saveRow(_prev: SaveState, formData: FormData): Promise<Sav
   }
 
   const table = createClient().schema('crm').from(list.table);
-  const { error } = isNew ? await table.insert(row) : await table.update(row).eq('id', id);
-  if (error) return { error: friendly(error.code, error.message), values };
+  if (isNew) {
+    const { error } = await table.insert(row);
+    if (error) return { error: friendly(error.code, error.message), values };
+  } else {
+    // A row the person may not change is left alone without an error, so the answer is checked.
+    const { data, error } = await table.update(row).eq('id', id).select('id');
+    if (error) return { error: friendly(error.code, error.message), values };
+    if (!data?.length) return { error: 'Not saved. This entry counts for all hospitals; the app admin or the CMD changes it.', values };
+  }
   revalidatePath(`/settings/${list.key}`);
   redirect(`/settings/${list.key}?saved=1`);
 }
@@ -165,7 +173,7 @@ export async function retryDelivery(formData: FormData): Promise<void> {
   if (!uuid.test(id)) return;
   const { error } = await createClient().schema('crm').rpc('inbox_retry', { p_inbox: id });
   revalidatePath('/settings/api-keys');
-  redirect(`/settings/api-keys?${error ? `problem=${encodeURIComponent(error.message.slice(0, 200))}` : 'tried=1'}`);
+  redirect(`/settings/api-keys?${error ? `problem=${encodeURIComponent(clean(error.code, error.message).slice(0, 200))}` : 'tried=1'}`);
 }
 
 /** Takes a stuck delivery off the list after someone has looked at it. The stored body stays. */

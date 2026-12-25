@@ -14,3 +14,9 @@ export async function loadOptions(list: ListDef): Promise<Options> {
   }));
   return out;
 }
+
+/** Whether the person holds this right for a hospital; without one, for all hospitals together. */
+export async function mayAt(permission: string, centre: string | null): Promise<boolean> {
+  const { data } = await createClient().schema('crm').rpc('may_at', { p_permission: permission, p_centre: centre });
+  return data !== false;
+}

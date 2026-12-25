@@ -31,12 +31,13 @@ do $$ declare t text; begin
   end loop;
   if not exists (select 1 from pg_policy where polrelid = 'crm.ai_rule'::regclass) then
     create policy ai_rule_read on crm.ai_rule for select to authenticated using ((select crm_private.current_staff_id()) is not null);
-    create policy ai_rule_change on crm.ai_rule for update to authenticated using ((select crm_private.can_any('masters.manage'))) with check ((select crm_private.can_any('masters.manage')));
+    create policy ai_rule_change on crm.ai_rule for update to authenticated using (crm_private.can('masters.manage', centre_id)) with check (crm_private.can('masters.manage', centre_id));
     create policy ai_switch_read on crm.ai_switch for select to authenticated using (crm_private.sees_centre(centre_id));
     create policy ai_action_read on crm.ai_action for select to authenticated using (crm_private.can('audit.view', centre_id));
   end if;
 end $$;
-grant select on crm.ai_rule, crm.ai_switch, crm.ai_action to authenticated, service_role; grant update on crm.ai_rule to authenticated;
+-- ai_action carries amounts and message texts: the screens read it only through the functions below, which check each right.
+grant select on crm.ai_rule, crm.ai_switch to authenticated, service_role; grant select on crm.ai_action to service_role; revoke select on crm.ai_action from authenticated; grant update on crm.ai_rule to authenticated;
 revoke insert, delete on crm.ai_rule from authenticated; revoke insert, update, delete on crm.ai_switch, crm.ai_action from authenticated;
 select crm_private.attach_audit();
 
@@ -168,26 +169,31 @@ begin
     where a.status = 'prepared' and a.deleted_at is null and a.expires_at > now() and (v_own is null or a.person_id in (select crm_private.own_patient_ids()))
       and ((a.kind = 'message' and a.centre_id = any (v_contact)) or (a.kind = 'bed' and a.centre_id = any (v_admit)) or (a.kind = 'day' and a.centre_id = any (v_plan)) or (a.kind = 'doctor' and a.centre_id = any (v_case)) or (a.kind = 'person' and a.centre_id = any (v_lead)));
 end $fn$;
+-- Who may change the words of a prepared message: people who answer patients in the inbox, and the counsellor for the surgery patients.
+create or replace function crm_private.ai_may_write(a crm.ai_action) returns boolean language sql stable security definer set search_path = '' as $$
+  select crm_private.can('inbox.reply', a.centre_id) or (a.agent = 'surgery' and crm_private.can('case.work', a.centre_id))
+$$;
+revoke execute on function crm_private.ai_may_write(crm.ai_action) from public, anon;
 create or replace function crm_private.ai_json(a crm.ai_action) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_strip_nulls(jsonb_build_object('id', a.id, 'rule', a.rule_code, 'agent', a.agent, 'kind', a.kind, 'name', r.name, 'why', a.why, 'lang', a.language, 'body', a.body, 'en', a.body_en, 'label', a.target_label, 'on', a.target_on, 'line', a.line_kind || ':' || a.subject_id, 'stop', a.stop, 'stage', a.stage, 'risk', a.risk, 'at', a.created_at, 'until', a.expires_at,
+  select jsonb_strip_nulls(jsonb_build_object('id', a.id, 'rule', a.rule_code, 'agent', a.agent, 'kind', a.kind, 'name', r.name, 'why', a.why, 'lang', a.language, 'body', a.body, 'en', a.body_en, 'label', a.target_label, 'on', a.target_on, 'line', a.line_kind || ':' || a.subject_id, 'stop', a.stop, 'stage', a.stage, 'risk', a.risk, 'at', a.created_at, 'until', a.expires_at, 'edit', case when a.kind = 'message' and crm_private.ai_may_write(a) then true end,
     'through', case when a.kind = 'doctor' and crm_private.consultant_login(a.target_id) is null then (select x.name from crm.role x where x.code = 'front_desk') end)) from crm.ai_rule r where r.code = a.rule_code
 $$;
 
 -- 4. The desk: what is prepared, by agent, and how useful it was last week.
 create or replace function crm_private.ai_desk(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $fn$
-declare v_centre uuid := nullif(p ->> 'centre', '')::uuid; v_agent text := nullif(p ->> 'agent', ''); v_rule text := nullif(p ->> 'rule', ''); v_page int := greatest(0, coalesce((p ->> 'page')::int, 0)); v_c uuid[] := crm_private.my_centres('person.view', nullif(p ->> 'centre', '')::uuid); v jsonb; v_people uuid[]; v_money boolean := crm_private.can_any('financial.view');
+declare v_centre uuid := nullif(p ->> 'centre', '')::uuid; v_agent text := nullif(p ->> 'agent', ''); v_rule text := nullif(p ->> 'rule', ''); v_page int := greatest(0, coalesce((p ->> 'page')::int, 0)); v_c uuid[] := crm_private.my_centres('person.view', nullif(p ->> 'centre', '')::uuid); v jsonb; v_people uuid[]; v_money uuid[] := crm_private.my_centres('financial.view', nullif(p ->> 'centre', '')::uuid);
 begin
   if crm_private.current_staff_id() is null then return null; end if;
   begin
     with a as materialized (select * from crm_private.ai_mine(v_centre)),
     f as (select a.* from a where (v_agent is null or a.agent = v_agent) and (v_rule is null or a.rule_code = v_rule)),
     pg as materialized (select f.* from f order by f.risk + least(25, coalesce(f.value_paise, 0) / 2000000) desc, f.created_at limit 60 offset v_page * 60)
-    select jsonb_build_object('at', now(), 'total', (select count(*) from f), 'all', (select count(*) from a), 'people', (select count(distinct a.person_id) from a), 'value', case when v_money then (select sum(z.v) from (select distinct on (a.subject_id) a.value_paise as v from a order by a.subject_id) z) end, 'page', v_page, 'size', 60,
+    select jsonb_build_object('at', now(), 'total', (select count(*) from f), 'all', (select count(*) from a), 'people', (select count(distinct a.person_id) from a), 'value', case when cardinality(v_money) > 0 then (select sum(z.v) from (select distinct on (a.subject_id) a.value_paise as v from a where a.centre_id = any (v_money) order by a.subject_id) z) end, 'page', v_page, 'size', 60,
       'agents', (select jsonb_object_agg(g.agent, jsonb_build_object('n', (select count(*) from a where a.agent = g.agent), 'rules', (select coalesce(jsonb_agg(jsonb_build_object('code', r.code, 'name', r.name, 'what', r.what, 'active', r.active, 'n', (select count(*) from a where a.rule_code = r.code)) order by r.display_order), '[]'::jsonb) from crm.ai_rule r where r.agent = g.agent and r.deleted_at is null),
           'done', (select count(*) from crm.ai_action d where d.agent = g.agent and d.centre_id = any (v_c) and d.status = 'done' and d.decided_at > now() - interval '7 days'), 'dropped', (select count(*) from crm.ai_action d where d.agent = g.agent and d.centre_id = any (v_c) and d.status = 'dismissed' and d.decided_at > now() - interval '7 days'),
           'moved', (select count(*) from crm.ai_action d where d.agent = g.agent and d.centre_id = any (v_c) and d.status = 'done' and d.decided_at > now() - interval '7 days' and not exists (select 1 from crm.line_row l where l.kind = d.line_kind and l.subject_id = d.subject_id and l.open and l.stage = d.stage and coalesce(l.last_contact_at, d.decided_at) <= d.decided_at)),
           'off', (select coalesce(jsonb_agg(s.centre_id), '[]'::jsonb) from crm.ai_switch s where s.agent = g.agent and not s.is_on and s.deleted_at is null and s.centre_id = any (v_c)))) from (values ('enquiry'), ('surgery'), ('admission'), ('beds'), ('recovery')) g(agent)),
-      'rows', (select coalesce(jsonb_agg(crm_private.ai_json(row(pg.*)::crm.ai_action) || jsonb_strip_nulls(jsonb_build_object('pid', pg.person_id, 'pname', pe.full_name, 'h1', pe.health1_id, 'age', crm_private.age_of(pe.date_of_birth), 'sex', pe.gender, 'what', l.what, 'doctor', l.doctor, 'centre', c.name, 'value', case when v_money then pg.value_paise end, 'phone', case when pg.kind = 'message' then crm_private.mobiles_of(pg.person_id) ->> 0 end)) order by pg.risk + least(25, coalesce(pg.value_paise, 0) / 2000000) desc, pg.created_at), '[]'::jsonb)
+      'rows', (select coalesce(jsonb_agg(crm_private.ai_json(row(pg.*)::crm.ai_action) || jsonb_strip_nulls(jsonb_build_object('pid', pg.person_id, 'pname', pe.full_name, 'h1', pe.health1_id, 'age', crm_private.age_of(pe.date_of_birth), 'sex', pe.gender, 'what', l.what, 'doctor', l.doctor, 'centre', c.name, 'value', case when pg.centre_id = any (v_money) then pg.value_paise end, 'phone', case when pg.kind = 'message' then crm_private.mobiles_of(pg.person_id) ->> 0 end)) order by pg.risk + least(25, coalesce(pg.value_paise, 0) / 2000000) desc, pg.created_at), '[]'::jsonb)
         from pg left join crm.person pe on pe.id = pg.person_id left join crm.line_row l on l.kind = pg.line_kind and l.subject_id = pg.subject_id join crm.centre c on c.id = pg.centre_id),
       'manage', crm_private.can_any('masters.manage')) into v;
   end;
@@ -202,9 +208,10 @@ declare a crm.admission;
 begin
   select * into a from crm.admission where id = p_admission and deleted_at is null for update;
   if a.id is null then raise exception 'Patient not found'; end if;
-  if not (crm_private.can('stay.plan', a.centre_id) or crm_private.can('discharge.mark', a.centre_id)) then raise exception 'You are not allowed to change the going-home day' using errcode = 'insufficient_privilege'; end if;
+  if not (crm_private.can('stay.plan', a.centre_id) or crm_private.can('discharge.mark', a.centre_id)) or not crm_private.is_own_patient(a.person_id) then raise exception 'You are not allowed to change the going-home day' using errcode = 'insufficient_privilege'; end if;
   if a.status <> 'admitted' then raise exception 'This patient is not in a bed' using errcode = 'check_violation'; end if;
   if p_on is null or p_on < crm_private.today_ist() then raise exception 'The day for going home cannot be in the past' using errcode = 'check_violation'; end if;
+  if p_on > crm_private.today_ist() + 365 then raise exception 'Pick a day within a year' using errcode = 'check_violation'; end if;
   if a.expected_discharge_on is not distinct from p_on then return; end if;
   update crm.admission set expected_discharge_on = p_on where id = a.id;
   perform crm_private.write_event('expected_discharge.changed', a.centre_id, 'admission', a.id, jsonb_build_object('admission_id', a.id, 'from_date', a.expected_discharge_on, 'to_date', p_on), a.person_id, (select health1_id from crm.person where id = a.person_id), null, null, null, 'screen');
@@ -220,7 +227,8 @@ begin
     begin
       v_text := null; v_note := null;
       if a.kind = 'message' then
-        v_text := left(coalesce(case when cardinality(p_ids) = 1 then nullif(btrim(coalesce(p_body, '')), '') end, a.body), 1000); v_phone := crm_private.mobiles_of(a.person_id) ->> 0;
+        -- Own words only from people who may write to patients; everybody else sends the prepared text as it is.
+        v_text := left(coalesce(case when cardinality(p_ids) = 1 and crm_private.ai_may_write(a) then nullif(btrim(coalesce(p_body, '')), '') end, a.body), 1000); v_phone := crm_private.mobiles_of(a.person_id) ->> 0;
         if v_phone is null then raise exception 'No mobile number on record'; end if;
         if exists (select 1 from crm.consent_current cc where cc.person_id = a.person_id and cc.purpose = 'care_communication' and cc.channel in ('all', 'whatsapp') and not cc.granted) then raise exception 'The patient does not want messages'; end if;
         v_note := crm_private.queue_notification(a.centre_id, 'whatsapp', (select r.template_code from crm.ai_rule r where r.code = a.rule_code), null, null, a.person_id, a.task_id, null, jsonb_build_object('text', v_text, 'language', a.language, 'ai_action_id', a.id, 'not_after', now() + interval '12 hours'), null, null);

@@ -2,38 +2,40 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
-import { ArrowRight, BrainCircuit, CalendarDays, Check, ChevronRight, ClipboardList, Copy, MessageCircle, Phone, SkipForward, Stethoscope, UserRound, X } from 'lucide-react';
+import { ArrowRight, BrainCircuit, Check, ChevronRight, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
 import { KbBody } from '@/components/staff/KbBody';
 import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
-import { AGAIN, answersFor, CALL_WORD, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
+import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
 import { clock, dayMonth, dayWord, dueOf } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type QueueRow } from '@/lib/line';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
+import { WorkTitle } from './Grid';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
 import { hasStep, StepBox, type More } from './StepBox';
+import { LogText, lookOf } from './Timeline';
 import { btn, Chip, cx, Face, Risk } from './ui';
 
+import type { LogItem } from '@/lib/patient-chart';
+
 type Reason = { code: string; text: string; points: number; advice: string | null };
-type LogRow = { at: string; kind: string; what: string | null; note: string | null; by: string | null };
 export type SideData = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null } | null;
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; plan_on: string | null; at: string | null }[];
-  ticks: Record<string, string> | null; log: LogRow[]; card?: Card; ai?: Step[];
+  ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[];
 } & More;
 /** Work whose button is already in the box of the next step. */
 const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
-const LOG_WORD: Record<string, string> = { enquiry: 'Enquiry', visit: 'OPD visit', counselling: 'Cost and plan explained', follow_up: 'Follow-up call', consultant_callback: 'Doctor called back', call: 'Call' };
 /** The number for WhatsApp, without the plus sign. */
 const wa = (m: string) => `https://wa.me/${m.replace(/\D/g, '')}`;
 
@@ -86,7 +88,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <>
               {call ? <CallBox card={call} run={run} onSaved={onSaved} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over ? (
-                <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid" data-keep-words>{d.task.title.replace(/ · /g, ', ')}</p>
+                <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} type={d.task.type} /></p>
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
                   {act && d.task.mine ? <div className="mt-2">{act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={onSaved} />}</div> : null}
                 </div>) : null}
@@ -95,14 +97,12 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
               {d.ticks && !bare ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/6</span></p>
                 <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-grid">{TICKS.map(([k, l]) => { const s = d.ticks?.[k] ?? 'open'; return <li key={k} className="flex min-w-0 items-center gap-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s === 'done' ? 'border-brand bg-brand text-white' : s === 'na' ? 'border-slate-300 bg-slate-200' : s === 'doing' ? 'border-amber-500 bg-amber-100' : s === 'stop' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{s === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="truncate">{l}</span><span className="truncate text-xs text-slate-500">{TICK_WORD[s]}</span></li>; })}</ul></div> : null}
               {d.others.length > 0 && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600"><span data-keep-words>{o.what}</span></span></span><span className="shrink-0 text-right text-xs text-slate-600"><span className="block">{stageLabel(o.stop, o.stage)}</span>{o.desk ? <span className="block text-tiny text-slate-500">{o.desk}</span> : null}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
-              {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l) => <li key={l.at + l.kind} className="flex gap-2"><span className="w-[46px] shrink-0 text-slate-500" data-keep-words>{dayMonth(l.at)}</span><LogIcon kind={l.kind} /><span className="min-w-0"><span className="font-medium">{l.kind === 'call' ? CALL_WORD[l.what ?? ''] ?? 'Call' : LOG_WORD[l.kind] ?? 'Note'}</span>{l.what && l.kind !== 'call' ? <>, <span>{l.what}</span></> : null}{l.note ? <span data-keep-words>. “{l.note}”</span> : null}{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>)}</ul></div> : null}
+              {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l, i) => { const Icon = lookOf(l.kind).icon; return <li key={`${l.at}${l.kind}${i}`} className="flex gap-2"><span className="w-[46px] shrink-0 text-slate-500" data-keep-words>{dayMonth(l.at)}</span><Icon className={cx('mt-0.5 h-3 w-3 shrink-0', l.tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /><span className="min-w-0"><LogText l={l} />{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>; })}</ul></div> : null}
             </>)}
         </>)}
     </aside>
   );
 }
-function LogIcon({ kind }: { kind: string }) { const I = kind === 'visit' ? Stethoscope : kind === 'enquiry' ? CalendarDays : kind === 'counselling' ? ClipboardList : Phone; return <I className="mt-0.5 h-3 w-3 shrink-0 text-slate-500" aria-hidden />; }
-
 /** Which desk or person has the step, and until when. */
 function TaskWho({ t, due }: { t: NonNullable<SideData['task']>; due: ReturnType<typeof dueOf> }) {
   return <><span>{t.desk}</span>{t.staff ? <span data-keep-words>, {plain(t.staff)}</span> : null}{due ? <span className={cx('ml-1.5', due.tone === 'late' ? 'font-semibold text-red-700' : '')}>{due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</>;

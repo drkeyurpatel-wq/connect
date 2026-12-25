@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type CardState = { error?: string; saved?: boolean };
 const uuid = z.string().uuid();
 const plain = (code: string | undefined, message: string | undefined) =>
-  code === '42501' ? 'Your role cannot change the scorecard.' : message && message.length < 200 ? message : 'This could not be saved. Try again.';
+  code === '42501' ? 'Your role cannot change the scorecard.' : clean(code, message);
 
 /** Opens the next version as a copy of the one in use. */
 export async function startVersion(_prev: CardState, _formData: FormData): Promise<CardState> {

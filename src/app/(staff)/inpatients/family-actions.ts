@@ -4,10 +4,11 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type FamilyState = { error?: string; saved?: string; url?: string; qr?: string; stamp?: number };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for this stay.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for this stay.' : clean(code, m));
 const done = (stay: string) => revalidatePath(`/inpatients/${stay}`);
 
 export async function addFamily(_p: FamilyState, f: FormData): Promise<FamilyState> {

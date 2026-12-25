@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
 import { getActiveRole, getStaffProfile, requireStaff } from '@/lib/staff';
+import { clean } from '@/lib/plain-error';
 
 export type Match = {
   person_id: string; health1_id: string; full_name: string; date_of_birth: string | null;
@@ -86,7 +87,7 @@ export async function mergePerson(_prev: MergeState, formData: FormData): Promis
   const { error } = await supabase.schema('crm').rpc('person_merge', {
     p_keep: parsed.data.keep, p_merge: parsed.data.merge, p_reason: parsed.data.reason,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath(`/people/${parsed.data.keep}`);
   revalidatePath('/people');
   return {};
@@ -110,7 +111,7 @@ export async function startPracticeJourney(_prev: StartState, formData: FormData
     p_name: journey.start_event_name, p_centre_id: person.centre_id, p_subject_type: 'person', p_subject_id: person.id,
     p_payload: {}, p_person_id: person.id,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath(`/people/${person.id}`);
   revalidatePath('/');
   return {};
@@ -131,7 +132,7 @@ export async function savePersonDetails(_prev: PersonEditState, formData: FormDa
   const kept = String(formData.get('estimated_dob') ?? '');
   const p = { ...values, date_of_birth: values.date_of_birth || (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(kept) ? kept : '') };
   const { data, error } = await createClient().schema('crm').rpc('person_update', { p_person: id.data, p });
-  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : error.message, values };
+  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : clean(error.code, error.message), values };
   revalidatePath(`/people/${id.data}`); revalidatePath('/people');
   return { saved: ((data ?? []) as string[]).length === 0 ? 'Nothing was changed.' : 'Saved.', values };
 }
@@ -144,7 +145,7 @@ export async function setPersonMobile(_prev: PersonEditState, formData: FormData
   if (!id.success) return { error: 'Open the patient again and retry.' };
   if (!mobile) return { error: 'Enter a 10-digit mobile number.', values: { mobile: raw } };
   const { error } = await createClient().schema('crm').rpc('person_set_mobile', { p_person: id.data, p_mobile: mobile });
-  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : error.message, values: { mobile: raw } };
+  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : clean(error.code, error.message), values: { mobile: raw } };
   revalidatePath(`/people/${id.data}`); revalidatePath('/people');
   return { saved: 'Mobile number changed.' };
 }
@@ -163,7 +164,7 @@ export async function undoMerge(_prev: PersonEditState, formData: FormData): Pro
   const parsed = z.object({ log: z.string().uuid(), person: z.string().uuid() }).safeParse({ log: formData.get('log'), person: formData.get('person') });
   if (!parsed.success) return { error: 'Open the patient again and retry.' };
   const { error } = await createClient().schema('crm').rpc('person_unmerge', { p_merge_log_id: parsed.data.log });
-  if (error) return { error: error.code === '42501' ? 'Your role cannot undo a merge.' : error.message };
+  if (error) return { error: error.code === '42501' ? 'Your role cannot undo a merge.' : clean(error.code, error.message) };
   revalidatePath(`/people/${parsed.data.person}`); revalidatePath('/people');
   return { saved: 'Merge undone.' };
 }
@@ -177,7 +178,7 @@ export async function askDesk(_prev: AskState, formData: FormData): Promise<AskS
   if (!p.success) return { error: 'Pick the desk and write what you want to know.' };
   const { role } = await requireStaff();
   const { error } = await createClient().schema('crm').rpc('desk_ask_new', { p_person: p.data.person, p_centre: p.data.centre, p_to_role: p.data.to === 'doctor' ? null : p.data.to, p_question: p.data.question, p_from_role: role?.role_id ?? null, p_to_doctor: p.data.to === 'doctor' });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath(`/people/${p.data.person}`); revalidatePath('/work'); revalidatePath('/');
   return { ok: Date.now() };
 }

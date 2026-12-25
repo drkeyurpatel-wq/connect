@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type DischargeState = { error?: string; saved?: boolean };
 
@@ -11,7 +12,7 @@ const uuid = z.string().uuid();
 
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to do this for that centre.';
-  return message;
+  return clean(code, message);
 }
 function refresh(admissionId?: string) {
   revalidatePath('/discharge', 'layout'); revalidatePath('/inpatients'); revalidatePath('/beds'); revalidatePath('/');

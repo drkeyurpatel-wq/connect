@@ -4,11 +4,12 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type PassState = { error?: string; url?: string; qr?: string; code?: string; name?: string };
 export type GateResult = { result: string; name?: string; kind?: string; relation?: string | null; patient?: string; ward?: string | null; bed?: string | null; slots?: string | null };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for visitor passes.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for visitor passes.' : clean(code, m));
 
 export async function issuePass(_p: PassState, f: FormData): Promise<PassState> {
   const p = z.object({ stay: uuid, kind: z.enum(['attendant', 'visitor']), name: z.string().trim().min(2).max(80), mobile: z.string().max(20), relation: z.string().max(40) })

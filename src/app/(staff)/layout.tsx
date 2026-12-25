@@ -8,7 +8,7 @@ import { RightsProvider } from '@/components/shared/Rights';
 import { getFilters } from '@/lib/filters';
 import { getSay, getScreenWords } from '@/lib/labels';
 import { AREAS, navFor, SCREENS } from '@/lib/menu';
-import { requireStaff, roleLabel } from '@/lib/staff';
+import { IDLE_MINUTES, requireStaff, roleLabel } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -25,14 +25,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     group ? crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order').order('name').then(({ data }) => (data ?? []) as { id: string; name: string }[]) : Promise.resolve([]),
     crm.rpc('pulse', { p_role: role?.role_id ?? null, p_centre: picked }).then(({ data }) => data as Pulse | null),
   ]);
-  const has = (p: string) => permissions.has(p); const groups = navFor(role?.role_code ?? null, has, Boolean(consultantId)).map((g) => ({ ...g, label: g.label ? say(g.label) : null, items: g.items.map((i) => ({ ...i, label: say(i.label) })) }));
+  const has = (p: string) => permissions.has(p); const groups = navFor(role?.role_code ?? null, has, Boolean(consultantId)).map((g) => ({ ...g, label: g.label ? say(g.label) : null, items: g.items.map((i) => ({ ...i, label: say(i.label), short: i.short ? say(i.short) : undefined })) }));
   const initials = profile.full_name.replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'H1';
   const finder = AREAS.flatMap((a) => SCREENS.filter((s) => s.area === a.key && s.show(has, role?.role_code ?? null))).map((s) => ({ href: s.href, label: say(s.label), help: say(s.help) }));
 
   return (
     <RightsProvider codes={Array.from(permissions)}>
       <ScreenWords lang={words.lang} words={words.words} />
-      <HqFrame groups={groups} finder={finder} canFind={permissions.has('person.view')} user={{ name: profile.full_name, role: role ? roleLabel(role) : '', initials }} hospital={role?.centre_name ?? ''} first={pulse} role={role?.role_id ?? null} centre={picked}
+      <HqFrame groups={groups} finder={finder} canFind={permissions.has('person.view')} user={{ name: profile.full_name, role: role ? roleLabel(role) : '', initials }} hospital={role?.centre_name ?? ''} first={pulse} role={role?.role_id ?? null} centre={picked} idle={IDLE_MINUTES}
         picker={centres.length > 1 ? <CentrePicker centres={centres} current={getFilters().centre ?? ''} all={say('All hospitals')} label={say('Hospital')} /> : null}
         account={<>
           <LanguageSwitch current={profile.preferred_language} />

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
+import { clean } from '@/lib/plain-error';
 
 export type ScreenState = { error?: string; result?: { name: string; health1_id: string; flags: string[]; bmi: number | null; needs_doctor: boolean; lead_id: string | null }; stamp?: number };
 const num = (v: FormDataEntryValue | null) => { const s = String(v ?? '').trim(); return s === '' ? null : Number(s); };
@@ -28,7 +29,7 @@ export async function screenPerson(_prev: ScreenState, f: FormData): Promise<Scr
       sugar_kind: String(f.get('sugar_kind') ?? 'random'), complaint: String(f.get('complaint') ?? '').slice(0, 300),
       refer_speciality_id: String(f.get('refer_speciality_id') ?? '') || null },
   });
-  if (error || !data) return { error: error?.code === '42501' ? 'Your role cannot screen at this camp.' : error?.message ?? 'Could not save.' };
+  if (error || !data) return { error: error?.code === '42501' ? 'Your role cannot screen at this camp.' : error ? clean(error.code, error.message) : 'Could not save.' };
   const r = data as { flags: string[]; bmi: number | null; needs_doctor: boolean; lead_id: string | null; health1_id: string };
   revalidatePath(`/camps/${camp.data}`);
   return { result: { name, health1_id: r.health1_id, flags: r.flags, bmi: r.bmi, needs_doctor: r.needs_doctor, lead_id: r.lead_id }, stamp: Date.now() };

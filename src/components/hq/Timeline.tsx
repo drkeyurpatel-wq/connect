@@ -22,6 +22,17 @@ const KIND: Record<string, Look> = {
 const PARTS: [string, string][] = [['', 'Everything'], ['visits', 'Visits'], ['tests', 'Tests'], ['stay', 'Operation and stay'], ['calls', 'Calls and messages'], ['money', 'Cost and insurance'], ['papers', 'Papers']];
 const DECISION: Record<string, string> = { thinking: 'still thinking', comparing: 'comparing with another hospital', declined: 'does not want it', date_given: 'agreed to a date' };
 
+/** The kind of a line of the timeline: its picture and its word. */
+export const lookOf = (kind: string): Look => KIND[kind] ?? { icon: ClipboardList, word: 'Note' };
+
+/** What happened, in words: the kind, the fact and what was said. The same on the chart and beside a list. */
+export function LogText({ l }: { l: LogItem }) {
+  const k = lookOf(l.kind);
+  const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
+  const note = l.note ? (l.kind.startsWith('insurer_') && /^\d+$/.test(l.note) ? formatRupeesShort(Number(l.note)) : l.note) : null; const choice = ['counselling', 'follow_up', 'consultant_callback'].includes(l.kind) && l.what ? DECISION[l.what] : null;
+  return <><span className="font-medium">{k.word}</span>{fact ? <> {fact}</> : null}{choice ? <>, <span>{choice}</span></> : null}{note ? <span className="text-slate-600" data-keep-words>{l.kind === 'complaint' || l.kind === 'insurer_asked' ? `: ${note}` : /^₹/.test(note) ? `, ${note}` : `. “${note}”`}</span> : null}</>;
+}
+
 /** Everything that happened to the patient, newest first, in one line each. */
 export function Timeline({ log, all }: { log: LogItem[]; all: string }) {
   const [part, setPart] = useState(''); const [more, setMore] = useState(false); const parts = PARTS.filter(([k]) => !k || log.some((l) => l.part === k)); const rows = part ? log.filter((l) => l.part === part) : log; const shown = more ? rows : rows.slice(0, 14);
@@ -31,14 +42,12 @@ export function Timeline({ log, all }: { log: LogItem[]; all: string }) {
     <div>
       {parts.length > 2 ? <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2" role="tablist">{parts.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={part === k} onClick={() => { setPart(k); setMore(false); }} className={cx('h-9 rounded-md px-2.5 text-xs font-medium lg:h-7', part === k ? 'bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-300' : 'text-slate-600 hover:bg-slate-100')}>{l}</button>)}</div> : null}
       <ol className="py-1">{shown.map((l, i) => {
-        const k = KIND[l.kind] ?? { icon: ClipboardList, word: 'Note' }; const d = dayMonth(l.at); const first = d !== day; day = d;
-        const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
-        const note = l.note ? (l.kind.startsWith('insurer_') && /^\d+$/.test(l.note) ? formatRupeesShort(Number(l.note)) : l.note) : null; const choice = ['counselling', 'follow_up', 'consultant_callback'].includes(l.kind) && l.what ? DECISION[l.what] : null;
+        const k = lookOf(l.kind); const d = dayMonth(l.at); const first = d !== day; day = d;
         const body = (
           <>
             <span className="w-[52px] shrink-0 pt-px text-xs text-slate-500" data-keep-words>{first ? d : ''}</span>
             <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full', l.tone === 'bad' ? 'bg-red-100 text-red-700' : l.tone === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600')}><k.icon className="h-3 w-3" aria-hidden /></span>
-            <span className="min-w-0 flex-1 text-grid leading-snug"><span className="font-medium">{k.word}</span>{fact ? <> {fact}</> : null}{choice ? <>, <span>{choice}</span></> : null}{note ? <span className="text-slate-600" data-keep-words>{l.kind === 'complaint' || l.kind === 'insurer_asked' ? `: ${note}` : /^₹/.test(note) ? `, ${note}` : `. “${note}”`}</span> : null}</span>
+            <span className="min-w-0 flex-1 text-grid leading-snug"><LogText l={l} /></span>
             <span className="hidden max-w-[9rem] shrink-0 truncate pt-px text-right text-xs text-slate-500 sm:block" data-keep-words>{l.by ? plain(l.by) : clock(l.at)}</span>
           </>);
         return <li key={`${l.at}${l.kind}${i}`}>{l.href ? <Link href={l.href} className="flex items-start gap-2.5 px-3 py-1 hover:bg-slate-50">{body}</Link> : <div className="flex items-start gap-2.5 px-3 py-1">{body}</div>}</li>;

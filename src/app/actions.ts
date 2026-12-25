@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffProfile, ROLE_COOKIE } from '@/lib/staff';
+import { clean } from '@/lib/plain-error';
 
 /** Switches the role and centre the staff member is working in. */
 export async function switchRole(formData: FormData): Promise<void> {
@@ -27,7 +28,7 @@ export async function completeTask(_prev: TaskDoneState, formData: FormData): Pr
   if (!id.success) return { error: 'Something went wrong. Refresh the page and try again.' };
   const supabase = createClient();
   const { error } = await supabase.schema('crm').rpc('task_complete', { p_task: id.data, p_note: null });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath('/');
   return {};
 }
@@ -41,7 +42,7 @@ export async function closeEscalation(_prev: CloseState, formData: FormData): Pr
   if (!parsed.success) return { error: 'Write a short note on what was done.' };
   const supabase = createClient();
   const { error } = await supabase.schema('crm').rpc('escalation_close', { p_escalation: parsed.data.id, p_note: parsed.data.note });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath('/');
   return {};
 }
@@ -66,7 +67,7 @@ export async function tickTask(_prev: WorkState, data: FormData): Promise<WorkSt
   const crm = createClient().schema('crm'); const what = subject.success ? subject.data : null;
   const { error } = how === 'seen' ? await crm.rpc('desk_ask_seen', { p_ask: what }) : how === 'bed' ? await crm.rpc('bed_set_status', { p_bed: what, p_status: 'ready', p_note: null })
     : how === 'ward' ? await crm.rpc('admission_ward_accept', { p_admission: what }) : await crm.rpc('task_complete', { p_task: task.data, p_note: null });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   refresh();
   return { ok: Date.now() };
 }
@@ -78,12 +79,12 @@ export async function answerLate(_prev: WorkState, data: FormData): Promise<Work
   const crm = createClient().schema('crm');
   if (data.get('how') === 'take') {
     const { error } = await crm.rpc('task_take', { p_task: task.data });
-    if (error) return { error: error.message };
+    if (error) return { error: clean(error.code, error.message) };
   } else {
     const note = z.string().trim().min(3).max(500).safeParse(data.get('note'));
     if (!note.success) return { error: 'Write what you did about it.' };
     const { error } = await crm.rpc('escalation_note', { p_task: task.data, p_note: note.data });
-    if (error) return { error: error.message };
+    if (error) return { error: clean(error.code, error.message) };
   }
   refresh();
   return { ok: Date.now() };

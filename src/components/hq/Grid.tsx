@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { plain } from '@/lib/line';
 import { cx } from './ui';
 
 /**
@@ -38,4 +39,12 @@ export function Grid<R extends { id: string }>({ cols, rows, open, onOpen, picke
 /** Two lines in one cell: what it is, and the detail under it. */
 export function Two({ a, b, tone }: { a: React.ReactNode; b?: React.ReactNode; tone?: string }) {
   return <><span className={cx('block truncate', tone)}>{a}</span>{b ? <span className="block truncate text-xs text-slate-500">{b}</span> : null}</>;
+}
+
+/** The name of a piece of work. The part that is the same for everybody can be shown in Gujarati or Hindi; names, tests and beds stay as they are. */
+export function WorkTitle({ title, type }: { title: string; type: string }) {
+  const t = title.replace(/ · /g, ', ');
+  if (t === type) return <span>{type}</span>;
+  if (t.startsWith(type)) return <><span>{type}</span><span data-keep-words>{plain(t.slice(type.length))}</span></>;
+  return <span data-keep-words>{plain(t)}</span>;
 }

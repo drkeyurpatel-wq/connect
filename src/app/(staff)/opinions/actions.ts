@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type OpinionState = { error?: string; saved?: string };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot do this here.' : message);
+const plain = (code: string | undefined, message: string) => (code === '42501' ? 'Your role cannot do this here.' : clean(code, message));
 
 /** Takes a new second-opinion request. With a doctor picked it goes straight to them; otherwise the coordinator gives it to one. */
 export async function addOpinion(_prev: OpinionState, f: FormData): Promise<OpinionState> {

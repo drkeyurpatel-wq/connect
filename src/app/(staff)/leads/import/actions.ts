@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { readLeadSheet } from '@/modules/acquire/lead-import';
+import { clean } from '@/lib/plain-error';
 
 export type ImportState = { error?: string };
 
@@ -31,7 +32,7 @@ export async function uploadLeads(_prev: ImportState, formData: FormData): Promi
       is_old_data: formData.get('is_old_data') === 'on', is_training: formData.get('is_training') === 'on',
     },
   });
-  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload leads for this centre.' : error?.message ?? 'The upload could not be started.' };
+  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload leads for this centre.' : error ? clean(error.code, error.message) : 'The upload could not be started.' };
   for (let i = 0; i < read.rows.length; i += 250) {
     const { error: chunkError } = await crm.rpc('lead_import', { p_batch: batch as string, p_rows: read.rows.slice(i, i + 250) });
     if (chunkError) return { error: `The upload stopped at row ${read.rows[i].row_no}: ${chunkError.message}. Rows before it are saved; upload the same file again to carry on.` };

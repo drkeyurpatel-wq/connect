@@ -7,6 +7,7 @@ import Link from '@/components/shared/Link';
 import { AGENTS, verbOf, type AgentKey, type DeskData, type DeskRow } from '@/lib/ai';
 import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, singular, stageLabel, stopOf } from '@/lib/line';
+import { poll } from '@/lib/presence';
 import { PreparedStep } from './Prepared';
 import { btn, Chip, cx, Face, Panel, Risk } from './ui';
 
@@ -18,7 +19,7 @@ export function AiDesk({ first, centre, hospital }: { first: DeskData; centre: s
   const [d, setD] = useState(first); const [agent, setAgent] = useState<AgentKey | ''>(''); const [rule, setRule] = useState(''); const [page, setPage] = useState(0); const [open, setOpen] = useState<string | null>(null); const [picked, setPicked] = useState(new Set<string>()); const [busy, setBusy] = useState(false); const [note, setNote] = useState<string | null>(null); const n = useRef(0);
   const load = useCallback(async (a: string, r: string, pg: number) => {
     const me = ++n.current; setBusy(true); const q = new URLSearchParams({ ...(centre ? { centre } : {}), ...(a ? { agent: a } : {}), ...(r ? { rule: r } : {}), page: String(pg) });
-    try { const x = await fetch(`/api/ai?${q}`, { cache: 'no-store' }); if (me !== n.current) return null; if (!x.ok) { setNote('The steps could not be loaded. Try again.'); return null; } const j = (await x.json()) as DeskData; setD(j); return j; } catch { setNote('No connection. Try again.'); return null; } finally { if (me === n.current) setBusy(false); }
+    try { const x = await poll(`/api/ai?${q}`); if (me !== n.current) return null; if (!x.ok) { setNote('The steps could not be loaded. Try again.'); return null; } const j = (await x.json()) as DeskData; setD(j); return j; } catch { setNote('No connection. Try again.'); return null; } finally { if (me === n.current) setBusy(false); }
   }, [centre]);
   const show = (a: AgentKey | '', r = '', pg = 0) => { setAgent(a); setRule(r); setPage(pg); setPicked(new Set()); setOpen(null); setNote(null); void load(a, r, pg); };
   const saved = async (id: string) => { const i = d.rows.findIndex((x) => x.id === id); const next = d.rows[i + 1]?.id ?? d.rows[i - 1]?.id ?? null; window.dispatchEvent(new Event('h1:changed')); const j = await load(agent, rule, page); setOpen(j ? (j.rows.some((x) => x.id === next) ? next : j.rows[0]?.id ?? null) : null); };

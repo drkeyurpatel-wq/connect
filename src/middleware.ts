@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { SELF_HEADER } from '@/lib/presence';
 import { IDLE_MINUTES, SEEN_COOKIE } from '@/lib/session';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/public-config';
 
@@ -47,10 +48,14 @@ export async function middleware(request: NextRequest) {
 
     const { data: { user } } = await supabase.auth.getUser();
 
+    // A list that asks for fresh numbers gets a plain answer, not a sign-in page.
+    const asks = pathname.startsWith('/api/');
     if (!user) {
+      if (asks) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
-      loginUrl.searchParams.set('next', pathname);
+      loginUrl.search = '';
+      loginUrl.searchParams.set('next', pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
 
@@ -59,12 +64,14 @@ export async function middleware(request: NextRequest) {
     const now = Date.now();
     // A missing marker counts as idle too: it goes when the browser is closed, and it must not be possible to skip the PIN by removing it.
     if (!seen || now - seen > IDLE_MINUTES * 60_000) {
+      if (asks) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
       const outUrl = request.nextUrl.clone();
       outUrl.pathname = '/auth/sign-out';
-      outUrl.search = '?reason=idle';
+      outUrl.search = `?${new URLSearchParams({ reason: 'idle', next: pathname + request.nextUrl.search })}`;
       return NextResponse.redirect(outUrl);
     }
-    response.cookies.set({ name: SEEN_COOKIE, value: String(now), httpOnly: true, sameSite: 'lax', secure: true, path: '/' });
+    // A list that refreshes by itself, with nobody at the screen, does not keep the session open.
+    if (request.headers.get(SELF_HEADER) !== '1') response.cookies.set({ name: SEEN_COOKIE, value: String(now), httpOnly: true, sameSite: 'lax', secure: true, path: '/' });
 
     return response;
   } catch (err) {

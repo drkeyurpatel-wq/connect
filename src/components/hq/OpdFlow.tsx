@@ -61,7 +61,7 @@ export function OpdFlow({ first, centre, open: openAt, canList }: { first: OpdDa
                 <span className={cx('flex flex-wrap items-center gap-1.5', leave.length === 0 && 'max-lg:hidden')}><Tag>Before leaving</Tag>{leave.map((v) => <Token key={v.id} v={v} now={now} soon={goal * 0.8} late={goal * 1.8} on={open === `opd:${v.id}`} onOpen={pick} />)}</span>
               </li>);
           })}</ul>}
-          {idle.length > 0 ? <div className="border-t border-line"><p className="bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">No patient here now</p><ul className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">{idle.map((x) => <li key={x.id + x.centre_id} className="bg-white px-3 py-1.5"><DocName x={x} network={network} /></li>)}</ul></div> : null}
+          {idle.length > 0 ? <div className="border-t border-line"><p className="bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">No patient here now</p><ul className="cells grid sm:grid-cols-2 xl:grid-cols-3">{idle.map((x) => <li key={x.id + x.centre_id} className="bg-white px-3 py-1.5"><DocName x={x} network={network} /></li>)}</ul></div> : null}
         </Panel>
         {open ? <Side key={open} id={open} rev={rev} row={null} run={false} onClose={() => setOpen(null)} onSaved={saved} onSkip={() => setOpen(null)} /> : (
           <Panel className={cx(tab === 'here' && 'max-xl:hidden')}><PanelHead title="Still to come" note={<span data-keep-words>{due.length}</span>} />

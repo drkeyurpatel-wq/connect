@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type HcState = { error?: string; saved?: string };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for health checks.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for health checks.' : clean(code, m));
 
 export async function bookHealthCheck(_p: HcState, f: FormData): Promise<HcState> {
   const p = z.object({ person_id: uuid, plan_id: uuid, booked_for: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), arrive_at: z.string().regex(/^\d{2}:\d{2}$/), corporate_account_id: uuid.or(z.literal('')), note: z.string().max(300) })

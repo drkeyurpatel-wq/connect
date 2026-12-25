@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { BLOCKS, blockFromForm, hasSample, readBlocks, slugFrom, templateBlocks, TEMPLATES, type Block, type BlockType } from '@/lib/pages';
+import { clean } from '@/lib/plain-error';
 
 export type PageState = { error?: string; saved?: boolean; values?: Record<string, string> };
 
@@ -13,7 +14,7 @@ const LANGS = ['en', 'gu', 'hi'] as const;
 
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'Your role cannot change pages. Ask the marketing head.';
-  return message;
+  return clean(code, message);
 }
 
 /** Makes a new page from a template. The page starts as a draft. */

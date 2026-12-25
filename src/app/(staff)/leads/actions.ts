@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
+import { clean } from '@/lib/plain-error';
 
 export type LeadState = { error?: string; values?: Record<string, string>; notice?: string };
 
@@ -14,7 +15,7 @@ const optUuid = z.string().uuid().optional().or(z.literal(''));
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to do this for that centre.';
   if (code === '23514') return 'Something is missing or not allowed. Check each box and try again.';
-  return message;
+  return clean(code, message);
 }
 
 const addSchema = z.object({

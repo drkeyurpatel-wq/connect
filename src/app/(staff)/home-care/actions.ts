@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type HomeState = { error?: string; saved?: string };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for home care.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for home care.' : clean(code, m));
 
 export async function addHomeCare(_p: HomeState, f: FormData): Promise<HomeState> {
   const p = z.object({ person_id: uuid, admission_id: uuid.or(z.literal('')), address: z.string().trim().min(5).max(300), contact_mobile: z.string().max(20),

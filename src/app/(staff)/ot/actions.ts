@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type OtState = { error?: string; values?: Record<string, string>; saved?: boolean };
 
@@ -13,7 +14,7 @@ const time = z.string().regex(/^[0-9]{2}:[0-9]{2}$/);
 
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to do this for that centre.';
-  return message;
+  return clean(code, message);
 }
 function refresh(id?: string) {
   for (const p of ['/ot', '/cases', '/']) revalidatePath(p);

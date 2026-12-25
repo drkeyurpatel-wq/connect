@@ -13,6 +13,8 @@ import type { NavGroup, NavItem } from '@/lib/menu';
 import type { AskAnswer } from '@/app/api/ask/route';
 import { pickCentre } from '@/components/shared/filter-actions';
 import { place, plain, sexAge } from '@/lib/line';
+import { poll } from '@/lib/presence';
+import { IdleLock } from './IdleLock';
 import { isHot } from './Line';
 import { cx } from './ui';
 
@@ -54,13 +56,13 @@ function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; p
     </div>))}</>;
 }
 
-export function HqFrame({ groups, finder, canFind, user, hospital, first, role, centre, picker, account, children }: {
-  groups: NavGroup[]; finder: Finder[]; canFind: boolean; user: { name: string; role: string; initials: string }; hospital: string; first: Pulse | null; role: string | null; centre: string | null; picker: React.ReactNode; account: React.ReactNode; children: React.ReactNode;
+export function HqFrame({ groups, finder, canFind, user, hospital, first, role, centre, idle, picker, account, children }: {
+  groups: NavGroup[]; finder: Finder[]; canFind: boolean; user: { name: string; role: string; initials: string }; hospital: string; first: Pulse | null; role: string | null; centre: string | null; /** Minutes without a touch before the screen locks. */ idle: number; picker: React.ReactNode; account: React.ReactNode; children: React.ReactNode;
 }) {
   const at = usePathname() ?? '/'; const going = useGoing(); const path = going ?? at; const wall = useSearchParams()?.get('wall') === '1';
   const [slow, setSlow] = useState(false); const [find, setFind] = useState(false); const [menu, setMenu] = useState(false); const [me, setMe] = useState(false); const [pulse, setPulse] = useState(first); const [live, setLive] = useState(true); const meRef = useRef<HTMLDivElement>(null);
   const beat = useCallback(async () => {
-    try { const r = await fetch(`/api/pulse?${new URLSearchParams({ ...(role ? { role } : {}), ...(centre ? { centre } : {}) })}`, { cache: 'no-store' }); if (r.ok) { setPulse((await r.json()) as Pulse); setLive(true); } else setLive(false); } catch { setLive(false); }
+    try { const r = await poll(`/api/pulse?${new URLSearchParams({ ...(role ? { role } : {}), ...(centre ? { centre } : {}) })}`); if (r.ok) { setPulse((await r.json()) as Pulse); setLive(true); } else setLive(false); } catch { setLive(false); }
   }, [role, centre]);
   useEffect(() => { setPulse(first); }, [first]);
   useEffect(() => {
@@ -83,6 +85,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
 
   return (
     <div className="dense flex min-h-dvh bg-ground">
+      <IdleLock minutes={idle} />
       <aside className="sticky top-0 hidden h-dvh w-[208px] shrink-0 flex-col border-r border-line bg-white lg:flex print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <Link href="/" className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-line px-4" aria-label="Health1 Connect"><img src="/health1-logo.webp" alt="Health1" className="h-8 w-auto" /><span className="border-l border-slate-300 pl-2.5 text-head font-semibold text-slate-700">Connect</span></Link>
@@ -108,7 +111,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="Main">
-        <ul className="mx-auto flex max-w-xl">{bar.map((i) => { const cur = i.key === on; const c = countOf(pulse, i); return <li key={i.key} className="min-w-0 flex-1"><Link href={i.href} aria-current={cur ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-0.5 text-tiny', cur ? 'font-semibold text-teal-900' : 'text-slate-600')}><span className={cx('relative grid h-7 w-12 place-items-center rounded-full', cur && 'bg-teal-100')}><NavIcon name={i.icon} className="h-5 w-5" />{c && (i.stop ? isHot(c) : c.late > 0) ? <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-red-600" aria-hidden /> : null}</span><span className="max-w-full truncate">{i.label}</span></Link></li>; })}
+        <ul className="mx-auto flex max-w-xl">{bar.map((i) => { const cur = i.key === on; const c = countOf(pulse, i); return <li key={i.key} className="min-w-0 flex-1"><Link href={i.href} aria-current={cur ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-0.5 text-tiny', cur ? 'font-semibold text-teal-900' : 'text-slate-600')}><span className={cx('relative grid h-7 w-12 place-items-center rounded-full', cur && 'bg-teal-100')}><NavIcon name={i.icon} className="h-5 w-5" />{c && (i.stop ? isHot(c) : c.late > 0) ? <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-red-600" aria-hidden /> : null}</span><span className="max-w-full truncate">{i.short ?? i.label}</span></Link></li>; })}
           <li className="min-w-0 flex-1"><button type="button" onClick={() => setMenu(true)} className="flex h-16 w-full flex-col items-center justify-center gap-0.5 text-tiny text-slate-600"><span className="grid h-7 w-12 place-items-center"><LayoutGrid className="h-5 w-5" aria-hidden /></span><span>Menu</span></button></li></ul>
       </nav>
       {menu ? <div className="fixed inset-0 z-[55] overflow-y-auto bg-white p-3 lg:hidden" role="dialog" aria-label="Menu"><div className="mb-2 flex items-center justify-between"><p className="px-2 text-name font-semibold">Menu</p><button type="button" onClick={() => setMenu(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-md text-slate-600"><X className="h-5 w-5" aria-hidden /></button></div><Entries groups={[...groups, { key: 'more', label: null, items: [more] }]} on={on} pulse={pulse} big /></div> : null}

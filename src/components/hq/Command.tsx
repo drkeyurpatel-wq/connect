@@ -163,7 +163,7 @@ function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: { ca
   return (
     <Panel>
       <PanelHead title="This hospital" note="Tap a number to open its patients.">{trend.length > 1 ? <span className="flex items-center gap-2 text-xs text-slate-600"><span>Lost in 30 days</span><Spark points={trend} tone={(h.lost ?? 0) > lim.lost * 1.2 ? 'red' : 'teal'} w={60} h={20} /><b className={cx('text-grid font-semibold tabular-nums', (h.lost ?? 0) > lim.lost * 1.2 ? 'text-red-700' : 'text-slate-900')}>{h.lost}%</b></span> : null}</PanelHead>
-      <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">{t.map((x) => <li key={x.l} className="bg-white"><Link href={x.href} className="block px-3 py-3 hover:bg-slate-50"><span className="block text-xs text-slate-600">{x.l}</span><span className={cx('block text-xl font-semibold tracking-tight tabular-nums', x.tone === 'bad' ? 'text-red-700' : x.tone === 'warn' ? 'text-amber-800' : '')} data-keep-words>{x.v}</span><span className="block text-xs text-slate-500">{x.s}</span></Link></li>)}</ul>
+      <ul className="cells grid grid-cols-2 sm:grid-cols-4">{t.map((x) => <li key={x.l} className="bg-white"><Link href={x.href} className="block px-3 py-3 hover:bg-slate-50"><span className="block text-xs text-slate-600">{x.l}</span><span className={cx('block text-xl font-semibold tracking-tight tabular-nums', x.tone === 'bad' ? 'text-red-700' : x.tone === 'warn' ? 'text-amber-800' : '')} data-keep-words>{x.v}</span><span className="block text-xs text-slate-500">{x.s}</span></Link></li>)}</ul>
     </Panel>
   );
 }
@@ -173,7 +173,7 @@ function Desks({ rows, open, now }: { rows: Desk[]; open: boolean; now: number }
   return (
     <Panel>
       <PanelHead title="Work by desk" note={open ? 'Due today, and what is late. Tap a desk to open its list.' : 'Due today, and what is late.'} />
-      <ul className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">{rows.slice(0, 12).map((r) => {
+      <ul className="cells grid sm:grid-cols-2 lg:grid-cols-4">{rows.slice(0, 12).map((r) => {
         const share = r.n ? r.late / r.n : 0; const tone: Tone = r.late === 0 ? 'good' : share > 0.5 ? 'bad' : 'warn';
         const body = <><span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-grid font-medium">{r.name}</span><b className="text-head font-semibold tabular-nums" data-keep-words>{r.n}</b></span>
           <Meter v={r.late === 0 ? 100 : share * 100} tone={tone} className="my-1 w-full" />

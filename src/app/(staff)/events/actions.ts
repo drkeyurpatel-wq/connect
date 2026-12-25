@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile, parseRupees } from '@/lib/format';
 import { tabByKey } from '@/lib/events';
+import { clean } from '@/lib/plain-error';
 
 export type EventState = { error?: string; saved?: boolean; values?: Record<string, string> };
 
@@ -16,7 +17,7 @@ const dayRe = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to do this for that centre.';
   if (code === '23505') return 'That already exists for this event. Use a different code, or open the existing one.';
-  return message;
+  return clean(code, message);
 }
 
 /** Adds an event, or saves changes to one. */

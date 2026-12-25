@@ -3,7 +3,7 @@ import { plain } from './line';
 
 /** The steps the agents prepare, as the database gives them (crm_private.ai_json), and the words for them. */
 export type AgentKey = 'enquiry' | 'surgery' | 'admission' | 'beds' | 'recovery';
-export type Step = { id: string; rule: string; agent: AgentKey; kind: 'message' | 'person' | 'doctor' | 'bed' | 'day'; name: string; why: string; lang?: 'gu' | 'hi' | 'en'; body?: string; en?: string; label?: string; on?: string; line: string; stop: string; stage: string; risk: number; at: string; until: string; /** The desk that asks a doctor who has no login yet. */ through?: string };
+export type Step = { id: string; rule: string; agent: AgentKey; kind: 'message' | 'person' | 'doctor' | 'bed' | 'day'; name: string; why: string; lang?: 'gu' | 'hi' | 'en'; body?: string; en?: string; label?: string; on?: string; line: string; stop: string; stage: string; risk: number; at: string; until: string; /** The desk that asks a doctor who has no login yet. */ through?: string; /** This person may change the words. */ edit?: true };
 export type DeskRow = Step & { pid?: string; pname?: string; h1?: string; age?: number; sex?: string; what?: string; doctor?: string; centre: string; value?: number; phone?: string };
 export type AgentInfo = { n: number; done: number; dropped: number; moved: number; off: string[]; rules: { code: string; name: string; what: string; active: boolean; n: number }[] };
 export type DeskData = { at: string; total: number; all: number; people: number; value: number | null; page: number; size: number; agents: Record<AgentKey, AgentInfo>; rows: DeskRow[]; manage: boolean };

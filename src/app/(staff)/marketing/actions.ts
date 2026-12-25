@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { parseRupees } from '@/lib/format';
+import { clean } from '@/lib/plain-error';
 
 export type MarketingState = { error?: string; saved?: boolean; values?: Record<string, string> };
 
@@ -36,7 +37,7 @@ export async function addCampaign(_prev: MarketingState, formData: FormData): Pr
     name: d.name, code, kind: d.kind, source_id: d.source_id, centre_id: d.centre_id || null, short_code: shortCode(), target_url: d.target_url || null,
     budget_paise: budget, starts_on: d.starts_on || null, ends_on: d.ends_on || null, note: d.note || null,
   }).select('id').single();
-  if (error) return { error: error.code === '42501' ? 'You are not allowed to add campaigns.' : error.message, values };
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to add campaigns.' : clean(error.code, error.message), values };
   revalidatePath('/marketing');
   redirect(`/marketing/${(data as { id: string }).id}`);
 }
@@ -50,7 +51,7 @@ export async function addSpend(_prev: MarketingState, formData: FormData): Promi
   const crm = createClient().schema('crm');
   const { data: c } = await crm.from('campaign').select('centre_id').eq('id', parsed.data.id).maybeSingle();
   const { error } = await crm.from('offline_spend').insert({ campaign_id: parsed.data.id, centre_id: (c as { centre_id: string | null } | null)?.centre_id ?? null, spent_on: parsed.data.on, amount_paise: amount, description: parsed.data.what || null });
-  if (error) return { error: error.code === '42501' ? 'You are not allowed to enter spend.' : error.message };
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to enter spend.' : clean(error.code, error.message) };
   revalidatePath('/marketing'); revalidatePath(`/marketing/${parsed.data.id}`);
   return { saved: true };
 }

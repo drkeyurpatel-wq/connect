@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
+import { clean } from '@/lib/plain-error';
 
 export type OpdState = { error?: string };
 
@@ -12,7 +13,7 @@ const uuid = z.string().uuid();
 
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'You are not allowed to do this for that centre.';
-  return message;
+  return clean(code, message);
 }
 
 function refresh(id?: string) {

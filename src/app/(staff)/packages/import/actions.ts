@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { readPackageSheet } from '@/modules/convert/package-sheet';
+import { clean } from '@/lib/plain-error';
 
 export type PriceImportState = { error?: string; done?: { rows: number; procedures_added: number; prices_added: number; prices_updated: number; problems: { row: number; why: string }[] } };
 
@@ -17,7 +18,7 @@ export async function uploadPrices(_prev: PriceImportState, formData: FormData):
   if (read.rows.length > 2000) return { error: 'Up to 2,000 rows at a time. Split the sheet.' };
   if (read.rows.length === 0) return { error: `No row could be used. First problem: row ${read.problems[0]?.row}, ${read.problems[0]?.why}.` };
   const { data, error } = await createClient().schema('crm').rpc('package_import', { p_rows: read.rows });
-  if (error || !data) return { error: error?.message ?? 'The prices could not be saved.' };
+  if (error || !data) return { error: error ? clean(error.code, error.message) : 'The prices could not be saved.' };
   const d = data as NonNullable<PriceImportState['done']>;
   revalidatePath('/packages');
   return { done: { ...d, problems: [...read.problems, ...(d.problems ?? [])].sort((a, b) => a.row - b.row) } };

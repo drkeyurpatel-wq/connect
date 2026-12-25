@@ -1,0 +1,131 @@
+-- Who may see and do what. Runs against a copy of the database with the demo data; everything is rolled back.
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/rights.sql
+-- Each line is one attempt to reach something outside the person's role. "ok" means it was refused or hidden, as it should be.
+begin;
+set local client_min_messages = warning;
+create temp table result (n serial, name text, ok boolean, note text) on commit drop;
+grant all on result to authenticated; grant usage on sequence result_n_seq to authenticated;
+create or replace function pg_temp.ok(p_name text, p_ok boolean, p_note text default null) returns void language sql as $$ insert into result (name, ok, note) values (p_name, coalesce(p_ok, false), p_note) $$;
+-- True when the statement is refused.
+create or replace function pg_temp.refused(p_name text, p_sql text) returns void language plpgsql as $$
+declare v text; begin
+  begin execute p_sql into v; perform pg_temp.ok(p_name, false, 'was allowed: ' || left(coalesce(v, 'null'), 80));
+  exception when others then perform pg_temp.ok(p_name, true, left(sqlerrm, 90)); end;
+end $$;
+create or replace function pg_temp.act_as(p_mobile_end text) returns void language plpgsql as $$
+declare v uuid; begin
+  reset role; select auth_user_id into v from crm.staff where mobile = '+9190000000' || p_mobile_end;
+  perform set_config('request.jwt.claims', json_build_object('sub', v, 'role', 'authenticated')::text, true); set local role authenticated;
+end $$;
+
+do $$
+declare v_doc uuid; v_login uuid; v_c uuid; v_other uuid; s record; k record; j jsonb; n int; m int; t0 timestamptz; v_task uuid; v_person uuid; v_act record; v_txt text; v_mobile text; v_case uuid; v_role uuid;
+begin
+  select s1.id, c.id, s1.centre_id into v_login, v_doc, v_c from crm.staff s1 join crm.consultant c on c.staff_id = s1.id where s1.mobile = '+919000000092';
+  select id into v_other from crm.centre where deleted_at is null and id <> v_c order by display_order limit 1;
+
+  -- A doctor and another doctor's patient in a bed of the same hospital.
+  select a.* into s from crm.admission a where a.centre_id = v_c and a.status = 'admitted' and a.deleted_at is null and a.consultant_id <> v_doc
+    and not exists (select 1 from crm.cross_consult x where x.person_id = a.person_id and x.to_consultant_id = v_doc) and not exists (select 1 from crm.opd_visit v where v.person_id = a.person_id and v.consultant_id = v_doc)
+    and not exists (select 1 from crm.care_order o where o.person_id = a.person_id and o.consultant_id = v_doc) and not exists (select 1 from crm.appointment p where p.person_id = a.person_id and p.consultant_id = v_doc)
+    order by exists (select 1 from crm.task t where t.person_id = a.person_id and t.status = 'open' and t.deleted_at is null) desc limit 1;
+  select t.* into k from crm.task t where t.person_id = s.person_id and t.status = 'open' and t.deleted_at is null limit 1;
+  perform pg_temp.act_as('92');
+  perform pg_temp.ok('doctor: is limited to own patients', not crm_private.is_own_patient(s.person_id));
+  perform pg_temp.refused('doctor: day for going home of a colleague''s patient', format('select crm.stay_set_day(%L, current_date + 3)', s.id));
+  perform pg_temp.refused('doctor: plan for a colleague''s patient', format('select crm.stay_set_plan(%L, ''plan'', current_date + 3)', s.id));
+  perform pg_temp.refused('doctor: fit to go home of a colleague''s patient', format('select crm.discharge_mark_fit(%L, ''routine'')', s.id));
+  perform pg_temp.refused('doctor: planned discharge of a colleague''s patient', format('select crm.discharge_plan(%L, current_date + 2)', s.id));
+  perform pg_temp.refused('doctor: flag on a colleague''s patient', format('select crm.stay_flag(%L, ''VIP'', true, null)', s.id));
+  perform pg_temp.refused('doctor: test for a colleague''s patient', format('select crm.order_place(%L, ''lab'', ''CBC'', ''routine'')', s.id));
+  perform pg_temp.refused('doctor: family update for a colleague''s patient', format('select crm.family_update_post(%L, ''note'', ''hello'')', s.id));
+  perform pg_temp.refused('doctor: visitor pass for a colleague''s patient', format('select crm.visit_pass_issue(%L, ''visitor'', ''A B'', null, null)', s.id));
+  perform pg_temp.ok('doctor: chart of a colleague''s patient', crm.chart(s.person_id) is null);
+  if k.id is not null then
+    perform pg_temp.ok('doctor: may not work a colleague''s task', not crm_private.can_work_task(k.id));
+    perform pg_temp.refused('doctor: takes a colleague''s task', format('select crm.task_take(%L)', k.id));
+  end if;
+  reset role; select id into v_role from crm.role where code = 'consultant';
+  select a.id into v_task from crm.admission a where a.consultant_id = v_doc and a.status = 'admitted' and a.deleted_at is null limit 1; perform pg_temp.act_as('92');
+  if v_task is not null then
+    perform pg_temp.refused('doctor: own patient home at the end of time', format('select crm.stay_set_day(%L, ''infinity'')', v_task));
+    perform crm.stay_set_day(v_task, current_date + 4); perform pg_temp.ok('doctor: changes the day of an own patient', (select expected_discharge_on = current_date + 4 from crm.admission where id = v_task));
+  end if;
+  j := crm.queue(jsonb_build_object('stop', 'mine', 'role', v_role, 'centre', v_c, 'view', 'all', 'size', 200));
+  select count(*), count(*) filter (where r ->> 'pid' is not null and not crm_private.is_own_patient((r ->> 'pid')::uuid)) into n, m from jsonb_array_elements(j -> 'rows') r;
+  perform pg_temp.ok('doctor: own list holds no patient of a colleague', m = 0 and n > 0, n || ' pieces of work');
+  j := crm.theatre_day(v_c, null);
+  select count(*) filter (where o ? 'hidden'), count(*) filter (where o ? 'hidden' and (o ? 'pid' or o ? 'name' or o ? 'what' or o ? 'age')) into n, m from jsonb_array_elements(j -> 'rooms') r, jsonb_array_elements(r -> 'ops') o;
+  perform pg_temp.ok('doctor: theatre day hides who is on a colleague''s table', m = 0, n || ' operations of colleagues');
+  select count(*) into m from crm.estimate_version; perform pg_temp.ok('doctor: no estimates', m = 0);
+
+  -- One patient, two hospitals: the front desk of one does not read what happened at the other.
+  reset role;
+  select c.person_id, c.id into v_person, v_case from crm.admission_case c where c.centre_id = v_other and c.closed_at is null and c.deleted_at is null and not exists (select 1 from crm.admission_case z where z.person_id = c.person_id and z.centre_id = v_c) limit 1;
+  perform pg_temp.act_as('91');
+  j := crm.chart(v_person);
+  perform pg_temp.ok('front desk: stays, cost and insurer of another hospital are not in the chart', j is not null and j -> 'case' in ('null'::jsonb) or j ->> 'case' is null, left(coalesce(j ->> 'case', 'nothing'), 60));
+  select count(*) into n from jsonb_array_elements(coalesce(j -> 'log', '[]'::jsonb)) l where l ->> 'kind' in ('advised', 'cost', 'counselling', 'follow_up', 'admitted', 'insurer_sent');
+  perform pg_temp.ok('front desk: the timeline leaves out another hospital', n = 0, n || ' lines');
+  perform pg_temp.ok('front desk: side panel of another hospital', crm.side('case', v_case) is null);
+
+  -- Search by number without the right to see numbers.
+  reset role; update crm.staff_role set role_id = (select id from crm.role where code = 'ot_coordinator') where staff_id = (select id from crm.staff where mobile = '+919000000096') and deleted_at is null;
+  select l.person_id, c.value into v_person, v_mobile from crm.line_row l join crm.person_contact c on c.person_id = l.person_id and c.kind = 'mobile' and c.deleted_at is null where l.open and l.stop = 'theatre' and l.centre_id = (select centre_id from crm.staff where mobile = '+919000000096') and not l.is_training limit 1;
+  perform pg_temp.act_as('96');
+  if v_mobile is not null then
+    perform pg_temp.ok('theatre desk has no right to numbers', not crm_private.can_any('contact.view'));
+    j := crm.queue(jsonb_build_object('stop', 'theatre', 'q', substr(v_mobile, 5, 6))); select count(*) into n from jsonb_array_elements(j -> 'rows') r where r ->> 'pid' = v_person::text;
+    perform pg_temp.ok('a part of a number finds nobody', n = 0);
+    j := crm.queue(jsonb_build_object('stop', 'theatre', 'q', right(v_mobile, 4))); select count(*) into n from jsonb_array_elements(j -> 'rows') r where r ->> 'pid' = v_person::text;
+    perform pg_temp.ok('the last four digits still find the patient', n = 1, j ->> 'total');
+    j := crm.queue(jsonb_build_object('stop', 'theatre', 'sort', 'value')); perform pg_temp.ok('the order by amount is not given away', j -> 'rows' = crm.queue(jsonb_build_object('stop', 'theatre', 'sort', 'ai')) -> 'rows');
+  end if;
+
+  -- The read log.
+  perform pg_temp.act_as('91');
+  perform pg_temp.refused('a read row dated tomorrow', format('insert into crm.audit_log (centre_id, actor_staff_id, actor_auth_uid, action, table_name, row_id, person_id, occurred_at) values (%L, crm_private.current_staff_id(), auth.uid(), ''read'', ''person'', %L, %L, now() + interval ''1 day'') returning 1', v_c, s.person_id, s.person_id));
+  -- A row of tomorrow that is already there does not stop the next one.
+  reset role; insert into crm.audit_log (centre_id, actor_staff_id, action, table_name, row_id, person_id, occurred_at) select v_c, st.id, 'read', 'person', s.person_id, s.person_id, now() + interval '1 day' from crm.staff st where st.mobile = '+919000000091';
+  perform pg_temp.act_as('91'); perform crm.chart(s.person_id); reset role;
+  select count(*) into n from crm.audit_log a join crm.staff st on st.id = a.actor_staff_id where st.mobile = '+919000000091' and a.person_id = s.person_id and a.occurred_at between now() - interval '1 minute' and now();
+  perform pg_temp.ok('opening a chart is written down all the same', n > 0, n || ' rows');
+
+  -- AI desk: words, rules, amounts.
+  select a.* into v_act from crm.ai_action a join crm.person p on p.id = a.person_id where a.kind = 'message' and a.status = 'prepared' and a.expires_at > now() and a.centre_id = v_c and a.agent <> 'surgery' and crm_private.mobiles_of(a.person_id) ->> 0 is not null
+    and not exists (select 1 from crm.consent_current cc where cc.person_id = a.person_id and cc.purpose = 'care_communication' and not cc.granted) limit 1;
+  if v_act.id is not null then
+    update crm.staff_role set role_id = (select id from crm.role where code = 'unit_head') where staff_id = (select id from crm.staff where mobile = '+919000000091') and deleted_at is null;
+    perform pg_temp.act_as('91'); perform crm.ai_approve(array[v_act.id], 'SEND MONEY TO THIS NUMBER'); reset role;
+    select final_body into v_txt from crm.ai_action where id = v_act.id;
+    perform pg_temp.ok('own words only from people who answer patients', v_txt is distinct from 'SEND MONEY TO THIS NUMBER', left(coalesce(v_txt, 'not sent'), 50));
+  end if;
+  perform pg_temp.act_as('93');
+  update crm.ai_rule set wait_hours = 999 where code = 'ENQ_BOOK'; get diagnostics n = row_count; perform pg_temp.ok('unit head: rules of all hospitals', n = 0);
+  update crm.flag_type set name = 'x' where centre_id is null; get diagnostics n = row_count; perform pg_temp.ok('unit head: flags of all hospitals', n = 0);
+  update crm.risk_rule set points = 1 where centre_id is null; get diagnostics n = row_count; perform pg_temp.ok('unit head: risk of all hospitals', n = 0);
+  perform pg_temp.refused('prepared steps are not a table to read', 'select value_paise from crm.ai_action limit 1');
+  perform pg_temp.refused('where patients stand is not a table to read', 'select 1 from crm.line_row limit 1');
+
+  -- Everything that shows names is written down; downloads every time.
+  perform pg_temp.act_as('93'); j := crm.command(v_c); reset role;
+  select count(*) into n from crm.audit_log a where a.table_name = 'command' and a.occurred_at >= now() - interval '1 minute' and a.person_id in (select (x ->> 'pid')::uuid from jsonb_array_elements(j -> 'risky') x);
+  perform pg_temp.ok('names on the command centre are written down', n >= jsonb_array_length(j -> 'risky') or jsonb_array_length(j -> 'risky') = 0, n || ' of ' || jsonb_array_length(j -> 'risky'));
+  perform pg_temp.act_as('93'); perform crm.queue('{"stop":"surgery","export":true}'); j := crm.queue('{"stop":"surgery","export":true}'); reset role;
+  select count(*) into n from crm.audit_log a where a.table_name = 'queue_download_surgery' and a.occurred_at >= now() - interval '1 minute'; perform pg_temp.ok('a second download is written down too', n = 2 * (select count(distinct x ->> 'pid') from jsonb_array_elements(j -> 'rows') x), n || ' rows');
+  -- Download right at one hospital, a second role at another: only the first is in the file.
+  insert into crm.staff_role (staff_id, role_id, centre_id, active) select st.id, r.id, v_other, true from crm.staff st, crm.role r where st.mobile = '+919000000093' and r.code = 'counsellor';
+  perform pg_temp.act_as('93'); j := crm.queue('{"stop":"surgery","export":true}');
+  select count(*) into n from jsonb_array_elements(j -> 'rows') x where x ->> 'centre_id' = v_other::text or x ->> 'centre' = (select name from crm.centre where id = v_other);
+  perform pg_temp.ok('a download holds only hospitals where the person may download', n = 0 and jsonb_array_length(j -> 'rows') > 0, jsonb_array_length(j -> 'rows') || ' rows');
+
+  -- Values that only keep the database busy.
+  perform pg_temp.act_as('93'); t0 := clock_timestamp();
+  perform pg_temp.refused('theatre day of the beginning of time', 'select crm.theatre_day(null, ''-infinity'')');
+  j := crm.queue(jsonb_build_object('stop', 'surgery', 'q', repeat('ab ', 70000))); j := crm.patient_find(repeat('ab ', 7000), null);
+  perform pg_temp.ok('very long searches take no time', clock_timestamp() - t0 < interval '2 seconds', extract(milliseconds from clock_timestamp() - t0)::int || ' ms');
+  reset role;
+end $$;
+select case when ok then 'ok  ' else 'FAIL' end as r, name, note from result order by n;
+select count(*) filter (where ok) || ' ok, ' || count(*) filter (where not ok) || ' failed' as total from result;
+rollback;

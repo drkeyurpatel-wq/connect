@@ -58,9 +58,18 @@ create or replace function crm_private.my_tasks(p_role uuid, p_centre uuid) retu
     and (k.owner_role_id = p_role or (k.owner_staff_id = me.id and not crm_private.has_role(k.owner_role_id, k.centre_id)) or e.id is not null
       or (ro.net and k.owner_staff_id is null and tt.code = 'NO_OWNER')
       or (ro.net and k.owner_staff_id is null and k.owner_role_id <> p_role and not exists (select 1 from crm.staff_role sr join crm.staff s on s.id = sr.staff_id and s.active and s.deleted_at is null and s.exited_at is null where sr.role_id = k.owner_role_id and sr.active and sr.deleted_at is null and (sr.centre_id is null or sr.centre_id = k.centre_id))))
+    -- A doctor's list holds the doctor's own patients, never those of a colleague.
+    and ((select crm_private.own_consultant_id()) is null or k.person_id is null or k.owner_staff_id = me.id or k.person_id in (select crm_private.own_patient_ids()))
 $$;
 
 -- 4. How urgent a row is for the person who has to choose whom to call first: risk of losing the patient, how late the step is, and what is at stake.
+-- Every download is written down, also the second one within a quarter of an hour (looking at a list again is not).
+create or replace function crm_private.log_download(p_screen text, p_people uuid[], p_centre uuid) returns void language sql security definer set search_path = '' as $$
+  insert into crm.audit_log (centre_id, actor_staff_id, actor_auth_uid, action, table_name, row_id, person_id)
+  select coalesce(p_centre, (select s.centre_id from crm.staff s where s.id = crm_private.current_staff_id())), crm_private.current_staff_id(), (select auth.uid()), 'export', p_screen, x.id, x.id from (select distinct unnest(p_people) as id) x where x.id is not null
+$$;
+revoke execute on function crm_private.log_download(text, uuid[], uuid) from public, anon;
+
 create or replace function crm_private.queue_score(p_risk int, p_nobody boolean, p_late timestamptz, p_due timestamptz, p_paise bigint) returns numeric language sql stable set search_path = '' as $$
   select coalesce(p_risk, 0) + case when p_nobody then 28 when p_late < now() then least(30, 12 + extract(epoch from now() - p_late) / 6000) when p_due < now() + interval '12 hours' then 6 when p_due is not null then -18 else 0 end + case when p_paise > 0 then least(22, 8 * ln(1 + p_paise / 5000000.0)) else 0 end
 $$;
@@ -68,16 +77,20 @@ $$;
 create or replace function crm_private.queue(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $fn$
 declare
   v_stop text := coalesce(p ->> 'stop', 'late'); v_view text := coalesce(nullif(p ->> 'view', ''), case when p ->> 'stop' = 'mine' then 'now' else 'all' end); v_stage text := nullif(p ->> 'stage', ''); v_centre uuid := nullif(p ->> 'centre', '')::uuid; v_role uuid := nullif(p ->> 'role', '')::uuid;
-  v_doctor uuid := nullif(p ->> 'doctor', '')::uuid; v_payer text := nullif(p ->> 'payer', ''); v_staff uuid := nullif(p ->> 'staff', '')::uuid; v_spec uuid := nullif(p ->> 'speciality', '')::uuid; v_q text := nullif(btrim(p ->> 'q'), ''); v_quiet int := nullif(p ->> 'quiet', '')::int; v_day text := nullif(p ->> 'day', ''); v_d0 date := crm_private.today_ist();
+  v_doctor uuid := nullif(p ->> 'doctor', '')::uuid; v_payer text := nullif(p ->> 'payer', ''); v_staff uuid := nullif(p ->> 'staff', '')::uuid; v_spec uuid := nullif(p ->> 'speciality', '')::uuid; v_q text := left(nullif(btrim(p ->> 'q'), ''), 80); v_quiet int := nullif(p ->> 'quiet', '')::int; v_day text := nullif(p ->> 'day', ''); v_d0 date := crm_private.today_ist();
   v_sort text := coalesce(nullif(p ->> 'sort', ''), 'ai'); v_up boolean := coalesce((p ->> 'up')::boolean, false); v_size int := least(greatest(coalesce((p ->> 'size')::int, 50), 1), 200); v_page int := greatest(coalesce((p ->> 'page')::int, 0), 0);
-  v_me uuid := crm_private.current_staff_id(); v_own uuid := crm_private.own_consultant_id(); v_end timestamptz := (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata'; v jsonb; v_people uuid[]; v_ids uuid[]; v_export boolean := coalesce((p ->> 'export')::boolean, false);
+  v_me uuid := crm_private.current_staff_id(); v_own uuid := crm_private.own_consultant_id(); v_end timestamptz := (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata'; v jsonb; v_people uuid[]; v_ids uuid[]; v_export boolean := coalesce((p ->> 'export')::boolean, false); v_only uuid[]; v_money uuid[]; v_num text;
 begin
   if v_me is null then raise exception 'Sign in first' using errcode = 'insufficient_privilege'; end if;
   if v_stop <> 'mine' and not exists (select 1 from crm_private.my_stops(v_centre) s where s.stop = case when v_stop = 'arrivals' then 'bed' else v_stop end or (v_stop in ('late', 'risk') and s.stop not in ('money', 'contact'))) then raise exception 'You are not allowed to see this list' using errcode = 'insufficient_privilege'; end if;
   if v_stop = 'mine' and not exists (select 1 from crm.centre c where c.deleted_at is null and (v_centre is null or c.id = v_centre) and (crm_private.has_role(v_role, c.id) or crm_private.can('journey.manage', c.id))) then raise exception 'You do not have this role here' using errcode = 'insufficient_privilege'; end if;
-  if v_export then if not crm_private.can_any('export.bulk') then raise exception 'You are not allowed to download lists' using errcode = 'insufficient_privilege'; end if; v_size := 5000; v_page := 0; end if;
+  -- A download holds only the hospitals where the person may download, and amounts are sorted only where they may be seen.
+  if v_export then v_only := crm_private.my_centres('export.bulk', v_centre); if cardinality(v_only) = 0 then raise exception 'You are not allowed to download lists' using errcode = 'insufficient_privilege'; end if; v_size := 5000; v_page := 0; end if;
+  v_money := crm_private.my_centres('financial.view', v_centre); if v_sort = 'value' and cardinality(v_money) = 0 then v_sort := 'ai'; end if;
   if v_q is not null then
-    select coalesce(array_agg(x.id), '{}') into v_ids from (select pe.id from crm.person pe where pe.deleted_at is null and (pe.full_name ilike '%' || v_q || '%' or pe.health1_id ilike '%' || v_q or exists (select 1 from crm.person_contact k where k.person_id = pe.id and k.deleted_at is null and length(regexp_replace(v_q, '\D', '', 'g')) >= 4 and k.value like '%' || regexp_replace(v_q, '\D', '', 'g') || '%')) limit 2000) x;
+    v_num := regexp_replace(v_q, '\D', '', 'g');
+    select coalesce(array_agg(x.id), '{}') into v_ids from (select pe.id from crm.person pe where pe.deleted_at is null and (pe.full_name ilike '%' || v_q || '%' or pe.health1_id ilike '%' || v_q 
+      or (length(v_num) >= 4 and exists (select 1 from crm.person_contact k where k.person_id = pe.id and k.deleted_at is null and case when crm_private.can_any('contact.view') then k.value like '%' || v_num || '%' when length(v_num) = 4 then right(k.value, 4) = v_num else length(v_num) >= 10 and right(k.value, 10) = right(v_num, 10) end))) limit 2000) x;
   end if;
   with st as materialized (select * from crm_private.my_stops(v_centre)),
   src as materialized (
@@ -93,7 +106,7 @@ begin
     where v_stop = 'mine'),
   b as materialized (
     select src.*, (src.nobody or src.late_from < now()) is true as late, (src.nobody or src.late_from < now() or src.due_at < v_end) is true as today, crm_private.queue_score(src.risk, src.nobody, src.late_from, src.due_at, src.value_paise) as score from src
-    where (v_doctor is null or src.consultant_id = v_doctor) and (v_payer is null or src.payer_type = v_payer) and (v_staff is null or src.staff_id = v_staff) and (v_spec is null or src.speciality_id = v_spec) and (v_ids is null or src.person_id = any (v_ids) or src.what ilike '%' || v_q || '%')
+    where (v_only is null or src.centre_id = any (v_only)) and (v_doctor is null or src.consultant_id = v_doctor) and (v_payer is null or src.payer_type = v_payer) and (v_staff is null or src.staff_id = v_staff) and (v_spec is null or src.speciality_id = v_spec) and (v_ids is null or src.person_id = any (v_ids) or src.what ilike '%' || v_q || '%')
       and (v_quiet is null or coalesce(src.last_contact_at, src.since) < now() - v_quiet * interval '1 day')
       and (v_day is null or case v_day when 'today' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 when 'tomorrow' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 + 1 when 'week' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) between v_d0 and v_d0 + 6 when 'past' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) < v_d0 else true end)),
   w as materialized (
@@ -102,7 +115,7 @@ begin
   pg as materialized (
     select f.*, pe.full_name, pe.health1_id, pe.date_of_birth, pe.gender, pe.preferred_language from f left join crm.person pe on pe.id = f.person_id
     order by case when v_sort = 'flow' then case f.stage when 'arrived' then 0 when 'to_ward' then 1 when 'missed' then 3 else 2 end end, case when v_sort = 'flow' and f.stop <> 'bed' then f.plan_on end, case when v_sort = 'flow' then f.since end, case when v_sort = 'ai' then f.score end desc nulls last, case when v_sort = 'risk' and not v_up then f.risk end desc nulls last, case when v_sort = 'risk' and v_up then f.risk end, case when v_sort = 'name' and not v_up then pe.full_name end desc nulls last, case when v_sort = 'name' and v_up then pe.full_name end,
-      case when v_sort = 'due' and v_up then coalesce(f.due_at, f.late_from) end nulls last, case when v_sort = 'due' and not v_up then coalesce(f.due_at, f.late_from) end desc nulls last, case when v_sort = 'value' and not v_up then f.value_paise end desc nulls last, case when v_sort = 'value' and v_up then f.value_paise end nulls last,
+      case when v_sort = 'due' and v_up then coalesce(f.due_at, f.late_from) end nulls last, case when v_sort = 'due' and not v_up then coalesce(f.due_at, f.late_from) end desc nulls last, case when v_sort = 'value' and not v_up and f.centre_id = any (v_money) then f.value_paise end desc nulls last, case when v_sort = 'value' and v_up and f.centre_id = any (v_money) then f.value_paise end nulls last,
       case when v_sort = 'stage' and v_up then f.stage end, case when v_sort = 'stage' and not v_up then f.stage end desc, case when v_sort = 'since' and v_up then f.since end nulls last, case when v_sort = 'since' and not v_up then f.since end desc nulls last, case when v_sort = 'plan' and v_up then coalesce(f.at, f.plan_on::timestamptz) end nulls last, case when v_sort = 'plan' and not v_up then coalesce(f.at, f.plan_on::timestamptz) end desc nulls last, f.risk desc, f.subject_id
     limit v_size offset v_page * v_size)
   select jsonb_build_object('total', (select count(*) from f), 'people', (select count(distinct f.person_id) from f), 'late', (select count(*) from f where f.late), 'value', (select sum(f.value_paise) from f join st on st.stop = 'money' and f.centre_id = any (st.centres)), 'page', v_page, 'size', v_size,
@@ -121,7 +134,7 @@ begin
       from (select pg.*, row_number() over () as ord from pg) x join crm.centre ce on ce.id = x.centre_id left join crm.task k on k.id = x.task_id left join crm.task_type tt on tt.id = k.task_type_id left join crm.role ro on ro.id = x.desk_id left join crm.staff sf on sf.id = x.staff_id left join crm.payer py on py.id = x.payer_id left join st mo on mo.stop = 'money' and x.centre_id = any (mo.centres)), '[]'::jsonb),
     'at', now()) into v;
   select array_agg(distinct (r ->> 'pid')::uuid) into v_people from jsonb_array_elements(v -> 'rows') r where r ->> 'pid' is not null;
-  perform crm_private.log_list(case when v_export then 'queue_download_' else 'queue_' end || v_stop, v_people, v_centre);
+  if v_export then perform crm_private.log_download('queue_download_' || v_stop, v_people, v_centre); else perform crm_private.log_list('queue_' || v_stop, v_people, v_centre); end if;
   return v;
 end $fn$;
 
@@ -149,11 +162,7 @@ begin
     'task', case when k.id is not null and k.status = 'open' then jsonb_build_object('id', k.id, 'code', v_code, 'title', k.title, 'type', (select name from crm.task_type where id = k.task_type_id), 'desk', (select name from crm.role where id = k.owner_role_id), 'staff', (select full_name from crm.staff where id = k.owner_staff_id), 'due', k.due_at, 'tries', k.attempts, 'mine', v_work, 'person_id', k.person_id, 'subject_type', k.subject_type, 'subject_id', k.subject_id, 'note', k.note, 'centre_id', k.centre_id) end,
     'others', coalesce((select jsonb_agg(jsonb_build_object('kind', r.kind, 'sid', r.subject_id, 'stop', r.stop, 'stage', r.stage, 'what', r.what, 'due', r.due_at, 'late', (r.nobody or r.late_from < now()) is true, 'desk', ro.name, 'plan_on', r.plan_on, 'at', r.at) order by r.late_from nulls last) from crm.line_row r left join crm.role ro on ro.id = r.desk_id where r.person_id = pe.id and r.open and r.id is distinct from l.id and exists (select 1 from crm_private.my_stops(r.centre_id) s where s.stop = r.stop)), '[]'::jsonb),
     'ticks', case when v_case is not null then crm_private.case_ticks(v_case) end,
-    'log', coalesce((select jsonb_agg(to_jsonb(z)) from (select * from (
-        select x.started_at as at, 'call' as kind, x.disposition_code as what, x.note, s.full_name as by from crm.call x left join crm.staff s on s.id = x.staff_id where x.person_id = pe.id and x.deleted_at is null
-        union all select y.contacted_at, y.kind, y.decision, y.note, s.full_name from crm.case_contact y join crm.admission_case ac on ac.id = y.admission_case_id left join crm.staff s on s.id = y.staff_id where ac.person_id = pe.id and y.deleted_at is null
-        union all select v.arrived_at, 'visit', o.name, v.outcome_note, c.full_name from crm.opd_visit v left join crm.visit_outcome o on o.id = v.outcome_id left join crm.consultant c on c.id = v.consultant_id where v.person_id = pe.id and v.deleted_at is null and v.status <> 'cancelled'
-        union all select g.created_at, 'enquiry', so.name, g.concern_text, null from crm.lead g left join crm.source so on so.id = g.source_id where g.person_id = pe.id and g.deleted_at is null) u where u.at is not null order by u.at desc limit 7) z), '[]'::jsonb));
+    'log', crm_private.chart_log(pe.id, 7));
   if v_work and k.person_id is not null then j := j || jsonb_build_object('card', crm_private.call_card(k.id)); end if;
   perform crm_private.log_list('queue_side', array[pe.id], v_centre);
   return j;

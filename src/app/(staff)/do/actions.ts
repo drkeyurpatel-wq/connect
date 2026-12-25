@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { afterCall } from '@/lib/next-call';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type DoState = { error?: string; ok?: number };
 
@@ -25,7 +26,7 @@ export async function saveCall(_prev: DoState, form: FormData): Promise<DoState>
   if (form.get('needs_tests') && p.tests.length === 0) return { error: 'Tick the tests you spoke about.' };
   const crm = createClient().schema('crm');
   const { error } = await crm.rpc('call_save', { p_task: task.data, p_answer: answer, p });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   for (const path of ['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/followups']) revalidatePath(path);
   redirect(form.get('stay') === 'yes' ? '/' : await afterCall(task.data));
 }
@@ -37,7 +38,7 @@ export async function seeReport(_prev: DoState, form: FormData): Promise<DoState
   if (!p.success) return { error: 'Pick what is next for the patient.' };
   if (p.data.next === 'surgery' && !p.data.what) return { error: 'Write which operation or treatment.' };
   const { error } = await createClient().schema('crm').rpc('order_see', { p_order: p.data.id, p_next: p.data.next, p_note: p.data.note ?? null, p_on: p.data.on ?? null, p_text: p.data.what ?? null });
-  if (error) return { error: error.message };
+  if (error) return { error: clean(error.code, error.message) };
   for (const path of ['/', '/work', '/diagnostics', '/road', '/slipping']) revalidatePath(path);
   if (form.get('go') === 'home') redirect('/');
   return { ok: Date.now() };

@@ -5,12 +5,13 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { rupeesToPaise } from '@/lib/loyalty';
+import { clean } from '@/lib/plain-error';
 
 const uuid = z.string().uuid();
 function plain(code: string | undefined, message: string): string {
   if (code === '42501') return 'Your role cannot do this for that centre.';
   if (code === '23505') return message.includes('already') ? message : 'This family already has a loyalty card.';
-  return message;
+  return clean(code, message);
 }
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 

@@ -169,6 +169,13 @@ body {
       display: none;
     }
   }
+  /* Cells in a grid with thin lines between them. Unlike a coloured gap, a last row that is not full stays white. */
+  .cells {
+    @apply overflow-hidden;
+  }
+  .cells > * {
+    box-shadow: 1px 0 0 0 theme('colors.line'), 0 1px 0 0 theme('colors.line');
+  }
   /* The painted line, large: down the page on a phone, across it from a tablet up. Each stop paints the stretch to the next one. */
   .floor-line {
     @apply relative md:grid md:auto-cols-fr md:grid-flow-col;

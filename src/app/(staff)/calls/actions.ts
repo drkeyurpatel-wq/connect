@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type CallState = { error?: string; saved?: boolean };
 const uuid = z.string().uuid();
@@ -10,7 +11,7 @@ const BUCKET = 'call-recordings';
 
 function plain(code: string | undefined, message: string | undefined): string {
   if (code === '42501') return 'Your role is not allowed to do this.';
-  return message && message.length < 200 ? message : 'This could not be saved. Try again.';
+  return clean(code, message);
 }
 
 /** Scores one call against the scorecard in use. Every line needs Yes, Partly or No. */

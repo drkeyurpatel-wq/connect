@@ -36,7 +36,7 @@ function Box({ f, value, choices }: { f: Field; value: string; choices: { value:
 }
 
 /** One row of a settings list. The short code is made from the name, and the order in lists is out of the way. */
-export function RowForm({ listKey, id, fields, options, initial }: { listKey: string; id: string | null; fields: Field[]; options: Choices; initial: Record<string, string> }) {
+export function RowForm({ listKey, id, fields, options, initial, locked = false }: { listKey: string; id: string | null; fields: Field[]; options: Choices; initial: Record<string, string>; /** Only to read. */ locked?: boolean }) {
   const [state, action] = useFormState<SaveState, FormData>(saveRow, {});
   const v = state.values ?? initial;
   const code = fields.find(isShortCode); const hasCode = Boolean(id && code && initial[code.name]);
@@ -46,6 +46,7 @@ export function RowForm({ listKey, id, fields, options, initial }: { listKey: st
   return (
     <form action={action} className="mt-6 space-y-5" key={JSON.stringify(v)}>
       <input type="hidden" hidden name="_list" value={listKey} /><input type="hidden" hidden name="_id" value={id ?? ''} />{hasCode ? <input type="hidden" hidden name="_has_code" value="yes" /> : null}
+      <fieldset disabled={locked} className="space-y-5">
       {main.map(box)}
       {more.length > 0 || hasCode ? (
         <details className="rounded-lg border border-slate-300 px-4 py-1">
@@ -53,8 +54,9 @@ export function RowForm({ listKey, id, fields, options, initial }: { listKey: st
           <div className="space-y-5 pb-4 pt-2">{more.map(box)}{hasCode && code ? <p className="text-base text-slate-600"><span>Short code</span> <span className="font-medium text-slate-900" data-keep-words>{initial[code.name]}</span></p> : null}</div>
         </details>
       ) : null}
+      </fieldset>
       <Problem error={state.error} />
-      <Save wide>Save</Save>
+      {locked ? null : <Save wide>Save</Save>}
     </form>
   );
 }

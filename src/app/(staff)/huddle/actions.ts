@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type HuddleState = { error?: string; saved?: boolean; values?: Record<string, string> };
 
@@ -23,7 +24,7 @@ export async function addHuddleAction(_prev: HuddleState, formData: FormData): P
   else due = at(plusDays(7), '13:00');
   if (due.getTime() <= Date.now()) due = at(plusDays(1), parsed.data.due === 'noon' ? '13:00' : '18:00');
   const { error } = await createClient().schema('crm').rpc('huddle_action_add', { p_centre: parsed.data.centre, p_title: parsed.data.title, p_owner: parsed.data.owner, p_due: due.toISOString() });
-  if (error) return { error: error.code === '42501' ? 'Your role does not run the huddle at this centre.' : error.message, values };
+  if (error) return { error: error.code === '42501' ? 'Your role does not run the huddle at this centre.' : clean(error.code, error.message), values };
   revalidatePath('/huddle'); revalidatePath('/');
   return { saved: true };
 }

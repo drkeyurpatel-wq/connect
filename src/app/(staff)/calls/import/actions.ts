@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { readCallSheet } from '@/modules/acquire/call-import';
+import { clean } from '@/lib/plain-error';
 
 export type CallImportState = { error?: string };
 
@@ -26,7 +27,7 @@ export async function uploadCalls(_prev: CallImportState, formData: FormData): P
   const { data: batch, error } = await crm.rpc('call_import_start', {
     p: { centre_id: centre.data, file_name: file.name, rows_total: read.rows.length, file_hash: createHash('sha256').update(text).digest('hex'), is_training: formData.get('is_training') === 'on' },
   });
-  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload the call log for this centre.' : error?.message ?? 'The upload could not be started.' };
+  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload the call log for this centre.' : error ? clean(error.code, error.message) : 'The upload could not be started.' };
   for (let i = 0; i < read.rows.length; i += 250) {
     const { error: chunkError } = await crm.rpc('call_import', { p_batch: batch as string, p_rows: read.rows.slice(i, i + 250) });
     if (chunkError) return { error: `The upload stopped part-way: ${chunkError.message}. Calls before that are saved; upload the same file again to carry on.` };

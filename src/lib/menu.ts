@@ -131,7 +131,7 @@ export function menuFor(role: string | null, has: Has, isDoctor: boolean): Menu 
   return { main, more };
 }
 
-export type NavItem = { key: string; href: string; label: string; icon: string; /** A stop on the patient's line. */ stop?: boolean; also?: string };
+export type NavItem = { key: string; href: string; label: string; /** For the bar at the bottom of a phone. */ short?: string; icon: string; /** A stop on the patient's line. */ stop?: boolean; also?: string };
 export type NavGroup = { key: string; label: string | null; items: NavItem[] };
 
 /** The stops of the line each desk works on. Managers and coordinators see the whole line. */
@@ -154,9 +154,9 @@ const BOSS = new Set(['cmd', 'unit_head', 'medical_director', 'team_lead']);
 /** The menu in its groups: where the person starts, the line of the patient, and the tools of the desk. Everything else is under All screens. */
 export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGroup[] {
   const home = homeOf(role, isDoctor); const screen = (key: string) => { const s = SCREENS.find((x) => x.key === key); return s && s.show(has, role) ? s : null; }; const boss = Boolean(role && BOSS.has(role));
-  const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }]
+  const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', short: 'Command', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }]
     : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My work', icon: 'work' }];
-  if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', icon: 'cockpit' });
+  if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', short: 'Command', icon: 'cockpit' });
   if (screen('slipping')) top.push({ key: 'slipping', href: '/slipping', label: 'Not followed up', icon: 'slipping' });
   if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });
   const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))

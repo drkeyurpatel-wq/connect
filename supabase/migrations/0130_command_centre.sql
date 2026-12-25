@@ -120,7 +120,7 @@ create or replace function crm_private.bed_days(p_centres uuid[], p_days int def
   select d.day, cap.n, (select count(*)::int from s where s.until > d.day), (select count(*)::int from p where p.f <= d.day and p.until > d.day), (select round(sum(f.n * st.left_share))::int from fresh f join stay st on st.k = d.g - f.g where f.g <= d.g) from d, cap
 $$;
 
-create or replace function crm_private.command(p_centre uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $fn$
+create or replace function crm_private.command(p_centre uuid) returns jsonb language plpgsql security definer set search_path = '' as $fn$
 declare v_c uuid[] := crm_private.my_centres('line.view', p_centre); v_m uuid[] := crm_private.my_centres('financial.view', p_centre); d0 date := crm_private.today_ist(); v jsonb;
 begin
   if cardinality(v_c) = 0 then raise exception 'You are not allowed to see the command centre' using errcode = 'insufficient_privilege'; end if;
@@ -163,8 +163,10 @@ begin
     'today', (select jsonb_agg(jsonb_build_object('code', t.code, 'name', t.name, 'unit', t.unit, 'more', t.more_is_better, 'value', z.v, 'usual', z.u, 'target', coalesce(t.target, round(z.d))) order by t.display_order)
         from (select distinct on (m.code) m.* from crm.measure_target m where m.active and m.deleted_at is null and (m.centre_id is null or (p_centre is not null and m.centre_id = p_centre)) order by m.code, m.centre_id nulls last) t
         left join lateral (select case when t.unit = 'count' then sum(dn.now_value) else round(avg(dn.now_value)) end as v, case when t.unit = 'count' then round(sum(dn.usual)) else round(avg(dn.usual)) end as u, sum(dn.usual_day) as d from dn where dn.code = t.code) z on true)) into v;
+  -- The patients named under "most likely to be lost" were seen by this person.
+  perform crm_private.log_list('command', (select array_agg((x ->> 'pid')::uuid) from jsonb_array_elements(v -> 'risky') x), p_centre);
   return v;
 end $fn$;
-create or replace function crm.command(p_centre uuid default null) returns jsonb language sql stable set search_path = '' as $$ select crm_private.command(p_centre) $$;
+create or replace function crm.command(p_centre uuid default null) returns jsonb language sql set search_path = '' as $$ select crm_private.command(p_centre) $$;
 revoke execute on function crm_private.line_day_refresh(date, date), crm_private.watch_now(uuid[]), crm_private.day_numbers(uuid[]), crm_private.bed_days(uuid[], int), crm_private.command(uuid), crm.command(uuid) from public, anon, authenticated;
 grant execute on function crm_private.command(uuid), crm.command(uuid) to authenticated, service_role;

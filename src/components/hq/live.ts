@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { poll } from '@/lib/presence';
 
 /** Keeps a board fresh: twice a minute while it is in front, at once when the person comes back to it, and after every step. */
 export function useLive<T>(url: string, first: T, seconds = 30): { data: T; load: () => Promise<void>; stale: boolean } {
   const [data, setData] = useState(first); const [stale, setStale] = useState(false); const n = useRef(0);
   const load = useCallback(async () => {
     const me = ++n.current;
-    try { const r = await fetch(url, { cache: 'no-store' }); if (me !== n.current) return; if (r.ok) { setData((await r.json()) as T); setStale(false); } else setStale(true); } catch { if (me === n.current) setStale(true); }
+    try { const r = await poll(url); if (me !== n.current) return; if (r.ok) { setData((await r.json()) as T); setStale(false); } else setStale(true); } catch { if (me === n.current) setStale(true); }
   }, [url]);
   useEffect(() => { setData(first); }, [first]);
   useEffect(() => {

@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type LaunchState = { error?: string; saved?: string };
 const uuid = z.string().uuid();
-const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for doctor launches.' : m);
+const plain = (code: string | undefined, m: string) => (code === '42501' ? 'Your role cannot do this for doctor launches.' : clean(code, m));
 
 export async function startLaunch(_p: LaunchState, f: FormData): Promise<LaunchState> {
   const p = z.object({ consultant: uuid, joining_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), note: z.string().max(500) })

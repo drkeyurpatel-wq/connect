@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { afterCall } from '@/lib/next-call';
 import { createClient } from '@/lib/supabase/server';
+import { clean } from '@/lib/plain-error';
 
 export type FollowupState = { error?: string; saved?: boolean };
 
@@ -18,7 +19,7 @@ export async function logFollowup(_prev: FollowupState, formData: FormData): Pro
   const { error } = await createClient().schema('crm').rpc('followup_log', {
     p_followup: parsed.data.id, p_outcome: parsed.data.outcome, p_note: parsed.data.note || null, p_visit_on: parsed.data.visit || null,
   });
-  if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : error.message };
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : clean(error.code, error.message) };
   revalidatePath('/followups', 'layout'); revalidatePath('/');
   redirect('/followups');
 }
@@ -35,7 +36,7 @@ export async function recordOutcome(_prev: FollowupState, formData: FormData): P
   });
   const note = String(formData.get('note') ?? '').trim().slice(0, 500);
   const { error } = await createClient().schema('crm').rpc('outcome_record', { p_followup: id.data, p_answers: answers, p_note: note || null, p_concern: formData.get('concern') === 'on' });
-  if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : error.message };
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : clean(error.code, error.message) };
   revalidatePath('/followups', 'layout'); revalidatePath('/');
   redirect(await afterCall(null));
 }
@@ -47,7 +48,7 @@ export async function makeOutcomeLink(_prev: OutcomeLinkState, formData: FormDat
   const id = z.string().uuid().safeParse(formData.get('followup_id'));
   if (!id.success) return { error: 'Open the follow-up again and retry.' };
   const { data, error } = await createClient().schema('crm').rpc('outcome_link_issue', { p_followup: id.data });
-  if (error || !data) return { error: error?.code === '42501' ? 'You are not allowed to do this for that centre.' : error?.message ?? 'Could not make the link.' };
+  if (error || !data) return { error: error?.code === '42501' ? 'You are not allowed to do this for that centre.' : error ? clean(error.code, error.message) : 'Could not make the link.' };
   const { headers } = await import('next/headers');
   const h = headers();
   const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/q/${data as string}`;
