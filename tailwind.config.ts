@@ -10,7 +10,14 @@ const config: Config = {
           DEFAULT: '#0f766e',
           fg: '#ffffff',
         },
+        // The ground behind the network line and the wall screens.
+        ink: { 950: '#04201f', 900: '#072b2a', 800: '#0c3b39', 700: '#155350', 600: '#22716c' },
+        // Everything written or prepared by the AI layer wears the blue of the Health1 logo, and nothing else does.
+        ai: { 50: '#f1f6fd', 100: '#dfeafa', 200: '#c3d8f4', 600: '#2563b8', 700: '#1d4f9c', 800: '#173f7d' },
+        line: '#e2e8ea',
+        ground: '#f3f6f6',
       },
+      fontSize: { tiny: ['11px', '15px'], grid: ['13px', '18px'] },
     },
   },
   plugins: [],
