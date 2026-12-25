@@ -30,10 +30,10 @@ export default async function CashlessRequestPage({ params }: { params: { id: st
         <p className="text-lg font-semibold"><span>{KIND[r.kind] ?? r.kind}</span><span data-keep-words>, {r.payer_name}{r.tpa_name ? `, ${r.tpa_name}` : ''}</span></p>
         <p className="text-base"><span className={r.status === 'refused' ? 'font-semibold text-red-700' : 'font-semibold text-teal-800'}>{STATUS[r.status] ?? r.status}</span>{due ? <>, <DueText due={due} /></> : null}</p>
       </HeadSlip>
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="two">
         <div className="min-w-0 space-y-6">
           {can ? <section className="rounded-lg border-2 border-teal-700 p-4"><RequestStep key={r.status} id={r.id} status={r.status} asked={r.requested_paise ? String(r.requested_paise / 100) : ''} question={r.query_text} /></section> : null}
-          {can ? <details className="rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">We do not need it any more</summary><div className="mt-4"><Withdraw id={r.id} /></div></details> : null}
+          {can ? <details className="rounded-lg border border-slate-300 bg-white p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">We do not need it any more</summary><div className="mt-4"><Withdraw id={r.id} /></div></details> : null}
           {!open ? <p className="text-base text-slate-600">This request is finished.</p> : !can ? <p className="text-base text-slate-600">The insurance desk is working on it.</p> : null}
         </div>
         <div className="min-w-0 space-y-6">

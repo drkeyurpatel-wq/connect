@@ -27,7 +27,7 @@ export type ListDef = {
   key: string;
   title: string;
   intro: string;
-  group: 'Hospital and beds' | 'Doctors and staff' | 'OPD and tests' | 'Surgery and stay' | 'After going home' | 'How work is passed on' | 'Words and messages';
+  group: 'Hospital and beds' | 'Doctors and staff' | 'OPD and tests' | 'Surgery and stay' | 'After going home' | 'How work is passed on' | 'AI and targets' | 'Words and messages';
   table: string;
   permission: 'masters.manage' | 'staff.manage' | 'journey.manage';
   orderBy: string;
@@ -574,6 +574,45 @@ export const LISTS: ListDef[] = [
     fields: [{ name: 'name', label: 'Rule', type: 'text', required: true }, { name: 'days', label: 'Days', type: 'number', required: true, min: 0, max: 365 }],
   },
   {
+    key: 'ai-rules', title: 'What the AI prepares', group: 'AI and targets', table: 'ai_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
+    intro: 'The steps the AI prepares for a person to approve, and after how long. Switch one off to stop it everywhere. An agent can be switched off for one hospital on the AI desk.',
+    columns: ['name', 'what', 'wait_hours', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'what', label: 'When and what', type: 'text', required: true },
+      { name: 'wait_hours', label: 'Hours to wait first', type: 'number', required: true, min: 0, max: 720, help: 'So that the desk can do it itself. 0 means at once.' },
+      { name: 'min_risk', label: 'Only from this risk upwards', type: 'number', required: true, min: 0, max: 100, help: '0 means for everybody.' },
+      { name: 'repeat_days', label: 'Days before it may be prepared again', type: 'number', required: true, min: 0, max: 90 }, order, active,
+    ],
+  },
+  {
+    key: 'risk-rules', title: 'What raises the risk of losing a patient', group: 'AI and targets', table: 'risk_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
+    intro: 'The risk of a patient is the sum of these points, from 0 to 99, and always shows its reasons. A rule with points below 0 makes the risk smaller.',
+    columns: ['name', 'max_points', 'active'],
+    fields: [
+      { name: 'name', label: 'Rule', type: 'text', required: true }, { name: 'reason', label: 'What staff read as the reason', type: 'text', required: true, help: '{n} is replaced by the number, for example days or calls.' },
+      { name: 'advice', label: 'What to do about it', type: 'text' }, { name: 'max_points', label: 'Most points it can give', type: 'number', required: true, min: 0, max: 60 }, order, active,
+    ],
+  },
+  {
+    key: 'warnings', title: 'Warnings on the command centre', group: 'AI and targets', table: 'watch_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
+    intro: 'When the AI watch speaks up. {n} is the number of patients or beds, {x} is the limit below.',
+    columns: ['name', 'limit_value', 'at_least', 'active'],
+    fields: [
+      { name: 'name', label: 'Words', type: 'text', required: true }, { name: 'name_one', label: 'Words for one patient', type: 'text' }, { name: 'advice', label: 'What to do about it', type: 'text' },
+      { name: 'limit_value', label: 'Limit', type: 'number', required: true, min: 0, max: 100000, help: 'In the unit named in the words: minutes, hours, days or beds.' },
+      { name: 'at_least', label: 'Only from this many', type: 'number', required: true, min: 0, max: 1000 }, { name: 'serious', label: 'Serious (shown in red)', type: 'boolean' }, order, active,
+    ],
+  },
+  {
+    key: 'targets', title: 'Targets of the day', group: 'AI and targets', table: 'measure_target', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
+    intro: 'What the hospital wants to reach. The numbers on the command centre and the boards turn amber and red against these.',
+    columns: ['name', 'target', 'unit', 'active'],
+    fields: [
+      { name: 'name', label: 'Measure', type: 'text', required: true }, { name: 'unit', label: 'Counted in', type: 'select', required: true, options: [{ value: 'count', label: 'Patients' }, { value: 'minutes', label: 'Minutes' }, { value: 'percent', label: 'Per cent' }] },
+      { name: 'target', label: 'Target', type: 'number', min: 0, max: 100000, help: 'Leave empty to compare with the usual day of the last week.' }, order, active,
+    ],
+  },
+  {
     key: 'line-stops', title: 'The nine stops of a patient', group: 'How work is passed on', table: 'line_stop', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
     intro: 'What the stops on the line are called, from the first enquiry to the last follow-up.',
     columns: ['name', 'help'],
@@ -710,6 +749,7 @@ export const LIST_GROUPS: { name: ListDef['group']; help: string }[] = [
   { name: 'Surgery and stay', help: 'Prices, insurers, papers before admission, discharge steps' },
   { name: 'After going home', help: 'Follow-up calls, feedback, leaflets, loyalty cards' },
   { name: 'How work is passed on', help: 'Who does what, how fast, and what happens by itself' },
+  { name: 'AI and targets', help: 'What the AI prepares, what raises the risk of losing a patient, warnings and targets' },
   { name: 'Words and messages', help: 'Messages to patients, words on screen, call scripts' },
 ];
 

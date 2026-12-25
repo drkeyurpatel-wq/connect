@@ -27,6 +27,8 @@ const WATCH_AT: Record<string, string> = {
   CRITICAL_UNSEEN: '/diagnostics?stage=doctor', PROBLEM_AT_HOME: '/followups?stage=problem', ICU_FULL: '/beds', THEATRE_LATE: '/ot', HOME_STUCK: '/discharge?view=late', SURGERY_QUIET: '/cases?view=high', INSURER_SLOW: '/cashless?stage=sent&view=late', TEST_WAITING: '/diagnostics?view=late',
   OPD_WAITING: '/opd', FIRST_CALL_SLOW: '/leads?stage=new&view=late', BED_DIRTY: '/beds',
 };
+/** Rows of the targets list that only colour the table; they are not a result of the day. */
+const LIMITS = new Set(['LOST', 'BEDS_TAKEN', 'THEATRE_LATE']);
 /** How much loss between two stops is usual before it is drawn in red, in per cent. */
 const ALLOW: Partial<Record<StopKey, number>> = { enquiry: 35, appointment: 20, tests: 20, surgery: 30 };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -48,6 +50,7 @@ function grouped(watch: Watch[]) {
 export async function Command({ centre, name, wall, money }: { centre: string | null; name: string; wall?: boolean; money: boolean }) {
   const { data, error } = await createClient().schema('crm').rpc('command', { p_centre: centre }); const d = data as CommandData | null;
   if (error || !d) return <Failed />;
+  const goal = (code: string, usual: number) => d.today.find((g) => g.code === code)?.target ?? usual; const lim = { call: goal('FIRST_CALL', 10), opd: goal('OPD_WAIT', 25), beds: goal('BEDS_TAKEN', 90) / 100, lost: goal('LOST', 30), ot: goal('THEATRE_LATE', 2) }; const today = d.today.filter((g) => !LIMITS.has(g.code));
   const watch = grouped(d.watch); const now = Date.parse(d.at); const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const stations = STOPS.map((s) => ({ key: s.key, label: s.label, n: d.stops[s.key]?.n ?? 0, late: d.stops[s.key]?.late ?? 0, href: wall ? undefined : s.key === 'opd' ? '/opd?list=1' : s.href, loss: d.lost[s.key] ?? undefined, allow: ALLOW[s.key] }));
   const short = d.beds.find((b) => b.stays + b.planned + b.usual > b.cap); const one = d.hospitals.length === 1 ? d.hospitals[0] : null;
@@ -70,15 +73,15 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
       </section>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_330px]">
-        {one ? <div className="flex flex-col gap-3"><OneHospital h={one} money={money} />{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
+        {one ? <div className="flex flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
           <Panel className="flex flex-col">
             <PanelHead title="Hospitals" note="Red and amber are off target. Tap a hospital to see only that one." />
             <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-grid tabular-nums">
               <thead><tr className="border-b border-line text-left text-xs text-slate-500"><th className="py-1.5 pl-3 font-medium">Hospital</th>{['Enquiries', 'First call', 'OPD wait', 'Tests open', 'No date yet', 'Insurer', 'Recovery', 'Beds taken', 'Theatre', 'Lost, 30 days'].map((c, i) => <th key={c} className={cx('px-1.5 text-right font-medium', i === 9 && 'pr-3')}>{c}</th>)}</tr></thead>
               <tbody>{d.hospitals.map((h) => {
-                const full = h.beds.total ? h.beds.taken / h.beds.total : 0; const lateShare = (x: N): Tone => (x.n > 0 && x.late / x.n > 0.5 ? 'bad' : x.n > 0 && x.late / x.n > 0.33 ? 'warn' : 'none'); const status: Tone = h.theatre.late > 2 || full > 0.95 || (h.lost ?? 0) > 36 ? 'bad' : (h.lost ?? 0) > 30 || (h.opd_wait ?? 0) > 25 ? 'warn' : 'good'; const trend = h.trend.filter((x): x is number => x !== null);
+                const full = h.beds.total ? h.beds.taken / h.beds.total : 0; const lateShare = (x: N): Tone => (x.n > 0 && x.late / x.n > 0.5 ? 'bad' : x.n > 0 && x.late / x.n > 0.33 ? 'warn' : 'none'); const status: Tone = h.theatre.late > lim.ot || full > lim.beds + 0.05 || (h.lost ?? 0) > lim.lost * 1.2 ? 'bad' : (h.lost ?? 0) > lim.lost || (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'good'; const trend = h.trend.filter((x): x is number => x !== null);
                 const cells: { v: string; sub?: string; t?: Tone }[] = [
-                  { v: String(h.enquiry.n), sub: h.enquiry.late ? `${h.enquiry.late} late` : undefined, t: lateShare(h.enquiry) }, { v: h.first_call === null ? '–' : mins(h.first_call), t: (h.first_call ?? 0) > 20 ? 'bad' : (h.first_call ?? 0) > 10 ? 'warn' : 'none' }, { v: h.opd_wait === null ? '–' : mins(h.opd_wait), t: (h.opd_wait ?? 0) > 40 ? 'bad' : (h.opd_wait ?? 0) > 25 ? 'warn' : 'none' },
+                  { v: String(h.enquiry.n), sub: h.enquiry.late ? `${h.enquiry.late} late` : undefined, t: lateShare(h.enquiry) }, { v: h.first_call === null ? '–' : mins(h.first_call), t: (h.first_call ?? 0) > lim.call * 2 ? 'bad' : (h.first_call ?? 0) > lim.call ? 'warn' : 'none' }, { v: h.opd_wait === null ? '–' : mins(h.opd_wait), t: (h.opd_wait ?? 0) > lim.opd * 1.6 ? 'bad' : (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'none' },
                   { v: String(h.tests.n), sub: h.tests.late ? `${h.tests.late} late` : undefined, t: lateShare(h.tests) }, { v: String(h.undated.n), sub: money && h.undated.value ? formatRupeesShort(h.undated.value) : h.undated.late ? `${h.undated.late} late` : undefined, t: lateShare(h.undated) },
                   { v: String(h.insurance.n), sub: h.insurance.late ? `${h.insurance.late} late` : undefined, t: lateShare(h.insurance) }, { v: String(h.followup.n), sub: h.followup.late ? `${h.followup.late} late` : undefined, t: lateShare(h.followup) },
                 ];
@@ -86,9 +89,9 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
                   <HospitalRow key={h.id} id={h.id} off={wall}>
                     <td className="py-1.5 pl-3"><span className="flex items-center gap-2"><span className={cx('h-8 w-1 rounded-full', status === 'bad' ? 'bg-red-600' : status === 'warn' ? 'bg-amber-500' : 'bg-emerald-600')} aria-hidden /><span><span className="block font-semibold" data-keep-words>{place(h.name)}</span><span className="block text-tiny text-slate-500"><span data-keep-words>{h.late}</span> <span>late in all</span></span></span></span></td>
                     {cells.map((c, i) => <td key={i} className="px-1.5 text-right"><span className={cx('inline-block rounded px-1.5 py-0.5 leading-tight', c.t === 'bad' ? 'bg-red-50 font-semibold text-red-700' : c.t === 'warn' ? 'bg-amber-50 font-semibold text-amber-800' : '')}>{c.v}{c.sub ? <span className={cx('block text-tiny font-normal', c.t === 'bad' || c.t === 'warn' ? '' : 'text-slate-500')}>{c.sub}</span> : null}</span></td>)}
-                    <td className="px-1.5"><span className="flex items-center justify-end gap-1.5"><span className="text-right">{h.beds.taken} / {h.beds.total}</span><Meter v={full * 100} tone={full > 0.95 ? 'bad' : full > 0.88 ? 'warn' : 'none'} className="w-10" /></span></td>
-                    <td className="px-1.5 text-right"><span className={cx('inline-block rounded px-1.5 py-0.5 leading-tight', h.theatre.late > 2 ? 'bg-red-50 font-semibold text-red-700' : h.theatre.late > 0 ? 'bg-amber-50 font-semibold text-amber-800' : '')}>{h.theatre.done} / {h.theatre.total}{h.theatre.late ? <span className="block text-tiny font-normal">{h.theatre.late} late</span> : null}</span></td>
-                    <td className="pl-1.5 pr-3"><span className="flex items-center justify-end gap-2">{trend.length > 1 ? <Spark points={trend} tone={(h.lost ?? 0) > 36 ? 'red' : 'teal'} w={44} h={20} /> : null}<span className={cx('w-8 text-right font-semibold', (h.lost ?? 0) > 36 && 'text-red-700')}>{h.lost === null ? '–' : `${h.lost}%`}</span></span></td>
+                    <td className="px-1.5"><span className="flex items-center justify-end gap-1.5"><span className="text-right">{h.beds.taken} / {h.beds.total}</span><Meter v={full * 100} tone={full > lim.beds + 0.05 ? 'bad' : full > lim.beds ? 'warn' : 'none'} className="w-10" /></span></td>
+                    <td className="px-1.5 text-right"><span className={cx('inline-block rounded px-1.5 py-0.5 leading-tight', h.theatre.late > lim.ot ? 'bg-red-50 font-semibold text-red-700' : h.theatre.late > 0 ? 'bg-amber-50 font-semibold text-amber-800' : '')}>{h.theatre.done} / {h.theatre.total}{h.theatre.late ? <span className="block text-tiny font-normal">{h.theatre.late} late</span> : null}</span></td>
+                    <td className="pl-1.5 pr-3"><span className="flex items-center justify-end gap-2">{trend.length > 1 ? <Spark points={trend} tone={(h.lost ?? 0) > lim.lost * 1.2 ? 'red' : 'teal'} w={44} h={20} /> : null}<span className={cx('w-8 text-right font-semibold', (h.lost ?? 0) > lim.lost * 1.2 && 'text-red-700')}>{h.lost === null ? '–' : `${h.lost}%`}</span></span></td>
                   </HospitalRow>);
               })}</tbody>
             </table></div>
@@ -118,7 +121,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
         </Panel>
         <Panel>
           <PanelHead title="Today against target" icon={Target}>{wall ? null : <Link href="/settings/targets" className={btn('quiet')}>Targets</Link>}</PanelHead>
-          <ul className="divide-y divide-line text-grid">{d.today.map((g) => {
+          <ul className="divide-y divide-line text-grid">{today.map((g) => {
             const p = g.value === null || !g.target ? 0 : g.more ? (g.value / g.target) * 100 : g.value === 0 ? 100 : (g.target / g.value) * 100; const day = Math.min(1, Math.max(0.15, ((now + 330 * 60_000) % 86_400_000 / 3_600_000 - 9) / 10)); const fair = g.unit === 'count' ? p / day : p;
             const change = g.value !== null && g.usual ? Math.round(((g.value - g.usual) / g.usual) * 100) : null;
             return <li key={g.code} className="flex items-center gap-2 px-3 py-[7px]"><span className="min-w-0 flex-1 truncate">{g.name}</span><Meter v={p} tone={g.value === null ? 'none' : fair >= 95 ? 'good' : fair >= 75 ? 'warn' : 'bad'} className="w-[48px] shrink-0" /><b className="w-[58px] text-right font-semibold tabular-nums" data-keep-words>{goalText(g, g.value)}</b><span className="w-16 text-right text-xs text-slate-500" data-keep-words>{g.target === null ? '' : `/ ${goalText(g, g.target)}`}</span><span className="w-[48px] text-right">{change !== null && Math.abs(change) < 1000 ? <Delta v={change} upIsGood={g.more} /> : null}</span></li>;
@@ -148,17 +151,17 @@ function Big({ v, what, red, href }: { v: string; what: string; red?: boolean; h
 }
 
 /** The same figures for one hospital, as a row of tiles instead of a table with one line. */
-function OneHospital({ h, money }: { h: Hospital; money: boolean }) {
+function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: { call: number; opd: number; beds: number; lost: number; ot: number } }) {
   const full = h.beds.total ? (h.beds.taken / h.beds.total) * 100 : 0; const trend = h.trend.filter((x): x is number => x !== null);
   const t: { l: string; v: string; s: React.ReactNode; tone?: Tone; href: string }[] = [
-    { l: 'Time to first call', v: h.first_call === null ? '–' : mins(h.first_call), s: `${h.enquiry.n} enquiries open`, tone: (h.first_call ?? 0) > 10 ? 'warn' : 'none', href: '/leads' }, { l: 'Wait in OPD', v: h.opd_wait === null ? '–' : mins(h.opd_wait), s: `${h.opd.n} patients in OPD`, tone: (h.opd_wait ?? 0) > 25 ? 'warn' : 'none', href: '/opd' },
+    { l: 'Time to first call', v: h.first_call === null ? '–' : mins(h.first_call), s: `${h.enquiry.n} enquiries open`, tone: (h.first_call ?? 0) > lim.call * 2 ? 'bad' : (h.first_call ?? 0) > lim.call ? 'warn' : 'none', href: '/leads' }, { l: 'Wait in OPD', v: h.opd_wait === null ? '–' : mins(h.opd_wait), s: `${h.opd.n} patients in OPD`, tone: (h.opd_wait ?? 0) > lim.opd * 1.6 ? 'bad' : (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'none', href: '/opd' },
     { l: 'Tests not done', v: String(h.tests.n), s: `${h.tests.late} late`, tone: h.tests.late * 2 > h.tests.n ? 'bad' : 'none', href: '/diagnostics' }, { l: 'Surgery without a date', v: String(h.undated.n), s: money && h.undated.value ? formatRupeesShort(h.undated.value) : `${h.undated.late} late`, tone: h.undated.late * 2 > h.undated.n ? 'bad' : 'none', href: '/cases' },
-    { l: 'Insurance requests', v: String(h.insurance.n), s: `${h.insurance.late} late`, tone: h.insurance.late * 2 > h.insurance.n ? 'bad' : 'none', href: '/cashless' }, { l: 'Beds taken', v: `${h.beds.taken} / ${h.beds.total}`, s: `${h.beds.cleaning} being cleaned`, tone: full > 95 ? 'bad' : full > 88 ? 'warn' : 'none', href: '/beds' },
-    { l: 'Operations today', v: `${h.theatre.done} / ${h.theatre.total}`, s: h.theatre.late ? `${h.theatre.late} late` : 'on time', tone: h.theatre.late > 2 ? 'bad' : h.theatre.late > 0 ? 'warn' : 'none', href: '/ot' }, { l: 'Recovery at home', v: String(h.followup.n), s: `${h.followup.late} late`, tone: h.followup.late * 3 > h.followup.n ? 'bad' : 'none', href: '/followups' },
+    { l: 'Insurance requests', v: String(h.insurance.n), s: `${h.insurance.late} late`, tone: h.insurance.late * 2 > h.insurance.n ? 'bad' : 'none', href: '/cashless' }, { l: 'Beds taken', v: `${h.beds.taken} / ${h.beds.total}`, s: `${h.beds.cleaning} being cleaned`, tone: full > lim.beds * 100 + 5 ? 'bad' : full > lim.beds * 100 ? 'warn' : 'none', href: '/beds' },
+    { l: 'Operations today', v: `${h.theatre.done} / ${h.theatre.total}`, s: h.theatre.late ? `${h.theatre.late} late` : 'on time', tone: h.theatre.late > lim.ot ? 'bad' : h.theatre.late > 0 ? 'warn' : 'none', href: '/ot' }, { l: 'Recovery at home', v: String(h.followup.n), s: `${h.followup.late} late`, tone: h.followup.late * 3 > h.followup.n ? 'bad' : 'none', href: '/followups' },
   ];
   return (
     <Panel>
-      <PanelHead title="This hospital" note="Tap a number to open its patients.">{trend.length > 1 ? <span className="flex items-center gap-2 text-xs text-slate-600"><span>Lost in 30 days</span><Spark points={trend} tone={(h.lost ?? 0) > 36 ? 'red' : 'teal'} w={60} h={20} /><b className={cx('text-grid font-semibold tabular-nums', (h.lost ?? 0) > 36 ? 'text-red-700' : 'text-slate-900')}>{h.lost}%</b></span> : null}</PanelHead>
+      <PanelHead title="This hospital" note="Tap a number to open its patients.">{trend.length > 1 ? <span className="flex items-center gap-2 text-xs text-slate-600"><span>Lost in 30 days</span><Spark points={trend} tone={(h.lost ?? 0) > lim.lost * 1.2 ? 'red' : 'teal'} w={60} h={20} /><b className={cx('text-grid font-semibold tabular-nums', (h.lost ?? 0) > lim.lost * 1.2 ? 'text-red-700' : 'text-slate-900')}>{h.lost}%</b></span> : null}</PanelHead>
       <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">{t.map((x) => <li key={x.l} className="bg-white"><Link href={x.href} className="block px-3 py-3 hover:bg-slate-50"><span className="block text-xs text-slate-600">{x.l}</span><span className={cx('block text-xl font-semibold tracking-tight tabular-nums', x.tone === 'bad' ? 'text-red-700' : x.tone === 'warn' ? 'text-amber-800' : '')} data-keep-words>{x.v}</span><span className="block text-xs text-slate-500">{x.s}</span></Link></li>)}</ul>
     </Panel>
   );

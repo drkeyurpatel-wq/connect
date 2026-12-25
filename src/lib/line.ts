@@ -3,10 +3,10 @@
  * only says what a stop and a stage are called, where the list of a stop lives, and which columns it shows.
  */
 export type StopKey = 'enquiry' | 'appointment' | 'opd' | 'tests' | 'surgery' | 'insurance' | 'bed' | 'theatre' | 'home' | 'followup';
-export type ListKey = StopKey | 'mine' | 'late' | 'risk';
+export type ListKey = StopKey | 'arrivals' | 'mine' | 'late' | 'risk';
 export type ColKey = 'risk' | 'ticket' | 'patient' | 'what' | 'where' | 'next' | 'when' | 'since' | 'due' | 'payer' | 'value';
 type Stage = { code: string; label: string };
-export type StopDef = { key: StopKey; label: string; title: string; none: string; href: string; icon: string; stages: Stage[]; cols: ColKey[]; when?: string };
+export type StopDef<K extends string = StopKey> = { key: K; label: string; title: string; none: string; href: string; icon: string; stages: Stage[]; cols: ColKey[]; when?: string };
 
 export const STOPS: StopDef[] = [
   { key: 'enquiry', label: 'Enquiries', title: 'Enquiries', none: 'No open enquiry here.', href: '/leads', icon: 'leads', cols: ['risk', 'patient', 'what', 'where', 'next', 'due', 'since'],
@@ -30,7 +30,10 @@ export const STOPS: StopDef[] = [
   { key: 'followup', label: 'Recovery', title: 'Recovery at home', none: 'Nothing is due.', href: '/followups', icon: 'followups', when: 'Due on', cols: ['risk', 'patient', 'what', 'where', 'when', 'next', 'due'],
     stages: [{ code: 'problem', label: 'Has a problem' }, { code: 'unreached', label: 'Not reached' }, { code: 'call', label: 'Call' }, { code: 'visit', label: 'Visit' }, { code: 'homecare', label: 'Care at home' }] },
 ];
-export const stopOf = (key: string | null | undefined) => STOPS.find((s) => s.key === key);
+/** A list that takes patients from two stops: those who are to come in, and those who are here and have no bed yet. */
+export const ARRIVALS: StopDef<'arrivals'> = { key: 'arrivals', label: 'Coming in', title: 'Coming in', none: 'Nobody is coming in today or in the next two days.', href: '/admissions', icon: 'arrivals', when: 'Expected', cols: ['patient', 'what', 'where', 'when', 'payer', 'next', 'due'],
+  stages: [{ code: 'arrived', label: 'Arrived, no bed' }, { code: 'to_ward', label: 'On the way to the ward' }, { code: 'ready', label: 'Papers ready' }, { code: 'dated', label: 'Papers open' }, { code: 'missed', label: 'Did not come in' }] };
+export const stopOf = (key: string | null | undefined): StopDef<string> | undefined => (key === 'arrivals' ? ARRIVALS : STOPS.find((s) => s.key === key));
 export const placeOnLine = (key: string) => STOPS.findIndex((s) => s.key === key);
 export const stageLabel = (stop: string, stage: string): string => stopOf(stop)?.stages.find((s) => s.code === stage)?.label ?? stopOf(stop)?.label ?? 'Other work';
 
@@ -65,7 +68,7 @@ export function writeParams(p: QueueParams, extra: Record<string, string | null 
   const s = u.toString(); return s ? `?${s}` : '';
 }
 /** The first sort of a list: by who needs us first, or by the clock where the day has an order of its own. */
-export const firstSort = (list: ListKey): { sort: string; up: boolean } => (list === 'theatre' || list === 'appointment' ? { sort: 'plan', up: true } : list === 'opd' ? { sort: 'since', up: true } : { sort: 'ai', up: false });
+export const firstSort = (list: ListKey): { sort: string; up: boolean } => (list === 'theatre' || list === 'appointment' ? { sort: 'plan', up: true } : list === 'arrivals' ? { sort: 'flow', up: true } : list === 'opd' ? { sort: 'since', up: true } : { sort: 'ai', up: false });
 /** Which column a heading sorts by, and whether its first press goes up. */
 export const SORT_OF: Partial<Record<ColKey, { key: string; up: boolean }>> = { risk: { key: 'risk', up: false }, patient: { key: 'name', up: true }, where: { key: 'stage', up: true }, when: { key: 'plan', up: true }, since: { key: 'since', up: true }, due: { key: 'due', up: true }, value: { key: 'value', up: false } };
 

@@ -48,7 +48,7 @@ export function Slip({ stub, children, side, action, below, id, marked, group }:
   return (
     <li id={id} data-group={group} className={`slip scroll-mt-24 ${marked ? 'ring-2 ring-teal-700' : ''}`}>
       {stub}
-      <div className="min-w-0 flex-1 p-3 sm:px-4">
+      <div className="min-w-0 flex-1 p-3 sm:px-4 lg:px-3 lg:py-1.5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">{children}</div>
           {side ? <div className="min-w-0 flex-1 text-base sm:max-w-[13rem] sm:flex-none sm:text-right">{side}</div> : null}

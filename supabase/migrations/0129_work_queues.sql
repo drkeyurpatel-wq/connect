@@ -72,7 +72,7 @@ declare
   v_me uuid := crm_private.current_staff_id(); v_own uuid := crm_private.own_consultant_id(); v_end timestamptz := (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata'; v jsonb; v_people uuid[]; v_ids uuid[]; v_export boolean := coalesce((p ->> 'export')::boolean, false);
 begin
   if v_me is null then raise exception 'Sign in first' using errcode = 'insufficient_privilege'; end if;
-  if v_stop <> 'mine' and not exists (select 1 from crm_private.my_stops(v_centre) s where s.stop = v_stop or (v_stop in ('late', 'risk') and s.stop not in ('money', 'contact'))) then raise exception 'You are not allowed to see this list' using errcode = 'insufficient_privilege'; end if;
+  if v_stop <> 'mine' and not exists (select 1 from crm_private.my_stops(v_centre) s where s.stop = case when v_stop = 'arrivals' then 'bed' else v_stop end or (v_stop in ('late', 'risk') and s.stop not in ('money', 'contact'))) then raise exception 'You are not allowed to see this list' using errcode = 'insufficient_privilege'; end if;
   if v_stop = 'mine' and not exists (select 1 from crm.centre c where c.deleted_at is null and (v_centre is null or c.id = v_centre) and crm_private.has_role(v_role, c.id)) then raise exception 'You do not have this role here' using errcode = 'insufficient_privilege'; end if;
   if v_export then if not crm_private.can_any('export.bulk') then raise exception 'You are not allowed to download lists' using errcode = 'insufficient_privilege'; end if; v_size := 5000; v_page := 0; end if;
   if v_q is not null then
@@ -81,8 +81,9 @@ begin
   with st as materialized (select * from crm_private.my_stops(v_centre)),
   src as materialized (
     select l.kind, l.subject_id, l.person_id, l.centre_id, l.stop, l.stage, l.what, l.consultant_id, l.doctor, l.speciality_id, l.payer_type, l.payer_id, l.value_paise, l.state, l.state_on, l.plan_on, l.at, l.since, l.stage_since, l.ticket, l.task_id, l.task_code, l.desk_id, l.staff_id, l.due_at, l.late_from, l.nobody, l.attempts, l.last_contact_at, l.risk, l.reasons, null::text as tab, null::text as up_from, true as own
-    from crm.line_row l join st on st.stop = l.stop and l.centre_id = any (st.centres)
-    where v_stop <> 'mine' and l.open and not l.is_training and (l.stop = v_stop or (v_stop = 'late' and (l.nobody or l.late_from < now())) or (v_stop = 'risk' and l.risk >= 60)) and (v_own is null or l.person_id in (select crm_private.own_patient_ids()))
+    from crm.line_row l join st on st.stop = case when v_stop = 'arrivals' then 'bed' else l.stop end and l.centre_id = any (st.centres)
+    where v_stop <> 'mine' and l.open and not l.is_training and (l.stop = v_stop
+        or (v_stop = 'arrivals' and ((l.stop = 'bed' and l.stage in ('arrived', 'to_ward')) or (l.stop = 'surgery' and l.stage in ('dated', 'ready', 'missed') and l.plan_on <= v_d0 + 2))) or (v_stop = 'late' and (l.nobody or l.late_from < now())) or (v_stop = 'risk' and l.risk >= 60)) and (v_own is null or l.person_id in (select crm_private.own_patient_ids()))
     union all
     select coalesce(l.kind, 'task'), case when l.id is null then k.id else l.subject_id end, k.person_id, k.centre_id, coalesce(l.stop, tt.stop_code, 'other'), coalesce(l.stage, tt.code), coalesce(l.what, crm_private.task_detail(tt.code, k.subject_type, k.subject_id, k.person_id, k.title)), l.consultant_id, l.doctor, l.speciality_id, l.payer_type, l.payer_id, l.value_paise, l.state, l.state_on, l.plan_on, l.at, l.since, l.stage_since, l.ticket,
       k.id, tt.code, k.owner_role_id, k.owner_staff_id, k.due_at, k.due_at, false, k.attempts, l.last_contact_at, coalesce(l.risk, 0), coalesce(l.reasons, '[]'::jsonb), m.tab, m.up_from, m.own
@@ -99,7 +100,7 @@ begin
   f as materialized (select * from w where v_stage is null or w.stage = any (string_to_array(v_stage, ',')) or w.stop = v_stage),
   pg as materialized (
     select f.*, pe.full_name, pe.health1_id, pe.date_of_birth, pe.gender, pe.preferred_language from f left join crm.person pe on pe.id = f.person_id
-    order by case when v_sort = 'ai' then f.score end desc nulls last, case when v_sort = 'risk' and not v_up then f.risk end desc nulls last, case when v_sort = 'risk' and v_up then f.risk end, case when v_sort = 'name' and not v_up then pe.full_name end desc nulls last, case when v_sort = 'name' and v_up then pe.full_name end,
+    order by case when v_sort = 'flow' then case f.stage when 'arrived' then 0 when 'to_ward' then 1 when 'missed' then 3 else 2 end end, case when v_sort = 'flow' and f.stop <> 'bed' then f.plan_on end, case when v_sort = 'flow' then f.since end, case when v_sort = 'ai' then f.score end desc nulls last, case when v_sort = 'risk' and not v_up then f.risk end desc nulls last, case when v_sort = 'risk' and v_up then f.risk end, case when v_sort = 'name' and not v_up then pe.full_name end desc nulls last, case when v_sort = 'name' and v_up then pe.full_name end,
       case when v_sort = 'due' and v_up then coalesce(f.due_at, f.late_from) end nulls last, case when v_sort = 'due' and not v_up then coalesce(f.due_at, f.late_from) end desc nulls last, case when v_sort = 'value' and not v_up then f.value_paise end desc nulls last, case when v_sort = 'value' and v_up then f.value_paise end nulls last,
       case when v_sort = 'stage' and v_up then f.stage end, case when v_sort = 'stage' and not v_up then f.stage end desc, case when v_sort = 'since' and v_up then f.since end nulls last, case when v_sort = 'since' and not v_up then f.since end desc nulls last, case when v_sort = 'plan' and v_up then coalesce(f.at, f.plan_on::timestamptz) end nulls last, case when v_sort = 'plan' and not v_up then coalesce(f.at, f.plan_on::timestamptz) end desc nulls last, f.risk desc, f.subject_id
     limit v_size offset v_page * v_size)

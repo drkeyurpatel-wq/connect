@@ -8,7 +8,7 @@ import { Queue } from './Queue';
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TITLES: Record<'mine' | 'late' | 'risk', [string, string]> = { mine: ['My queue', 'Nothing is waiting for you.'], late: ['Not followed up', 'Every patient has been followed up.'], risk: ['Most likely to be lost', 'Nobody is at high risk.'] };
+const TITLES: Record<'mine' | 'late' | 'risk', [string, string]> = { mine: ['My work', 'Nothing is waiting for you.'], late: ['Not followed up', 'Every patient has been followed up.'], risk: ['Most likely to be lost', 'Nobody is at high risk.'] };
 
 /** A work queue as a screen: the first page comes with the screen, everything after that is fetched by the list itself. */
 export async function QueuePage({ list, params, actions, above }: { list: ListKey; params: SearchParams; actions?: (has: (p: string) => boolean) => React.ReactNode; above?: React.ReactNode }) {

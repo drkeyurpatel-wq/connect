@@ -18,7 +18,7 @@ const all = () => true;
 
 export const SCREENS: Screen[] = [
   { key: 'work', href: '/work', label: 'My work', help: 'What is waiting for you, most urgent first.', area: 'patients', icon: 'work', show: (_h, role) => role !== 'security' },
-  { key: 'road', href: '/road', label: 'Hospital now', help: 'Where every patient is, and what is late.', area: 'patients', icon: 'road', show: any('line.view') },
+  { key: 'road', href: '/road', label: 'Command centre', help: 'Where every patient is, what is late, and what the AI warns about.', area: 'patients', icon: 'road', show: any('line.view') },
   { key: 'slipping', href: '/slipping', label: 'Not followed up', help: 'Patients with something late, or with nobody looking after them.', area: 'patients', icon: 'slipping', show: any('line.view') },
   { key: 'ai', href: '/ai', label: 'AI desk', help: 'Messages, calls and other steps the AI has prepared. You decide.', area: 'patients', icon: 'ai', show: (has, role) => role !== 'security' && ['contact.view', 'admission.manage', 'stay.plan', 'journey.manage'].some(has) },
   { key: 'leaks', href: '/leaks', label: 'Where we lose patients', help: 'Tests, operations and visits that were advised but not done, with the reasons.', area: 'patients', icon: 'leaks', show: any('leak.view') },
@@ -110,7 +110,7 @@ const LABELS: Record<string, Partial<Record<string, string>>> = {
 
 /** Names that fit under a picture on the bar of a phone. */
 const SHORT: Record<string, string> = {
-  'Calls to make': 'Calls', 'Hospital now': 'Hospital', 'Not followed up': 'Late', 'Where we lose patients': 'Losses', 'Find a patient': 'Find', 'Find or add a patient': 'Find', 'Call scripts': 'Scripts', 'Call scripts and rules': 'Scripts',
+  'Calls to make': 'Calls', 'Command centre': 'Centre', 'Not followed up': 'Late', 'Where we lose patients': 'Losses', 'Find a patient': 'Find', 'Find or add a patient': 'Find', 'Call scripts': 'Scripts', 'Call scripts and rules': 'Scripts',
   'Surgery patients': 'Surgery', 'Patients in bed': 'In bed', 'Package prices': 'Prices', 'Referring doctors': 'Doctors', Appointments: 'Bookings',
 };
 
@@ -154,8 +154,8 @@ const BOSS = new Set(['cmd', 'unit_head', 'medical_director', 'team_lead']);
 /** The menu in its groups: where the person starts, the line of the patient, and the tools of the desk. Everything else is under All screens. */
 export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGroup[] {
   const home = homeOf(role, isDoctor); const screen = (key: string) => { const s = SCREENS.find((x) => x.key === key); return s && s.show(has, role) ? s : null; }; const boss = Boolean(role && BOSS.has(role));
-  const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My queue', icon: 'work' }]
-    : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My queue', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My queue', icon: 'work' }];
+  const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }]
+    : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My work', icon: 'work' }];
   if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', icon: 'cockpit' });
   if (screen('slipping')) top.push({ key: 'slipping', href: '/slipping', label: 'Not followed up', icon: 'slipping' });
   if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });

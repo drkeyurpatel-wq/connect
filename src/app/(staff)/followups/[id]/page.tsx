@@ -17,7 +17,7 @@ type Row = {
 };
 type Scored = { score: number; answers: Record<string, number | boolean>; taken_by_name: string | null };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const box = 'rounded-lg border border-slate-300 p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold';
+const box = 'rounded-lg border border-slate-300 bg-white p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold';
 const said = (r: { status: string; outcome: string | null }) => (r.status === 'due' ? 'Not done yet' : r.status === 'missed' ? 'Not reached after 3 tries' : r.status === 'cancelled' ? 'Not coming' : FOLLOWUP_SAID[r.outcome ?? ''] ?? 'Closed');
 
 /** One follow-up: the next step, what was said, and the patient's other follow-ups. */
@@ -53,7 +53,7 @@ export default async function FollowupPage({ params }: { params: { id: string } 
         {due ? <p className="text-base">{task ? <DueText due={dueOf(task.due_at, task.colour)} /> : <span className={late ? 'font-semibold text-red-700' : 'font-medium'}><span>{late ? 'Was due' : 'Due'}</span> {dayWord(f.due_on)}</span>}{f.attempts > 0 ? <span className="font-medium text-amber-800">, <span>no answer so far, tried</span> {f.attempts}</span> : null}</p> : null}
       </HeadSlip>
 
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="two">
         <section className="min-w-0 space-y-5">
           {can && code && questions.length > 0 ? (
             <>

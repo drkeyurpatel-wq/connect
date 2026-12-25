@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { LinkForm } from './LinkForms';
 
 type PLink = { id: string; purpose: string; moment: string | null; expires_at: string; revoked_at: string | null; last_used_at: string | null; uses: number; created_at: string };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const box = 'rounded-lg border border-slate-300 p-4';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const box = 'rounded-lg border border-slate-300 bg-white p-4';
 
 /** What the patient opens on their own phone: the bedside QR code for requests, and the feedback page. No sign-in. */
 export default async function PatientLinks({ params }: { params: { id: string } }) {

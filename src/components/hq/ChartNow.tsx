@@ -47,7 +47,7 @@ export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string 
           {k?.open ? <Panel><PanelHead title="Ready for the operation" icon={HeartPulse} note={<span data-keep-words>{TICK.filter(([x]) => ['done', 'na'].includes(k.ticks?.[x] ?? '')).length} / 6</span>} />
             <ul className={cx('text-grid', c.tests && c.tests.length > 0 ? 'divide-y divide-line' : 'grid sm:grid-cols-2')}>{TICK.map(([x, l]) => { const [w, t] = TICK_WORD[k.ticks?.[x] ?? 'open']; return <li key={x} className="flex items-center gap-2 px-3 py-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', t === 'good' ? 'border-brand bg-brand text-white' : t === 'warn' ? 'border-amber-500 bg-amber-100' : t === 'bad' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{t === 'good' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="font-medium">{l}</span><span className={cx('ml-auto text-xs', t === 'bad' ? 'font-semibold text-red-700' : 'text-slate-600')}>{x === 'estimate' && k.amount ? <span data-keep-words>{formatRupeesShort(k.amount)}, </span> : null}<span>{w}</span></span></li>; })}
               <li className="px-3 py-1.5 sm:col-span-2"><Link href={`/cases/${k.id}`} className={cx(btn('quiet'), '-ml-2.5')}><span>Cost, papers and dates</span>{k.papers ? <span className="font-normal text-slate-600" data-keep-words>{k.papers.ok} / {k.papers.total}</span> : null}</Link></li></ul></Panel> : null}
-          {c.tests && c.tests.length > 0 ? <Tests rows={c.tests} /> : null}
+          {c.tests && c.tests.length > 0 ? <Tests rows={c.tests} open={new Set(c.open.filter((o) => o.may).map((o) => o.id))} onPick={pick} /> : null}
         </div> : null}
         {asks}
         <Panel><PanelHead title="What happened" /><Timeline log={c.log} all={`/people/${c.person.id}?tab=history`} /></Panel>
@@ -69,11 +69,15 @@ function Open({ o, on, onPick, money }: { o: OpenItem; on: boolean; onPick: () =
   );
 }
 
-function Tests({ rows }: { rows: TestItem[] }) {
+function Tests({ rows, open, onPick }: { rows: TestItem[]; open: Set<string>; onPick: (id: string) => void }) {
   const [more, setMore] = useState(false); const shown = more ? rows : rows.slice(0, 7);
   return (
     <Panel><PanelHead title="Tests" icon={FlaskConical} note={<><span data-keep-words>{rows.filter((t) => t.done).length} / {rows.length}</span> <span>done</span></>} />
-      <ul className="divide-y divide-line text-grid">{shown.map((t) => { const [w, tone] = TEST[t.status] ?? ['Open', 'none']; return <li key={t.id}><Link href={`/diagnostics/${t.id}`} className="flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50"><span className="min-w-0 flex-1 truncate font-medium" data-keep-words>{t.name}</span><span className="shrink-0 text-xs text-slate-500" data-keep-words>{dayMonth(t.done ?? t.advised)}</span><Chip tone={t.critical && t.status === 'reported' ? 'bad' : tone}><span>{t.critical && t.status === 'reported' ? 'Critical' : w}</span></Chip></Link></li>; })}
+      <ul className="divide-y divide-line text-grid">{shown.map((t) => {
+        const [w, tone] = TEST[t.status] ?? ['Open', 'none']; const bad = t.critical && t.status === 'reported'; const id = `order:${t.id}`;
+        const body = <><span className="min-w-0 flex-1 truncate font-medium" data-keep-words>{t.name}</span><span className="shrink-0 text-xs text-slate-500" data-keep-words>{dayMonth(t.done ?? t.advised)}</span><Chip tone={bad ? 'bad' : tone}><span>{bad ? 'Critical' : w}</span></Chip></>;
+        return <li key={t.id}>{open.has(id) ? <button type="button" onClick={() => onPick(id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-50">{body}</button> : <div className="flex items-center gap-2 px-3 py-1.5">{body}</div>}</li>;
+      })}
         {rows.length > shown.length ? <li><button type="button" onClick={() => setMore(true)} className="w-full px-3 py-2 text-left font-medium text-teal-800"><span>Show more</span> <span data-keep-words>({rows.length - shown.length})</span></button></li> : null}</ul></Panel>
   );
 }

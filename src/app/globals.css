@@ -114,6 +114,61 @@ body {
   .slip-stub.is-soon {
     @apply bg-amber-50 text-amber-900;
   }
+  /* On a computer the rows of a list stand in one panel with a line between them, so that more patients fit. */
+  @media (min-width: 1024px) {
+    ul:has(> .slip),
+    ol:has(> .slip) {
+      @apply overflow-hidden rounded-lg border border-line bg-white;
+    }
+    ul:has(> .slip) > .slip,
+    ol:has(> .slip) > .slip {
+      @apply rounded-none border-0 border-t border-line;
+      margin-top: 0 !important;
+    }
+    ul:has(> .slip) > .slip:first-child,
+    ol:has(> .slip) > .slip:first-child {
+      border-top: 0;
+    }
+    ul:has(> .slip) .slip-stub::before,
+    ul:has(> .slip) .slip-stub::after {
+      display: none;
+    }
+    ul:has(> .slip) .slip-stub {
+      @apply rounded-none border-r border-solid border-line;
+    }
+  }
+  /* The same for the lists that are written as cards; grids of tiles stay as they are. */
+  @media (min-width: 1024px) {
+    ul:not(.grid):has(> li.card),
+    ul:not(.grid):has(> li > a.card) {
+      @apply overflow-hidden rounded-lg border border-line bg-white;
+    }
+    ul:not(.grid) > li.card,
+    ul:not(.grid) > li > a.card {
+      @apply rounded-none border-0 px-3 py-2;
+      margin-top: 0 !important;
+    }
+    ul:not(.grid):has(> li.card) > li + li,
+    ul:not(.grid):has(> li > a.card) > li + li {
+      @apply border-t border-line;
+      margin-top: 0 !important;
+    }
+  }
+  /* The two halves of a detail page: one under the other on a phone, two white panels side by side on a computer. */
+  .two {
+    @apply mt-5 grid gap-x-10 gap-y-8;
+  }
+  @media (min-width: 1024px) {
+    .two {
+      @apply mt-3 grid-cols-2 items-start gap-3;
+    }
+    .two > * {
+      @apply rounded-lg border border-line bg-white p-4;
+    }
+    .two > :empty {
+      display: none;
+    }
+  }
   /* The painted line, large: down the page on a phone, across it from a tablet up. Each stop paints the stretch to the next one. */
   .floor-line {
     @apply relative md:grid md:auto-cols-fr md:grid-flow-col;

@@ -22,7 +22,7 @@ export async function VisitorCard({ stayId, canIssue, inHospital }: { stayId: st
                 {p.inside && p.last_in_at ? <span className="block font-medium text-teal-800"><span>Inside since</span> <span data-keep-words>{dayWord(p.last_in_at)}, {clock(p.last_in_at)}</span></span> : null}</span>
               {canIssue ? <StopPassButton stayId={stayId} passId={p.id} /> : null}</li>))}</ul>)}
       </div>
-      {canIssue && inHospital ? <div className="min-w-0"><details className="rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Give a pass</summary><div className="mt-4"><IssuePassForm stayId={stayId} hasAttendant={passes.some((p) => p.kind === 'attendant')} /></div></details></div> : null}
+      {canIssue && inHospital ? <div className="min-w-0"><details className="rounded-lg border border-slate-300 bg-white p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Give a pass</summary><div className="mt-4"><IssuePassForm stayId={stayId} hasAttendant={passes.some((p) => p.kind === 'attendant')} /></div></details></div> : null}
     </section>
   );
 }

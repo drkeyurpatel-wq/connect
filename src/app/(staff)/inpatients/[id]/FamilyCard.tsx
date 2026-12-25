@@ -6,7 +6,7 @@ import { AddFamilyForm, FamilyLinkForm, PostUpdateForm, StopFamilyButton } from 
 
 type Contact = { id: string; name: string; relation: string; mobile: string; language: string };
 type Update = { id: string; kind: string; note: string | null; source: string; created_at: string };
-const box = 'rounded-lg border border-slate-300 p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold'; const LANGUAGE: Record<string, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
+const box = 'rounded-lg border border-slate-300 bg-white p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold'; const LANGUAGE: Record<string, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
 
 /** What the family is told: who gets it, one box to send today's words, and what was sent before. */
 export async function FamilyCard({ stayId, canSend, home }: { stayId: string; canSend: boolean; home: boolean }) {

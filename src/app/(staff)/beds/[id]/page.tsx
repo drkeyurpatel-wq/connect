@@ -17,7 +17,7 @@ type Bed = {
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE: Record<string, string> = { ready: 'Free', reserved: 'Kept for a patient', occupied: 'Patient in bed', cleaning: 'Being cleaned', blocked: 'Kept empty', maintenance: 'Under repair' };
-const fold = 'rounded-lg border border-slate-300 p-4';
+const fold = 'rounded-lg border border-slate-300 bg-white p-4';
 
 /** One bed: who is in it, and what can be done with it now. */
 export default async function BedPage({ params }: { params: { id: string } }) {
@@ -55,7 +55,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
 
       {b.status === 'occupied' && b.admission_id ? (
         <section className="mt-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-300 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-300 bg-white p-4">
             <div className="min-w-0"><Who id={stay?.person_id ?? null} name={b.full_name} h1={b.health1_id} /><p className="text-base text-slate-600"><span data-keep-words>{b.consultant_name}</span>{b.payer_type ? <>, <span>{PAYER_LABEL[b.payer_type] ?? b.payer_type}</span></> : null}, <span>day</span> {b.day_of_stay ?? 1}</p></div>
             {!b.ward_accepted_at && permissions.has('admission.manage') ? <OneTap action={wardAccept} fields={{ admission_id: b.admission_id }}>Received in the ward</OneTap> : <Go href={`/inpatients/${b.admission_id}`}>Open the stay</Go>}
           </div>
@@ -63,7 +63,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
         </section>
       ) : null}
       {b.status === 'reserved' ? (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-300 p-4">
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-300 bg-white p-4">
           <p className="text-lg font-semibold">{b.reserved_case_id ? <Link href={`/cases/${b.reserved_case_id}`} className="underline-offset-4 hover:underline" data-keep-words>{b.reserved_for_name}</Link> : null}{b.reserved_for_date ? <span className="block text-base font-normal text-slate-600"><span>Coming</span> {dayWord(b.reserved_for_date)}</span> : null}</p>
           {canManage ? <OneTap action={setBedStatus} fields={{ bed_id: b.id, status: 'ready' }} kind="plain">Make it free again</OneTap> : null}
         </section>

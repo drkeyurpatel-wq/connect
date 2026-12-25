@@ -28,7 +28,7 @@ type Crm = ReturnType<ReturnType<typeof createClient>['schema']>;
 type Has = Set<string>;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TABS = ['tests', 'needs', 'family', 'insurance'] as const;
-const box = 'rounded-lg border border-slate-300 p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold';
+const box = 'rounded-lg border border-slate-300 bg-white p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold';
 
 /** One patient in bed: today's plan, going home, tests, what the patient needs, and the family. */
 export default async function StayPage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
@@ -84,7 +84,7 @@ async function Today({ s, flags, leaving, has, crm }: { s: Stay; flags: Flag[]; 
   const open = new Set(flags.map((f) => f.flag_type?.code)); const types = ((ft ?? []) as { code: string; name: string }[]).filter((t) => !open.has(t.code)).map((t) => ({ value: t.code, label: t.name }));
   const goes = s.expected_discharge_on && daysFrom(s.expected_discharge_on) >= 0 ? s.expected_discharge_on : '';
   return (
-    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+    <div className="two">
       <div className="min-w-0 space-y-6">
         <section className={canPlan && !written ? 'rounded-lg border-2 border-teal-700 p-4' : box}>
           <h2 className="text-lg font-semibold">Plan for today</h2>
@@ -133,7 +133,7 @@ async function Tests({ s, has, crm }: { s: Stay; has: Has; crm: Crm }) {
   const orders = (os ?? []) as { id: string; test_name: string; status: string; urgency: string; is_critical: boolean; started_at: string | null; doctor_note: string | null }[];
   const asked = (cs ?? []) as unknown as { id: string; reason: string; status: string; created_at: string; answered_at: string | null; answer_note: string | null; speciality: { name: string } | null; doctor: { full_name: string } | null; task: { due_at: string | null } | null }[];
   return (
-    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+    <div className="two">
       <section className="min-w-0 space-y-5">
         {place ? <details open={orders.length === 0} className={box}><summary className={summary}>Order a test</summary><div className="mt-4"><OrderForm key={orders.length} stay={s.id} kinds={((ks ?? []) as { code: string; name: string }[]).map((k) => ({ value: k.code, label: k.name }))} tests={((ti ?? []) as { name: string; order_kind: string }[]).map((t) => ({ name: t.name, kind: t.order_kind }))} /></div></details> : null}
         {orders.length === 0 ? <p className="text-base text-slate-600">No test ordered in this stay.</p> : (
@@ -168,7 +168,7 @@ async function Needs({ s, has, crm }: { s: Stay; has: Has; crm: Crm }) {
   const requests = (rq ?? []) as unknown as { id: string; note: string | null; created_at: string; type: { name: string } | null }[]; const complaints = (cp ?? []) as { id: string; department: string; detail: string | null; created_at: string }[];
   const round = ((rd ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[])[0]; const today = round ? daysFrom(round.done_at) === 0 : false;
   return (
-    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+    <div className="two">
       <div className="min-w-0 space-y-8">
         <section id="requests" className="scroll-mt-20 space-y-4"><h2 className="text-lg font-semibold">What the patient asked for</h2>
           {requests.length === 0 ? <p className="text-base text-slate-600">Nothing is open.</p> : <ul className="divide-y divide-slate-200 border-y border-slate-200">{requests.map((q) => <li key={q.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3"><span className="min-w-0 flex-1 text-base"><span className="block font-semibold">{q.type?.name}</span>{q.note ? <span className="block" data-keep-words>{q.note}</span> : null}<span className="text-slate-600" data-keep-words>{dayWord(q.created_at)}, {clock(q.created_at)}</span></span>{can ? <OneTap action={closeRequest} fields={{ admission_id: s.id, request_id: q.id }}>Done</OneTap> : null}</li>)}</ul>}

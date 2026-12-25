@@ -49,16 +49,16 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
         </div>
       </header>
 
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="two">
         <div className="min-w-0 space-y-8">
           {d.call ? (
-            <section className={d.call.mine ? 'rounded-lg border-2 border-teal-700 p-4' : 'rounded-lg border border-slate-300 p-4'}>
+            <section className={d.call.mine ? 'rounded-lg border-2 border-teal-700 p-4' : 'rounded-lg border border-slate-300 bg-white p-4'}>
               <p className="text-lg font-semibold">{d.call.name}</p>
               <p className="text-base"><DueText due={dueOf(d.call.due_at)} />{l.tried ? <span className="text-slate-600">, <span>tried</span> {l.tried}</span> : null}{!d.call.mine ? <span className="block text-slate-600"><span>{d.call.desk}</span>{d.call.staff ? <span data-keep-words>, {d.call.staff}</span> : null}</span> : null}</p>
               {d.call.mine ? <p className="mt-3"><Go href={`/do/${d.call.id}`}>Call the patient</Go></p> : null}
             </section>
           ) : null}
-          {next ? <section className="rounded-lg border border-slate-300 p-4"><p className="text-lg font-semibold"><span>Booked for</span> <span data-keep-words>{dayWord(next.at)}, {clock(next.at)}</span></p><p className="text-base text-slate-600" data-keep-words>{next.doctor}</p><p className="mt-3"><Go href={`/appointments/${next.id}`} kind="plain">Open</Go></p></section>
+          {next ? <section className="rounded-lg border border-slate-300 bg-white p-4"><p className="text-lg font-semibold"><span>Booked for</span> <span data-keep-words>{dayWord(next.at)}, {clock(next.at)}</span></p><p className="text-base text-slate-600" data-keep-words>{next.doctor}</p><p className="mt-3"><Go href={`/appointments/${next.id}`} kind="plain">Open</Go></p></section>
             : d.can.book ? <p><Go href={`/appointments/new?lead=${l.id}`} kind={d.call?.mine ? 'plain' : 'main'}>Book an appointment</Go></p> : null}
           {d.can.work ? <section><h2 className="mb-3 text-lg font-semibold">Without a call</h2><ChangeLead key={`${d.calls.length}-${d.call?.due_at}`} id={l.id} reasons={d.reasons} staff={d.staff} /></section> : null}
           {d.can.work && l.owner_id !== profile.staff_id ? <TakeLead id={l.id} me={profile.staff_id} /> : null}

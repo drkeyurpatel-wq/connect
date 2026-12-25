@@ -23,10 +23,10 @@ const TICKS: Record<string, { verb: string; tick: Tick }> = {
 /** Work that has its own screen: the word on the button, and the address with the id in place of {id} or {person}. */
 const SCREENS: Record<string, [verb: string, href: string]> = {
   EXIT_PLAN: ['Plan', '/opd/{id}'], OPD_ADVICE_MISSING: ['Fill in', '/opd/{id}'], OPD_INVESTIGATION_CHECK: ['Open', '/opd/{id}'],
-  DIAGNOSTIC_ORDER: ['Open', '/diagnostics?find={id}'], HC_REPORT: ['Open', '/health-checks/{id}'],
+  DIAGNOSTIC_ORDER: ['Open', '/diagnostics?open=order:{id}'], HC_REPORT: ['Open', '/health-checks/{id}'],
   CASE_ESTIMATE: ['Open', '/cases/{id}'], DISCOUNT_DECIDE: ['Decide', '/cases/{id}'], CHECKLIST_ITEM: ['Open', '/cases/checklist/{id}'],
   CASHLESS_SEND: ['Open', '/cashless/{id}'], CASHLESS_CHASE: ['Open', '/cashless/{id}'], CASHLESS_QUERY: ['Open', '/cashless/{id}'],
-  ADMIT_TO_BED: ['Give a bed', '/admissions'],
+  ADMIT_TO_BED: ['Give a bed', '/admissions?open=stay:{id}'],
   DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}?tab=family#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],
   COMPLAINT_CLOSE: ['Open', '/complaints/{id}'], SERVICE_REQUEST: ['Open', '/requests/{id}'], SERVICE_RECOVERY: ['Open', '/surveys/recovery/{id}'], REVIEW_LOW: ['Reply', '/marketing/reviews/{id}'],
   GRIEVANCE_ACK: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_CRITICAL: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MAJOR: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MINOR: ['Open', '/grievances/{id}'], GRIEVANCE_REVIEW: ['Open', '/grievances/{id}'],
@@ -68,17 +68,6 @@ export function iconFor(code: string): string {
   return 'work';
 }
 
-/** The small counts above a desk's list. Each opens the list it counts. */
-export const NUMBERS: Record<string, { label: string; href: string }> = {
-  not_called: { label: 'enquiries not called yet', href: '/leads' }, tomorrow_unconfirmed: { label: 'coming tomorrow, not confirmed', href: '/appointments?day=tomorrow' },
-  opd_waiting: { label: 'waiting in OPD', href: '/opd' }, coming_today: { label: 'still to come today', href: '/opd?tab=coming' }, tests_not_done: { label: 'with an advised test not done', href: '/diagnostics?tab=not_done' },
-  tests_to_do: { label: 'tests to do', href: '/diagnostics?tab=todo' }, reports_awaited: { label: 'reports awaited', href: '/diagnostics?tab=waiting' },
-  in_bed: { label: 'patients in bed', href: '/inpatients' }, going_home: { label: 'going home', href: '/discharge' }, beds_free: { label: 'beds free', href: '/beds' }, admissions_today: { label: 'to be admitted today', href: '/admissions' },
-  surgery_open: { label: 'surgery patients open', href: '/cases' }, surgery_soon: { label: 'due in the next 2 days', href: '/cases?tab=dated' },
-  ins_with_us: { label: 'to send or answer', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless?tab=them' },
-  ot_to_book: { label: 'operations to book', href: '/ot#to-book' }, ins_to_start: { label: 'insurance requests to start', href: '/cashless#to-start' }, ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
-};
-
 /** What an open thing on a patient's line is called. */
 export const KIND: Record<string, string> = {
   lead: 'Enquiry', appointment: 'Appointment', daycare: 'Day-care session', health_check: 'Health check', missed_visit: 'Did not come', missed_daycare: 'Missed day-care', unreached: 'Could not be reached', redate: 'Operation cancelled',
@@ -87,7 +76,7 @@ export const KIND: Record<string, string> = {
 };
 
 const LIST: Record<string, string> = {
-  lead: '/leads/{id}', appointment: '/appointments/{id}', daycare: '/daycare/{id}', health_check: '/health-checks/{id}', opd: '/opd/{id}', opinion: '/opinions/{id}', order: '/diagnostics?find={id}',
+  lead: '/leads/{id}', appointment: '/appointments/{id}', daycare: '/daycare/{id}', health_check: '/health-checks/{id}', opd: '/opd/{id}', opinion: '/opinions/{id}', order: '/diagnostics?open=order:{id}',
   case: '/cases/{id}', insurance: '/cashless/{id}', stay: '/inpatients/{id}', theatre: '/ot/{id}', home: '/discharge/{id}', followup: '/followups/{id}', homecare: '/home-care/{id}',
 };
 /** The screen of an open thing, or null when the patient's page is the place for it. */

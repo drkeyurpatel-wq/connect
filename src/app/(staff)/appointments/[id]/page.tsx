@@ -31,7 +31,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
 
   return (
     <div>
-      <Link href={daysFrom(a.at) === 0 ? '/appointments' : `/appointments?date=${new Date(Date.parse(a.at) + 330 * 60_000).toISOString().slice(0, 10)}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">Appointments</span></Link>
+      <Link href={daysFrom(a.at) === 0 ? '/appointments' : `/appointments/day?date=${new Date(Date.parse(a.at) + 330 * 60_000).toISOString().slice(0, 10)}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">Appointments</span></Link>
       {notice ? <p role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900"><span>{notice}</span>{open ? <span data-keep-words> {when}, {a.doctor}</span> : null}</p> : null}
       <header className="slip">
         <Stub ticket={null} icon="appointments" time={dayMonth(a.at)} tone={a.status === 'no_show' ? 'late' : undefined} />

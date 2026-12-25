@@ -55,7 +55,8 @@ do $$ declare t text; begin
 end $$;
 insert into crm.measure_target (code, name, unit, more_is_better, target, display_order) values
   ('FIRST_CALL', 'Time to first call', 'minutes', false, 10, 1), ('OPD_SEEN', 'OPD patients seen', 'count', true, null, 2), ('OPD_WAIT', 'Wait to see the doctor', 'minutes', false, 25, 3), ('ADMITTED', 'Admissions', 'count', true, null, 4),
-  ('OPERATIONS', 'Operations started', 'count', true, null, 5), ('GONE_HOME', 'Patients gone home', 'count', true, null, 6), ('FIT_TO_HOME', 'From fit to gone home', 'minutes', false, 180, 7), ('IN_TIME', 'Work done in time', 'percent', true, 90, 8);
+  ('OPERATIONS', 'Operations started', 'count', true, null, 5), ('GONE_HOME', 'Patients gone home', 'count', true, null, 6), ('FIT_TO_HOME', 'From fit to gone home', 'minutes', false, 180, 7), ('IN_TIME', 'Work done in time', 'percent', true, 90, 8),
+  ('LOST', 'Surgery patients lost in 30 days', 'percent', false, 30, 9), ('BEDS_TAKEN', 'Beds taken', 'percent', false, 90, 10), ('THEATRE_LATE', 'Operations that may start late', 'count', false, 2, 11);
 insert into crm.watch_rule (code, name, name_one, advice, limit_value, at_least, serious, display_order) values
   ('CRITICAL_UNSEEN', '{n} critical reports not seen by the doctor for {x} minutes', 'One critical report not seen by the doctor for {x} minutes', 'Call the doctor now. The report is waiting in the app.', 30, 1, true, 1),
   ('PROBLEM_AT_HOME', '{n} patients at home reported a problem and nobody has answered for {x} minutes', 'One patient at home reported a problem and nobody has answered for {x} minutes', 'Call them back, and tell the doctor.', 60, 1, true, 2),
