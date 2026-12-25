@@ -9,7 +9,7 @@ create table if not exists crm.ai_rule (
   name text not null check (char_length(name) between 3 and 80), what text not null check (char_length(what) between 3 and 300), template_code text, wait_hours numeric not null default 24 check (wait_hours between 0 and 720), min_risk int not null default 0 check (min_risk between 0 and 100), repeat_days int not null default 4 check (repeat_days between 0 and 90), active boolean not null default true, display_order int not null default 0,
   created_at timestamptz not null default now(), created_by uuid default crm_private.current_staff_id(), updated_at timestamptz not null default now(), deleted_at timestamptz);
 create table if not exists crm.ai_switch (
-  id uuid primary key default gen_random_uuid(), centre_id uuid not null references crm.centre (id), agent text not null check (agent in ('enquiry', 'surgery', 'admission', 'beds', 'recovery')), is_on boolean not null default true,
+  id uuid primary key default gen_random_uuid(), centre_id uuid not null references crm.centre (id), agent text not null check (agent in ('enquiry', 'surgery', 'admission', 'beds', 'recovery', 'ask', 'draft')), is_on boolean not null default true,
   created_at timestamptz not null default now(), created_by uuid default crm_private.current_staff_id(), updated_at timestamptz not null default now(), deleted_at timestamptz, unique (centre_id, agent));
 create table if not exists crm.ai_action (
   id uuid primary key default gen_random_uuid(), centre_id uuid not null references crm.centre (id), person_id uuid references crm.person (id), rule_code text not null references crm.ai_rule (code), agent text not null, kind text not null,

@@ -188,7 +188,7 @@ function Family({ s, has }: { s: Stay; has: Has }) {
   const send = has.has('stay.service') || has.has('stay.plan') || has.has('admission.manage');
   return (
     <div className="mt-6 space-y-8">
-      <FamilyCard stayId={s.id} canSend={send} home={false} />
+      <FamilyCard stayId={s.id} personId={s.person_id} canSend={send} home={false} />
       <VisitorCard stayId={s.id} canIssue={send || has.has('visitor.scan')} inHospital />
       <Quiet><Link href={`/inpatients/${s.id}/links`} className={quietLink}>QR code for the bedside</Link>{has.has('discharge.work') || has.has('followup.work') || has.has('stay.plan') || has.has('admission.manage') ? <Link href={`/home-care/new?person=${s.person_id}&stay=${s.id}`} className={quietLink}>Arrange care at home</Link> : null}</Quiet>
     </div>

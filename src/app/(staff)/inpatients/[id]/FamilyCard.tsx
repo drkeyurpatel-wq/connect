@@ -9,7 +9,7 @@ type Update = { id: string; kind: string; note: string | null; source: string; c
 const box = 'rounded-lg border border-slate-300 bg-white p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold'; const LANGUAGE: Record<string, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
 
 /** What the family is told: who gets it, one box to send today's words, and what was sent before. */
-export async function FamilyCard({ stayId, canSend, home }: { stayId: string; canSend: boolean; home: boolean }) {
+export async function FamilyCard({ stayId, personId, canSend, home }: { stayId: string; personId: string; canSend: boolean; home: boolean }) {
   const crm = createClient().schema('crm');
   const [c, u, l] = await Promise.all([
     crm.from('family_contact').select('id, name, relation, mobile, language').eq('admission_id', stayId).eq('active', true).is('deleted_at', null).order('created_at'),
@@ -20,7 +20,7 @@ export async function FamilyCard({ stayId, canSend, home }: { stayId: string; ca
   return (
     <section id="family" className="grid scroll-mt-20 gap-x-10 gap-y-6 lg:grid-cols-2">
       <div className="min-w-0 space-y-5">
-        {can && contacts.length > 0 ? <div className="rounded-lg border-2 border-teal-700 p-4"><h2 className="mb-4 text-lg font-semibold">Tell the family how the patient is</h2><PostUpdateForm stayId={stayId} /></div> : null}
+        {can && contacts.length > 0 ? <div className="rounded-lg border-2 border-teal-700 p-4"><h2 className="mb-4 text-lg font-semibold">Tell the family how the patient is</h2><PostUpdateForm stayId={stayId} personId={personId} /></div> : null}
         <div>
           <h2 className="text-lg font-semibold">Who gets the news</h2>
           {contacts.length === 0 ? <p className="mt-1 text-base text-slate-600">Nobody yet. Add someone from the family, and they are told when the patient goes to theatre, comes out, moves or may go home.</p> : (

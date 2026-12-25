@@ -67,9 +67,16 @@ function read(text: string, n: AskNames, sure: string | null): { asked: Asked; d
   if (!list) { if (p.view === 'high') { list = 'risk'; p.view = ''; } else if (p.view === 'late' || p.view === 'nobody') { list = 'late'; if (p.view === 'late') p.view = ''; } else if (p.view === 'me') { list = 'mine'; p.view = ''; } else if (p.payer && !p.doctor) list = 'surgery'; else list = 'late'; }
   const stop = stopOf(list); if (stop && !n.stops.includes(stop.key)) return null;
 
-  words.unshift(...[stop ? stop.label : list === 'risk' ? 'High risk' : list === 'mine' ? 'My work' : 'Not followed up', ...(p.stage && stop ? p.stage.split(',').slice(0, 1).map((x) => (p.stage.includes(',') ? (list === 'tests' ? 'Not done yet' : 'No date yet') : stageLabel(stop.key, x))) : []), ...(p.view === 'late' ? ['Late'] : p.view === 'high' ? ['High risk'] : p.view === 'nobody' ? ['Nobody has it'] : p.view === 'me' ? ['With me'] : []), ...(p.payer ? [PAYER[p.payer]] : []), ...(p.day === 'today' ? ['Today'] : p.day === 'tomorrow' ? ['Tomorrow'] : p.day === 'week' ? ['Next 7 days'] : [])]);
-  if (p.quiet) facts.push(`${p.quiet} days`); if (p.q) facts.push(`“${p.q}”`);
-  return { asked: { list, params: p, centre, words, facts, href: hrefOf(list, p) }, doubt };
+  return { asked: inWords(list, p, centre, words, facts), doubt };
+}
+
+/** A list and its filters as the small labels a person reads, and the address of the list. */
+export function inWords(list: ListKey, p: QueueParams, centre: string | null, words: string[] = [], facts: string[] = []): Asked {
+  const stop = stopOf(list); const stages = p.stage ? p.stage.split(',') : [];
+  return { list, params: p, centre, href: hrefOf(list, p),
+    words: [stop ? stop.label : list === 'risk' ? 'High risk' : list === 'mine' ? 'My work' : 'Not followed up', ...(stop && stages.length > 0 ? [stages.length > 1 ? (list === 'tests' ? 'Not done yet' : 'No date yet') : stageLabel(stop.key, stages[0])] : []),
+      ...(p.view === 'late' ? ['Late'] : p.view === 'high' ? ['High risk'] : p.view === 'nobody' ? ['Nobody has it'] : p.view === 'me' ? ['With me'] : []), ...(p.payer ? [PAYER[p.payer]] : []), ...(p.day === 'today' ? ['Today'] : p.day === 'tomorrow' ? ['Tomorrow'] : p.day === 'week' ? ['Next 7 days'] : p.day === 'past' ? ['Before today'] : []), ...words],
+    facts: [...facts, ...(p.quiet ? [`${p.quiet} days`] : []), ...(p.q ? [`“${p.q}”`] : [])] };
 }
 
 /** Where a list lives, with its filters. OPD and theatre open as boards, so their lists are asked for. */

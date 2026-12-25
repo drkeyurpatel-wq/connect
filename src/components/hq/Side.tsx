@@ -83,7 +83,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
               <p className="flex items-center gap-1.5 text-grid font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Why this patient needs us</span><span className="ml-auto"><Risk v={d?.row?.risk ?? row?.risk ?? 0} wide /></span></p>
               <ul className="mt-1.5 space-y-1 text-grid leading-snug text-slate-800">{reasons.slice(0, 4).map((r) => <li key={r.text} className="flex gap-1.5"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-ai-600" aria-hidden /><span className="min-w-0 flex-1">{singular(r.text)}</span></li>)}</ul>
               {advice.length > 0 ? <div className="mt-2 border-t border-ai-200 pt-2 text-grid leading-snug"><p className="font-semibold">Do this now</p>{advice.map((a) => <p key={a} className="mt-0.5">{a}</p>)}</div> : null}
-              {steps.length > 0 ? <div className="mt-2.5 space-y-2">{steps.map((s) => <PreparedStep key={s.id} s={s} phone={phone} onDone={onSaved} />)}</div> : null}
+              {steps.length > 0 ? <div className="mt-2.5 space-y-2">{steps.map((s) => <PreparedStep key={s.id} s={s} person={pe?.id ?? row?.pid} phone={phone} onDone={onSaved} />)}</div> : null}
             </div>) : null}
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <>

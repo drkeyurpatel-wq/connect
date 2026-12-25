@@ -92,7 +92,7 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
                   WhatsApp is not connected yet. Replies are kept here as &quot;Waiting to go out&quot; and are not delivered to the patient.
                 </p>
               ) : null}
-              <ReplyForm conversationId={chat.id} canFreeText={chat.can_free_text} templates={templateOptions} />
+              <ReplyForm conversationId={chat.id} personId={chat.person_id} canFreeText={chat.can_free_text} templates={templateOptions} />
             </section>
           ) : null}
         </div>

@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
+import { Polish } from '@/components/hq/Polish';
 import { assignChat, practiceMessage, sendReply, setChatStatus, type ChatState } from './actions';
 
 type Option = { value: string; label: string };
@@ -23,15 +25,17 @@ function Result({ state }: { state: ChatState }) {
 }
 
 /** The reply box. Free text while the 24 hours last; after that, approved templates only. A note stays inside Health1. */
-export function ReplyForm({ conversationId, canFreeText, templates }: { conversationId: string; canFreeText: boolean; templates: Option[] }) {
-  const [state, action] = useFormState<ChatState, FormData>(sendReply, {});
+export function ReplyForm({ conversationId, personId, canFreeText, templates }: { conversationId: string; personId: string | null; canFreeText: boolean; templates: Option[] }) {
+  const [state, action] = useFormState<ChatState, FormData>(sendReply, {}); const [text, setText] = useState('');
+  useEffect(() => { if (state.stamp) setText(''); }, [state.stamp]);
   return (
     <form action={action} key={state.stamp ?? 0} className="space-y-3">
       <input type="hidden" hidden name="conversation_id" value={conversationId} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">{canFreeText ? 'Your reply, or a note for the team' : 'A note for the team'}</span>
-        <textarea name="body" rows={3} maxLength={4000} className={`${field} py-2`} />
+        <textarea name="body" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} className={`${field} py-2`} />
       </label>
+      {canFreeText ? <Polish person={personId} text={text} onText={setText} big /> : null}
       <div className="flex flex-wrap gap-2">
         {canFreeText ? <Go name="kind" value="text" label="Send reply" busy="Sending…" tone="main" /> : null}
         <Go name="kind" value="note" label="Save as note" busy="Saving…" />

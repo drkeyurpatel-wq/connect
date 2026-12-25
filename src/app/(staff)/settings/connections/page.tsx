@@ -2,6 +2,7 @@ import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateTimeIST } from '@/lib/format';
+import { claude } from '@/connectors/claude';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { PracticeMessageForm } from '@/app/(staff)/inbox/ChatForms';
 
@@ -17,7 +18,7 @@ export default async function ConnectionsPage() {
   const { data } = allowed
     ? await createClient().schema('crm').from('connector_status').select('*').is('deleted_at', null).order('name')
     : { data: [] };
-  const rows = (data ?? []) as Row[];
+  const rows = (data ?? []) as Row[]; const model = allowed ? await claude.healthCheck() : null;
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/settings" className="text-sm font-medium text-brand">‹ Settings</Link>
@@ -33,8 +34,9 @@ export default async function ConnectionsPage() {
             <li key={r.id} className="card p-4">
               <div className="flex items-baseline gap-2">
                 <span className="text-base font-medium">{r.name}</span>
-                {r.is_stub ? <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Test data only, not connected</span> : null}
+                {r.connector === 'claude' ? <span className={`rounded px-2 py-0.5 text-xs font-medium ${model?.ok ? 'bg-teal-100 text-teal-900' : 'bg-amber-100 text-amber-900'}`}>{model?.ok ? 'Connected' : model?.stub ? 'Not connected yet' : 'Does not work'}</span> : r.is_stub ? <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Test data only, not connected</span> : null}
               </div>
+              {r.connector === 'claude' && model?.detail ? <p className="mt-1 text-sm text-slate-700">{model.detail}</p> : null}
               <dl className="mt-2 space-y-1 text-sm text-slate-700">
                 <div>Last worked: {r.last_success_at ? formatDateTimeIST(r.last_success_at) : 'never'}</div>
                 <div>Last failed: {r.last_failure_at ? formatDateTimeIST(r.last_failure_at) : 'never'}</div>

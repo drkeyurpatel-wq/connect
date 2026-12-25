@@ -65,6 +65,15 @@ begin
   perform pg_temp.ok('doctor: theatre day hides who is on a colleague''s table', m = 0, n || ' operations of colleagues');
   select count(*) into m from crm.estimate_version; perform pg_temp.ok('doctor: no estimates', m = 0);
 
+  -- The language model: names only for own patients, the log only for those who may read the audit log, an entry only for the person who asked.
+  perform pg_temp.refused('doctor: names in a message about a colleague''s patient', format('select crm.ai_names(%L)', s.person_id));
+  j := crm.ai_call_begin('ask', null, 'surgery patients [[1]]', v_c, 5); perform pg_temp.ok('language model: the text is written down before it leaves', j ? 'id', j::text);
+  select count(*) into n from crm.ai_call; perform pg_temp.ok('doctor: does not read the log of the language model', n = 0);
+  perform pg_temp.act_as('91'); perform crm.ai_call_end((j ->> 'id')::uuid, '{"outcome": "answered", "answer": "made up"}'); reset role;
+  perform pg_temp.ok('language model: nobody else can write an answer into the entry', (select outcome = 'waiting' and answer is null from crm.ai_call where id = (j ->> 'id')::uuid));
+  perform pg_temp.act_as('92'); perform crm.ai_call_begin('ask', null, 'x', v_c, 5) from generate_series(1, 4); perform pg_temp.ok('language model: a limit per person and day', crm.ai_call_begin('ask', null, 'x', v_c, 5) ? 'refuse');
+  perform pg_temp.refused('staff: no text straight into the log', 'insert into crm.ai_call (staff_id, use, sent) select crm_private.current_staff_id(), ''ask'', ''x''');
+
   -- One patient, two hospitals: the front desk of one does not read what happened at the other.
   reset role;
   select c.person_id, c.id into v_person, v_case from crm.admission_case c where c.centre_id = v_other and c.closed_at is null and c.deleted_at is null and not exists (select 1 from crm.admission_case z where z.person_id = c.person_id and z.centre_id = v_c) limit 1;
@@ -113,9 +122,9 @@ begin
   perform pg_temp.refused('prepared steps are not a table to read', 'select value_paise from crm.ai_action limit 1');
   perform pg_temp.refused('where patients stand is not a table to read', 'select 1 from crm.line_row limit 1');
 
-  -- Everything that shows names is written down; downloads every time.
+  -- Everything that shows names is written down; downloads every time. The same person opening the same screen again within 15 minutes counts once.
   perform pg_temp.act_as('93'); j := crm.command(v_c); reset role;
-  select count(*) into n from crm.audit_log a where a.table_name = 'command' and a.occurred_at >= now() - interval '1 minute' and a.person_id in (select (x ->> 'pid')::uuid from jsonb_array_elements(j -> 'risky') x);
+  select count(distinct a.person_id) into n from crm.audit_log a where a.table_name = 'command' and a.occurred_at >= now() - interval '15 minutes' and a.person_id in (select (x ->> 'pid')::uuid from jsonb_array_elements(j -> 'risky') x);
   perform pg_temp.ok('names on the command centre are written down', n >= jsonb_array_length(j -> 'risky') or jsonb_array_length(j -> 'risky') = 0, n || ' of ' || jsonb_array_length(j -> 'risky'));
   perform pg_temp.act_as('93'); perform crm.queue('{"stop":"surgery","export":true}'); j := crm.queue('{"stop":"surgery","export":true}'); reset role;
   select count(*) into n from crm.audit_log a where a.table_name = 'queue_download_surgery' and a.occurred_at >= now() - interval '1 minute'; perform pg_temp.ok('a second download is written down too', n = 2 * (select count(distinct x ->> 'pid') from jsonb_array_elements(j -> 'rows') x), n || ' rows');

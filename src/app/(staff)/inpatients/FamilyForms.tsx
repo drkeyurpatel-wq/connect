@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
 import { ShowOnce } from '@/components/line/ShowOnce';
+import { Polish } from '@/components/hq/Polish';
 import { FAMILY_KIND, STAFF_KINDS } from '@/lib/family';
 import { addFamily, makeFamilyLink, postFamilyUpdate, stopFamily, type FamilyState } from './family-actions';
 
@@ -12,13 +13,14 @@ const Said = ({ s }: { s: FamilyState }) => (s.error ? <Problem error={s.error} 
 const Stay = ({ id }: { id: string }) => <input type="hidden" hidden name="stay" value={id} />;
 
 /** Tells the family how the patient is. They read it on their own phone, in their language. */
-export function PostUpdateForm({ stayId }: { stayId: string }) {
-  const [s, action] = useFormState<FamilyState, FormData>(postFamilyUpdate, {}); const [kind, setKind] = useState('daily');
+export function PostUpdateForm({ stayId, personId }: { stayId: string; personId: string }) {
+  const [s, action] = useFormState<FamilyState, FormData>(postFamilyUpdate, {}); const [kind, setKind] = useState('daily'); const [note, setNote] = useState(''); useEffect(() => { if (s.stamp) setNote(''); }, [s.stamp]);
   return (
     <form key={s.stamp} action={action} className="space-y-4">
       <Stay id={stayId} />
       <OneOf name="kind" label="What is it about?" options={STAFF_KINDS.map((k) => ({ value: k, label: FAMILY_KIND[k].en }))} value={kind} onPick={setKind} />
-      <label className="block"><span className="mb-1 block text-base font-semibold">What do we tell the family?</span><textarea name="note" required minLength={5} maxLength={500} rows={3} className={`${fieldClass} py-2.5`} /></label>
+      <label className="block"><span className="mb-1 block text-base font-semibold">What do we tell the family?</span><textarea name="note" required minLength={5} maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} className={`${fieldClass} py-2.5`} /></label>
+      <Polish person={personId} text={note} onText={(t) => setNote(t.slice(0, 500))} big />
       <p className="text-base text-slate-600">Plain words. No medicine names and no reports.</p>
       <Said s={s} /><Save>Send to the family</Save>
     </form>
