@@ -56,6 +56,7 @@ export default async function LoyaltyCardPage({ params, searchParams }: { params
   return (
     <StaffShell profile={profile} activeRole={role}>
       <Link href="/loyalty" className="text-sm font-medium text-brand">‹ Loyalty cards</Link>
+      <h1 className="page-title mt-1">Loyalty card</h1>
       {searchParams.new ? <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Card issued. Make the patient&apos;s card link below so the family has it on their phone.</p> : null}
       <div className="mt-2 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">

@@ -17,7 +17,7 @@ const edge: Record<NonNullable<BoardCard['colour']>, string> = {
 /** The one board used for every stage view: a column per stage, a card per patient. Scrolls sideways on a phone. */
 export function Board({ columns, empty }: { columns: BoardColumn[]; empty: string }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2">
+    <div className="-mx-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:px-4">
       <div className="flex gap-3">
         {columns.map((col) => (
           <section key={col.id} className="w-64 shrink-0 rounded-xl bg-slate-100 p-3">

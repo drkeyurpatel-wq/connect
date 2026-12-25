@@ -20,7 +20,7 @@ export function SignInFrame({ title, intro, children }: { title: string; intro: 
           <div className="my-8 hidden lg:block">
             <h2 className="max-w-md text-4xl font-bold leading-tight">Every patient, from first call to follow-up.</h2>
             <ul className="mt-8 space-y-3 text-sm text-teal-50">
-              <li className="flex items-center gap-3"><Users className="h-5 w-5 shrink-0" aria-hidden />Leads, appointments and OPD in one place</li>
+              <li className="flex items-center gap-3"><Users className="h-5 w-5 shrink-0" aria-hidden />Enquiries, appointments and OPD in one place</li>
               <li className="flex items-center gap-3"><ListChecks className="h-5 w-5 shrink-0" aria-hidden />Admissions, beds, theatre and discharge on one board</li>
               <li className="flex items-center gap-3"><HeartPulse className="h-5 w-5 shrink-0" aria-hidden />Follow-ups, feedback and home care after going home</li>
             </ul>

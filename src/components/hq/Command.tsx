@@ -125,7 +125,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
           <ul className="divide-y divide-line text-grid">{today.map((g) => {
             const p = g.value === null || !g.target ? 0 : g.more ? (g.value / g.target) * 100 : g.value === 0 ? 100 : (g.target / g.value) * 100; const day = Math.min(1, Math.max(0.15, ((now + 330 * 60_000) % 86_400_000 / 3_600_000 - 9) / 10)); const fair = g.unit === 'count' ? p / day : p;
             const change = g.value !== null && g.usual ? Math.round(((g.value - g.usual) / g.usual) * 100) : null;
-            return <li key={g.code} className="flex items-center gap-2 px-3 py-[7px]"><span className="min-w-0 flex-1 truncate">{g.name}</span><Meter v={p} tone={g.value === null ? 'none' : fair >= 95 ? 'good' : fair >= 75 ? 'warn' : 'bad'} className="w-[48px] shrink-0" /><b className="w-[58px] text-right font-semibold tabular-nums" data-keep-words>{goalText(g, g.value)}</b><span className="w-16 text-right text-xs text-slate-500" data-keep-words>{g.target === null ? '' : `/ ${goalText(g, g.target)}`}</span><span className="w-[48px] text-right">{change !== null && Math.abs(change) < 1000 ? <Delta v={change} upIsGood={g.more} /> : null}</span></li>;
+            return <li key={g.code} className="flex items-center gap-2 px-3 py-[7px]"><span className="min-w-0 flex-1 truncate">{g.name}</span><Meter v={p} tone={g.value === null ? 'none' : fair >= 95 ? 'good' : fair >= 75 ? 'warn' : 'bad'} className="w-10 shrink-0" /><span className="shrink-0 whitespace-nowrap text-right tabular-nums sm:w-[104px]" data-keep-words><b className="font-semibold">{goalText(g, g.value)}</b>{g.target === null ? null : <span className="text-xs text-slate-500"> / {goalText(g, g.target)}</span>}</span><span className="w-11 shrink-0 text-right">{change !== null && Math.abs(change) < 1000 ? <Delta v={change} upIsGood={g.more} /> : null}</span></li>;
           })}</ul>
           <p className="border-t border-line px-3 py-1.5 text-tiny text-slate-500">The arrow compares with the same time on usual days.</p>
         </Panel>
@@ -141,7 +141,7 @@ function AiReady({ ready }: { ready: Record<string, number> | null }) {
     <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-ai-200 bg-ai-50 px-3 py-2 text-grid">
       <span className="flex items-center gap-1.5 font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span data-keep-words>{all.toLocaleString('en-IN')}</span> <span>steps ready to approve</span></span>
       {AGENTS.filter((a) => (ready?.[a.key] ?? 0) > 0).map((a) => <span key={a.key} className="text-slate-700"><b className="font-semibold tabular-nums text-slate-900" data-keep-words>{ready?.[a.key]}</b> <span>{a.label}</span></span>)}
-      <Link href="/ai" className={cx(btn('plain'), 'ml-auto border-ai-200')}><span>Open the AI desk</span><ChevronRight className="h-4 w-4" aria-hidden /></Link>
+      <Link href="/ai" className={cx(btn('plain'), 'ml-auto border-ai-200')}><span>AI desk</span><ChevronRight className="h-4 w-4" aria-hidden /></Link>
     </div>
   );
 }

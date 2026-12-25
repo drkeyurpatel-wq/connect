@@ -4,6 +4,7 @@ import { CentrePicker } from '@/components/staff/CentrePicker';
 import { LanguageSwitch } from '@/components/staff/LanguageSwitch';
 import { RolePicker } from '@/components/staff/RolePicker';
 import { ScreenWords } from '@/components/staff/ScreenWords';
+import { RightsProvider } from '@/components/shared/Rights';
 import { getFilters } from '@/lib/filters';
 import { getSay, getScreenWords } from '@/lib/labels';
 import { AREAS, navFor, SCREENS } from '@/lib/menu';
@@ -29,7 +30,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const finder = AREAS.flatMap((a) => SCREENS.filter((s) => s.area === a.key && s.show(has, role?.role_code ?? null))).map((s) => ({ href: s.href, label: say(s.label), help: say(s.help) }));
 
   return (
-    <>
+    <RightsProvider codes={Array.from(permissions)}>
       <ScreenWords lang={words.lang} words={words.words} />
       <HqFrame groups={groups} finder={finder} canFind={permissions.has('person.view')} user={{ name: profile.full_name, role: role ? roleLabel(role) : '', initials }} hospital={role?.centre_name ?? ''} first={pulse} role={role?.role_id ?? null} centre={picked}
         picker={centres.length > 1 ? <CentrePicker centres={centres} current={getFilters().centre ?? ''} all={say('All hospitals')} label={say('Hospital')} /> : null}
@@ -40,6 +41,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </>}>
         {children}
       </HqFrame>
-    </>
+    </RightsProvider>
   );
 }

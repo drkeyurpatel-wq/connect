@@ -23,7 +23,7 @@ export function Panels({ panels, first, label }: { panels: Panel[]; first: strin
   const current = panels.some((p) => p.key === picked) ? picked : first;
   return (
     <>
-      <div role="tablist" aria-label={label} className="-mx-4 mt-5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label={label} className="-mx-3 mt-5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
         <div className="flex min-w-max gap-1 border-b border-slate-200">
           {panels.map((p) => {
             const on = p.key === current;

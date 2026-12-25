@@ -15,7 +15,7 @@ export function DayStrip({ path, days, current, keep }: { path: string; days: { 
   useEffect(() => { const b = box.current; const on = b?.querySelector<HTMLElement>('[aria-current=date]'); if (b && on) b.scrollLeft = on.offsetLeft - b.offsetLeft - (b.clientWidth - on.offsetWidth) / 2; }, [current]);
   const to = (day: string) => { const q = new URLSearchParams({ ...(daysFrom(day) === 0 ? {} : { date: day }), ...keep }).toString(); return q ? `${path}?${q}` : path; };
   return (
-    <nav ref={box} aria-label="Day" className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+    <nav ref={box} aria-label="Day" className="-mx-3 mt-5 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
       {days.map((d) => {
         const on = d.day === current; const word = near(d.day);
         return (

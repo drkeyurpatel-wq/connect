@@ -14,6 +14,8 @@ const config: Config = {
         ink: { 950: '#04201f', 900: '#072b2a', 800: '#0c3b39', 700: '#155350', 600: '#22716c' },
         // Everything written or prepared by the AI layer wears the blue of the Health1 logo, and nothing else does.
         ai: { 50: '#f1f6fd', 100: '#dfeafa', 200: '#c3d8f4', 600: '#2563b8', 700: '#1d4f9c', 800: '#173f7d' },
+        // One step darker than the usual grey, so that small grey text is readable on white, on the ground and on tinted rows (at least 4.9 : 1).
+        slate: { 500: '#5b6b80' },
         line: '#e2e8ea',
         ground: '#f3f6f6',
       },

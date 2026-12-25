@@ -169,7 +169,7 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
         <>
           <fieldset>
             <legend className="mb-2 text-base font-semibold">Day</legend>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
               {start ? <button type="button" onClick={() => setStart(daysFrom(plus(start, -8)) > 0 ? plus(start, -8) : null)} className={`${chip(false)} shrink-0`}>Earlier</button> : null}
               {days.map((d) => (
                 <button key={d.day} type="button" aria-pressed={d.day === day} disabled={d.free.length === 0} onClick={() => { setDay(d.day); setSlot(''); }}

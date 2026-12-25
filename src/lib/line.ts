@@ -11,7 +11,7 @@ export type StopDef<K extends string = StopKey> = { key: K; label: string; title
 export const STOPS: StopDef[] = [
   { key: 'enquiry', label: 'Enquiries', title: 'Enquiries', none: 'No open enquiry here.', href: '/leads', icon: 'leads', cols: ['risk', 'patient', 'what', 'where', 'next', 'due', 'since'],
     stages: [{ code: 'new', label: 'Not called yet' }, { code: 'trying', label: 'No answer yet' }, { code: 'spoke', label: 'Spoke, not booked' }, { code: 'later', label: 'Call back later' }] },
-  { key: 'appointment', label: 'Appointments', title: 'Appointments', none: 'No appointment here.', href: '/appointments', icon: 'appointments', when: 'Appointment', cols: ['patient', 'what', 'when', 'where', 'next', 'due', 'risk'],
+  { key: 'appointment', label: 'Appointments', title: 'Appointments', none: 'No appointment here.', href: '/appointments', icon: 'appointments', when: 'Time', cols: ['patient', 'what', 'when', 'where', 'next', 'due', 'risk'],
     stages: [{ code: 'booked', label: 'Not confirmed' }, { code: 'confirmed', label: 'Confirmed' }, { code: 'not_here', label: 'Not here yet' }, { code: 'missed', label: 'Did not come' }] },
   { key: 'opd', label: 'OPD', title: 'OPD today', none: 'Nobody is in OPD.', href: '/opd', icon: 'opd', when: 'Came at', cols: ['ticket', 'patient', 'what', 'where', 'since', 'next', 'due'],
     stages: [{ code: 'waiting', label: 'Waiting' }, { code: 'with_doctor', label: 'With the doctor' }, { code: 'advice', label: 'Advice not written' }, { code: 'leaving', label: 'Plan before leaving' }, { code: 'old', label: 'Not closed' }, { code: 'opinion', label: 'Second opinion' }] },
@@ -67,6 +67,8 @@ export function writeParams(p: QueueParams, extra: Record<string, string | null 
   for (const [k, v] of Object.entries(extra)) if (v) u.set(k, v);
   const s = u.toString(); return s ? `?${s}` : '';
 }
+/** What has to be done with a patient who has no open task, where the state alone does not say it. */
+export const HINT: Record<string, string> = { 'appointment.booked': 'Confirm the day before', 'appointment.confirmed': 'Check in when they come', 'appointment.not_here': 'Call, or mark that they did not come', 'bed.in_ward': 'Doctor writes the plan for today' };
 /** The first sort of a list: by who needs us first, or by the clock where the day has an order of its own. */
 export const firstSort = (list: ListKey): { sort: string; up: boolean } => (list === 'theatre' || list === 'appointment' ? { sort: 'plan', up: true } : list === 'arrivals' ? { sort: 'flow', up: true } : list === 'opd' ? { sort: 'since', up: true } : { sort: 'ai', up: false });
 /** Which column a heading sorts by, and whether its first press goes up. */
