@@ -10,7 +10,7 @@
 -- Removed with the rest of the demo data by 99_remove.sql.
 create or replace function pg_temp.ts(d date, t text) returns timestamptz language sql immutable as $f$ select (d + t::time) at time zone 'Asia/Kolkata' $f$;
 do $$
-declare v_uid uuid; v_demo uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea'; v_mehta uuid := '3393cd65-24e6-4dac-844e-378ab133dc60';
+declare v_uid uuid; v_demo uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea'; v_mehta uuid := (select id from crm.consultant where full_name = 'Dr Arjun Mehta (demo)' and deleted_at is null);
   v_camp uuid; v_page uuid; j jsonb; v_lead uuid; v_p uuid; v_a1 uuid; v_a2 uuid; v_v1 uuid; v_v2 uuid; v_case uuid; v_ins uuid; v_adm uuid; v_ot uuid; v_dc uuid;
   v_slot timestamptz; r record; n int := 0; v_step text; d0 date := (now() at time zone 'Asia/Kolkata')::date;
 begin
@@ -129,7 +129,7 @@ do $$ declare v_uid uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea
   select auth_user_id into v_uid from crm.staff where mobile = '+919000000090';
   perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
   j := crm.lead_add(jsonb_build_object('full_name', 'Kiran Shah', 'mobile', '9000000302', 'centre_id', v_shilaj, 'source_code', 'LANDING_PAGE',
-    'speciality_id', (select speciality_id from crm.consultant where id = '3393cd65-24e6-4dac-844e-378ab133dc60'), 'concern', 'Left knee pain and swelling after a fall',
+    'speciality_id', (select speciality_id from crm.consultant where full_name = 'Dr Arjun Mehta (demo)' and deleted_at is null), 'concern', 'Left knee pain and swelling after a fall',
     'concern_type', 'surgical', 'payer_type', 'insurance', 'language', 'en', 'city', 'Ahmedabad', 'kind', 'form', 'entry_point', 'public:landing:knee-care-demo'));
   update crm.lead set campaign_id = (select id from crm.campaign where code = 'IG-KNEE-DEC26' and deleted_at is null) where id = (j ->> 'lead_id')::uuid;
 end $$;

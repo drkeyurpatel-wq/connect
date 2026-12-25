@@ -4,7 +4,6 @@
 -- Also: the daily word to the family no longer piles up; yesterday's reminder is closed when today's is raised.
 -- Rollback: set every line of crm.desk_hours to not active (all clocks then run day and night, as before).
 
-wrote /tmp/claude-0/s/902733983940/scratchpad/0122.sql 8568 chars
 create table crm.desk_hours (
   id uuid primary key default gen_random_uuid(),
   centre_id uuid references crm.centre (id),
