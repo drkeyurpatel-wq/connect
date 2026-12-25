@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 
 export type RailStop = { key: string; label: string; value: string; sub?: string; href?: string; tone?: 'calm' | 'warn' | 'late' };
 export type RailStage = { label: string; stops: RailStop[] };

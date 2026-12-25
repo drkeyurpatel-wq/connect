@@ -3,6 +3,13 @@ import { createClient } from '@/lib/supabase/server';
 import { getStaffProfile } from '@/lib/staff';
 
 export type Labels = (key: string, fallback: string) => string;
+type Row = { key: string; en: string; gu: string | null; hi: string | null };
+
+/** The word list, read once per screen and shared by labels and screen words. Not read at all for English. */
+const getRows = cache(async (): Promise<Row[]> => {
+  const { data } = await createClient().schema('crm').from('translation').select('key, en, gu, hi').is('deleted_at', null).limit(3000);
+  return (data ?? []) as Row[];
+});
 
 /**
  * Screen labels in the signed-in person's language, from crm.translation.
@@ -11,11 +18,9 @@ export type Labels = (key: string, fallback: string) => string;
 export const getLabels = cache(async (): Promise<Labels> => {
   const profile = await getStaffProfile();
   const lang = profile?.preferred_language ?? 'en';
-  const { data } = await createClient().schema('crm').from('translation').select('key, en, gu, hi').is('deleted_at', null).limit(2000);
+  if (lang !== 'gu' && lang !== 'hi') return (_key, fallback) => fallback;
   const map = new Map<string, string>();
-  for (const row of (data ?? []) as { key: string; en: string; gu: string | null; hi: string | null }[]) {
-    map.set(row.key, (lang === 'gu' ? row.gu : lang === 'hi' ? row.hi : row.en) || row.en);
-  }
+  for (const row of await getRows()) map.set(row.key, (lang === 'gu' ? row.gu : row.hi) || row.en);
   return (key, fallback) => map.get(key) ?? fallback;
 });
 
@@ -29,9 +34,8 @@ export const getScreenWords = cache(async (): Promise<ScreenWords> => {
   const profile = await getStaffProfile();
   const lang = profile?.preferred_language ?? 'en';
   if (lang !== 'gu' && lang !== 'hi') return null;
-  const { data } = await createClient().schema('crm').from('translation').select('en, gu, hi').is('deleted_at', null).limit(3000);
   const words: Record<string, string> = {};
-  for (const row of (data ?? []) as { en: string; gu: string | null; hi: string | null }[]) {
+  for (const row of await getRows()) {
     const to = lang === 'gu' ? row.gu : row.hi;
     if (to && to !== row.en) words[row.en] = to;
   }

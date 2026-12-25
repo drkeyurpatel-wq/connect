@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BarChart3, BedDouble, CalendarCheck, ChevronDown, ChevronRight, HeartPulse, Home, LayoutDashboard, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Search, X,
+  BarChart3, BedDouble, BookOpen, CalendarCheck, ChevronDown, ChevronRight, HeartPulse, Home, LayoutDashboard, ListChecks, Megaphone, Menu, PanelLeftClose, PanelLeftOpen, PhoneCall, Search, Stethoscope, UserSearch, X,
 } from 'lucide-react';
 
 export type FrameItem = { href: string; label: string };
@@ -12,6 +12,7 @@ export type FrameGroup = { key: string; label: string; items: FrameItem[] };
 
 const ICONS: Record<string, typeof Home> = {
   today: LayoutDashboard, before: CalendarCheck, stay: BedDouble, after: HeartPulse, growth: Megaphone, numbers: BarChart3,
+  work: ListChecks, leads: PhoneCall, appointments: CalendarCheck, patients: UserSearch, scripts: BookOpen, opd: Stethoscope,
 };
 const isActive = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 
@@ -83,7 +84,7 @@ export function StaffFrame({ groups, user, account, words, children }: {
             const on = g === current;
             return (
               <div key={g.key}>
-                <Link href={g.items[0].href} aria-current={on ? 'true' : undefined}
+                <Link prefetch={false} href={g.items[0].href} aria-current={on ? 'true' : undefined}
                   className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${on ? 'bg-teal-50 font-semibold text-teal-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
                   <Icon className={`h-4 w-4 shrink-0 ${on ? 'text-teal-700' : 'text-slate-500 group-hover:text-slate-900'}`} aria-hidden />
                   <span className="flex-1">{g.label}</span>
@@ -92,7 +93,7 @@ export function StaffFrame({ groups, user, account, words, children }: {
                 {/* On a phone the area's screens are listed under it, so one tap reaches any screen. */}
                 <ul className="mb-1 ml-10 space-y-0.5 lg:hidden">
                   {g.items.map((i) => (
-                    <li key={i.href}><Link href={i.href} className={`flex min-h-10 items-center rounded-md px-2 text-sm ${isActive(path, i.href) ? 'font-semibold text-teal-700' : 'text-slate-600'}`}>{i.label}</Link></li>
+                    <li key={i.href}><Link prefetch={false} href={i.href} className={`flex min-h-10 items-center rounded-md px-2 text-sm ${isActive(path, i.href) ? 'font-semibold text-teal-700' : 'text-slate-600'}`}>{i.label}</Link></li>
                   ))}
                 </ul>
               </div>
@@ -157,7 +158,7 @@ export function StaffFrame({ groups, user, account, words, children }: {
                 {current.items.map((i) => {
                   const on = isActive(path, i.href) && !current.items.some((o) => o.href !== i.href && o.href.length > i.href.length && isActive(path, o.href));
                   return (
-                    <Link key={i.href} href={i.href} aria-current={on ? 'page' : undefined}
+                    <Link prefetch={false} key={i.href} href={i.href} aria-current={on ? 'page' : undefined}
                       className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${on ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{i.label}</Link>
                   );
                 })}

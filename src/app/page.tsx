@@ -1,8 +1,9 @@
+import { simpleKind } from '@/lib/simple-mode';
 import { Suspense } from 'react';
 import { DashboardLoading } from '@/components/charts/DashboardLoading';
 import { RoleDashboard, dashKind } from '@/components/charts/RoleDashboard';
 import { readRange } from '@/lib/chart';
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getActiveRole, getStaffProfile } from '@/lib/staff';
@@ -15,7 +16,7 @@ import { getPermissions } from '@/lib/staff';
 import { todayIST } from '@/lib/appointments';
 import { minutes, openLink, percent, type CentreRow } from '@/lib/cockpit';
 import { EscalationRow, TaskRow, type EscalationRowData, type TaskRowData } from '@/components/staff/TaskRow';
-import { HomeWidgets, tilesFor, type HomeNumbers } from '@/components/staff/HomeWidgets';
+import { HomeWidgets, simpleTiles, tilesFor, type HomeNumbers } from '@/components/staff/HomeWidgets';
 
 type TaskLive = {
   id: string; title: string; colour: TaskRowData['colour']; seconds_left: number | null;
@@ -35,6 +36,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
   const profile = await getStaffProfile();
   if (!profile) redirect('/auth/sign-out');
   const role = getActiveRole(profile);
+  const simple = simpleKind(role?.role_code);
   const t = await getLabels();
   const words = { done: t('task.done', 'Done'), open: t('task.open', 'Open'), green: t('task.on_time', 'On time'), amber: t('task.due_soon', 'Due soon'), red: t('task.late', 'Late') };
 
@@ -49,9 +51,17 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
     const permissions = await getPermissions();
     const has = (p: string) => permissions.has(p);
     // A doctor's own day replaces the centre numbers on their home screen.
-    const { data: me } = await createClient().schema('crm').from('consultant').select('id, full_name').eq('staff_id', profile.staff_id).is('deleted_at', null).eq('active', true).limit(1).maybeSingle();
+    const { data: me } = simple ? { data: null } : await createClient().schema('crm').from('consultant').select('id, full_name').eq('staff_id', profile.staff_id).is('deleted_at', null).eq('active', true).limit(1).maybeSingle();
     doctor = (me as { id: string; full_name: string } | null) ?? null;
-    if (!doctor && ['lead.view', 'appointment.view', 'opd.view', 'case.view', 'bed.view', 'cockpit.view', 'survey.view'].some(has)) {
+    // Today's tiles for this role, each opening the list behind it.
+    const crmHome = createClient().schema('crm');
+    const [{ data: hn }, { data: hm }] = await Promise.all([
+      crmHome.rpc('home_numbers', { p_centre: role.centre_id ?? null }), simple ? Promise.resolve({ data: null }) : crmHome.rpc('home_numbers_more', { p_centre: role.centre_id ?? null }),
+    ]);
+    homeNumbers = { ...((hn ?? {}) as HomeNumbers), ...((hm ?? {}) as HomeNumbers) };
+    widgetGroups = simple ? simpleTiles(simple, homeNumbers, has) : tilesFor(role.role_code, has, homeNumbers, !!doctor);
+    // The centre rail is only for a role with no tiles of its own, so its heavy query runs only then.
+    if (widgetGroups.length === 0 && !simple && !doctor && ['lead.view', 'appointment.view', 'opd.view', 'case.view', 'bed.view', 'cockpit.view', 'survey.view'].some(has)) {
       const today = todayIST();
       const { data: cockpit } = await createClient().schema('crm').rpc('centre_cockpit', { p_from: today, p_to: today, p_centre: role.centre_id ?? null });
       const rows = (cockpit ?? []) as CentreRow[];
@@ -88,15 +98,6 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
       }
     }
 
-    // Today's tiles for this role, each opening the list behind it.
-    const crmHome = createClient().schema('crm');
-    const [{ data: hn }, { data: hm }] = await Promise.all([
-      crmHome.rpc('home_numbers', { p_centre: role.centre_id ?? null }), crmHome.rpc('home_numbers_more', { p_centre: role.centre_id ?? null }),
-    ]);
-    homeNumbers = { ...((hn ?? {}) as HomeNumbers), ...((hm ?? {}) as HomeNumbers) };
-    widgetGroups = tilesFor(role.role_code, has, homeNumbers, !!doctor);
-    // The manager rail repeats some tiles; keep it only for roles without tiles.
-    if (widgetGroups.length > 0) stages = [];
 
     const supabase = createClient();
     // Tasks given to me by name always show. Tasks nobody owns show for the role and centre I am working in.
@@ -106,15 +107,13 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
       .eq('status', 'open')
       .or(`owner_staff_id.eq.${profile.staff_id},and(${unowned})`)
       .order('due_at', { ascending: true, nullsFirst: false }).limit(100);
-    const { data, error } = await query;
-    loadError = Boolean(error);
-    tasks = (data ?? []) as TaskLive[];
-
     let escQuery = supabase.schema('crm').from('escalation')
       .select('id, level, raised_at, centre_id, task:task_id(title, person_id)')
       .is('closed_at', null).eq('to_role_id', role.role_id).order('raised_at').limit(100);
     if (role.centre_id) escQuery = escQuery.eq('centre_id', role.centre_id);
-    const { data: escRows } = await escQuery;
+    const [{ data, error }, { data: escRows }] = await Promise.all([query, escQuery]);
+    loadError = Boolean(error);
+    tasks = (data ?? []) as TaskLive[];
     escalations = (escRows ?? []) as unknown as Esc[];
 
     const ids = Array.from(new Set([...tasks.map((t) => t.person_id), ...escalations.map((e) => e.task?.person_id ?? null)]
@@ -122,9 +121,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
     if (ids.length > 0) {
       const { data: rows } = await supabase.schema('crm').from('person').select('id, full_name, health1_id').in('id', ids);
       people = new Map((rows ?? []).map((p) => [p.id as string, { full_name: p.full_name as string, health1_id: p.health1_id as string }]));
-      await Promise.all(ids.map((id) => supabase.schema('crm').rpc('log_read', {
-        p_table: 'person', p_row_id: id, p_person_id: id, p_centre_id: role.centre_id ?? profile.home_centre_id,
-      })));
+      await supabase.schema('crm').rpc('log_reads', { p_table: 'person', p_person_ids: ids, p_centre_id: role.centre_id ?? profile.home_centre_id });
     }
   }
 
@@ -194,9 +191,11 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-500">{new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })}{role?.centre_name ? ` · ${role.centre_name}` : ''}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t('home.greeting', 'Good day')}, <span data-keep-words>{greetName(profile.full_name)}</span></h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('home.greeting_sub', 'Today at a glance. Tap any number to see the patients behind it.')}</p>
+          {simple ? null : <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('home.greeting_sub', 'Today at a glance. Tap any number to see the patients behind it.')}</p>}
         </div>
-        <Link href="/people" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg">{t('home.find_patient', 'Find a patient')}</Link>
+        {simple === 'callcentre' ? <Link href="/leads/new" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-brand px-5 text-base font-semibold text-brand-fg">{t('home.add_enquiry', 'Add an enquiry')}</Link>
+          : simple === 'frontdesk' ? <Link href="/opd/walk-in" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-brand px-5 text-base font-semibold text-brand-fg">{t('home.walk_in', 'Patient without appointment')}</Link>
+          : <Link href="/people" className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg">{t('home.find_patient', 'Find a patient')}</Link>}
       </div>
       {sentUp.length > 0 ? (
         <section className="mb-6">
@@ -213,7 +212,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
         </div>
       ) : null}
       <HomeWidgets groups={widgetGroups} n={homeNumbers} />
-      {role && dashKind(role.role_code, !!doctor) ? <Suspense fallback={<DashboardLoading />}><RoleDashboard kind={dashKind(role.role_code, !!doctor)!} centreId={role.centre_id ?? null} days={readRange(searchParams?.range)} /></Suspense> : null}
+      {role && !simple && dashKind(role.role_code, !!doctor) ? <Suspense fallback={<DashboardLoading />}><RoleDashboard kind={dashKind(role.role_code, !!doctor)!} centreId={role.centre_id ?? null} days={readRange(searchParams?.range)} /></Suspense> : null}
       {stages.length > 0 ? (
         <div className="mb-6">
           <JourneyRail title={`${t('home.rail.title', 'Today')}${role?.centre_name ? ` at ${role.centre_name}` : ''}`} note={t('home.rail.note', 'Tap a number to see the patients behind it.')} stages={stages} />
@@ -221,8 +220,8 @@ export default async function HomePage({ searchParams }: { searchParams?: { rang
       ) : null}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">{t('home.title', 'My work')}</h2>
-          <p className="mt-1 text-sm text-slate-600">{t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
+          <h2 id="work" className="scroll-mt-20 text-xl font-bold tracking-tight text-slate-900">{simple === 'callcentre' ? t('home.calls_title', 'Calls to make') : simple ? t('home.now_title', 'What to do now') : t('home.title', 'My work')}</h2>
+          <p className="mt-1 text-sm text-slate-600">{simple ? t('home.simple_sub', 'Most urgent first. Tap a line to open it.') : t('home.subtitle', 'What is waiting on you, oldest first.')}</p>
         </div>
         {rows.length > 0 ? (
           <p className="ml-auto flex gap-3 text-sm font-medium">

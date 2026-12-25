@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { useState } from 'react';
 import { Check, ChevronRight, Megaphone, Stethoscope, ClipboardCheck, BedDouble, HeartPulse } from 'lucide-react';
 import type { Landmark } from '@/lib/journey-road';

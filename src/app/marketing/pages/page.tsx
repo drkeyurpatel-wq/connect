@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { LANGUAGES, TEMPLATES, type Lang } from '@/lib/pages';

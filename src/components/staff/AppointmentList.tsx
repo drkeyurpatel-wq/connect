@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { formatDateTimeIST } from '@/lib/format';
 import { STATUS_LABEL } from '@/lib/appointments';
 

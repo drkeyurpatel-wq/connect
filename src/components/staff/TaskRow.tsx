@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { useFormState, useFormStatus } from 'react-dom';
 import { closeEscalation, completeTask, type CloseState, type TaskDoneState } from '@/app/actions';
 

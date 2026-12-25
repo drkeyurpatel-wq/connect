@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { RANGES } from '@/lib/chart';
 
 /** 7, 30 or 90 days, kept in the address so the choice survives a reload. */

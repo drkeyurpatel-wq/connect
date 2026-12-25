@@ -1,5 +1,5 @@
 import { CallScripts } from './CallScripts';
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
@@ -13,6 +13,19 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYER: Record<string, string> = { cash: 'Self-pay', insurance: 'Insurance', corporate: 'Corporate', pmjay: 'PMJAY', other_scheme: 'Other scheme' };
 const NEED: Record<string, string> = { surgical: 'Surgery or procedure', medical: 'Medical treatment', health_check: 'Health check', other: 'Something else' };
 const LANGUAGE: Record<string, string> = { en: 'English', gu: 'Gujarati', hi: 'Hindi' };
+
+/** A section that stays folded until tapped, so the screen shows only the call and the booking first. */
+function Fold({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <details className="card group p-0 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+        <span><span className="text-base font-semibold">{title}</span>{note ? <span className="ml-2 text-sm text-slate-500">{note}</span> : null}</span>
+        <span aria-hidden className="text-slate-400 transition group-open:rotate-90">›</span>
+      </summary>
+      <div className="border-t border-slate-100 px-4 pb-4 pt-3">{children}</div>
+    </details>
+  );
+}
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -67,7 +80,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
+      <Link href="/leads" className="text-sm font-medium text-brand">‹ Enquiries</Link>
       {searchParams.notice === 'repeat' ? (
         <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">This person already had an open lead. The new enquiry was added to it.</p>
       ) : null}
@@ -76,7 +89,6 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="break-words page-title">{lead.full_name}</h1>
           <span className="text-base text-slate-600">{lead.health1_id}</span>
-          <span className="rounded-lg bg-slate-100 px-2 py-1 text-sm font-semibold">Score {lead.score}</span>
           {lead.is_training ? <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}
         </div>
         <p className="mt-1 text-base">
@@ -85,7 +97,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
         </p>
         {!lead.closed_at ? (
           <p className={`mt-1 text-sm ${lead.colour === 'red' ? 'font-semibold text-red-800' : lead.colour === 'amber' ? 'font-semibold text-amber-800' : 'text-slate-700'}`}>
-            {lead.next_task ? `${String(lead.next_task)} · ${left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`}` : 'Nothing is waiting on this lead.'}
+            {lead.next_task ? `${String(lead.next_task)} · ${left === null ? 'no time limit' : left >= 0 ? `${formatDuration(left)} left` : `${formatDuration(-left)} late`}` : 'Nothing is waiting on this enquiry.'}
           </p>
         ) : lead.close_note ? <p className="mt-1 text-sm text-slate-700">Note: {String(lead.close_note)}</p> : null}
         <p className="mt-1 text-sm text-slate-700">
@@ -97,14 +109,44 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {canWork ? <Card title="After a call"><CallForm leadId={lead.id} /></Card> : null}
-          <Card title="About this enquiry">
+          {appts.data ? (
+            <Card title="Appointments">
+              <AppointmentList rows={appts.data as AppointmentRow[]}
+                bookHref={permissions.has('appointment.manage') && !lead.closed_at ? `/appointments/new?lead=${lead.id}` : null} />
+            </Card>
+          ) : null}
+          {canWork ? <CallScripts specialityId={lead.speciality_id ? String(lead.speciality_id) : null} /> : null}
+        </div>
+
+        <div className="space-y-3">
+          <Fold title="About this enquiry">
             <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {facts.map(([k, v]) => (
                 <div key={k}><dt className="text-xs font-medium text-slate-500">{k}</dt><dd className="break-words text-sm">{v}</dd></div>
               ))}
             </dl>
-          </Card>
-          <Card title="What has happened">
+          </Fold>
+          {canWork ? <Fold title="Set a callback"><CallbackForm leadId={lead.id} min={minCallback} /></Fold> : null}
+          {canWork && (canAssign || lead.owner_staff_id !== profile.staff_id) ? (
+            <Fold title="Owner">
+              <OwnerForm leadId={lead.id} me={profile.staff_id} isMine={lead.owner_staff_id === profile.staff_id}
+                staff={canAssign ? ((staff.data ?? []) as { id: string; full_name: string }[]).map((s) => ({ value: s.id, label: s.full_name })) : null} />
+            </Fold>
+          ) : null}
+          <Fold title="Calls">
+            {callRows.length === 0 ? <p className="text-sm text-slate-600">No calls logged yet.</p> : (
+              <ul className="space-y-2">
+                {callRows.map((c) => (
+                  <li key={c.id} className="text-sm">
+                    <span className="font-medium">{c.disposition_code.replace(/_/g, ' ')}</span>
+                    <span className="text-slate-600"> · {formatDateTimeIST(c.started_at)}{c.staff ? ` · ${c.staff.full_name}` : ''}</span>
+                    {c.note ? <div className="text-slate-700">{c.note}</div> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Fold>
+          <Fold title="What has happened">
             {timeline.length === 0 ? <p className="text-sm text-slate-600">Nothing yet.</p> : (
               <ol className="space-y-3">
                 {timeline.map((e) => {
@@ -118,38 +160,8 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
                 })}
               </ol>
             )}
-          </Card>
-        </div>
-
-        <div className="space-y-4">
-          {canWork ? <CallScripts specialityId={lead.speciality_id ? String(lead.speciality_id) : null} /> : null}
-          {appts.data ? (
-            <Card title="Appointments">
-              <AppointmentList rows={appts.data as AppointmentRow[]}
-                bookHref={permissions.has('appointment.manage') && !lead.closed_at ? `/appointments/new?lead=${lead.id}` : null} />
-            </Card>
-          ) : null}
-          {canWork ? <Card title="Set a callback"><CallbackForm leadId={lead.id} min={minCallback} /></Card> : null}
-          {canWork && (canAssign || lead.owner_staff_id !== profile.staff_id) ? (
-            <Card title="Owner">
-              <OwnerForm leadId={lead.id} me={profile.staff_id} isMine={lead.owner_staff_id === profile.staff_id}
-                staff={canAssign ? ((staff.data ?? []) as { id: string; full_name: string }[]).map((s) => ({ value: s.id, label: s.full_name })) : null} />
-            </Card>
-          ) : null}
-          <Card title="Calls">
-            {callRows.length === 0 ? <p className="text-sm text-slate-600">No calls logged yet.</p> : (
-              <ul className="space-y-2">
-                {callRows.map((c) => (
-                  <li key={c.id} className="text-sm">
-                    <span className="font-medium">{c.disposition_code.replace(/_/g, ' ')}</span>
-                    <span className="text-slate-600"> · {formatDateTimeIST(c.started_at)}{c.staff ? ` · ${c.staff.full_name}` : ''}</span>
-                    {c.note ? <div className="text-slate-700">{c.note}</div> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card title="Where they came from">
+          </Fold>
+          <Fold title="Where they came from">
             <ul className="space-y-2">
               {touchRows.map((t) => (
                 <li key={t.id} className="text-sm">
@@ -159,11 +171,11 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
                 </li>
               ))}
             </ul>
-          </Card>
+          </Fold>
           {canWork ? (
-            <Card title="Close this lead">
+            <Fold title="Close this enquiry">
               <CloseForm leadId={lead.id} reasons={((reasons.data ?? []) as { code: string; name: string; needs_date: boolean }[]).map((r) => ({ value: r.code, label: r.name, needsDate: r.needs_date }))} />
-            </Card>
+            </Fold>
           ) : null}
         </div>
       </div>

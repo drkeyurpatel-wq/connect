@@ -1,5 +1,14 @@
 # H1 Connect — changelog
 
+## 25 Dec 2026 — Simpler and faster: call centre and front desk first
+
+The owner found the app too complicated, slow and confusing. First pass, keeping everything built but out of the way:
+- **Speed**: links no longer pre-load the screens they point to (one list loaded its database work 5-6 times over); the word list is not read for English and read once otherwise; the sign-in is checked once per screen, not twice; profile and permissions load together; the home work list writes its audit rows in one call (`0108_log_reads.sql`), not one per patient; the managers' home no longer runs the centre cockpit query it did not show. The enquiry list went from 47 database calls to 7, the home screen from 18 to 8.
+- **Call centre and front desk see a short menu** (`src/lib/simple-mode.ts`): call centre — Calls to make, Enquiries, Appointments, Find a patient, Call scripts; front desk — My work, OPD queue, Appointments, Find or add a patient. No areas, no tab strips.
+- **Their home**: one big button (Add an enquiry / Patient without appointment), three or four numbers, then the work list ("Calls to make" / "What to do now"). No charts, feed or extra tiles.
+- **Enquiry screen**: the call outcome and Book appointment come first; About, callback, calls, history, source and closing fold away until tapped; call scripts are one row of buttons. "Leads" is now "Enquiries" on screen.
+- Demo data: open demo enquiries and their calls are given to the Demo Call Centre login so its lists are not empty.
+
 ## 23 Dec 2026 — Patient journey as a milestone road
 
 - **Patients → a patient → See the whole journey** is redrawn. Instead of a 15-line list it shows:

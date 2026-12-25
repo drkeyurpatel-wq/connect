@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { simpleKind } from '@/lib/simple-mode';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';
@@ -57,13 +58,13 @@ export default async function OpdPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title">OPD today</h1>
         {canView && wallCentre ? <Link href={`/opd/wall?centre=${wallCentre}`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Waiting-room screen</Link> : null}
-        {canManage ? <Link href="/opd/walk-in" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Walk-in</Link> : null}
+        {canManage ? <Link href="/opd/walk-in" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Patient without appointment</Link> : null}
       </div>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include OPD.</p>
       ) : (
         <>
-          <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/opd" /></div>
+          <div className="mt-3"><FilterBar fields={simpleKind(role?.role_code) ? ['consultant'] : ['centre', 'consultant']} path="/opd" /></div>
 
           <h2 className="mt-5 text-base font-semibold">Here now ({here.length})</h2>
           {here.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is in OPD right now.</p> : (

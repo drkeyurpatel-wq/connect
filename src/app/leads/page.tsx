@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { simpleKind } from '@/lib/simple-mode';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';
@@ -23,17 +24,19 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
     await createClient().schema('crm').rpc('log_read', { p_table: 'lead', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
   }
   const now = Date.now();
+  const simple = simpleKind(role?.role_code);
 
   return (
     <StaffShell profile={profile} activeRole={role}>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Leads</h1>
-        <Link href="/leads/board" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Board</Link>
-        {permissions.has('lead.import') ? (
+        <h1 className="page-title">Enquiries</h1>
+        <span className="ml-auto" />
+        {simple ? null : <Link href="/leads/board" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Board</Link>}
+        {!simple && permissions.has('lead.import') ? (
           <Link href="/leads/import" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload</Link>
         ) : null}
         {permissions.has('lead.work') ? (
-          <Link href="/leads/new" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add lead</Link>
+          <Link href="/leads/new" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add an enquiry</Link>
         ) : null}
       </div>
 
@@ -55,17 +58,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: { view
               className="h-12 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base outline-none focus:border-brand" />
             <button type="submit" className="h-12 shrink-0 rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Find</button>
           </form>
-          <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'source', 'from', 'to']} path="/leads" /></div>
+          {simple ? null : <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'source', 'from', 'to']} path="/leads" /></div>}
 
           {failed ? (
             <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">The list could not be loaded. Refresh the page.</p>
           ) : rows.length === 0 ? (
             <p className="mt-5 card p-6 text-base text-slate-700">
-              {view === 'mine' ? 'No open leads are with you right now.' : 'No leads here for these filters.'}
+              {view === 'mine' ? 'No open enquiries are with you right now.' : 'No enquiries here.'}
             </p>
           ) : (
             <>
-              <p className="mt-4 text-sm text-slate-600">{rows.length === 100 ? 'Showing the first 100.' : `${rows.length} ${rows.length === 1 ? 'lead' : 'leads'}`}</p>
+              <p className="mt-4 text-sm text-slate-600">{rows.length === 100 ? 'Showing the first 100.' : `${rows.length} ${rows.length === 1 ? 'enquiry' : 'enquiries'}`}</p>
               <ul className="mt-2 space-y-2">
                 {rows.map((l) => {
                   const left = l.next_due_at ? (new Date(l.next_due_at).getTime() - now) / 1000 : null;

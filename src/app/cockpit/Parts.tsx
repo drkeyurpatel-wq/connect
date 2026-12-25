@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { formatRupeesShort } from '@/lib/format';
 import { minutes, openLink, percent, type GridRow } from '@/lib/cockpit';
 

@@ -1,5 +1,5 @@
 import { ChartsBlock } from '@/components/charts/ChartsBlock';
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';

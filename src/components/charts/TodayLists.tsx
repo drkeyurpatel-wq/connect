@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { formatTimeIST } from '@/lib/format';
 
 export type Lists = {

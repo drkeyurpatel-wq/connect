@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { simpleKind } from '@/lib/simple-mode';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';
@@ -59,7 +60,7 @@ export default async function AppointmentsPage({ searchParams }: { searchParams:
             <Link href={`/appointments?date=${addDays(day, 1)}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Day after ›</Link>
             {day !== today ? <Link href="/appointments" className="flex h-11 items-center px-2 text-sm font-medium text-brand">Today</Link> : null}
           </div>
-          <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'consultant']} path="/appointments" /></div>
+          <div className="mt-3"><FilterBar fields={simpleKind(role?.role_code) ? ['consultant'] : ['centre', 'speciality', 'consultant']} path="/appointments" /></div>
           <p className="mt-4 text-sm text-slate-700">
             <span className="font-semibold">{formatDateIST(`${day}T12:00:00+05:30`)}{day === today ? ' (today)' : ''}</span> · {live} {live === 1 ? 'appointment' : 'appointments'}
           </p>
