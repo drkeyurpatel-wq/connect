@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { formatRupees } from '@/lib/format';
 import { KIND, STATUS, statusTone } from '@/lib/insurance';

@@ -27,9 +27,11 @@ export type StaffProfile = {
 
 /** The signed-in staff member with their roles, or null when not signed in or not on the staff list. */
 export const getStaffProfile = cache(async (): Promise<StaffProfile | null> => {
+  // The middleware has already checked the sign-in with the auth server on this request, and the database checks the token
+  // again on every query, so the session in the cookie is enough here; no second trip to the auth server.
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
   const { data, error } = await supabase.schema('crm').rpc('my_profile');
   if (error || !data) return null;
   return data as StaffProfile;
@@ -54,12 +56,12 @@ export const getPermissions = cache(async (): Promise<Set<string>> => {
 
 /** Loads the signed-in staff member for a screen, or sends them to sign-in. */
 export async function requireStaff(): Promise<{ profile: StaffProfile; role: StaffRole | null; permissions: Set<string> }> {
-  const profile = await getStaffProfile();
+  // Both in parallel: they do not depend on each other, and each is cached for the rest of the screen.
+  const [profile, permissions] = await Promise.all([getStaffProfile(), getPermissions()]);
   if (!profile) {
     const { redirect } = await import('next/navigation');
     redirect('/auth/sign-out');
   }
-  const permissions = await getPermissions();
   return { profile: profile as StaffProfile, role: getActiveRole(profile as StaffProfile), permissions };
 }
 

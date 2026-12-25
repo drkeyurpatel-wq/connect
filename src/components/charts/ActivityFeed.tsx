@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { Activity, BedDouble, CalendarCheck, HeartPulse, LogIn, LogOut, MessageSquareWarning, Scissors, Star, Stethoscope, UserPlus } from 'lucide-react';
 import { eventLabel } from '@/lib/event-labels';
 

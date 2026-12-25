@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 
 /** On a lead: the call scripts for the call centre (and for this lead's speciality), one tap to open. */
@@ -9,9 +9,9 @@ export async function CallScripts({ specialityId }: { specialityId: string | nul
   const rows = (data ?? []) as { id: string; title: string }[];
   if (!rows.length) return null;
   return (
-    <section className="card p-4">
-      <h2 className="text-base font-semibold">Call scripts</h2>
-      <ul className="mt-2 space-y-1">{rows.map((r) => <li key={r.id}><Link href={`/knowledge/${r.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand">{r.title}</Link></li>)}</ul>
+    <section className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-medium text-slate-600">Call scripts:</span>
+      {rows.map((r) => <Link key={r.id} href={`/knowledge/${r.id}`} className="inline-flex min-h-9 items-center rounded-full border border-teal-200 bg-teal-50 px-3 text-sm font-medium text-teal-800 hover:bg-teal-100">{r.title}</Link>)}
     </section>
   );
 }

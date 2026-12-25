@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { requireStaff } from '@/lib/staff';
 import { LIST_GROUPS, LISTS } from '@/lib/admin/lists';
 import { StaffShell } from '@/components/staff/StaffShell';

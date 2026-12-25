@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { todayIST } from '@/lib/appointments';
 import { formatDuration, formatTimeIST } from '@/lib/format';

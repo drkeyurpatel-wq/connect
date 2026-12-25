@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import {
   AlarmClock, Armchair, BedDouble, CalendarCheck, CalendarClock, CalendarDays, ClipboardList, DoorOpen, FileText, HeartPulse, Home, Hourglass, LayoutGrid, LogIn, LogOut,
   MessageSquareText, MessageSquareWarning, PhoneCall, PhoneForwarded, PhoneMissed, Scissors, ShieldCheck, Stethoscope, UserPlus, Users,
@@ -76,6 +76,23 @@ export function tilesFor(roleCode: string, has: (p: string) => boolean, n: HomeN
   return keep([frontDesk]);
 }
 
+/** Simple mode: three or four numbers only, the ones that say what to do next. */
+export function simpleTiles(kind: 'callcentre' | 'frontdesk', n: HomeNumbers, has: (p: string) => boolean): Group[] {
+  const v = (k: string) => Number(n[k] ?? 0);
+  const late = (k: string): Tile['tone'] => (v(k) > 0 ? 'late' : undefined);
+  const tiles: Tile[] = kind === 'callcentre' ? [
+    { key: 'leads_not_called', label: 'New enquiries not called', href: '/leads', tone: late('leads_not_called') },
+    { key: 'lead_calls_due', label: 'Calls due now', href: '/#work', sub: v('lead_calls_late') ? `${v('lead_calls_late')} late` : undefined, tone: late('lead_calls_late') },
+    { key: 'confirm_calls', label: 'Confirm tomorrow\u2019s visits', href: '/#work' },
+    { key: 'booked_today', label: 'Booked today', href: '/appointments', tone: 'good' },
+  ] : [
+    { key: 'appts_today', label: 'Appointments today', href: '/appointments', sub: `${v('appts_to_arrive')} still to arrive` },
+    { key: 'opd_waiting', label: 'Waiting now', href: '/opd', tone: v('opd_waiting') > 5 ? 'warn' : undefined },
+    { key: 'opd_seen', label: 'Seen by a doctor', href: '/opd' },
+  ];
+  return [{ title: '', tiles: tiles.filter((t) => allowed(t.href.replace('/#work', '/'), has)) }];
+}
+
 const NEED: Record<string, string> = {
   '/appointments': 'appointment.view', '/opd': 'opd.view', '/daycare': 'daycare.view', '/beds': 'bed.view', '/cashless': 'cashless.view', '/cases': 'case.view',
   '/leads': 'lead.view', '/followups': 'followup.view', '/opinions': 'opinion.view', '/inpatients': 'bed.view', '/admissions': 'bed.view', '/ot': 'ot.view',
@@ -106,8 +123,8 @@ export function HomeWidgets({ groups, n }: { groups: Group[]; n: HomeNumbers }) 
     <div className="mb-8 space-y-6">
       {groups.map((g) => (
         <section key={g.title}>
-          <h2 className="text-base font-semibold text-slate-900">{g.title}</h2>
-          <div className="stagger mt-3 grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-6">
+          {g.title ? <h2 className="mb-3 text-base font-semibold text-slate-900">{g.title}</h2> : null}
+          <div className={`stagger grid grid-cols-2 gap-3.5 sm:grid-cols-3 ${g.title ? 'xl:grid-cols-6' : 'lg:grid-cols-4'}`}>
             {g.tiles.map((t) => {
               const [Icon, chip] = TILE_ICON[t.key] ?? [LayoutGrid, 'bg-teal-50 text-teal-700'];
               return (

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { BrandMark } from '@/components/shared/BrandMark';
 
 export const metadata = { title: 'Page not found · Health1 Connect' };

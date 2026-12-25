@@ -87,7 +87,7 @@ export function CloseForm({ leadId, reasons }: { leadId: string; reasons: (Optio
         <span className="mb-1 block text-sm font-medium">Note (optional)</span>
         <input name="note" maxLength={500} className={field} />
       </label>
-      <Go label="Close lead" busy="Closing…" />
+      <Go label="Close enquiry" busy="Closing…" />
       <Result state={state} />
     </form>
   );

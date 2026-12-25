@@ -1,10 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { switchRole } from '@/app/actions';
 import { getPermissions, roleLabel, type StaffProfile, type StaffRole } from '@/lib/staff';
 import { getLabels, getScreenWords } from '@/lib/labels';
 import { ScreenWords } from './ScreenWords';
 import { LanguageSwitch } from './LanguageSwitch';
 import { StaffFrame, type FrameGroup } from './StaffFrame';
+import { simpleKind, simpleMenu } from '@/lib/simple-mode';
 
 /** Header for every staff screen: who is signed in, the role and centre in use, and sign out. */
 export async function StaffShell({ profile, activeRole, children }: {
@@ -14,7 +15,10 @@ export async function StaffShell({ profile, activeRole, children }: {
   const settings = ['masters.manage', 'staff.manage', 'journey.manage'].some((p) => permissions.has(p));
   const has = (p: string) => permissions.has(p);
   const item = (show: boolean, href: string, key: string, label: string) => (show ? [{ href, label: t(key, label) }] : []);
-  const groups: FrameGroup[] = [
+  const simple = simpleKind(activeRole?.role_code);
+  const groups: FrameGroup[] = simple
+    ? simpleMenu(simple).map((i) => ({ key: i.key, label: t(`nav.simple.${i.key}`, i.label), items: [{ href: i.href, label: t(`nav.simple.${i.key}`, i.label) }] }))
+    : [
     { key: 'today', label: t('nav.group.today', 'Today'), items: [
       ...item(true, '/', 'nav.my_work', 'My work'), ...item(true, '/people', 'nav.patients', 'Patients'), ...item(true, '/board', 'nav.board', 'Board'),
     ] },

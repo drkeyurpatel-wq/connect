@@ -1,5 +1,5 @@
 import { SignInFrame } from '@/components/shared/SignInFrame';
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { SetPinForm } from './SetPinForm';
 
 export default function SetPinPage({ searchParams }: { searchParams: { token?: string } }) {

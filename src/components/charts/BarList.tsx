@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { pct, type Part } from '@/lib/chart';
 
 /** A ranked list of horizontal bars, one colour, the value at each bar's end and its share in the row label. */

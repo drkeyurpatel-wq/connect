@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/shared/Link';
 import { BrandMark } from '@/components/shared/BrandMark';
 
 /** Shown when a screen fails to load. Offers a retry; the details stay in the server log, not on the screen. */
