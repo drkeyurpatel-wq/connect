@@ -1,5 +1,6 @@
 import { dayMonth, daysFrom, dayWord, span } from './due';
 import { formatRupeesShort } from './format';
+import type { Step } from './ai';
 import { plain, STOPS, type StopKey } from './line';
 
 /** The patient chart as the database gives it (crm.chart), and what can be worked out from it: where the patient is, the line, and the summary in words. */
@@ -12,6 +13,7 @@ export type LogItem = { at: string; kind: string; part: string; what?: string; n
 export type TestItem = { id: string; name: string; kind: string; status: string; advised: string; planned_on: string | null; done: string | null; critical: boolean; place: string | null; next: string | null; note: string | null; doctor: string | null };
 export type Ask = { id: string; question: string; answer: string | null; status: string; created_at: string; answered_at: string | null; from_desk: string | null; to_desk: string; from_name: string; answered_by: string | null; mine: boolean };
 export type ChartData = {
+  ai?: Step[];
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; language: string | null; centre_id: string; mobile: string | null; mobile_masked: string | null; is_training: boolean; merged_into_id: string | null; gone: boolean; card: { tier: string; priority: boolean } | null };
   road: { code: string; name: string; at: string | null }[]; centres: string[]; asks: Ask[]; family: number; open: OpenItem[]; money: boolean; tests: TestItem[] | null; log: LogItem[]; relatives: { id: string; name: string; relation: string | null; age: number | null; sex: string | null }[];
   facts: {

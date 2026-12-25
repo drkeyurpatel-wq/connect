@@ -20,6 +20,7 @@ export const SCREENS: Screen[] = [
   { key: 'work', href: '/work', label: 'My work', help: 'What is waiting for you, most urgent first.', area: 'patients', icon: 'work', show: (_h, role) => role !== 'security' },
   { key: 'road', href: '/road', label: 'Hospital now', help: 'Where every patient is, and what is late.', area: 'patients', icon: 'road', show: any('line.view') },
   { key: 'slipping', href: '/slipping', label: 'Not followed up', help: 'Patients with something late, or with nobody looking after them.', area: 'patients', icon: 'slipping', show: any('line.view') },
+  { key: 'ai', href: '/ai', label: 'AI desk', help: 'Messages, calls and other steps the AI has prepared. You decide.', area: 'patients', icon: 'ai', show: (has, role) => role !== 'security' && ['contact.view', 'admission.manage', 'stay.plan', 'journey.manage'].some(has) },
   { key: 'leaks', href: '/leaks', label: 'Where we lose patients', help: 'Tests, operations and visits that were advised but not done, with the reasons.', area: 'patients', icon: 'leaks', show: any('leak.view') },
   { key: 'find', href: '/people', label: 'Find a patient', help: 'Search by name, mobile number or Health1 ID.', area: 'patients', icon: 'find', show: any('person.view') },
   { key: 'knowledge', href: '/knowledge', label: 'Call scripts and rules', help: 'What to say on a call, hospital rules and how-tos.', area: 'patients', icon: 'scripts', show: all },
@@ -157,6 +158,7 @@ export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGro
     : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My queue', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My queue', icon: 'work' }];
   if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', icon: 'cockpit' });
   if (screen('slipping')) top.push({ key: 'slipping', href: '/slipping', label: 'Not followed up', icon: 'slipping' });
+  if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });
   const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))
     .map((s): NavItem => (s.key === 'bed' ? { key: 'bed', href: role && PATIENTS_FIRST.has(role) ? '/inpatients' : '/beds', also: role && PATIENTS_FIRST.has(role) ? '/beds' : '/inpatients', label: role && PATIENTS_FIRST.has(role) ? 'In bed' : 'Beds', icon: s.icon, stop: true } : { key: s.key, href: s.href, label: s.label, icon: s.icon, stop: true }));
   const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, label: s.label, icon: s.icon }));

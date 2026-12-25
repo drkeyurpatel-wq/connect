@@ -13,7 +13,9 @@ import { formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type QueueRow } from '@/lib/line';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
+import type { Step } from '@/lib/ai';
 import { MiniLine } from './Line';
+import { PreparedStep } from './Prepared';
 import { hasStep, StepBox, type More } from './StepBox';
 import { btn, Chip, cx, Face, Risk } from './ui';
 
@@ -24,7 +26,7 @@ export type SideData = {
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; plan_on: string | null; at: string | null }[];
-  ticks: Record<string, string> | null; log: LogRow[]; card?: Card;
+  ticks: Record<string, string> | null; log: LogRow[]; card?: Card; ai?: Step[];
 } & More;
 /** Work whose button is already in the box of the next step. */
 const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
@@ -49,7 +51,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
   const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
   const act = d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null;
-  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = d?.row ? !d.row.open : false; const due = over ? null : dueOf(d?.task?.due ?? row?.due);
+  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = d?.row ? !d.row.open : false; const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
     <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line'}>
       {bare ? null : (
@@ -79,6 +81,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
               <p className="flex items-center gap-1.5 text-grid font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Why this patient needs us</span><span className="ml-auto"><Risk v={d?.row?.risk ?? row?.risk ?? 0} wide /></span></p>
               <ul className="mt-1.5 space-y-1 text-grid leading-snug text-slate-800">{reasons.slice(0, 4).map((r) => <li key={r.text} className="flex gap-1.5"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-ai-600" aria-hidden /><span className="min-w-0 flex-1">{singular(r.text)}</span></li>)}</ul>
               {advice.length > 0 ? <div className="mt-2 border-t border-ai-200 pt-2 text-grid leading-snug"><p className="font-semibold">Do this now</p>{advice.map((a) => <p key={a} className="mt-0.5">{a}</p>)}</div> : null}
+              {steps.length > 0 ? <div className="mt-2.5 space-y-2">{steps.map((s) => <PreparedStep key={s.id} s={s} phone={phone} onDone={onSaved} />)}</div> : null}
             </div>) : null}
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <>

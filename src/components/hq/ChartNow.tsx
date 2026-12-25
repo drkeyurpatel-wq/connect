@@ -8,6 +8,7 @@ import { dayMonth, dayWord, dueOf } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { plain, stageLabel, stopOf } from '@/lib/line';
 import { nextMoves, summary, type ChartData, type OpenItem, type TestItem } from '@/lib/patient-chart';
+import { PreparedStep } from './Prepared';
 import { Say } from './Say';
 import { Side } from './Side';
 import { Timeline } from './Timeline';
@@ -23,7 +24,7 @@ const TICK_WORD: Record<string, [string, Tone]> = { done: ['done', 'good'], doin
  */
 export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string | null; asks: React.ReactNode; ask: React.ReactNode }) {
   const router = useRouter(); const [, go] = useTransition(); const [on, setOn] = useState<string | null>(start ?? c.open.find((o) => o.may && o.mine)?.id ?? c.open.find((o) => o.may)?.id ?? null); const [rev, setRev] = useState(0);
-  const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c); const moves = nextMoves(c); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
+  const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c); const moves = nextMoves(c).slice(0, c.ai?.length ? 2 : 3); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
   const pick = (id: string) => { setOn(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   return (
     <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
@@ -31,6 +32,7 @@ export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string 
         <section className="rounded-lg border border-ai-200 bg-ai-50 p-3">
           <h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Summary</span></h2>
           <ul className="mt-1.5 space-y-1 text-grid leading-snug">{says.map((s, i) => <li key={i} className="flex gap-1.5"><span className={cx('mt-[7px] h-1 w-1 shrink-0 rounded-full', s.strong ? 'bg-red-600' : 'bg-ai-600')} aria-hidden /><span className={cx('min-w-0', s.strong && 'font-semibold')}><Say bits={s.bits} /></span></li>)}</ul>
+          {c.ai && c.ai.length > 0 ? <div className="mt-2.5 space-y-2">{c.ai.map((s) => <PreparedStep key={s.id} s={s} phone={c.facts.phones?.[0] ?? c.person.mobile} onDone={saved} />)}</div> : null}
           {moves.length > 0 ? <ol className="mt-2.5 space-y-1.5 border-t border-ai-200 pt-2.5">{moves.map((m, i) => <li key={m.text}><button type="button" onClick={() => pick(m.id)} className="flex w-full items-center gap-2 rounded-md border border-ai-200 bg-white px-2 py-1.5 text-left text-grid leading-snug hover:border-ai-600"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ai-700 text-tiny font-semibold text-white">{i + 1}</span><span className="min-w-0 flex-1">{m.text}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-ai-700" aria-hidden /></button></li>)}</ol> : null}
         </section>
         <div id="step" className="scroll-mt-20">{on ? <Side key={on} id={on} rev={rev} row={null} run={false} bare onClose={() => setOn(null)} onSaved={saved} onSkip={() => setOn(null)} /> : null}</div>

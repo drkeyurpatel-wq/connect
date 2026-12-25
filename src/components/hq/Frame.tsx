@@ -33,7 +33,7 @@ function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first:
 }
 
 /** Which numbers stand beside a menu entry, from the pulse of the hospital. */
-const countOf = (p: Pulse | null, i: NavItem): { n: number; late: number } | null => (!p ? null : i.stop ? p.stops[i.key] ?? { n: 0, late: 0 } : i.key === 'work' ? { n: p.mine.now, late: p.mine.late } : i.key === 'slipping' ? { n: p.late, late: p.late } : null);
+const countOf = (p: Pulse | null, i: NavItem): { n: number; late: number } | null => (!p ? null : i.stop ? p.stops[i.key] ?? { n: 0, late: 0 } : i.key === 'work' ? { n: p.mine.now, late: p.mine.late } : i.key === 'slipping' ? { n: p.late, late: p.late } : i.key === 'ai' ? { n: p.prepared ?? 0, late: 0 } : null);
 
 function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; pulse: Pulse | null; big?: boolean }) {
   return <>{groups.map((g, gi) => (
