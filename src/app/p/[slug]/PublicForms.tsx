@@ -26,7 +26,7 @@ export function PageEnquiryForm({ code, w }: { code: string; w: Words }) {
   const v = state.values ?? {};
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="code" value={code} />
+      <input type="hidden" hidden name="code" value={code} />
       <Trap />
       <Field label={w.name}><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="name" className={`${control} h-14`} /></Field>
       <Field label={w.mobile}><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="tel" className={`${control} h-14`} /></Field>
@@ -47,7 +47,7 @@ export function PageRegisterForm({ slug, categories, w }: { slug: string; catego
   const v = state.values ?? {};
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" hidden name="slug" value={slug} />
       <Trap />
       <Field label={w.name}><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="name" className={`${control} h-14`} /></Field>
       <Field label={w.mobile}><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="tel" className={`${control} h-14`} /></Field>

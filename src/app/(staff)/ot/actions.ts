@@ -24,27 +24,27 @@ const IMPLANT = z.enum(['no', 'waiting', 'ready']);
 /** "Not needed", "not here yet" and "here" are three different things; the papers of the patient follow this answer. */
 const implantOf = (v: z.infer<typeof IMPLANT>) => (v === 'no' ? { implant_needed: false } : { implant_needed: true, implant_ready: v === 'ready' });
 
-/** Books a theatre or cath lab slot. The database refuses a clash for the theatre or the surgeon. */
-export async function bookCase(_prev: OtState, formData: FormData): Promise<OtState> {
-  const keys = ['patient', 'theatre_id', 'date', 'time', 'duration_minutes', 'procedure_text', 'anaesthetist', 'equipment', 'implant'];
-  const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
-  const parsed = z.object({
-    patient: z.string().regex(/^(a|c):[0-9a-f-]{36}$/), theatre_id: uuid, date: day, time, duration_minutes: z.coerce.number().int().min(10).max(720),
-    procedure_text: z.string().trim().min(2).max(200), anaesthetist: z.string().trim().max(120), equipment: z.string().trim().max(200), implant: IMPLANT,
-  }).safeParse(values);
-  if (!parsed.success) return { error: values.implant ? 'Pick the patient, the theatre, the day and the time, and write the operation and how long it takes.' : 'Say if an implant or special item is needed.', values };
-  const d = parsed.data;
-  const [kind, id] = [d.patient.slice(0, 1), d.patient.slice(2)];
-  const { data, error } = await createClient().schema('crm').rpc('ot_book', {
-    p: {
-      ...(kind === 'a' ? { admission_id: id } : { admission_case_id: id }), theatre_id: d.theatre_id, slot_start: `${d.date}T${d.time}:00+05:30`,
-      duration_minutes: d.duration_minutes, procedure_text: d.procedure_text, anaesthetist: d.anaesthetist, equipment: d.equipment,
-      ...implantOf(d.implant), is_emergency: formData.get('is_emergency') === 'on',
-    },
-  });
-  if (error) return { error: plain(error.code, error.message), values };
-  refresh();
-  redirect(`/ot/${String(data)}`);
+/** Books a theatre or cath lab, or puts a booked operation somewhere else. The database refuses a time when the theatre or the surgeon is taken. */
+export async function placeCase(_prev: OtState, formData: FormData): Promise<OtState> {
+  const v = Object.fromEntries(['patient', 'move', 'theatre_id', 'date', 'time', 'duration_minutes', 'procedure_text', 'anaesthetist', 'equipment', 'implant'].map((k) => [k, String(formData.get(k) ?? '')]));
+  const slot = z.object({ theatre_id: uuid, date: day, time, duration_minutes: z.coerce.number().int().min(10).max(720) }).safeParse(v);
+  if (!slot.success) return { error: 'Pick the theatre, the day, the start time and how long it takes.' };
+  const s = slot.data; const start = `${s.date}T${s.time}:00+05:30`; const force = formData.get('is_emergency') === 'on'; const crm = createClient().schema('crm'); let id = v.move;
+  if (id) {
+    if (!uuid.safeParse(id).success) return { error: 'Operation not found.' };
+    const { error } = await crm.rpc('ot_place', { p_booking: id, p_theatre: s.theatre_id, p_start: start, p_minutes: s.duration_minutes, p_force: force });
+    if (error) return { error: plain(error.code, error.message) };
+  } else {
+    const who = z.object({ patient: z.string().regex(/^(a|c):[0-9a-f-]{36}$/), procedure_text: z.string().trim().min(2).max(200), anaesthetist: z.string().trim().max(120), equipment: z.string().trim().max(200), implant: IMPLANT }).safeParse(v);
+    if (!who.success) return { error: !v.patient ? 'Pick the patient.' : v.procedure_text.trim().length < 2 ? 'Write the operation.' : 'Say if an implant or special item is needed.' };
+    const d = who.data; const { data, error } = await crm.rpc('ot_book', { p: {
+      ...(d.patient.startsWith('a') ? { admission_id: d.patient.slice(2) } : { admission_case_id: d.patient.slice(2) }), theatre_id: s.theatre_id, slot_start: start, duration_minutes: s.duration_minutes,
+      procedure_text: d.procedure_text, anaesthetist: d.anaesthetist, equipment: d.equipment, ...implantOf(d.implant), is_emergency: force } });
+    if (error) return { error: plain(error.code, error.message) };
+    id = String(data);
+  }
+  refresh(id);
+  redirect(`/ot?date=${s.date}&open=theatre:${id}`);
 }
 
 /** One tap of the case clock. A late start needs a reason; going out needs where to. */
@@ -77,14 +77,4 @@ export async function cancelCase(_prev: OtState, formData: FormData): Promise<Ot
   if (error) return { error: plain(error.code, error.message) };
   refresh(parsed.data.id);
   return {};
-}
-
-export async function moveCase(_prev: OtState, formData: FormData): Promise<OtState> {
-  const parsed = z.object({ id: uuid, date: day, time, minutes: z.coerce.number().int().min(10).max(720) })
-    .safeParse({ id: formData.get('booking_id'), date: formData.get('date'), time: formData.get('time'), minutes: formData.get('duration_minutes') });
-  if (!parsed.success) return { error: 'Enter the new day, time and length.' };
-  const { error } = await createClient().schema('crm').rpc('ot_move', { p_booking: parsed.data.id, p_slot_start: `${parsed.data.date}T${parsed.data.time}:00+05:30`, p_duration_minutes: parsed.data.minutes });
-  if (error) return { error: plain(error.code, error.message) };
-  refresh(parsed.data.id);
-  return { saved: true };
 }

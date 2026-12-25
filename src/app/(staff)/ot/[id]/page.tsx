@@ -30,7 +30,7 @@ export default async function OtCasePage({ params }: { params: { id: string } })
   if (!c) notFound();
   const reasons = ((rs ?? []) as { code: string; name: string }[]).map((r) => ({ value: r.code, label: r.name })); const steps = c.status === 'ended' ? [{ step: 'out', label: 'Patient is out' }] : otNextSteps(c.status);
   const times: [string, string | null][] = [['Sent for', c.sent_for_at], ['In theatre', c.in_at], ['Anaesthesia started', c.anaesthesia_at], ['Operation started', c.started_at], ['Operation over', c.ended_at], ['Out of theatre', c.out_at]];
-  const time = new Date(Date.parse(c.slot_start) + 330 * 60_000).toISOString().slice(11, 16); const before = c.status === 'booked' || c.status === 'sent_for'; const over = c.status === 'out' || c.status === 'cancelled';
+  const before = c.status === 'booked' || c.status === 'sent_for'; const over = c.status === 'out' || c.status === 'cancelled';
   const implant = c.implant_needed === false ? 'no' : c.implant_ready ? 'ready' : c.implant_needed ? 'waiting' : ''; const missing = !c.anaesthetist || implant === '' || implant === 'waiting';
 
   return (
@@ -48,7 +48,7 @@ export default async function OtCasePage({ params }: { params: { id: string } })
             {steps.slice(1).map((s) => <details key={s.step}><summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-teal-800"><span>Already further</span>:&nbsp;<span>{s.label}</span></summary><div className="mt-3"><NextStep id={c.id} step={s.step} label={s.label} plain reasons={s.step === 'in_ot' && c.is_late ? reasons : undefined} /></div></details>)}</section> : null}
           {canManage && c.status === 'cancelled' && (c.admission_id || c.admission_case_id) ? <section className="rounded-lg border-2 border-teal-700 p-4"><p className="mb-3 text-lg font-semibold">This operation was cancelled.</p><Go href={`/ot/new?patient=${c.admission_id ? `a:${c.admission_id}` : `c:${c.admission_case_id}`}`}>Book a new time</Go></section> : null}
           {canManage && !over ? <details id="details" open={missing} className="scroll-mt-20 rounded-lg border border-slate-300 bg-white p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Anaesthetist, implant, equipment</summary><div className="mt-4"><CaseDetails key={`${c.anaesthetist}-${implant}-${c.equipment}`} id={c.id} anaesthetist={c.anaesthetist ?? ''} equipment={c.equipment ?? ''} implant={implant} /></div></details> : null}
-          {canManage && before ? <section><h2 className="mb-3 text-lg font-semibold">Does something change?</h2><ChangeCase key={c.slot_start} id={c.id} day={c.slot_date} time={time} minutes={c.duration_minutes} reasons={reasons} /></section> : null}
+          {canManage && before ? <section><h2 className="mb-3 text-lg font-semibold">Does something change?</h2><ChangeCase id={c.id} reasons={reasons} /></section> : null}
         </div>
         <div className="min-w-0 space-y-8">
           <ol>{times.map(([label, at]) => <li key={label} className="flex items-center gap-3 border-b border-slate-200 py-2.5 text-base"><span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${at ? 'bg-teal-700 text-white' : 'border-2 border-slate-300'}`} aria-hidden>{at ? <Check className="h-4 w-4" strokeWidth={3} /> : null}</span><span className={at ? 'font-semibold' : 'text-slate-600'}>{label}</span><span className="ml-auto" data-keep-words>{at ? clock(at) : ''}</span></li>)}</ol>

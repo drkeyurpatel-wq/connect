@@ -18,7 +18,7 @@ export function EnquiryForm({ code }: { code: string }) {
   const v = state.values ?? {};
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="code" value={code} />
+      <input type="hidden" hidden name="code" value={code} />
       <div aria-hidden className="hidden"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <label className="block">
         <span className="mb-1 block text-base font-medium">Your name</span>

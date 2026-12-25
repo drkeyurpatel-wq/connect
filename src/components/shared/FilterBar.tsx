@@ -42,8 +42,8 @@ export async function FilterBar({ fields, path }: { fields: FilterKey[]; path: s
 
   return (
     <form action={saveFilters} className="rounded-lg border border-line bg-white p-3 md:p-2">
-      <input type="hidden" name="_shown" value={shown.join(',')} />
-      <input type="hidden" name="_path" value={path} />
+      <input type="hidden" hidden name="_shown" value={shown.join(',')} />
+      <input type="hidden" hidden name="_path" value={path} />
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end md:items-center">
         {shown.map((key) => (
           <label key={key} className="block sm:w-44 md:flex md:w-auto md:items-center md:gap-2">

@@ -19,7 +19,7 @@ export function SendForm({ token }: { token: string }) {
   const v = state.values ?? {};
   return (
     <form action={action} key={state.done ? 'sent' : 'form'} className="space-y-4">
-      <input type="hidden" name="token" value={token} />
+      <input type="hidden" hidden name="token" value={token} />
       {state.done ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-base text-emerald-900">{state.already ? 'We already have this patient from you today. Our team will call them.' : 'Thank you. Our team will call the patient shortly.'}</p> : null}
       <label className="block"><span className="mb-1 block text-base font-medium">Patient’s name</span><input name="full_name" required minLength={2} maxLength={120} defaultValue={state.done ? '' : v.full_name} className={field} /></label>
       <label className="block"><span className="mb-1 block text-base font-medium">Patient’s mobile</span><input name="mobile" required inputMode="numeric" maxLength={14} placeholder="10 digits" defaultValue={state.done ? '' : v.mobile} className={field} /></label>

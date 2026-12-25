@@ -18,7 +18,7 @@ const plus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`)
 /** "Today", "Tomorrow", "Sat 27 Dec". */
 export function dayName(day: string): string {
   const n = daysFrom(day);
-  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${weekday(day)} ${dayMonth(day)}`;
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${weekday(day)} ${n > 0 && n < 200 ? dayMonth(day).replace(/ \d{4}$/, '') : dayMonth(day)}`;
 }
 
 /** Saves a form: says that it is saving, and cannot be pressed twice. */
@@ -169,11 +169,11 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
         <>
           <fieldset>
             <legend className="mb-2 text-base font-semibold">Day</legend>
-            <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] sm:gap-1.5 sm:px-0">
               {start ? <button type="button" onClick={() => setStart(daysFrom(plus(start, -8)) > 0 ? plus(start, -8) : null)} className={`${chip(false)} shrink-0`}>Earlier</button> : null}
               {days.map((d) => (
                 <button key={d.day} type="button" aria-pressed={d.day === day} disabled={d.free.length === 0} onClick={() => { setDay(d.day); setSlot(''); }}
-                  className={`${chip(d.day === day)} min-w-[5.5rem] shrink-0 flex-col py-1.5 leading-tight disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400`}>
+                  className={`${chip(d.day === day)} min-w-[5.5rem] shrink-0 flex-col !px-1 py-1.5 leading-tight disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 sm:min-w-0`}>
                   <span>{dayName(d.day)}</span><span className="text-sm font-normal">{d.free.length === 0 ? 'No time' : <>{d.free.length} free</>}</span>
                 </button>
               ))}
@@ -193,7 +193,7 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
               </div>
             </fieldset>
           )}
-          {slot ? <p className="rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900" data-keep-words>{dayName(day)}, {clock(slot)}, {name}</p> : null}
+          {slot ? <div className="rounded-lg bg-teal-50 px-4 py-3 text-teal-900"><p className="text-lg font-semibold" data-keep-words>{dayName(day)}, {clock(slot)}, {name}</p><p className="text-sm">{daysFrom(day) <= 1 ? 'This counts as confirmed: the patient has just agreed.' : 'The call to confirm comes up the day before.'}</p></div> : null}
         </>
       )}
     </div>

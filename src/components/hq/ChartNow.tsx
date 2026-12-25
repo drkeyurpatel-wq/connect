@@ -10,6 +10,7 @@ import { plain, stageLabel, stopOf } from '@/lib/line';
 import { nextMoves, summary, type ChartData, type OpenItem, type TestItem } from '@/lib/patient-chart';
 import { PreparedStep } from './Prepared';
 import { Say } from './Say';
+import { useNow } from './live';
 import { Side } from './Side';
 import { Timeline } from './Timeline';
 import { btn, Chip, cx, Panel, PanelHead, type Tone } from './ui';
@@ -22,9 +23,9 @@ const TICK_WORD: Record<string, [string, Tone]> = { done: ['done', 'good'], doin
  * The working part of the chart: what the record says, everything that is open with the desk that has it, and the next step itself.
  * Pressing an open thing brings its step up on the right; saving it reads the chart again.
  */
-export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string | null; asks: React.ReactNode; ask: React.ReactNode }) {
-  const router = useRouter(); const [, go] = useTransition(); const [on, setOn] = useState<string | null>(start ?? c.open.find((o) => o.may && o.mine)?.id ?? c.open.find((o) => o.may)?.id ?? null); const [rev, setRev] = useState(0);
-  const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c); const moves = nextMoves(c).slice(0, c.ai?.length ? 2 : 3); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
+export function ChartNow({ c, at, start, asks, ask }: { c: ChartData; /** When the chart was read. */ at: string; start: string | null; asks: React.ReactNode; ask: React.ReactNode }) {
+  const now = useNow(at, 30); const router = useRouter(); const [, go] = useTransition(); const [on, setOn] = useState<string | null>(start ?? c.open.find((o) => o.may && o.mine)?.id ?? c.open.find((o) => o.may)?.id ?? null); const [rev, setRev] = useState(0);
+  const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c, now); const moves = nextMoves(c).slice(0, c.ai?.length ? 2 : 3); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
   const pick = (id: string) => { setOn(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   return (
     <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
@@ -35,12 +36,12 @@ export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string 
           {c.ai && c.ai.length > 0 ? <div className="mt-2.5 space-y-2">{c.ai.map((s) => <PreparedStep key={s.id} s={s} person={c.person.id} phone={c.facts.phones?.[0] ?? c.person.mobile} onDone={saved} />)}</div> : null}
           {moves.length > 0 ? <ol className="mt-2.5 space-y-1.5 border-t border-ai-200 pt-2.5">{moves.map((m, i) => <li key={m.text}><button type="button" onClick={() => pick(m.id)} className="flex w-full items-center gap-2 rounded-md border border-ai-200 bg-white px-2 py-1.5 text-left text-grid leading-snug hover:border-ai-600"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ai-700 text-tiny font-semibold text-white">{i + 1}</span><span className="min-w-0 flex-1">{m.text}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-ai-700" aria-hidden /></button></li>)}</ol> : null}
         </section>
-        <div id="step" className="scroll-mt-20">{on ? <Side key={on} id={on} rev={rev} row={null} run={false} bare onClose={() => setOn(null)} onSaved={saved} onSkip={() => setOn(null)} /> : null}</div>
+        <div id="step" className="scroll-mt-20">{on ? <Side key={on} id={on} rev={rev} row={null} run={false} bare onClose={() => setOn(null)} onSaved={() => saved()} onSkip={() => setOn(null)} onOpen={(x) => setOn(x)} /> : null}</div>
       </div>
 
       <div className="min-w-0 space-y-3 xl:col-start-1 xl:row-start-1">
         <Panel><PanelHead title="Open now" note={c.open.length > 0 ? <><span data-keep-words>{c.open.length}</span>{late > 0 ? <>, <span className="font-medium text-red-700"><span data-keep-words>{late}</span> <span>late</span></span></> : null}</> : null} />
-          {c.open.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing needs doing for this patient now.</p> : <ul className="divide-y divide-line">{c.open.map((o) => <Open key={o.id} o={o} on={on === o.id} onPick={() => pick(o.id)} money={c.money} />)}</ul>}
+          {c.open.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing needs doing for this patient now.</p> : <ul className="divide-y divide-line">{c.open.map((o) => <Open key={o.id} o={o} now={now} on={on === o.id} onPick={() => pick(o.id)} money={c.money} />)}</ul>}
           {ask ? <div className="border-t border-line px-3 py-2">{ask}</div> : null}
         </Panel>
         {k?.open || (c.tests && c.tests.length > 0) ? <div className={cx('grid gap-3', k?.open && c.tests && c.tests.length > 0 && 'lg:grid-cols-2')}>
@@ -56,8 +57,8 @@ export function ChartNow({ c, start, asks, ask }: { c: ChartData; start: string 
   );
 }
 
-function Open({ o, on, onPick, money }: { o: OpenItem; on: boolean; onPick: () => void; money: boolean }) {
-  const due = dueOf(o.due); const red = o.late || o.nobody;
+function Open({ o, now, on, onPick, money }: { o: OpenItem; now: number; on: boolean; onPick: () => void; money: boolean }) {
+  const due = dueOf(o.due, null, now); const red = o.late || o.nobody;
   return (
     <li><button type="button" disabled={!o.may} aria-pressed={on} onClick={onPick} className={cx('flex w-full items-center gap-3 px-3 py-2 text-left', on ? 'bg-teal-50 shadow-[inset_3px_0_0_#0f766e]' : 'enabled:hover:bg-slate-50')}>
       <span className={cx('h-9 w-1 shrink-0 rounded-full', red ? 'bg-red-600' : due?.tone === 'soon' ? 'bg-amber-500' : 'bg-slate-300')} aria-hidden />

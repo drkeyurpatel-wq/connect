@@ -28,9 +28,12 @@ export function useOpen(start: string | null): [string | null, (id: string | nul
   return [open, show];
 }
 
-/** The time for "how long ago" on a board: the moment the board was read, then the clock of the device, so that the server and the browser draw the same. */
+/**
+ * The time for "how long ago" on a list or a board. First the moment it was read, so that the server and the browser draw the same words. Then it
+ * runs on, by the server's clock: a hospital computer whose clock is wrong still shows the right waiting times.
+ */
 export function useNow(at: string, seconds = 20): number {
   const [now, setNow] = useState(() => Date.parse(at));
-  useEffect(() => { const tick = () => setNow(Date.now()); tick(); const t = setInterval(tick, seconds * 1000); return () => clearInterval(t); }, [at, seconds]);
+  useEffect(() => { const ahead = Date.parse(at) - Date.now(); const tick = () => setNow(Date.now() + ahead); tick(); const t = setInterval(tick, seconds * 1000); return () => clearInterval(t); }, [at, seconds]);
   return now;
 }

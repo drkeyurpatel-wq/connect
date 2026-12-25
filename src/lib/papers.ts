@@ -13,7 +13,7 @@ export const PAPER_GROUPS: [string, string][] = [['identity', 'Identity and pape
 
 /** A paper that ticks itself: what ticks it, in words, and the screen where a person with the right makes that true. */
 export type Place = { say: string; verb?: string; href?: string };
-export function placeOf(auto: string | null, d: Pick<PapersPage, 'case' | 'places' | 'can'>): Place | null {
+export function placeOf(auto: string | null, d: Pick<PapersPage, 'places' | 'can'> & { case: { id: string } }): Place | null {
   const { places: p, can } = d; const id = d.case.id;
   const go = (say: string, ok: boolean, verb: string, href: string | null): Place => (ok && href ? { say, verb, href } : { say });
   switch (auto) {

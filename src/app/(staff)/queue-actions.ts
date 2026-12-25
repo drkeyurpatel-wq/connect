@@ -3,9 +3,10 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import type { DoState } from './do/actions';
+import { parseRupees } from '@/lib/format';
 import { clean } from '@/lib/plain-error';
 
-const uuid = z.string().uuid(); const ids = z.array(uuid).max(200); const keys = z.array(z.string().regex(/^[a-z_]{2,20}:[0-9a-f-]{36}$/)).max(200);
+const uuid = z.string().uuid(); const ids = z.array(uuid).max(2000); const keys = z.array(z.string().regex(/^[a-z_]{2,20}:[0-9a-f-]{36}$/)).max(200);
 const text = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 /** The people at the desk this work belongs to, the one with the least to do first. `rows` are patients nobody has yet ('kind:id'). */
@@ -45,11 +46,24 @@ export async function tickHere(_prev: DoState, form: FormData): Promise<DoState>
   return error ? { error: clean(error.code, error.message) } : { ok: Date.now() };
 }
 
+/** A paper of a surgery patient, ticked in the panel beside the list. */
+export async function tickPaper(item: string, status: 'done' | 'waived' | 'blocked' | 'pending', note: string): Promise<{ error?: string }> {
+  const p = z.object({ item: uuid, status: z.enum(['done', 'waived', 'blocked', 'pending']), note: z.string().trim().max(300) }).safeParse({ item, status, note });
+  if (!p.success) return { error: 'Something went wrong. Open the list again.' };
+  const { error } = await createClient().schema('crm').rpc('checklist_item_set', { p_item: p.data.item, p_status: p.data.status, p_note: p.data.note || null });
+  return error ? { error: clean(error.code, error.message) } : {};
+}
+
 type Fields = { id: string | null; get: (k: string) => string | null };
+/** Rupees as they were typed, in paise. A wrong amount is found before anything is saved. */
+const paise = (f: Fields) => { const v = f.get('amount'); return v ? parseRupees(v) : null; };
 const word = /^[a-z_]{2,20}$/; const day = /^\d{4}-\d{2}-\d{2}$/;
+const badAmount = (f: Fields) => (f.get('amount') && paise(f) === null ? 'The amount must be in rupees, for example 85000.' : null);
 /** Every next step that can be done in the panel: which function carries it out, and with what. The function decides whether the person may. */
-const STEPS: Record<string, { rpc: string; args: (f: Fields) => Record<string, unknown> }> = {
+const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null; args: (f: Fields) => Record<string, unknown> }> = {
   theatre: { rpc: 'ot_step', args: (f) => ({ p_booking: f.id, p_step: f.get('step'), p_reason_code: f.get('reason'), p_out_to: f.get('to') }) },
+  implant: { rpc: 'ot_details', args: (f) => ({ p_booking: f.id, p: f.get('step') === 'no' ? { implant_needed: false } : { implant_needed: true, implant_ready: true } }) },
+  anaesthetist: { rpc: 'ot_details', check: (f) => ((f.get('who') ?? '').length < 3 ? 'Write who gives the anaesthesia.' : null), args: (f) => ({ p_booking: f.id, p: { anaesthetist: f.get('who') } }) },
   give_bed: { rpc: 'admission_assign_bed', args: (f) => ({ p_admission: f.id, p_bed: f.get('bed') }) },
   keep_bed: { rpc: 'bed_reserve', args: (f) => ({ p_bed: f.get('bed'), p_case: f.id }) },
   bed_ready: { rpc: 'bed_set_status', args: (f) => ({ p_bed: f.id, p_status: 'ready', p_note: null }) },
@@ -65,13 +79,34 @@ const STEPS: Record<string, { rpc: string; args: (f: Fields) => Record<string, u
   visit: { rpc: 'opd_step', args: (f) => ({ p_visit: f.id, p_step: f.get('step') }) },
   visit_done: { rpc: 'opd_finish', args: (f) => ({ p_visit: f.id }) },
   check_in: { rpc: 'opd_check_in', args: (f) => ({ p_appointment: f.id }) },
-  insurance_sent: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'sent', p: {} }) },
+  insurance_new: { rpc: 'insurance_request_create', check: (f) => (!uuid.safeParse(f.get('payer')).success ? 'Pick the insurer or scheme.' : badAmount(f)), args: (f) => ({ p: { [f.get('at_stay') === 'yes' ? 'admission_id' : 'admission_case_id']: f.id, kind: f.get('kind') ?? 'preauth', payer_id: f.get('payer'), tpa_name: f.get('tpa'), requested_paise: paise(f), note: f.get('note') } }) },
+  insurance_sent: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'sent', p: { requested_paise: paise(f), claim_ref: f.get('claim_ref') } }) },
+  insurance_answered: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'answered', p: {} }) },
+  insurance_asks: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'query', p: { note: f.get('note') } }) },
+  insurance_said: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'decided', p: { outcome: f.get('step'), approved_paise: paise(f), note: f.get('note') } }) },
 };
 
 export async function stepHere(_prev: DoState, form: FormData): Promise<DoState> {
   const step = STEPS[String(form.get('do') ?? '')]; const id = uuid.safeParse(form.get('id'));
   if (!step || !id.success) return { error: 'Something went wrong. Open the list again.' };
   const get = (k: string) => { const v = text(form.get(k)); if (!v) return null; if (k === 'bed') return uuid.safeParse(v).success ? v : null; if (k === 'step' || k === 'to') return word.test(v) ? v : null; return v.slice(0, 500); };
-  const { error } = await createClient().schema('crm').rpc(step.rpc, step.args({ id: id.data, get }));
+  const f = { id: id.data, get }; const wrong = step.check?.(f); if (wrong) return { error: wrong };
+  const { error } = await createClient().schema('crm').rpc(step.rpc, step.args(f));
   return error ? { error: clean(error.code, error.message) } : { ok: Date.now() };
+}
+
+export type AskForm = { payers: { id: string; name: string; kind: string }[]; payer: string | null; amount: number | null };
+/** What the request to an insurer starts with: the insurers, the patient's own one, and the cost the family agreed to. */
+export async function askForm(caseId: string | null, stayId: string | null): Promise<AskForm | null> {
+  const c = uuid.nullable().safeParse(caseId); const st = uuid.nullable().safeParse(stayId); if (!c.success || !st.success) return null;
+  const { data, error } = await createClient().schema('crm').rpc('insurance_ask_form', { p_case: c.data, p_stay: st.data });
+  return error ? null : (data as AskForm | null);
+}
+
+export type BedToKeep = { id: string; code: string; ward: string; room: string | null };
+/** The beds that are ready, those of the kind the patient asked for first. */
+export async function bedsToKeep(caseId: string): Promise<{ room: string | null; beds: BedToKeep[] } | null> {
+  const c = uuid.safeParse(caseId); if (!c.success) return null;
+  const { data, error } = await createClient().schema('crm').rpc('bed_keep_page', { p_case: c.data });
+  const d = data as { room: string | null; beds: BedToKeep[] } | null; return error || !d ? null : { room: d.room, beds: d.beds };
 }

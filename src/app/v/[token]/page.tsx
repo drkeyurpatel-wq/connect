@@ -27,7 +27,7 @@ export default async function TeleconsultPatientPage({ params }: { params: { tok
           <p className="text-lg">{w.with} {p.doctor ?? p.centre}</p>
           <p className="text-lg font-semibold">{w.at} {when(p.slot_start)}</p>
           {p.can_join ? (
-            <form action={joinCall}><input type="hidden" name="token" value={params.token} />
+            <form action={joinCall}><input type="hidden" hidden name="token" value={params.token} />
               <button type="submit" className="h-14 w-full rounded-xl bg-brand px-4 text-lg font-semibold text-brand-fg">{w.join}</button>
             </form>
           ) : <p className="rounded-lg bg-amber-50 p-3 text-base text-amber-900">{p.too_early ? w.early : w.over}</p>}

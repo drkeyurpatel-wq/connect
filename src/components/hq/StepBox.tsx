@@ -1,70 +1,51 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
 import { ArrowRight, Check, ClipboardCheck } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
-import { stepHere } from '@/app/(staff)/queue-actions';
-import type { DoState } from '@/app/(staff)/do/actions';
 import type { Reason } from '@/lib/answers';
 import { clock, dayWord, dueOf, span } from '@/lib/due';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
+import { InsuranceStep } from './InsuranceStep';
+import { Box, Do, Go, Line, More } from './step-parts';
 import { btn, Chip, cx } from './ui';
 
 export type FreeBed = { id: string; code: string; ward: string; room: string | null; fits: boolean | null; held: boolean | null };
 /** What the database says can be done for this patient, by the kind of open thing (crm_private.side_more). */
-export type More = {
+export type Facts = {
   theatre?: { id: string; status: string; start: string; end: string; room: string; late: boolean; implant: boolean | null; emergency: boolean; bed: string | null; today: boolean; can: boolean; reasons: Reason[] | null };
   stay?: { id: string; status: string; bed: string | null; ward: string | null; accepted: boolean; arrived: string; day: number; goes_on: string | null; plan: string | null; needs: string | null; fit: boolean; can_admit: boolean; can_plan: boolean; can_fit: boolean }; beds?: FreeBed[] | null;
   home?: { id: string; admission: string; status: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
-  order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
+  order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
   visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
-  insurance?: { id: string; status: string; kind: string; asked: number | null; sent_at: string | null; query: string | null; can: boolean };
+  insurance?: { id: string; status: string; kind: string; payer: string; tpa: string | null; ref: string | null; asked: number | null; given: number | null; sent_at: string | null; query: string | null; note: string | null; can: boolean };
   appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
   case?: { id: string; planned_on: string | null; room: string | null; papers: { total: number; ok: number; late: number } | null; can_arrive: boolean; theatre: 'no' | 'booked' | 'open'; can_theatre: boolean; bed: string | null; can_bed: boolean };
 };
 
-/** A form that does one step and then lets the list move on. */
-function Do({ what, id, children, onDone, className }: { what: string; id: string; children: React.ReactNode; onDone: () => void; className?: string }) {
-  const [state, action] = useFormState<DoState, FormData>(stepHere, {}); const done = useRef(onDone); done.current = onDone;
-  useEffect(() => { if (state.ok) done.current(); }, [state.ok]);
-  return <form action={action} className={className}><input type="hidden" hidden name="do" value={what} /><input type="hidden" hidden name="id" value={id} />{children}{state.error ? <p role="alert" className="mt-1.5 rounded bg-red-50 px-2 py-1.5 text-grid text-red-800">{state.error}</p> : null}</form>;
-}
-function Go({ children, name, value, kind = 'main', wide = true, small }: { children: React.ReactNode; name?: string; value?: string; kind?: 'main' | 'plain'; wide?: boolean; small?: boolean }) {
-  const { pending, data } = useFormStatus(); const me = pending && (!name || data?.get(name) === value);
-  return <button type="submit" name={name} value={value} disabled={pending} className={cx(btn(kind, small ? 'sm' : 'md'), wide && 'w-full', !small && 'max-lg:h-11')}>{me ? 'Saving' : children}</button>;
-}
-const Line = ({ label, children, bad }: { label: string; children: React.ReactNode; bad?: boolean }) => <p className="flex justify-between gap-3 text-grid"><span className="text-slate-600">{label}</span><span className={cx('text-right', bad ? 'font-semibold text-red-700' : 'font-medium')}>{children}</span></p>;
-const Box = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <div className="border-b border-line p-3"><p className="mb-1.5 flex items-center gap-2 text-grid font-semibold"><span>{title}</span>{right ? <span className="ml-auto font-normal">{right}</span> : null}</p>{children}</div>;
-const More = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
-
 /** Whether the box has something to show for this patient. */
-export const hasStep = (m: More) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
-export function StepBox({ m, onDone }: { m: More; onDone: () => void }) {
+export function StepBox({ m, papers, onDone }: { m: Facts; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; onDone: () => void }) {
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
   if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
   if (m.home) return <HomeStep h={m.home} onDone={onDone} />;
   if (m.order) return <TestStep o={m.order} reasons={m.reasons ?? []} onDone={onDone} />;
   if (m.visit) return <VisitStep v={m.visit} onDone={onDone} />;
   if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
-  if (m.insurance) return (
-    <Box title="Insurance request">
-      {m.insurance.query && m.insurance.status === 'query' ? <p className="mb-2 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950"><span className="font-semibold">The insurer asks</span>: <span data-keep-words>{m.insurance.query}</span></p> : null}{m.insurance.sent_at ? <Line label="Sent">{dayWord(m.insurance.sent_at)}, {clock(m.insurance.sent_at)}</Line> : null}
-      {m.insurance.can && m.insurance.status === 'to_send' ? <div className="mt-1"><Do what="insurance_sent" id={m.insurance.id} onDone={onDone}><Go>Mark as sent</Go></Do></div> : null}
-      <Link href={`/cashless/${m.insurance.id}`} className={cx(btn(m.insurance.can && m.insurance.status !== 'to_send' ? 'main' : 'quiet', 'md'), 'mt-2 w-full')}><span>{!m.insurance.can ? 'Open the request' : m.insurance.status === 'query' ? 'Answer the insurer' : m.insurance.status === 'sent' ? 'The answer came' : 'Open the request'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link>
-    </Box>);
-  if (m.case) return <CaseStep c={m.case} onDone={onDone} />;
+  if (m.insurance) return <InsuranceStep q={m.insurance} onDone={onDone} />;
+  if (m.case) return <CaseStep c={m.case} papers={papers} onDone={onDone} />;
   return null;
 }
 
-function TheatreStep({ t, onDone }: { t: NonNullable<More['theatre']>; onDone: () => void }) {
+function TheatreStep({ t, onDone }: { t: NonNullable<Facts['theatre']>; onDone: () => void }) {
   const next = otNextSteps(t.status)[0]; const why = next?.step === 'in_ot' && t.late;
   return (
     <Box title={t.room} right={<Chip tone={t.late ? 'bad' : t.status === 'booked' ? 'none' : 'good'}>{t.late ? 'Late' : OT_STATUS[t.status]}</Chip>}>
       <div className="space-y-0.5"><Line label="Booked time">{dayWord(t.start)}, {clock(t.start)}</Line><Line label="Bed" bad={!t.bed}>{t.bed ? <span data-keep-words>{t.bed}</span> : <span>Not admitted yet</span>}</Line>{t.implant !== null ? <Line label="Implant" bad={!t.implant}><span>{t.implant ? 'Here' : 'Not here yet'}</span></Line> : null}{t.emergency ? <Line label="Emergency" bad><span>Yes</span></Line> : null}</div>
+      {t.can && t.implant === false ? <Do what="implant" id={t.id} onDone={onDone} className="mt-2"><Go name="step" value="here" kind="plain">The implant is here</Go></Do> : null}
       {t.can && t.today && next ? (
         <Do what="theatre" id={t.id} onDone={onDone} className="mt-2.5 space-y-2.5">{why ? <ReasonPick reasons={t.reasons ?? []} /> : null}<Go name="step" value={next.step}>{next.label}</Go></Do>
       ) : t.can && t.today && t.status === 'ended' ? (
@@ -74,7 +55,7 @@ function TheatreStep({ t, onDone }: { t: NonNullable<More['theatre']>; onDone: (
   );
 }
 
-function StayStep({ s, beds, onDone }: { s: NonNullable<More['stay']>; beds: FreeBed[]; onDone: () => void }) {
+function StayStep({ s, beds, onDone }: { s: NonNullable<Facts['stay']>; beds: FreeBed[]; onDone: () => void }) {
   const [all, setAll] = useState(false); const [plan, setPlan] = useState(false); const best = beds.find((b) => b.held) ?? beds.find((b) => b.fits) ?? null;
   if (s.status === 'arrived') return (
     <Box title="Needs a bed" right={<span className="text-xs text-slate-600"><span>here for</span> <span>{span(Date.now() - Date.parse(s.arrived))}</span></span>}>
@@ -99,12 +80,13 @@ function StayStep({ s, beds, onDone }: { s: NonNullable<More['stay']>; beds: Fre
   );
 }
 
-function HomeStep({ h, onDone }: { h: NonNullable<More['home']>; onDone: () => void }) {
-  const open = h.steps.filter((x) => x.status === 'pending'); const [skip, setSkip] = useState<string | null>(null);
+function HomeStep({ h, onDone }: { h: NonNullable<Facts['home']>; onDone: () => void }) {
+  const open = h.steps.filter((x) => x.status === 'pending'); const [skip, setSkip] = useState<string | null>(null); const [all, setAll] = useState(false); const shown = all ? h.steps : open; const past = h.steps.length - open.length;
   if (h.status === 'planned') return <Box title="Goes home soon" right={h.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(h.planned_on)}</span> : null}><p className="text-grid text-slate-600">The desks get their steps when the doctor says the patient is fit to go.</p>{h.can_fit ? <Do what="fit" id={h.admission} onDone={onDone} className="mt-2"><Go>Fit to go home</Go></Do> : null}<More href={`/inpatients/${h.admission}`}>Open the stay</More></Box>;
   return (
     <Box title="Going home" right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span>{span(h.target * 60_000)}</span></> : null}</span> : null}>
-      <ul className="-mx-1">{h.steps.map((s) => {
+      {past > 0 ? <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mb-1 flex min-h-9 w-full items-center gap-2 text-left text-grid text-slate-600 xl:min-h-0"><span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span className="flex-1"><span data-keep-words>{past} / {h.steps.length}</span> <span>done</span></span><span className="text-xs font-medium text-teal-800 underline underline-offset-4">{all ? 'Hide' : 'Show'}</span></button> : null}
+      <ul className="-mx-1">{shown.map((s) => {
         const due = s.status === 'pending' && s.started ? dueOf(s.due) : null;
         return (
           <li key={s.id} className="rounded px-1 py-1"><div className="flex items-center gap-2 text-grid"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s.status === 'done' ? 'border-brand bg-brand text-white' : s.status === 'skipped' ? 'border-slate-300 bg-slate-200' : due?.tone === 'late' ? 'border-red-600 bg-red-100' : s.started ? 'border-amber-500 bg-amber-100' : 'border-slate-300')} aria-hidden>{s.status === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span>
@@ -120,8 +102,8 @@ function HomeStep({ h, onDone }: { h: NonNullable<More['home']>; onDone: () => v
 }
 
 const SEEN: [string, string, string][] = [['fine', 'All fine', 'The desk tells the patient.'], ['come_back', 'Come back to me', 'The call centre books the visit.'], ['surgery', 'Needs an operation', 'A counsellor takes the patient from here.'], ['call_now', 'Speak to them today', 'The desk calls the patient now.']];
-function TestStep({ o, reasons, onDone }: { o: NonNullable<More['order']>; reasons: Reason[]; onDone: () => void }) {
-  const [critical, setCritical] = useState(false); const [next, setNext] = useState(o.in_bed ? 'fine' : ''); const [plan, setPlan] = useState<'' | 'later' | 'declined'>(''); const out = o.place === 'outside';
+function TestStep({ o, reasons, onDone }: { o: NonNullable<Facts['order']>; reasons: Reason[]; onDone: () => void }) {
+  const [critical, setCritical] = useState(false); const [next, setNext] = useState(o.in_bed ? 'fine' : ''); const [plan, setPlan] = useState<'' | 'later' | 'declined'>(''); const [other, setOther] = useState(false); const out = o.place === 'outside';
   const urgent = o.critical ? <Chip tone="bad">Critical</Chip> : o.urgency !== 'routine' ? <Chip tone="warn">{o.urgency === 'stat' ? 'At once' : 'Urgent'}</Chip> : null;
   if (o.status === 'advised') return !o.can_plan ? null : (
     <Box title={out ? 'Doing it somewhere else' : 'Not done yet'} right={urgent}>
@@ -139,15 +121,16 @@ function TestStep({ o, reasons, onDone }: { o: NonNullable<More['order']>; reaso
       {!o.can_see ? <p className="text-grid text-slate-600">It is on the doctor’s list{o.reported_at ? <> <span>since</span> <span data-keep-words>{dayWord(o.reported_at)}, {clock(o.reported_at)}</span></> : null}.</p> : (
         <Do what="test_seen" id={o.id} onDone={onDone} className="space-y-2"><input type="hidden" hidden name="step" value={next} />
           {o.in_bed ? null : <div className="grid grid-cols-2 gap-1.5">{SEEN.map(([k, l]) => <button key={k} type="button" aria-pressed={next === k} onClick={() => setNext(k)} className={cx(btn(next === k ? 'main' : 'plain', 'md'), 'max-lg:h-11')}>{l}</button>)}</div>}
-          {next === 'come_back' ? <DayPick label="When?" from="tomorrow" quick={[{ label: 'In 1 week', days: 7 }, { label: 'In 2 weeks', days: 14 }, { label: 'In 1 month', days: 30 }]} /> : null}{next === 'surgery' ? <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Which operation or treatment?</span><input name="what" required maxLength={200} className={fieldClass} /></label> : null}
-          {next ? <><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Note for the desk</span><input name="note" maxLength={300} className={fieldClass} /></label><Go>{o.in_bed ? 'The doctor has seen it' : 'Save'}</Go><p className="text-xs text-slate-600">{o.in_bed ? 'The ward sees it.' : SEEN.find((x) => x[0] === next)?.[2]}</p></> : null}
+          {next === 'come_back' && o.booked && !other ? <div className="rounded-md bg-teal-50 px-2.5 py-2 text-grid text-teal-900"><p><span>The patient already comes to you on</span> <b className="font-semibold" data-keep-words>{dayWord(o.booked)}, {clock(o.booked)}</b></p><button type="button" onClick={() => setOther(true)} className="mt-0.5 font-medium underline underline-offset-4">See the patient earlier</button></div>
+            : next === 'come_back' ? <DayPick label="When?" from="tomorrow" quick={o.booked ? undefined : [{ label: 'In 1 week', days: 7 }, { label: 'In 2 weeks', days: 14 }, { label: 'In 1 month', days: 30 }]} /> : null}{next === 'surgery' ? <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Which operation or treatment?</span><input name="what" required maxLength={200} className={fieldClass} /></label> : null}
+          {next ? <><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Note for the desk</span><input name="note" maxLength={300} className={fieldClass} /></label><Go>{o.in_bed ? 'The doctor has seen it' : 'Save'}</Go><p className="text-xs text-slate-600">{o.in_bed ? 'The ward sees it.' : next === 'come_back' && o.booked && !other ? 'That visit is used. The report to discuss is written on it.' : SEEN.find((x) => x[0] === next)?.[2]}</p></> : null}
         </Do>)}
     </Box>);
   if (o.status === 'seen') return <Box title="The doctor has seen it" right={urgent}><p className="flex gap-2 text-grid"><ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden /><span><b className="font-semibold">{SEEN.find((x) => x[0] === o.next_step)?.[1] ?? 'All fine'}</b>{o.note ? <span data-keep-words>. {o.note}</span> : null}</span></p></Box>;
   return null;
 }
 
-function VisitStep({ v, onDone }: { v: NonNullable<More['visit']>; onDone: () => void }) {
+function VisitStep({ v, onDone }: { v: NonNullable<Facts['visit']>; onDone: () => void }) {
   const waiting = v.status === 'waiting' || v.status === 'vitals_done';
   return (
     <Box title={waiting ? 'Waiting' : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={<span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
@@ -163,8 +146,8 @@ function VisitStep({ v, onDone }: { v: NonNullable<More['visit']>; onDone: () =>
   );
 }
 
-function CaseStep({ c, onDone }: { c: NonNullable<More['case']>; onDone: () => void }) {
-  const todo = [c.theatre === 'open' && c.planned_on && c.can_theatre ? { href: `/ot/new?patient=c:${c.id}`, label: 'Book the theatre' } : null, !c.bed && c.planned_on && c.can_bed ? { href: `/beds/keep/${c.id}`, label: 'Keep a bed' } : null].filter(Boolean) as { href: string; label: string }[];
+function CaseStep({ c, papers, onDone }: { c: NonNullable<Facts['case']>; papers?: boolean; onDone: () => void }) {
+  const todo = papers ? [] : [c.theatre === 'open' && c.planned_on && c.can_theatre ? { href: `/ot/new?patient=c:${c.id}`, label: 'Book the theatre' } : null, !c.bed && c.planned_on && c.can_bed ? { href: `/beds/keep/${c.id}`, label: 'Keep a bed' } : null].filter(Boolean) as { href: string; label: string }[];
   if (!c.can_arrive && todo.length === 0 && !c.papers) return null;
   return (
     <Box title="Admission" right={c.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(c.planned_on)}</span> : null}>

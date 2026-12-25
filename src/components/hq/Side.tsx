@@ -8,8 +8,8 @@ import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '
 import { KbBody } from '@/components/staff/KbBody';
 import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
 import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
-import { clock, dayMonth, dayWord, dueOf } from '@/lib/due';
-import { formatRupeesShort } from '@/lib/format';
+import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
+import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type QueueRow } from '@/lib/line';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
@@ -17,7 +17,8 @@ import type { Step } from '@/lib/ai';
 import { WorkTitle } from './Grid';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
-import { hasStep, StepBox, type More } from './StepBox';
+import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSteps';
+import { hasStep, StepBox, type Facts } from './StepBox';
 import { LogText, lookOf } from './Timeline';
 import { btn, Chip, cx, Face, Risk } from './ui';
 
@@ -28,32 +29,36 @@ export type SideData = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null } | null;
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
-  others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; plan_on: string | null; at: string | null }[];
-  ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[];
-} & More;
+  others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; doctor?: string | null; token?: number | null; plan_on: string | null; at: string | null }[];
+  ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces;
+} & Facts;
 /** Work whose button is already in the box of the next step. */
 const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
 /** The number for WhatsApp, without the plus sign. */
+const upFirst = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const wa = (m: string) => `https://wa.me/${m.replace(/\D/g, '')}`;
 
 /**
  * The chosen patient beside the list: who, why they are at the top, what to do now, the call itself, and what was said before.
- * Saving a step brings up the next patient.
+ * Saving a step brings up the desk's next step for the same patient, and after the last one the next patient.
  */
-export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, onSkip }: { id: string; row: QueueRow | null; run: boolean; rev?: number; /** On the chart, where the page itself already says who the patient is and what happened. */ bare?: boolean; onClose: () => void; onSaved: () => void; onSkip: () => void }) {
-  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const box = useRef<HTMLElement>(null); const seen = useRef<string | null>(null);
+export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, onSkip, onOpen }: { id: string; row: QueueRow | null; run: boolean; rev?: number; /** On the chart, where the page itself already says who the patient is and what happened. */ bare?: boolean; onClose: () => void; /** With the task that was finished. */ onSaved: (task?: string) => void; onSkip: () => void; /** Brings up another step of the same patient. */ onOpen: (id: string) => void }) {
+  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const [all, setAll] = useState(false); const [wait, setWait] = useState(false); const box = useRef<HTMLElement>(null); const seen = useRef<string | null>(null); const had = useRef(false); const memory = useRef(freshMemory()); const acted = useRef(false); const saved = (task?: string) => { acted.current = true; onSaved(task); };
   useEffect(() => {
-    let on = true; setGone(null); if (seen.current !== id) { setD(null); box.current?.scrollTo(0, 0); } seen.current = id;
-    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; if (r.ok) setD(x as SideData); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) setGone('No connection. Try again.'); });
+    // The panel belongs to one patient: while the next step loads, the last one stays; when nothing is left for this desk, it says so.
+    let on = true; setGone(null); if (seen.current !== id) { box.current?.scrollTo(0, 0); setWait(true); } seen.current = id;
+    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; setWait(false); if (r.ok) { had.current = true; setAll(false); setD(x as SideData); } else if (had.current && r.status === 404) setAll(true); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) { setWait(false); setGone('No connection. Try again.'); } });
     return () => { on = false; };
   }, [id, rev]);
+  const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && m.code === 'DISCHARGE_STEP'));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
   const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
-  const act = d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null;
-  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = d?.row ? !d.row.open : false; const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
+  const act = d?.task && paper && d.papers ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
+  const desk = d ? <DeskSteps steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
+  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
     <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line'}>
       {bare ? null : (
@@ -64,7 +69,7 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600">{(pe?.lang ?? row?.lang) ? <span>{LANG[(pe?.lang ?? row?.lang) as string]}</span> : null}{pe?.area || pe?.city ? <span data-keep-words>{[pe.area, pe.city].filter(Boolean).join(', ')}</span> : null}</p></div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 xl:h-7 xl:w-7"><X className="h-4 w-4" aria-hidden /></button>
       </div>)}
-      {gone ? <div className="p-4 text-head text-slate-700"><p>{gone}</p><button type="button" onClick={onSaved} className={cx(btn(), 'mt-3')}>Load the list again</button></div> : (
+      {gone ? <div className="p-4 text-head text-slate-700"><p>{gone}</p><button type="button" onClick={() => onSaved()} className={cx(btn(), 'mt-3')}>Load the list again</button></div> : (
         <>
           {bare ? null : (
           <div className="flex gap-2 border-b border-line p-3">
@@ -74,38 +79,40 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
           </div>)}
           {d?.row || row ? <div className="border-b border-line px-3 py-2.5">
             <p className="text-head font-semibold leading-snug">{d?.home || row?.id.startsWith('home:') ? <><span>Going home</span>{d?.row?.what ?? row?.what ? <>: <span>{plain(d?.row?.what ?? row?.what)}</span></> : null}</> : <span>{plain(d?.row?.what ?? row?.what ?? row?.type)}</span>}</p>
-            <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
-            <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>
+            <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer === d?.row?.what ? null : d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
+            {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
           </div> : null}
-          {over ? <p className="flex items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span>This step is finished</span></p> : null}
+          {rest ? <div role="status" className="flex flex-wrap items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span className="min-w-0 flex-1">{over && !all ? 'This step is finished' : 'Your desk has nothing more to do for this patient'}</span>{row && !bare ? <button type="button" onClick={onSkip} className={btn('main')}><span>Next patient</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></button> : null}</div> : null}
           {reasons.length > 0 && !over && !bare ? (
             <div className="border-b border-ai-200 bg-ai-50 p-3">
               <p className="flex items-center gap-1.5 text-grid font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Why this patient needs us</span><span className="ml-auto"><Risk v={d?.row?.risk ?? row?.risk ?? 0} wide /></span></p>
               <ul className="mt-1.5 space-y-1 text-grid leading-snug text-slate-800">{reasons.slice(0, 4).map((r) => <li key={r.text} className="flex gap-1.5"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-ai-600" aria-hidden /><span className="min-w-0 flex-1">{singular(r.text)}</span></li>)}</ul>
               {advice.length > 0 ? <div className="mt-2 border-t border-ai-200 pt-2 text-grid leading-snug"><p className="font-semibold">Do this now</p>{advice.map((a) => <p key={a} className="mt-0.5">{a}</p>)}</div> : null}
-              {steps.length > 0 ? <div className="mt-2.5 space-y-2">{steps.map((s) => <PreparedStep key={s.id} s={s} person={pe?.id ?? row?.pid} phone={phone} onDone={onSaved} />)}</div> : null}
+              {steps.length > 0 ? <div className="mt-2.5 space-y-2">{steps.map((s) => <PreparedStep key={s.id} s={s} person={pe?.id ?? row?.pid} phone={phone} onDone={() => saved()} />)}</div> : null}
             </div>) : null}
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
-            <>
-              {call ? <CallBox card={call} run={run} onSaved={onSaved} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over ? (
+            <div className={cx(wait && had.current && 'pointer-events-none opacity-50')} aria-busy={wait}>
+              {call && !all ? <CallBox key={call.task.id} card={call} run={run} onSaved={save} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over && !paper ? (
                 <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} /></p>
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
-                  {act && d.task.mine ? <div className="mt-2">{act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={onSaved} />}</div> : null}
+                  {act && d.task.mine ? <div className="mt-2">{act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
-              <StepBox m={d} onDone={onSaved} />
+              {paper ? desk : null}
+              {all ? null : <StepBox key={`${d.row?.kind}:${d.row?.sid}:${d.row?.stage}`} m={d} papers={mine.some((m) => m.paper)} onDone={save} />}
+              {paper ? null : desk}
               {!call && !d.task && !over && !hasStep(d) && d.row && kindHref(d.row.kind, d.row.sid) ? <div className="border-b border-line p-3 last:border-0"><p className="mb-2 text-grid text-slate-600">Nothing is due yet. The desk gets it on its day.</p><Link href={kindHref(d.row.kind, d.row.sid) as string} className={cx(btn('plain', 'md'), 'w-full')}><span>Open</span><ArrowRight className="h-4 w-4" aria-hidden /></Link></div> : null}
               {d.ticks && !bare ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/6</span></p>
                 <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-grid">{TICKS.map(([k, l]) => { const s = d.ticks?.[k] ?? 'open'; return <li key={k} className="flex min-w-0 items-center gap-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s === 'done' ? 'border-brand bg-brand text-white' : s === 'na' ? 'border-slate-300 bg-slate-200' : s === 'doing' ? 'border-amber-500 bg-amber-100' : s === 'stop' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{s === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="truncate">{l}</span><span className="truncate text-xs text-slate-500">{TICK_WORD[s]}</span></li>; })}</ul></div> : null}
-              {d.others.length > 0 && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600"><span>{plain(o.what)}</span></span></span><span className="shrink-0 text-right text-xs text-slate-600"><span className="block">{stageLabel(o.stop, o.stage)}</span>{o.desk ? <span className="block text-tiny text-slate-500">{o.desk}</span> : null}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
-              {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l, i) => { const Icon = lookOf(l.kind).icon; return <li key={`${l.at}${l.kind}${i}`} className="flex gap-2"><span className="w-[46px] shrink-0 text-slate-500" data-keep-words>{dayMonth(l.at)}</span><Icon className={cx('mt-0.5 h-3 w-3 shrink-0', l.tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /><span className="min-w-0"><LogText l={l} />{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>; })}</ul></div> : null}
-            </>)}
+              {d.others.length > 0 && !all && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600"><span>{plain(o.what)}</span></span>{o.token || o.at || o.plan_on || o.doctor ? <span className="block text-xs text-slate-600" data-keep-words>{o.token ? <><b className="font-semibold text-slate-900"><span data-words>Token</span> {o.token}</b>{o.doctor && o.doctor !== o.what ? ', ' : ''}</> : o.at ? <><b className="font-medium text-slate-800"><span data-words>{upFirst(dayWord(o.at))}</span>, {clock(o.at)}</b>{o.doctor ? ', ' : ''}</> : o.plan_on ? <><b className="font-medium text-slate-800" data-words>{upFirst(dayWord(o.plan_on))}</b>{o.doctor ? ', ' : ''}</> : null}{o.doctor && !(o.token && o.doctor === o.what) ? plain(o.doctor) : null}</span> : null}</span><span className="shrink-0 text-right text-xs text-slate-600"><span className="block">{stageLabel(o.stop, o.stage)}</span>{o.desk ? <span className="block text-tiny text-slate-500">{o.desk}</span> : null}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
+              {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l, i) => { const Icon = lookOf(l.kind).icon; return <li key={`${l.at}${l.kind}${i}`} className="flex gap-2"><span className="w-[52px] shrink-0 text-slate-500" data-keep-words>{daysFrom(l.at) === 0 ? clock(l.at) : dayMonth(l.at)}</span><Icon className={cx('mt-0.5 h-3 w-3 shrink-0', l.tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /><span className="min-w-0"><LogText l={l} />{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>; })}</ul></div> : null}
+            </div>)}
         </>)}
     </aside>
   );
 }
 /** Which desk or person has the step, and until when. */
 function TaskWho({ t, due }: { t: NonNullable<SideData['task']>; due: ReturnType<typeof dueOf> }) {
-  return <><span>{t.desk}</span>{t.staff ? <span data-keep-words>, {plain(t.staff)}</span> : null}{due ? <span className={cx('ml-1.5', due.tone === 'late' ? 'font-semibold text-red-700' : '')}>{due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</>;
+  return <><span>{t.desk}</span>{t.staff ? <span data-keep-words>, {plain(t.staff)}</span> : null}{due ? <span className={cx(due.tone === 'late' ? 'font-semibold text-red-700' : '')}>, {due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</>;
 }
 
 /** The call without leaving the list: what to say, what the patient said, and only the fields that answer needs. */
@@ -137,6 +144,12 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
   );
 }
 
+/** What the insurer decided, and for desks that may see amounts, what is left for the patient. */
+export function InsurerSaid({ q }: { q: NonNullable<Card['insurance']> }) {
+  const gap = q.asked && q.given ? q.asked - q.given : 0; const word = q.status === 'approved' ? 'Approved' : q.status === 'partly_approved' ? 'Approved a part' : q.status === 'refused' ? 'Said no' : 'Has answered';
+  return <><span data-keep-words>{q.payer}</span>: <span>{word}</span>{q.given ? <>, <b className="font-semibold" data-keep-words>{formatRupees(q.given)}</b></> : null}{gap > 0 ? <> <span>of</span> <span data-keep-words>{formatRupees(q.asked as number)}</span>. <span>The patient pays</span> <b className="font-semibold" data-keep-words>{formatRupees(gap)}</b></> : null}</>;
+}
+
 /** Why we call, in one or two lines. */
 function CallFacts({ card }: { card: Card }) {
   const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, task: t } = card; const out: React.ReactNode[] = [];
@@ -144,7 +157,7 @@ function CallFacts({ card }: { card: Card }) {
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
   if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
-  if (q) out.push(<><span data-keep-words>{q.payer}</span>: <span>{q.status === 'approved' ? 'Approved' : q.status === 'partly_approved' ? 'Approved a part' : q.status === 'refused' ? 'Said no' : 'Has answered'}</span></>);
+  if (q) out.push(<InsurerSaid q={q} />);
   if (tests?.length) out.push(<span data-keep-words>{tests.map((x) => x.name).join(', ')}</span>);
   return out.length > 0 ? <div className="mt-1 space-y-0.5 text-grid leading-snug">{out.map((x, i) => <p key={i}>{x}</p>)}</div> : null;
 }

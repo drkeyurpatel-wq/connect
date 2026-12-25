@@ -14,7 +14,7 @@ export const STOPS: StopDef[] = [
   { key: 'appointment', label: 'Appointments', title: 'Appointments', none: 'No appointment here.', href: '/appointments', icon: 'appointments', when: 'Time', cols: ['patient', 'what', 'when', 'where', 'next', 'due', 'risk'],
     stages: [{ code: 'booked', label: 'Not confirmed' }, { code: 'confirmed', label: 'Confirmed' }, { code: 'not_here', label: 'Not here yet' }, { code: 'missed', label: 'Did not come' }] },
   { key: 'opd', label: 'OPD', title: 'OPD today', none: 'Nobody is in OPD.', href: '/opd', icon: 'opd', when: 'Came at', cols: ['ticket', 'patient', 'what', 'where', 'since', 'next', 'due'],
-    stages: [{ code: 'waiting', label: 'Waiting' }, { code: 'with_doctor', label: 'With the doctor' }, { code: 'advice', label: 'Advice not written' }, { code: 'leaving', label: 'Plan before leaving' }, { code: 'old', label: 'Not closed' }, { code: 'opinion', label: 'Second opinion' }] },
+    stages: [{ code: 'waiting', label: 'Waiting' }, { code: 'with_doctor', label: 'With the doctor' }, { code: 'advice', label: 'Advice not written' }, { code: 'leaving', label: 'Before leaving' }, { code: 'old', label: 'Not closed' }, { code: 'opinion', label: 'Second opinion' }] },
   { key: 'tests', label: 'Tests', title: 'Tests advised', none: 'No open test here.', href: '/diagnostics', icon: 'tests', when: 'Planned for', cols: ['risk', 'patient', 'what', 'where', 'when', 'next', 'due'],
     stages: [{ code: 'no_plan', label: 'No plan yet' }, { code: 'planned', label: 'Planned' }, { code: 'to_do', label: 'To do now' }, { code: 'report', label: 'Report awaited' }, { code: 'doctor', label: 'Doctor to see' }, { code: 'tell', label: 'Tell the patient' }] },
   { key: 'surgery', label: 'Surgery', title: 'Surgery and admission', none: 'No patient here.', href: '/cases', icon: 'surgery', when: 'Date', cols: ['risk', 'patient', 'what', 'where', 'next', 'due', 'value'],
@@ -41,6 +41,7 @@ export type QueueRow = {
   id: string; pid: string | null; name: string | null; h1: string | null; age: number | null; sex: string | null; lang: string | null; centre_id: string; centre: string; what: string | null; doctor: string | null; stop: string; stage: string; state: string | null; state_on: string | null;
   plan_on: string | null; at: string | null; since: string | null; ticket: string | null; task: string | null; code: string | null; title: string | null; type: string | null; subject_type: string | null; subject_id: string | null; desk: string | null; staff: string | null; due: string | null; late: boolean; late_from: string | null;
   nobody: boolean; tries: number; payer_type: string | null; payer: string | null; value: number | null; risk: number; why: string | null; last: string | null; up_from: string | null;
+  kind?: string; /** How many steps the desk has for this patient, and which. */ steps?: number; tasks?: string[] | null;
 };
 export type Facet = { id: string; name?: string; n: number };
 export type QueueData = {

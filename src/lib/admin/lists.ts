@@ -97,7 +97,7 @@ export const LISTS: ListDef[] = [
     fields: [
       centre(), { name: 'name', label: 'Name', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'ot', label: 'Operation theatre' }, { value: 'cath_lab', label: 'Cath lab' }] },
-      order, active,
+      { name: 'opens_at', label: 'First operation of the day', type: 'time', required: true, initial: '08:00', help: 'The app offers free times from here.' }, { name: 'closes_at', label: 'Operations end by', type: 'time', required: true, initial: '20:00' }, order, active,
     ],
   },
   {
@@ -593,7 +593,7 @@ export const LISTS: ListDef[] = [
     fields: [
       { name: 'name', label: 'Rule', type: 'text', required: true },
       { name: 'reason', label: 'What staff read as the reason', type: 'text', help: '{n} is replaced by the number, for example days or calls. Empty: the points count, but no reason is shown.' },
-      { name: 'advice', label: 'What to do about it', type: 'text' },
+      { name: 'advice', label: 'What to do about it', type: 'text' }, { name: 'for_callers', label: 'It is a call to the patient', type: 'boolean', help: 'Yes: only desks that may see phone numbers read what to do about it.' },
       { name: 'points', label: 'Points for each', type: 'number', required: true, decimals: true, min: -60, max: 60, help: 'For each day, hour, minute or call named in the rule. A rule without a number gives them once.' },
       { name: 'start_at', label: 'Starts counting after', type: 'number', required: true, decimals: true, min: 0, max: 1000, help: 'For example 20: the first 20 minutes give no points.' },
       { name: 'max_points', label: 'Never more points than', type: 'number', required: true, decimals: true, min: 0, max: 60 }, order, active,
@@ -634,6 +634,7 @@ export const LISTS: ListDef[] = [
       role('owner_role_id', 'Desk that does it'),
       { name: 'sla_policy_id', label: 'Target time', type: 'lookup', lookup: { table: 'sla_policy', label: 'name' }, emptyLabel: 'No time limit' },
       { name: 'stop_code', label: 'Stop on the patient\'s line', type: 'lookup', lookup: { table: 'line_stop', label: 'name', by: 'code' }, emptyLabel: 'None' },
+      { name: 'show_at_once', label: 'Show it at once', type: 'boolean', help: 'The task stands in "To do now" from the first minute, also when its time limit is tomorrow. Leave it off for work that is planned for a later day.' },
       order, active,
     ],
   },
@@ -735,7 +736,7 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'labels', title: 'Screen labels', group: 'Words and messages', table: 'translation', permission: 'masters.manage', orderBy: 'key',
-    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English. # stands for a number, a time or a date: “# days left” is used for 3 days left and 12 days left.',
+    intro: 'The words on screen in English, Gujarati and Hindi. An empty Gujarati or Hindi box shows the English. # stands for a number, a time or a date: “# days left” is used for 3 days left and 12 days left. * stands for a name: “Chase * for an answer”.',
     columns: ['en', 'gu', 'hi', 'reviewed'],
     fields: [
       { name: 'key', label: 'Label code', type: 'text', required: true, help: 'Small letters, numbers, dots and underscores. Do not change the code of a label that is in use.' },

@@ -2,6 +2,8 @@
  * What a patient can say on each kind of call, as large buttons. The database records the answer, books what has to be booked and sends
  * the next step to the right desk; this file only knows the words and what has to be filled in with each answer.
  */
+import { daysFrom } from './due';
+
 export type Reason = { code: string; name: string; needs_date?: boolean };
 export type Doctor = { id: string; name: string; speciality: string | null; speciality_id: string | null };
 export type CardTest = { id: string; name: string; place: string | null; planned_on: string | null; advised_at: string; doctor: string | null; consultant_id: string | null; next_step: string | null; doctor_note: string | null; fasting: boolean };
@@ -14,7 +16,7 @@ export type Card = {
   lead?: { id: string; concern: string | null; speciality: string | null; source: string | null; campaign: string | null; attempts: number; since: string; city: string | null };
   followup?: { id: string; kind: string; step: string; title: string; due_on: string; note: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; from_doctor: string | null };
   case?: { id: string; procedure: string | null; doctor: string | null; consultant_id: string | null; advised_at: string; planned_on: string | null; decision: string | null; estimate_shared: boolean; open: boolean; needs_theatre?: boolean };
-  insurance?: { id: string; payer: string | null; status: string; note: string | null };
+  insurance?: { id: string; payer: string | null; status: string; note: string | null; /** In paise, for desks that may see amounts. */ asked?: number | null; given?: number | null };
   tests?: CardTest[]; doctors?: Doctor[];
   ask?: { id: string; question: string; answer: string | null; from_desk: string | null; from_name: string; at: string };
   report?: { id: string; test: string; reported_at: string | null; critical: boolean; place: string | null; in_bed: boolean; doctor: string | null };
@@ -40,13 +42,13 @@ export function answersFor(card: Card): Answer[] {
   const { code, subject_type } = card.task;
   const person = card.person?.id ?? '';
   if (subject_type === 'lead') return [
-    { key: 'book', label: 'Book an appointment', after: 'You will be reminded to confirm it the day before.', fields: ['slot'] },
+    { key: 'book', label: 'Book an appointment', after: 'The front desk will expect the patient.', fields: ['slot'] },
     { key: 'not_interested', label: 'Not interested', after: 'The enquiry is closed, with the reason.', fields: ['reason'] },
     { key: 'wrong', label: 'Wrong number', after: 'The enquiry is closed.' },
   ];
   // A patient we know who rang and was not picked up. An open enquiry of the patient is dealt with above.
   if (code === 'MISSED_CALLBACK') return [
-    { key: 'book', label: 'Book an appointment', after: 'You will be reminded to confirm it the day before.', fields: ['slot'] },
+    { key: 'book', label: 'Book an appointment', after: 'The front desk will expect the patient.', fields: ['slot'] },
     { key: 'done', label: 'Question answered', after: 'This is finished.', note: 'What did the patient need?' },
     { key: 'problem', label: 'Has a problem', after: 'The patient desk is told at once.', note: 'What is the problem?' },
   ];
@@ -62,7 +64,7 @@ export function answersFor(card: Card): Answer[] {
       { key: 'cancel', label: 'Not coming', after: 'The appointment is cancelled, with the reason.', fields: ['reason'] },
     ];
     case 'NO_SHOW_CALLBACK': return [
-      { key: 'book', label: 'Book again', after: 'You will be reminded to confirm it the day before.', fields: ['slot'] },
+      { key: 'book', label: 'Book again', after: 'The front desk will expect the patient.', fields: ['slot'] },
       { key: 'declined', label: 'Does not want to come', after: 'It is closed, with the reason.', fields: ['reason'] },
     ];
     case 'TEST_CALL': return [
@@ -81,7 +83,11 @@ export function answersFor(card: Card): Answer[] {
       { key: 'comparing', label: 'Asking other hospitals', after: 'We call again in a few days.' },
       { key: 'lost', label: 'Not going ahead', after: 'It is closed, with the reason.', fields: ['reason'] },
     ];
-    case 'INSURANCE_TELL': return card.case?.open ? [
+    case 'INSURANCE_TELL': return card.case?.open && card.case.planned_on && daysFrom(card.case.planned_on) >= 0 ? [
+      { key: 'told', label: 'Told, the date stays', after: 'This is finished.' },
+      { key: 'date', label: 'Told, wants another day', after: 'Every desk sees the new day.', fields: ['on'], day: { label: 'Which day?', from: 'today' } },
+      { key: 'lost', label: 'Not going ahead', after: 'It is closed, with the reason.', fields: ['reason'] },
+    ] : card.case?.open ? [
       { key: 'date', label: 'Told, and gave a date', after: 'Every desk starts getting ready for that day.', fields: ['on'], day: { label: 'Which day will the patient be admitted?', from: 'today' } },
       { key: 'told', label: 'Told, no date yet', after: 'We call again in a few days.' },
       { key: 'lost', label: 'Not going ahead', after: 'It is closed, with the reason.', fields: ['reason'] },

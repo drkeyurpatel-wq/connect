@@ -9,19 +9,23 @@ import { poll } from '@/lib/presence';
 import { giveTasks, staffFor } from '@/app/(staff)/queue-actions';
 import { Grid, Two, WorkTitle, type Col } from './Grid';
 import { MiniLine } from './Line';
+import { useNow } from './live';
 import { Side } from './Side';
 import { btn, Chip, cx, INK, Panel, Risk, riskTone } from './ui';
+
+/** Whether a row is the patient whose step is open: any of the desk's steps for that patient counts. */
+const holds = (r: QueueRow, open: string | null) => open !== null && (r.id === open || Boolean(r.tasks?.includes(open.replace(/^task:/, ''))));
 
 type View = { key: string; label: string; always?: boolean };
 const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now', label: 'Needs us now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk', always: true }, { key: 'me', label: 'Mine' }, { key: 'nobody', label: 'No person yet' }];
 const MY_VIEWS: View[] = [{ key: '', label: 'To do now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk' }, { key: 'up', label: 'Sent up to me' }, { key: 'desk', label: 'Whole desk', always: true }, { key: 'later', label: 'Later', always: true }];
 
-const when = (r: QueueRow) => { const v = r.at ?? r.plan_on; if (!v) return null; const n = daysFrom(v); return { day: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : dayMonth(v), time: r.at ? clock(r.at) : null, past: n < 0 }; };
-export function DueCell({ r }: { r: Pick<QueueRow, 'due' | 'late_from' | 'nobody'> }) {
+const when = (r: QueueRow, now: number) => { const v = r.at ?? r.plan_on; if (!v) return null; const n = daysFrom(v, now); return { day: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : dayMonth(v), time: r.at ? clock(r.at) : null, past: n < 0 }; };
+export function DueCell({ r, now }: { r: Pick<QueueRow, 'due' | 'late_from' | 'nobody'>; now: number }) {
   if (r.nobody) return <span className="text-xs font-semibold text-red-700">Nobody has it</span>;
-  const day = r.due ? null : plannedDay(r.late_from); const word = day ? dayWord(day) : '';
-  if (day && word !== 'yesterday' && Date.parse(r.late_from!) > Date.now()) return <span className="text-xs text-slate-600">{word === 'today' ? <span>Today</span> : word === 'tomorrow' ? <span>Tomorrow</span> : <span data-keep-words>{word}</span>}</span>;
-  const d = dueOf(r.due ?? r.late_from); if (!d) return <span className="text-xs text-slate-500">No time set</span>;
+  const day = r.due ? null : plannedDay(r.late_from); const word = day ? dayWord(day, now) : '';
+  if (day && word !== 'yesterday' && Date.parse(r.late_from!) > now) return <span className="text-xs text-slate-600">{word === 'today' ? <span>Today</span> : word === 'tomorrow' ? <span>Tomorrow</span> : <span data-keep-words>{word}</span>}</span>;
+  const d = dueOf(r.due ?? r.late_from, null, now); if (!d) return <span className="text-xs text-slate-500">No time set</span>;
   return <span className={cx('text-xs', d.tone === 'late' ? 'font-semibold text-red-700' : d.tone === 'soon' ? 'font-semibold text-amber-800' : 'text-slate-600')}>{d.tone === 'late' ? <><span>{d.time}</span> <span>late</span></> : d.tone === 'soon' ? <><span>in</span> <span>{d.time}</span></> : d.word === 'Tomorrow' ? <><span>Tomorrow</span></> : <span data-keep-words>{d.time}</span>}</span>;
 }
 
@@ -31,7 +35,7 @@ function Off({ onOff, children }: { onOff: () => void; children: React.ReactNode
 }
 
 /** The cells of a list, in the order each stop asks for them. */
-function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: string): Col<QueueRow>[] {
+function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: string, now: number): Col<QueueRow>[] {
   const across = list === 'mine' || list === 'late' || list === 'risk';
   const where = (r: QueueRow) => (network ? [plain(r.doctor), place(r.centre)] : [plain(r.doctor)]).filter(Boolean).join(', ');
   const all: Record<ColKey, Col<QueueRow>> = {
@@ -40,12 +44,12 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
     patient: { key: 'patient', label: 'Patient', w: 146, grow: true, sort: true, cell: (r) => (r.pid ? <Two a={<span data-keep-words><b className="font-semibold">{r.name}</b> <span className="text-xs text-slate-500">{sexAge(r.age, r.sex)}</span></span>} b={<span data-keep-words>{r.h1}</span>} /> : <Two a={<b className="font-semibold">No patient</b>} b={r.type} />) },
     what: { key: 'what', label: 'What for', w: 150, grow: true, cell: (r) => <Two a={<span>{plain(r.what ?? r.type)}</span>} b={<span data-keep-words>{where(r)}</span>} /> },
     // In the list of one stop every patient stands at that stop: the step in words says more than the line would.
-    where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
-      : { key: 'where', label: 'Step', w: 124, sort: true, cell: (r) => <span className={cx('text-xs font-medium', r.late ? 'text-red-700' : dueOf(r.due)?.tone === 'soon' ? 'text-amber-800' : 'text-slate-700')}>{stageLabel(r.stop, r.stage)}</span> },
-    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={<WorkTitle title={r.title ?? r.type ?? ''} />} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
-    when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span>{r.since ? span(Date.now() - Date.parse(r.since)) : null}</span>} />; const w = when(r); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-500">No date</span>; } },
-    since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600">{r.since ? span(Date.now() - Date.parse(r.since)) : '–'}</span> },
-    due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell r={r} /> },
+    where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due, null, now)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
+      : { key: 'where', label: 'Step', w: 124, sort: true, cell: (r) => <span className={cx('text-xs font-medium', r.late ? 'text-red-700' : dueOf(r.due, null, now)?.tone === 'soon' ? 'text-amber-800' : 'text-slate-700')}>{stageLabel(r.stop, r.stage)}</span> },
+    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={<WorkTitle title={r.title ?? r.type ?? ''} />} b={<>{(r.steps ?? 1) > 1 ? <span className="mr-1.5 font-medium text-slate-800"><span data-keep-words>+{(r.steps ?? 1) - 1}</span> <span>more for this patient</span></span> : null}{(r.steps ?? 1) > 1 ? null : r.staff ? <span data-keep-words>{plain(r.staff)}</span> : <span>{r.desk}</span>}</>} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
+    when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span>{r.since ? span(now - Date.parse(r.since)) : null}</span>} />; const w = when(r, now); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-500">No date</span>; } },
+    since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600">{r.since ? span(now - Date.parse(r.since)) : '–'}</span> },
+    due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell r={r} now={now} /> },
     payer: { key: 'payer', label: list === 'arrivals' ? 'Pays with' : 'Insurer', w: 150, grow: true, cell: (r) => <Two a={r.payer ? <span data-keep-words>{r.payer}</span> : <span>{PAYER[r.payer_type ?? ''] ?? '–'}</span>} b={list === 'arrivals' ? null : <span data-keep-words>{r.what}</span>} /> },
     value: { key: 'value', label: 'Value', w: 72, right: true, sort: true, cell: (r) => <span data-keep-words>{r.value ? formatRupeesShort(r.value) : '–'}</span> },
   };
@@ -64,7 +68,7 @@ export type QueueProps = {
 export function Queue({ list, title, none, centre, network, role, desk, first, params, open: openAt, can, actions, above }: QueueProps) {
   const [data, setData] = useState(first); const [p, setP] = useState(params); const [open, setOpen] = useState<string | null>(openAt); const [picked, setPicked] = useState(new Set<string>());
   const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0); const [given, setGiven] = useState<{ n: number; who: string } | null>(null);
-  const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open };
+  const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open }; const who = useRef<string | null>(null);
   const base = `list=${list}${centre ? `&centre=${centre}` : ''}${role && list === 'mine' ? `&role=${role}` : ''}`;
   const cross = list === 'mine' || list === 'late' || list === 'risk'; const stop = stopOf(list);
 
@@ -91,7 +95,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, select, textarea, [role=dialog]')) return;
-      const i = data.rows.findIndex((r) => r.id === open);
+      const i = data.rows.findIndex((r) => holds(r, open));
       if (e.key === 'ArrowDown' || e.key === 'j') { const n = data.rows[Math.min(i + 1, data.rows.length - 1)]; if (n) { e.preventDefault(); show(n.id); } }
       if (e.key === 'ArrowUp' || e.key === 'k') { const n = data.rows[Math.max(i - 1, 0)]; if (n) { e.preventDefault(); show(n.id); } }
       if (e.key === 'Escape' && open) show(null);
@@ -99,17 +103,22 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   }, [data.rows, open, show]);
 
-  /** After a step is saved the list is read again. In a run the next patient comes up (also when a newer load overtook this one);
-   *  otherwise the panel stays and shows who has the patient now. */
-  const saved = useCallback(async () => {
-    const rows = data.rows; const i = rows.findIndex((r) => r.id === now.current.open); const after = [...rows.slice(i + 1), ...rows.slice(0, Math.max(i, 0))].map((r) => r.id);
-    window.dispatchEvent(new Event('h1:changed')); setRev((n) => n + 1); const d = await load(now.current.p, true); if (run) show((d ? after.find((id) => d.rows.some((r) => r.id === id)) : after[0]) ?? null);
+  // The patient beside the list. The row's first step can change while the patient is open, so the patient counts, not only the step.
+  const current = data.rows.find((r) => holds(r, open)) ?? (open && who.current ? data.rows.find((r) => r.pid === who.current) : undefined) ?? null; if (current) who.current = current.pid;
+  /** After a step is saved the list is read again. While the desk has more to do for the same patient, that comes up next. In a run the next
+   *  patient follows; otherwise the panel stays and shows who has the patient now. */
+  const saved = useCallback(async (finished?: string) => {
+    const rows = data.rows; const at = now.current.open; const i = rows.findIndex((r) => holds(r, at) || (r.pid !== null && r.pid === who.current)); const here = i < 0 ? null : rows[i]; const after = [...rows.slice(i + 1), ...rows.slice(0, Math.max(i, 0))].map((r) => r.id);
+    window.dispatchEvent(new Event('h1:changed')); const d = await load(now.current.p, true); if (now.current.open !== at) return; const did = finished ?? at?.replace(/^task:/, '');
+    const left = (here?.tasks ?? []).filter((t) => t !== did); const same = here?.pid && d ? d.rows.find((r) => r.pid === here.pid) : null; const rest = same?.tasks?.filter((t) => left.includes(t)) ?? [];
+    if (rest.length > 0) { if (at?.startsWith('task:') && rest.includes(at.slice(5))) setRev((n) => n + 1); else show(`task:${same?.task && rest.includes(same.task) ? same.task : rest[0]}`); return; }
+    setRev((n) => n + 1); if (run) show((d ? after.find((id) => d.rows.some((r) => r.id === id && r.pid !== here?.pid)) : after[0]) ?? null);
   }, [data.rows, load, show, run]);
 
-  const sort = p.sort ? { key: p.sort, up: p.up } : null; const s0 = firstSort(list);
-  const cols = useMemo(() => columns(cross ? (can.money && list !== 'mine' ? ['risk', 'patient', 'what', 'where', 'next', 'due', 'value'] : ['risk', 'patient', 'what', 'where', 'next', 'due']) : (stop?.cols ?? []).filter((c) => c !== 'value' || can.money), list, network, stop?.when ?? 'When'), [cross, can.money, list, network, stop]);
+  const sort = p.sort ? { key: p.sort, up: p.up } : null; const s0 = firstSort(list); const time = useNow(data.at, 30);
+  const cols = useMemo(() => columns(cross ? (can.money && list !== 'mine' ? ['risk', 'patient', 'what', 'where', 'next', 'due', 'value'] : ['risk', 'patient', 'what', 'where', 'next', 'due']) : (stop?.cols ?? []).filter((c) => c !== 'value' || can.money), list, network, stop?.when ?? 'When', time), [cross, can.money, list, network, stop, time]);
   const sortCol = cols.find((c) => SORT_OF[c.key as ColKey]?.key === (sort?.key ?? s0.sort))?.key; const views = list === 'mine' ? MY_VIEWS : VIEWS; const viewN = (k: string) => data.views[k || (list === 'mine' ? 'now' : 'all')] ?? 0;
-  const strip = cross ? STOPS.map((s) => ({ code: s.key as string, label: s.label })) : stop?.stages ?? []; const current = data.rows.find((r) => r.id === open) ?? null;
+  const strip = cross ? STOPS.map((s) => ({ code: s.key as string, label: s.label })) : stop?.stages ?? [];
   const filters = p.q || p.doctor || p.payer || p.staff || p.speciality || p.stage || p.quiet || p.day; const from = data.page * data.size;
 
   return (
@@ -124,7 +133,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
         </div>
       </div>
       {above}
-      {strip.length > 0 ? (
+      {(cross ? strip.filter((x) => data.stages[x.code]).length > 1 || p.stage : strip.length > 0) ? (
         <ol className="mt-3 flex gap-px overflow-x-auto rounded-lg border border-line bg-line">{strip.filter((s) => !cross || data.stages[s.code]).map((s) => {
           const z = data.stages[s.code] ?? { n: 0, late: 0, value: null, days: null }; const on = p.stage.split(',').includes(s.code);
           return <li key={s.code} className="min-w-[8.5rem] flex-1"><button type="button" aria-pressed={on} onClick={() => change({ stage: on ? '' : s.code })} className={cx('block h-full w-full px-3 py-2 text-left', on ? 'bg-teal-50 shadow-[inset_0_-2px_0_#0f766e]' : 'bg-white hover:bg-slate-50')}>
@@ -154,12 +163,12 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
           {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={(n, who) => { setPicked(new Set()); setGiven({ n, who }); window.dispatchEvent(new Event('h1:changed')); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
           {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : null}</div> : (
             <div className={cx('transition-opacity', busy && 'opacity-60')}>
-              <div className="hidden md:block"><Grid cols={open ? cols.filter((c) => (list === 'arrivals' ? c.key !== 'payer' : cross || cols.length < 7 || c.key !== 'where')) : cols} rows={data.rows} open={open} onOpen={(id) => show(id === open ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
-              <ul className="divide-y divide-line md:hidden">{data.rows.map((r, i) => <Card key={`${r.id}.${r.task ?? i}`} r={r} work={cross} network={network} on={open === r.id} onOpen={() => show(r.id)} />)}</ul>
+              <div className="hidden md:block"><Grid cols={open ? cols.filter((c) => (list === 'arrivals' ? c.key !== 'payer' : cross || cols.length < 7 || c.key !== 'where')) : cols} rows={data.rows} open={current?.id ?? null} onOpen={(id) => show(id === current?.id ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
+              <ul className="divide-y divide-line md:hidden">{data.rows.map((r, i) => <Card key={`${r.id}.${r.task ?? i}`} r={r} now={time} work={cross} network={network} on={current?.id === r.id} onOpen={() => show(r.id)} />)}</ul>
             </div>)}
           {data.total > data.size ? <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs text-slate-600"><span className="tabular-nums" data-keep-words>{(from + 1).toLocaleString('en-IN')}–{Math.min(from + data.size, data.total).toLocaleString('en-IN')} / {data.total.toLocaleString('en-IN')}</span><span className="ml-auto flex gap-1"><button type="button" disabled={data.page === 0 || busy} onClick={() => change({ page: data.page - 1 })} className={btn()}><ChevronLeft className="h-4 w-4" aria-hidden /><span>Back</span></button><button type="button" disabled={from + data.size >= data.total || busy} onClick={() => change({ page: data.page + 1 })} className={btn()}><span>Next</span><ChevronRight className="h-4 w-4" aria-hidden /></button></span></div> : null}
         </Panel>
-        {open ? <Side key={open} id={open} rev={rev} row={current} run={run} onClose={() => show(null)} onSaved={saved} onSkip={() => { const i = data.rows.findIndex((r) => r.id === open); const n = data.rows.slice(i + 1).find((r) => r.task && r.id !== open); show(n?.id ?? null); }} /> : null}
+        {open ? <Side key={current?.pid ?? who.current ?? open} id={open} rev={rev} row={current} run={run} onClose={() => { who.current = null; show(null); }} onSaved={saved} onOpen={show} onSkip={() => { const i = data.rows.findIndex((r) => r.id === current?.id); const n = data.rows.slice(i + 1).find((r) => r.task) ?? data.rows.find((r) => r.task && r.id !== current?.id); show(n?.id ?? null); }} /> : null}
       </div>
     </div>
   );
@@ -173,13 +182,13 @@ function Pick({ label, value, rows, on, name, words }: { label: string; value: s
 }
 
 /** A row of the list on a phone. In a list over all stops ("My work") it says what has to be done first, then what it is about; in the list of one stop, what it is about and the step. */
-function Card({ r, work, network, on, onOpen }: { r: QueueRow; work: boolean; network: boolean; on: boolean; onOpen: () => void }) {
+function Card({ r, now, work, network, on, onOpen }: { r: QueueRow; now: number; work: boolean; network: boolean; on: boolean; onOpen: () => void }) {
   const todo = work && r.task ? r.title ?? r.type : null;
   return (
     <li><button type="button" onClick={onOpen} aria-pressed={on} className={cx('flex w-full items-start gap-3 px-3 py-3 text-left', r.late ? 'shadow-[inset_3px_0_0_#dc2626]' : '', on && 'bg-teal-50')}>
       <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-name font-semibold" data-keep-words>{r.name ?? r.type}</b><span className="shrink-0 text-xs text-slate-500" data-keep-words>{sexAge(r.age, r.sex)}</span>{r.ticket ? <Chip className="ml-auto"><span data-keep-words>{r.ticket}</span></Chip> : null}</span>
-        <span className={cx('block text-head', todo ? 'line-clamp-2 font-medium text-slate-900' : 'truncate text-slate-700')}>{todo ? <WorkTitle title={todo} /> : <><span>{plain(r.what ?? r.type)}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</>}</span>
-        <span className="mt-0.5 flex items-center gap-2 text-head"><span className="truncate text-slate-600">{todo ? <><span>{plain(r.what ?? stageLabel(r.stop, r.stage))}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</> : stageLabel(r.stop, r.stage)}</span><span className="ml-auto shrink-0"><DueCell r={r} /></span></span></span>
+        <span className={cx('block text-head', todo ? 'line-clamp-2 font-medium text-slate-900' : 'truncate text-slate-700')}>{todo ? <><WorkTitle title={todo} />{(r.steps ?? 1) > 1 ? <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-teal-800" data-keep-words>+{(r.steps ?? 1) - 1}</span> : null}</> : <><span>{plain(r.what ?? r.type)}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</>}</span>
+        <span className="mt-0.5 flex items-center gap-2 text-head"><span className="truncate text-slate-600">{todo ? <><span>{plain(r.what ?? stageLabel(r.stop, r.stage))}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</> : stageLabel(r.stop, r.stage)}</span><span className="ml-auto shrink-0"><DueCell r={r} now={now} /></span></span></span>
       {r.risk >= 40 ? <span className={cx('mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums', riskTone(r.risk) === 'bad' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800')}>{r.risk}</span> : null}
     </button></li>
   );
@@ -188,7 +197,7 @@ function Card({ r, work, network, on, onOpen }: { r: QueueRow; work: boolean; ne
 /** What can be done with several patients at once: give their work to someone. */
 function Bulk({ rows, onDone, onClear }: { rows: QueueRow[]; onDone: (n: number, who: string) => void; onClear: () => void }) {
   const [people, setPeople] = useState<{ id: string; name: string; n: number }[] | null>(null); const [busy, start] = useTransition(); const [say, setSay] = useState<string | null>(null);
-  const tasks = rows.map((r) => r.task).filter(Boolean) as string[]; const alone = rows.filter((r) => r.nobody && !r.task).map((r) => r.id); const n = tasks.length + alone.length;
+  const tasks = rows.flatMap((r) => r.tasks ?? [r.task]).filter(Boolean) as string[]; const alone = rows.filter((r) => r.nobody && !r.task).map((r) => r.id); const n = tasks.length + alone.length;
   useEffect(() => { let on = true; setPeople(null); if (n > 0) void staffFor(tasks, alone).then((x) => { if (on) setPeople(x); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks.join(), alone.join()]);
   return (

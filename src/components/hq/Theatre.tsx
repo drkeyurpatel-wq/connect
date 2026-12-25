@@ -11,19 +11,19 @@ import { useLive, useNow, useOpen } from './live';
 import { Side } from './Side';
 import { btn, cx, Panel, PanelHead } from './ui';
 
-type Op = { id: string; from: string; to: string; slot: string; status: string; doctor: string | null; emergency: boolean; late: boolean; over: boolean; /** A colleague's patient: the time is taken, nothing more is told. */ hidden?: true; pid?: string; name?: string | null; age?: number | null; sex?: string | null; what?: string; bed?: string | null; implant?: boolean | null; ready?: number | null };
-type Room = { id: string; name: string; kind: string; centre_id: string; centre: string; use: number | null; ops: Op[] };
+export type Op = { id: string; from: string; to: string; slot: string; status: string; doctor: string | null; emergency: boolean; late: boolean; over: boolean; /** A colleague's patient: the time is taken, nothing more is told. */ hidden?: true; pid?: string; name?: string | null; age?: number | null; sex?: string | null; what?: string; bed?: string | null; implant?: boolean | null; ready?: number | null };
+export type Room = { id: string; name: string; kind: string; centre_id: string; centre: string; use: number | null; ops: Op[] };
 type Keep = { id: string; name: string; what: string | null; doctor: string | null; planned_on: string; bed: string | null; urgency: string };
 export type TheatreData = { at: string; day: string; today: string; rooms: Room[]; days: { day: string; n: number }[]; numbers: { total: number; done: number; running: number; late: number; not_ready: number }; to_book: Keep[]; can: boolean };
 
-const hourOf = (iso: string, day: string) => (Date.parse(iso) - Date.parse(`${day}T00:00:00+05:30`)) / 3_600_000;
-const hour = (h: number) => `${((h + 11) % 12) + 1} ${h % 24 < 12 ? 'am' : 'pm'}`;
-const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; const dayName = (d: string) => { const n = daysFrom(d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${NAMES[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${dayMonth(d)}`; };
-const LOOK = {
+export const hourOf = (iso: string, day: string) => (Date.parse(iso) - Date.parse(`${day}T00:00:00+05:30`)) / 3_600_000;
+export const hour = (h: number) => `${((h + 11) % 12) + 1} ${h % 24 < 12 ? 'am' : 'pm'}`;
+const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; export const dayName = (d: string) => { const n = daysFrom(d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${NAMES[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${dayMonth(d)}`; };
+export const LOOK = {
   out: 'border-slate-300 bg-slate-100 text-slate-500 hover:border-slate-500', going: 'border-teal-800 bg-brand text-white hover:bg-teal-800', over: 'border-red-800 bg-red-600 text-white hover:bg-red-700', sent: 'border-teal-600 bg-teal-50 text-teal-950 hover:bg-teal-100', booked: 'border-slate-300 bg-white text-slate-800 hover:border-brand', bad: 'border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100', late: 'border-red-600 bg-red-50 text-red-900 hover:bg-red-100',
 };
 /** The state of an operation as a colour, and as words for the second line. */
-function stateOf(o: Op & { moved?: boolean }): { look: keyof typeof LOOK; note: string; was?: string } {
+export function stateOf(o: Op & { moved?: boolean }): { look: keyof typeof LOOK; note: string; was?: string } {
   if (o.status === 'out') return { look: 'out', note: 'Done' };
   if (['in_ot', 'anaesthesia', 'started', 'ended'].includes(o.status)) return { look: o.over ? 'over' : 'going', note: o.over ? 'Over its time' : OT_STATUS[o.status] };
   if (o.late) return { look: 'late', note: 'Late, was', was: clock(o.slot) };
@@ -36,7 +36,7 @@ function stateOf(o: Op & { moved?: boolean }): { look: keyof typeof LOOK; note: 
 }
 
 /** Puts every operation where it will really happen: after the one before it, and never in the past. This is what makes a late first case show up all day long. */
-function planned(ops: Op[], now: number | null): (Op & { moved?: boolean })[] {
+export function planned(ops: Op[], now: number | null): (Op & { moved?: boolean })[] {
   const today = now !== null; let free = now ?? 0; const out: (Op & { moved?: boolean })[] = [];
   for (const o of ops.filter((x) => x.status !== 'booked' && x.status !== 'sent_for')) { out.push(o); if (o.status !== 'out') free = Math.max(free, Date.parse(o.to)); }
   for (const o of ops.filter((x) => x.status === 'booked' || x.status === 'sent_for').sort((a, b) => a.slot.localeCompare(b.slot))) {
@@ -84,7 +84,7 @@ export function TheatreBoard({ first, centre, open: openAt }: { first: TheatreDa
               <div className="md:hidden">{rooms.filter((r) => r.ops.length > 0).map((r) => <section key={r.id}><h2 className="border-b border-line bg-slate-50 px-3 py-1.5 text-grid font-semibold" data-keep-words>{network ? `${place(r.centre)}, ${r.name}` : r.name}</h2><ul className="divide-y divide-line border-b border-line">{r.ops.map((o) => { const s = stateOf(o); return <li key={o.id}><button type="button" disabled={o.hidden} onClick={() => setOpen(`theatre:${o.id}`)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left"><span className="w-[62px] shrink-0 text-grid font-semibold tabular-nums" data-keep-words>{clock(o.slot)}</span><span className="min-w-0 flex-1"><span className="block truncate text-name font-semibold" data-keep-words>{o.name ? plain(o.name) : 'Taken'}</span><span className="block truncate text-head text-slate-700" data-keep-words>{o.what}</span><span className="block truncate text-xs text-slate-600" data-keep-words>{plain(o.doctor)}</span></span><span className={cx('shrink-0 rounded border px-1.5 py-0.5 text-xs', LOOK[s.look])}><span>{s.note}</span>{s.was ? <span data-keep-words> {s.was}</span> : null}</span></button></li>; })}</ul></section>)}{ops.length === 0 ? <p className="px-4 py-10 text-center text-head font-semibold">No operation is booked on this day.</p> : null}</div>
             </>)}
         </Panel>
-        {open ? <Side key={open} id={open} rev={rev} row={null} run={false} onClose={() => setOpen(null)} onSaved={saved} onSkip={() => setOpen(null)} /> : null}
+        {open ? <Side key={open} id={open} rev={rev} row={null} run={false} onClose={() => setOpen(null)} onSaved={() => saved()} onSkip={() => setOpen(null)} onOpen={setOpen} /> : null}
       </div>
       {d.to_book.length > 0 ? <Panel className="mt-3"><PanelHead title="To be booked" note={<><span data-keep-words>{d.to_book.length}</span> <span>have an admission date and no theatre yet</span></>} />
         <ul className="cells grid sm:grid-cols-2 xl:grid-cols-4">{d.to_book.slice(0, 24).map((k) => <li key={k.id} className="bg-white"><Link href={d.can ? `/ot/new?patient=c:${k.id}` : `/cases/${k.id}`} className="block px-3 py-2 hover:bg-slate-50"><span className="flex items-baseline gap-2"><span className="truncate text-grid font-semibold" data-keep-words>{k.name}</span><span className={cx('ml-auto shrink-0 text-xs', daysFrom(k.planned_on) <= 1 ? 'font-semibold text-red-700' : 'text-slate-600')} data-keep-words>{dayWord(k.planned_on)}</span></span><span className="block truncate text-xs text-slate-600" data-keep-words>{k.what}, {plain(k.doctor)}</span></Link></li>)}</ul></Panel> : null}
