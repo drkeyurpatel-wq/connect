@@ -101,3 +101,66 @@ describe.skipIf(!DB)('from the bed to the follow-up call', () => {
     expect(Number(tx(`select count(*) from crm.line_row where stop = 'followup' and open and kind = 'followup';`)[0])).toBeGreaterThan(0);
   });
 });
+
+describe.skipIf(!DB)('the check-in desk', () => {
+  /** Somebody of Shilaj with a booking for today with a doctor who is not Dr Mehta, and whom Dr Mehta does not know. */
+  const BOOKED = [keep('d', `select id from crm.consultant where staff_id = (select id from crm.staff where mobile = '+919000000092')`),
+    keep('a', `select a.id from crm.appointment a where a.centre_id = '${SHILAJ}' and a.status = 'booked' and a.deleted_at is null and a.consultant_id <> current_setting('t.d')::uuid and not exists (select 1 from crm.opd_visit v where v.person_id = a.person_id and v.visit_date = ${DAY})
+      and not exists (select 1 from crm.appointment b where b.person_id = a.person_id and b.consultant_id = current_setting('t.d')::uuid) and not exists (select 1 from crm.opd_visit v where v.person_id = a.person_id and v.consultant_id = current_setting('t.d')::uuid)
+      and not exists (select 1 from crm.admission_case c where c.person_id = a.person_id) and not exists (select 1 from crm.care_order c where c.person_id = a.person_id) and not exists (select 1 from crm.followup_task f where f.person_id = a.person_id) order by a.slot_start desc limit 1`),
+    `update crm.appointment set slot_start = now(), slot_end = now() + interval '15 minutes' where id = ${kept('a')};`, keep('p', `select person_id from crm.appointment where id = ${kept('a')}`)];
+  const card = (p: string) => `select set_config('t.card', crm.check_in(${p})::text, true) is null;`; const VISIT = `(current_setting('t.card')::jsonb ->> 'visit')::uuid`;
+  it('gives a token, takes a wrong one back, and gives the right one for the same booking', () => {
+    const out = tx(...BOOKED, as('91'), card(`jsonb_build_object('appointment_id', ${kept('a')}, 'reason', 'Knee pain')`), `select current_setting('t.card')::jsonb ->> 'token' > '0';`,
+      `select v.status, v.reason, (select a.status from crm.appointment a where a.id = ${kept('a')}) from crm.opd_visit v where v.id = ${VISIT};`,
+      `select crm.check_in_undo(${VISIT});`, `select v.status, (select a.status from crm.appointment a where a.id = ${kept('a')}) from crm.opd_visit v where v.id = ${VISIT};`,
+      card(`jsonb_build_object('appointment_id', ${kept('a')})`), `select v.status, (select a.status from crm.appointment a where a.id = ${kept('a')}) from crm.opd_visit v where v.id = ${VISIT};`);
+    expect(out).toEqual(['waiting|Knee pain|arrived', 'cancelled|booked', 'waiting|arrived']);
+  });
+  it('does not leave the patient with the wrong doctor', () => {
+    const walk = [...BOOKED, as('91'), card(`jsonb_build_object('centre_id', '${SHILAJ}', 'person_id', ${kept('p')}, 'consultant_id', ${kept('d')})`)];
+    expect(tx(...walk, as('92'), `select 'own', count(*) from crm.person where id = ${kept('p')} and crm_private.is_own_patient(${kept('p')});`)).toEqual(['own|1']);
+    expect(tx(...walk, `select crm.check_in_undo(${VISIT});`, as('92'), `set local role authenticated;`, `select 'own', count(*) from crm.person where id = ${kept('p')};`, `select 'chart', crm.chart(${kept('p')}) is null;`)).toEqual(['own|0', 'chart|t']);
+  });
+  it('does not take back a visit the doctor has begun, or one of an hour ago', () => {
+    const start = [...BOOKED, as('91'), card(`jsonb_build_object('appointment_id', ${kept('a')})`)];
+    expect(refused(...start, `update crm.opd_visit set status = 'in_consult', called_at = now() where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('The doctor has already seen this patient');
+    expect(refused(...start, `update crm.opd_visit set arrived_at = now() - interval '1 hour' where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('It is too late to take that back');
+  });
+  it('tells the front desk which desk wants to speak to the patient, and never why', () => {
+    const out = tx(keep('p', `select k.person_id from crm.task k join crm.task_type tt on tt.id = k.task_type_id where tt.code = 'CASE_FOLLOW_UP' and k.status = 'open' and k.deleted_at is null and k.centre_id = '${SHILAJ}' and k.due_at < now() + interval '5 days' limit 1`),
+      as('91'), `select c ->> 'desk', (select string_agg(x, ',' order by x) from jsonb_object_keys(c) x) from jsonb_array_elements(crm.check_in_person(${kept('p')}, '${SHILAJ}') -> 'calls') c where c ->> 'desk' = 'Counsellor';`);
+    expect(out).toEqual(['Counsellor|desk,staff']);
+  });
+  it('gives one token for each doctor and day', () => {
+    const again = `select crm.check_in(jsonb_build_object('centre_id', '${SHILAJ}', 'person_id', ${kept('p')}, 'consultant_id', ${kept('d')}));`;
+    expect(refused(...BOOKED, as('91'), again, again)).toBe('This patient is already checked in for this doctor today');
+  });
+});
+
+describe.skipIf(!DB)('a patient who is in the hospital now', () => {
+  const COUNSELLOR = `(select id from crm.role where code = 'counsellor')`;
+  /** A surgery patient the counsellor wants to call in the next days, who is not in the house, and a doctor. */
+  const start = [keep('k', `select k.id from crm.task k join crm.task_type tt on tt.id = k.task_type_id where tt.code = 'CASE_FOLLOW_UP' and k.status = 'open' and k.deleted_at is null and k.centre_id = '${SHILAJ}' and k.due_at > now() + interval '1 day' and k.due_at < now() + interval '6 days'
+      and not exists (select 1 from crm.opd_visit v where v.person_id = k.person_id and v.visit_date = ${DAY}) and not exists (select 1 from crm.admission a where a.person_id = k.person_id and a.status = 'admitted') order by k.due_at desc limit 1`),
+    keep('p', `select person_id from crm.task where id = ${kept('k')}`), keep('d', `select consultant_id from crm.consultant_session where centre_id = '${SHILAJ}' and active and deleted_at is null limit 1`)];
+  const arrives = [as('91'), `select crm.check_in(jsonb_build_object('centre_id', '${SHILAJ}', 'person_id', ${kept('p')}, 'consultant_id', ${kept('d')})) is null;`];
+  const list = (more = '') => `crm.queue(jsonb_build_object('stop', 'mine', 'role', ${COUNSELLOR}, 'size', 50${more}))`; const mine = `(select count(*) from jsonb_array_elements(${list()} -> 'here') h where h ->> 'pid' = ${kept('p')}::text)`;
+  it('comes up at the desk that wants to call, with the place, and first in the list of the stop', () => {
+    const before = tx(...start, as('64'), `select ${mine};`); expect(before).toEqual(['0']);
+    const out = tx(...start, ...arrives, as('64'), `select ${mine}, (${list()} -> 'views' ->> 'here')::int = jsonb_array_length(${list()} -> 'here'), (crm.pulse(${COUNSELLOR}, null) -> 'mine' ->> 'here')::int = jsonb_array_length(${list()} -> 'here');`,
+      `select r -> 'here' ->> 'place', r -> 'here' ->> 'spot' ~ '^[0-9]+$' from jsonb_array_elements(crm.queue(jsonb_build_object('stop', 'surgery', 'size', 10)) -> 'rows') r where r ->> 'pid' = ${kept('p')}::text;`,
+      `select jsonb_array_length(${list(`, 'view', 'here'`)} -> 'rows') > 0;`);
+    expect(out).toEqual(['1|t|t', 'opd|t']); // the last line is only "t", which tx() leaves out
+  });
+  it('is left alone once the desk has spoken to the patient', () => {
+    const out = tx(...start, ...arrives, as('64'), `select crm_private.finish_task(${kept('k')}, 'done', 'Still thinking', 'screen', null, null) is null;`,
+      `select crm_private.new_task('CASE_FOLLOW_UP', '${SHILAJ}', ${kept('p')}, 'admission_case', (select subject_id from crm.task where id = ${kept('k')}), 'Call again', ${COUNSELLOR}, null, 3 * 24 * 60) is null;`,
+      `select 'here', ${mine};`, as('91'), `select 'desk', jsonb_array_length(crm.check_in_person(${kept('p')}, '${SHILAJ}') -> 'calls') >= 0, (select coalesce((v ->> 'call')::boolean, false) from jsonb_array_elements(crm.opd_flow('${SHILAJ}') -> 'doctors') d, jsonb_array_elements(d -> 'visits') v where v ->> 'pid' = ${kept('p')}::text);`);
+    expect(out).toEqual(['here|0', 'desk|t|f']);
+  });
+  it('gives no advice about calling somebody who is in the house', () => {
+    const advice = `select 'advice', count(r ->> 'advice') from jsonb_array_elements(crm.side('task', ${kept('k')}) -> 'row' -> 'reasons') r join crm.risk_rule u on u.code = r ->> 'code' and u.for_callers;`;
+    const out = tx(...start, ...arrives, as('64'), advice, `select 'place', crm.side('task', ${kept('k')}) -> 'person' -> 'here' ->> 'place';`); expect(out).toEqual(['advice|0', 'place|opd']);
+  });
+});

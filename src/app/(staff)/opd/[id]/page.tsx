@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { Check, ChevronLeft } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { Story, visitName } from '@/components/hq/Consult';
+import { Wanted } from '@/components/hq/Here';
 import { btn, Chip, cx, Face, Panel, PanelHead } from '@/components/hq/ui';
 import { State } from '@/components/line/LineRows';
 import { startFrom, type VisitPage } from '@/lib/doctor-day';
@@ -51,6 +52,7 @@ export default async function VisitPageView({ params, searchParams }: { params: 
           {waits && !v.advised && d.can_manage && v.today ? <><VisitButton visit={v.id} step="called_in">Send in to the doctor</VisitButton>{v.status === 'waiting' ? <VisitButton visit={v.id} step="vitals_done" kind="plain">Vitals done</VisitButton> : null}</> : null}
           <Link href={`/people/${pe.id}`} className={btn('plain', 'md')}>Chart</Link></div>
       </Panel>
+      {open && d.calls?.length ? <Wanted calls={d.calls} className="mt-3 rounded-lg border border-teal-300" /> : null}
 
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-3">

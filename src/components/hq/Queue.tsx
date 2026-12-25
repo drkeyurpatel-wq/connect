@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { BrainCircuit, ChevronLeft, ChevronRight, Download, PlayCircle, RotateCw, Search, UserRoundPlus, X } from 'lucide-react';
+import { BrainCircuit, ChevronLeft, ChevronRight, Download, MapPin, PlayCircle, RotateCw, Search, UserRoundPlus, X } from 'lucide-react';
 import { clock, dayMonth, daysFrom, dayWord, dueOf, plannedDay, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { firstSort, HINT, NO_FILTER, PAYER, place, placeOnLine, plain, sexAge, SORT_OF, stageLabel, stopOf, STOPS, writeParams, type ColKey, type Facet, type ListKey, type QueueData, type QueueParams, type QueueRow } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { giveTasks, staffFor } from '@/app/(staff)/queue-actions';
 import { Grid, Two, WorkTitle, type Col } from './Grid';
+import { HereChip, HereWord } from './Here';
 import { MiniLine } from './Line';
 import { useBackCloses, useNow } from './live';
 import { Side } from './Side';
@@ -17,8 +18,8 @@ import { btn, Chip, cx, INK, Panel, Risk, riskTone } from './ui';
 const holds = (r: QueueRow, open: string | null) => open !== null && (r.id === open || Boolean(r.tasks?.includes(open.replace(/^task:/, ''))));
 
 type View = { key: string; label: string; always?: boolean };
-const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now', label: 'Needs us now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk', always: true }, { key: 'me', label: 'Mine' }, { key: 'nobody', label: 'No person yet' }];
-const MY_VIEWS: View[] = [{ key: '', label: 'To do now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk' }, { key: 'up', label: 'Sent up to me' }, { key: 'desk', label: 'Whole desk', always: true }, { key: 'later', label: 'Later', always: true }];
+const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now', label: 'Needs us now', always: true }, { key: 'here', label: 'Here now' }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk', always: true }, { key: 'me', label: 'Mine' }, { key: 'nobody', label: 'No person yet' }];
+const MY_VIEWS: View[] = [{ key: '', label: 'To do now', always: true }, { key: 'here', label: 'Here now' }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk' }, { key: 'up', label: 'Sent up to me' }, { key: 'desk', label: 'Whole desk', always: true }, { key: 'later', label: 'Later', always: true }];
 
 const when = (r: QueueRow, now: number) => { const v = r.at ?? r.plan_on; if (!v) return null; const n = daysFrom(v, now); return { day: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : dayMonth(v), time: r.at ? clock(r.at) : null, past: n < 0 }; };
 export function DueCell({ r, now }: { r: Pick<QueueRow, 'due' | 'late_from' | 'nobody'>; now: number }) {
@@ -41,7 +42,7 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
   const all: Record<ColKey, Col<QueueRow>> = {
     risk: { key: 'risk', label: 'Risk', w: 54, sort: true, cell: (r) => (r.risk > 0 ? <Risk v={r.risk} /> : <span className="text-xs text-slate-500">–</span>) },
     ticket: { key: 'ticket', label: list === 'opd' ? 'Token' : 'Bed', w: 66, cell: (r) => <span className="font-semibold tabular-nums" data-keep-words>{r.ticket?.replace(/^Token /, '') ?? '–'}</span> },
-    patient: { key: 'patient', label: 'Patient', w: 146, grow: true, sort: true, cell: (r) => (r.pid ? <Two a={<span data-keep-words><b className="font-semibold">{r.name}</b> <span className="text-xs text-slate-500">{sexAge(r.age, r.sex)}</span></span>} b={<span data-keep-words>{r.h1}</span>} /> : <Two a={<b className="font-semibold">No patient</b>} b={r.type} />) },
+    patient: { key: 'patient', label: 'Patient', w: 146, grow: true, sort: true, cell: (r) => (r.pid ? <Two a={<span data-keep-words><b className="font-semibold">{r.name}</b> <span className="text-xs text-slate-500">{sexAge(r.age, r.sex)}</span></span>} b={r.here ? <HereChip h={r.here} /> : <span data-keep-words>{r.h1}</span>} /> : <Two a={<b className="font-semibold">No patient</b>} b={r.type} />) },
     what: { key: 'what', label: 'What for', w: 150, grow: true, cell: (r) => <Two a={<span>{plain(r.what ?? r.type)}</span>} b={<span data-keep-words>{where(r)}</span>} /> },
     // In the list of one stop every patient stands at that stop: the step in words says more than the line would.
     where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due, null, now)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
@@ -136,6 +137,10 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
         </div>
       </div>
       {above}
+      {data.here?.length && p.view !== 'here' ? (
+        <div role="status" className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-grid"><p className="flex items-center gap-1.5 text-emerald-950"><MapPin className="h-4 w-4 text-emerald-700" aria-hidden /><b className="font-semibold">In the hospital now</b><span className="max-sm:hidden">Speak to them here, no need to call.</span></p>
+          {data.here.slice(0, open ? 3 : 4).map((h) => <button key={h.id} type="button" aria-pressed={open === h.id} onClick={() => show(h.id)} className={cx('flex h-11 max-w-full items-center gap-1.5 rounded-md border bg-white px-2.5 text-left xl:h-8', open === h.id ? 'border-brand ring-1 ring-brand' : 'border-emerald-300 hover:border-brand')}><b className="truncate font-semibold" data-keep-words>{h.name}</b><span className="whitespace-nowrap text-xs text-slate-600"><HereWord h={h} /></span></button>)}
+          {data.here.length > (open ? 3 : 4) ? <button type="button" onClick={() => change({ view: 'here' })} className={btn('quiet')}><span>Show all</span> <span data-keep-words>({data.here.length})</span></button> : null}</div>) : null}
       {(cross ? strip.filter((x) => data.stages[x.code]).length > 1 || p.stage : strip.length > 0) ? (
         <ol className="mt-3 flex gap-px overflow-x-auto rounded-lg border border-line bg-line">{strip.filter((s) => !cross || data.stages[s.code]).map((s) => {
           const z = data.stages[s.code] ?? { n: 0, late: 0, value: null, days: null }; const on = p.stage.split(',').includes(s.code);
@@ -147,9 +152,9 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
       <div className={cx('mt-3 grid items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
         <Panel>
           <div className="flex items-center gap-1 border-b border-line px-2 text-grid"><div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Views">
-            {views.filter((v) => v.always || viewN(v.key) > 0 || p.view === v.key).map((v) => { const on = p.view === v.key; return <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => change({ view: v.key })} className={cx('flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2', on ? 'border-brand font-semibold text-teal-900' : 'border-transparent text-slate-600 hover:text-slate-900')}><span>{v.label}</span><span className={cx('rounded px-1 text-xs tabular-nums', v.key === 'late' && viewN('late') > 0 ? 'bg-red-50 font-semibold text-red-700' : 'bg-slate-100 text-slate-600')}>{viewN(v.key).toLocaleString('en-IN')}</span></button>; })}</div>
+            {views.filter((v) => v.always || viewN(v.key) > 0 || p.view === v.key).map((v) => { const on = p.view === v.key; return <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => change({ view: v.key })} className={cx('flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2', on ? 'border-brand font-semibold text-teal-900' : 'border-transparent text-slate-600 hover:text-slate-900')}><span>{v.label}</span><span className={cx('rounded px-1 text-xs tabular-nums', v.key === 'late' && viewN('late') > 0 ? 'bg-red-50 font-semibold text-red-700' : v.key === 'here' ? 'bg-emerald-100 font-semibold text-emerald-900' : 'bg-slate-100 text-slate-600')}>{viewN(v.key).toLocaleString('en-IN')}</span></button>; })}</div>
             <button type="button" onClick={() => void load(p)} className={cx(btn('quiet'), 'hidden shrink-0 text-xs text-slate-600 md:inline-flex')} title="Load again"><span className="sr-only">Load again</span><RotateCw className={cx('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden /><span className={cx('hidden tabular-nums', open ? '2xl:inline' : 'sm:inline')} data-keep-words suppressHydrationWarning>{clock(data.at)}</span></button>
-            <button type="button" onClick={() => change({ sort: '', up: false })} aria-pressed={!sort} title="Risk of losing the patient, how late the step is, and what is at stake" className={cx('hidden h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium md:flex', !sort && s0.sort === 'ai' ? 'bg-ai-50 text-ai-800 ring-1 ring-inset ring-ai-200' : 'text-ai-700 hover:bg-ai-50')}><BrainCircuit className="h-3.5 w-3.5" aria-hidden /><span>{s0.sort === 'ai' ? 'AI order' : 'Usual order'}</span></button>
+            <button type="button" onClick={() => change({ sort: '', up: false })} aria-pressed={!sort} title="Who is in the hospital now, the risk of losing the patient, how late the step is, and what is at stake" className={cx('hidden h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium md:flex', !sort && s0.sort === 'ai' ? 'bg-ai-50 text-ai-800 ring-1 ring-inset ring-ai-200' : 'text-ai-700 hover:bg-ai-50')}><BrainCircuit className="h-3.5 w-3.5" aria-hidden /><span>{s0.sort === 'ai' ? 'AI order' : 'Usual order'}</span></button>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
             <label className="flex h-10 w-full items-center gap-1.5 rounded-md border border-slate-300 px-2 text-grid focus-within:border-brand sm:w-52 md:h-8"><Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden /><input value={text} onChange={(e) => setText(e.target.value)} placeholder="Name, mobile or ID" aria-label="Search in this list" className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:!shadow-none md:text-grid" />{text ? <button type="button" aria-label="Clear the search" onClick={() => setText('')}><X className="h-3.5 w-3.5 text-slate-500" aria-hidden /></button> : null}</label>
@@ -164,7 +169,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
           {problem ? <p role="alert" className="border-b border-line bg-red-50 px-3 py-2 text-grid text-red-800">{problem}</p> : null}
           {given && picked.size === 0 ? <p role="status" className="flex items-center gap-1.5 border-b border-line bg-teal-50 px-3 py-1.5 text-grid text-teal-900"><b className="font-semibold" data-keep-words>{given.n}</b> <span>{given.n === 1 ? 'patient given to' : 'patients given to'}</span> <span data-keep-words>{given.who}</span><button type="button" onClick={() => setGiven(null)} aria-label="Close" className="ml-auto grid h-7 w-7 place-items-center rounded hover:bg-teal-100"><X className="h-3.5 w-3.5" aria-hidden /></button></p> : null}
           {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={(n, who) => { setPicked(new Set()); setGiven({ n, who }); window.dispatchEvent(new Event('h1:changed')); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
-          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : (
+          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : data.here?.length ? 'Nothing else is waiting for you.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : (
             /* An empty list of one's own is a chance to help the desk, not the end of the road. */
             list === 'mine' && (viewN('desk') > 0 || viewN('later') > 0) ? <div className="mt-3 flex flex-wrap justify-center gap-2">
               {viewN('desk') > 0 ? <button type="button" onClick={() => change({ view: 'desk' })} className={btn('main', 'md')}><span>Help the desk</span> <span data-keep-words>({viewN('desk')})</span></button> : null}
@@ -194,7 +199,7 @@ function Card({ r, now, work, network, on, onOpen }: { r: QueueRow; now: number;
   const todo = work && r.task ? r.title ?? r.type : null;
   return (
     <li><button type="button" onClick={onOpen} aria-pressed={on} className={cx('flex w-full items-start gap-3 px-3 py-3 text-left', r.late ? 'shadow-[inset_3px_0_0_#dc2626]' : '', on && 'bg-teal-50')}>
-      <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-name font-semibold" data-keep-words>{r.name ?? r.type}</b><span className="shrink-0 text-xs text-slate-500" data-keep-words>{sexAge(r.age, r.sex)}</span>{r.ticket ? <Chip className="ml-auto"><span data-keep-words>{r.ticket}</span></Chip> : null}</span>
+      <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-name font-semibold" data-keep-words>{r.name ?? r.type}</b><span className="shrink-0 text-xs text-slate-500" data-keep-words>{sexAge(r.age, r.sex)}</span>{r.here ? <HereChip h={r.here} className="ml-auto shrink-0" /> : r.ticket ? <Chip className="ml-auto"><span data-keep-words>{r.ticket}</span></Chip> : null}</span>
         <span className={cx('block text-head', todo ? 'line-clamp-2 font-medium text-slate-900' : 'truncate text-slate-700')}>{todo ? <><WorkTitle title={todo} />{(r.steps ?? 1) > 1 ? <span className="ml-1.5 whitespace-nowrap text-xs font-semibold text-teal-800" data-keep-words>+{(r.steps ?? 1) - 1}</span> : null}</> : <><span>{plain(r.what ?? r.type)}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</>}</span>
         <span className="mt-0.5 flex items-center gap-2 text-head"><span className="truncate text-slate-600">{todo ? <><span>{plain(r.what ?? stageLabel(r.stop, r.stage))}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</> : stageLabel(r.stop, r.stage)}</span><span className="ml-auto shrink-0"><DueCell r={r} now={now} /></span></span></span>
       {r.risk >= 40 ? <span className={cx('mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums', riskTone(r.risk) === 'bad' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800')}>{r.risk}</span> : null}

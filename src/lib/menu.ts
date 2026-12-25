@@ -28,6 +28,7 @@ export const SCREENS: Screen[] = [
   { key: 'leads', href: '/leads', label: 'Enquiries', help: 'Everyone who called, wrote or filled a form.', area: 'before', icon: 'leads', show: any('lead.view') },
   { key: 'appointments', href: '/appointments', label: 'Appointments', help: 'Who is coming, and booking a new time.', area: 'before', icon: 'appointments', show: any('appointment.view') },
   { key: 'opd', href: '/opd', label: 'OPD', help: 'Check patients in, call them, and plan what is next before they leave.', area: 'before', icon: 'opd', show: any('opd.view') },
+  { key: 'checkin', href: '/opd/walk-in', label: 'Check in', help: 'Find or add the patient, pick the doctor by the queue, give the token.', area: 'before', icon: 'checkin', show: any('opd.manage') },
   { key: 'tests', href: '/diagnostics', label: 'Tests', help: 'Every lab and radiology test, from advised to patient told.', area: 'before', icon: 'tests', show: any('order.view', 'opd.view') },
   { key: 'surgery', href: '/cases', label: 'Surgery patients', help: 'Everyone advised an operation or admission, and what is still pending.', area: 'before', icon: 'surgery', show: any('case.view') },
   { key: 'insurance', href: '/cashless', label: 'Insurance', help: 'Requests to insurers, and what they answered.', area: 'before', icon: 'insurance', show: any('cashless.view') },
@@ -157,6 +158,7 @@ export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGro
   const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', short: 'Command', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }]
     : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My work', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My work', icon: 'work' }];
   if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', short: 'Command', icon: 'cockpit' });
+  if (role === 'front_desk' && screen('checkin')) top.push({ key: 'checkin', href: '/opd/walk-in', label: 'Check in', icon: 'checkin' });
   if (screen('slipping')) top.push({ key: 'slipping', href: '/slipping', label: 'Not followed up', icon: 'slipping' });
   if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });
   const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))

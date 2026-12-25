@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ListChecks, Search, Stethoscope, UserRoundPlus } from 'lucide-react';
+import { ListChecks, MessagesSquare, Search, Stethoscope, UserRoundPlus } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { clock } from '@/lib/due';
 import { place, plain, sexAge } from '@/lib/line';
@@ -10,7 +10,7 @@ import { Side } from './Side';
 import { StepForm } from './StepBox';
 import { btn, Chip, cx, Panel, PanelHead } from './ui';
 
-type Visit = { id: string; pid: string; token: number; name: string; age?: number; sex?: string; s: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; at: string; pr?: number; plan?: number; blank?: boolean };
+type Visit = { id: string; pid: string; token: number; name: string; age?: number; sex?: string; s: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; at: string; pr?: number; plan?: number; blank?: boolean; /** Another desk wants to speak to the patient before the patient leaves. */ call?: boolean };
 type Doc = { id: string; name: string; speciality: string | null; centre_id: string; centre: string; visits: Visit[]; gone: number; to_come: number; missed: number; next: string | null; each: number | null };
 type Due = { id: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; at: string; doctor: string | null; type: string | null; video: boolean; confirmed: boolean; late: boolean; centre: string };
 export type OpdData = { at: string; /** Minutes a patient may wait for the doctor. */ goal: number | null; numbers: { waiting: number; with_doctor: number; leaving: number; seen: number; gone: number; to_come: number; late_to_come: number; wait: number | null; longest: number | null }; doctors: Doc[]; expected: Due[]; can: { manage: boolean; own: boolean } };
@@ -21,8 +21,8 @@ const short = (name: string) => { const p = plain(name).split(/\s+/); return p.l
 function Token({ v, now, on, onOpen, soon = 20, late = 45 }: { v: Visit; now: number; on: boolean; onOpen: (id: string) => void; soon?: number; late?: number }) {
   const m = mins(v.at, now); const wait = v.s === 'waiting' || v.s === 'vitals_done'; const bad = (wait && m >= late) || v.blank; const warn = (wait && m >= soon) || Boolean(v.plan); const time = wait || v.s === 'in_consult' || m >= 60;
   return (
-    <button type="button" onClick={() => onOpen(`opd:${v.id}`)} aria-pressed={on} title={`${v.name}, ${sexAge(v.age, v.sex)}`} className={cx('flex h-9 max-w-[11.5rem] items-center gap-1.5 rounded-md border pl-1 pr-2 text-left lg:h-8', on ? 'border-brand bg-teal-50 ring-1 ring-brand' : bad ? 'border-red-300 bg-red-50 hover:border-red-600' : warn ? 'border-amber-300 bg-amber-50 hover:border-amber-600' : 'border-line bg-white hover:border-brand')}>
-      <span className={cx('grid h-6 min-w-[24px] place-items-center rounded px-1 text-xs font-bold tabular-nums', v.pr ? 'bg-brand text-white' : 'bg-slate-100 text-slate-900')} data-keep-words>{v.token}</span><span className="min-w-0 truncate text-xs font-medium" data-keep-words>{v.s === 'in_consult' ? v.name : short(v.name)}</span>{time ? <span className={cx('shrink-0 text-tiny tabular-nums', bad ? 'font-semibold text-red-700' : warn ? 'font-semibold text-amber-800' : 'text-slate-500')}>{m < 100 ? `${m}m` : `${Math.round(m / 60)}h`}</span> : null}</button>
+    <button type="button" onClick={() => onOpen(`opd:${v.id}`)} aria-pressed={on} title={`${v.name}, ${sexAge(v.age, v.sex)}${v.call ? '. Another desk wants to speak to this patient' : ''}`} className={cx('flex h-9 max-w-[11.5rem] items-center gap-1.5 rounded-md border pl-1 pr-2 text-left lg:h-8', on ? 'border-brand bg-teal-50 ring-1 ring-brand' : bad ? 'border-red-300 bg-red-50 hover:border-red-600' : warn ? 'border-amber-300 bg-amber-50 hover:border-amber-600' : 'border-line bg-white hover:border-brand')}>
+      <span className={cx('grid h-6 min-w-[24px] place-items-center rounded px-1 text-xs font-bold tabular-nums', v.pr ? 'bg-brand text-white' : 'bg-slate-100 text-slate-900')} data-keep-words>{v.token}</span><span className="min-w-0 truncate text-xs font-medium" data-keep-words>{v.s === 'in_consult' ? v.name : short(v.name)}</span>{v.call ? <><MessagesSquare className="h-3.5 w-3.5 shrink-0 text-teal-800" aria-hidden /><span className="sr-only">Another desk wants to speak to this patient</span></> : null}{time ? <span className={cx('shrink-0 text-tiny tabular-nums', bad ? 'font-semibold text-red-700' : warn ? 'font-semibold text-amber-800' : 'text-slate-500')}>{m < 100 ? `${m}m` : `${Math.round(m / 60)}h`}</span> : null}</button>
   );
 }
 
@@ -43,7 +43,7 @@ export function OpdFlow({ first, centre, open: openAt, canList }: { first: OpdDa
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">OPD now</h1><p className="text-grid text-slate-600"><span data-keep-words>{d.doctors.length}</span> <span>doctors</span>, <span data-keep-words>{n.seen}</span> <span>patients seen</span>{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
-        <div className="ml-auto flex flex-wrap gap-2">{canList ? <Link href="/opd?list=1" className={btn()}><ListChecks className="h-4 w-4" aria-hidden /><span>As a list</span></Link> : null}{d.can.manage ? <Link href="/opd/walk-in" className={btn('main')}><UserRoundPlus className="h-4 w-4" aria-hidden /><span>Patient without appointment</span></Link> : null}</div></div>
+        <div className="ml-auto flex flex-wrap gap-2">{canList ? <Link href="/opd?list=1" className={btn()}><ListChecks className="h-4 w-4" aria-hidden /><span>As a list</span></Link> : null}{d.can.manage ? <Link href="/opd/walk-in" className={btn('main')}><UserRoundPlus className="h-4 w-4" aria-hidden /><span>Check in a patient</span></Link> : null}</div></div>
       <ul className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-6">{strip.map(([l, v, s]) => <li key={l} className="bg-white px-3 py-1.5"><b className="block text-num font-semibold tabular-nums" data-keep-words>{v}</b><span className="block truncate text-xs text-slate-600">{l}</span><span className={cx('block truncate text-tiny', s && /late|longest [4-9]\d|longest \d{3}/.test(s) ? 'font-medium text-red-700' : 'text-slate-500')}>{s ?? '\u00a0'}</span></li>)}</ul>
 
       <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg border border-line bg-white p-1 xl:hidden" role="tablist">{([['here', 'Here now', n.waiting + n.with_doctor + n.leaving], ['come', 'Still to come', n.to_come]] as const).map(([k, l, v]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('flex h-10 items-center justify-center gap-1.5 rounded-md text-head', tab === k ? 'bg-brand font-semibold text-white' : 'text-slate-700')}><span>{l}</span><span className="tabular-nums" data-keep-words>{v}</span></button>)}</div>

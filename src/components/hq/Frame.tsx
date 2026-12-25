@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, BrainCircuit, Building2, ChevronDown, ChevronRight, LayoutGrid, Search, UserRound, X } from 'lucide-react';
+import { Bell, BrainCircuit, Building2, ChevronDown, ChevronRight, LayoutGrid, MapPin, Search, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { PageOutline } from '@/components/shared/PageOutline';
 import { ICONS } from '@/components/staff/icons';
@@ -18,14 +18,14 @@ import { IdleLock } from './IdleLock';
 import { isHot } from './Line';
 import { cx } from './ui';
 
-export type Pulse = { stops: Record<string, { n: number; late: number }>; late: number; mine: { now: number; late: number; up: number }; prepared?: number; at: string };
+export type Pulse = { stops: Record<string, { n: number; late: number }>; late: number; mine: { now: number; late: number; up: number; /** Patients to speak to who are in the hospital now. */ here?: number }; prepared?: number; at: string };
 type Finder = { href: string; label: string; help: string };
 type Found = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; ticket: string | null; now?: { kind: string; state: string } | null };
 
 const NavIcon = ({ name, className }: { name: string; className: string }) => { const I = ICONS[name] ?? LayoutGrid; return <I className={className} aria-hidden />; };
 const under = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 /** Screens that use the whole width: lists, boards and the chart. Forms and settings keep a readable width. */
-const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/ot/new', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done']);
+const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/opd/walk-in', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/ot/new', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done']);
 const isWide = (path: string) => WIDE.has(path) || /^\/opd\/[0-9a-f-]{36}$/.test(path) || /^\/people\/[0-9a-f-]{36}$/.test(path);
 
 /** One stop of the menu's line: the dot stands on it, red when something there is late. */
@@ -42,6 +42,7 @@ function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first:
 const countOf = (p: Pulse | null, i: NavItem): { n: number; late: number } | null => (!p ? null : i.stop ? p.stops[i.key] ?? { n: 0, late: 0 } : i.key === 'work' ? { n: p.mine.now, late: p.mine.late } : i.key === 'slipping' ? { n: p.late, late: p.late } : i.key === 'ai' ? { n: p.prepared ?? 0, late: 0 } : null);
 
 function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; pulse: Pulse | null; big?: boolean }) {
+  const here = pulse?.mine.here ?? 0;
   return <>{groups.map((g, gi) => (
     <div key={g.key} className={gi > 0 ? 'mt-3' : ''}>
       {g.label ? <p className="px-2 pb-1 text-xs font-medium text-slate-500">{g.label}</p> : null}
@@ -50,6 +51,7 @@ function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; p
         return <li key={i.key}><Link href={i.href} aria-current={cur ? 'page' : undefined} className={cx('flex items-center gap-2 rounded-md px-2', big ? 'h-[46px] text-name' : 'h-8 text-grid', cur ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-700 hover:bg-slate-50')}>
           {i.stop ? <StopDot on={cur} late={Boolean(c && isHot(c))} first={x === 0} last={x === g.items.length - 1} /> : <NavIcon name={i.icon} className={cx('shrink-0', big ? 'h-5 w-5' : 'h-4 w-4', cur ? 'text-brand' : 'text-slate-500')} />}
           <span className="min-w-0 flex-1 truncate">{i.label}</span>
+          {i.key === 'work' && here > 0 ? <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1 text-xs font-semibold tabular-nums text-emerald-900" title="Patients to speak to who are in the hospital now"><MapPin className="h-3 w-3" aria-hidden /><span data-keep-words>{here}</span><span className="sr-only">in the hospital now</span></span> : null}
           {c ? <span className={cx('text-xs tabular-nums', c.late && !i.stop ? 'font-semibold text-red-700' : 'text-slate-500')} data-keep-words title={c.late ? `${c.late} late` : undefined}>{c.n.toLocaleString('en-IN')}</span> : null}
         </Link></li>;
       })}</ul>
@@ -80,7 +82,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const on = useMemo(() => { if (under(path, '/do')) return 'work'; let best: { key: string; len: number } | null = null; for (const i of items) for (const h of [i.href, i.also]) if (h && under(path, h) && (!best || h.length > best.len)) best = { key: i.key, len: h.length }; return best?.key ?? (under(path, '/people') || path === '/' ? '' : 'more'); }, [items, path]);
   if (wall) return <>{children}</>;
-  const bar = items.slice(0, 1).concat(items.filter((i, n) => n > 0 && (i.stop || i.key === 'day'))).slice(0, 4); const up = pulse?.mine.up ?? 0;
+  const bar = items.slice(0, 1).concat(items.filter((i, n) => n > 0 && (i.stop || i.key === 'day' || i.key === 'checkin'))).slice(0, 4); const up = pulse?.mine.up ?? 0;
   const more: NavItem = { key: 'more', href: '/more', label: 'All screens', icon: 'more' };
 
   return (
@@ -111,7 +113,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden" aria-label="Main">
-        <ul className="mx-auto flex max-w-xl">{bar.map((i) => { const cur = i.key === on; const c = countOf(pulse, i); return <li key={i.key} className="min-w-0 flex-1"><Link href={i.href} aria-current={cur ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-0.5 text-tiny', cur ? 'font-semibold text-teal-900' : 'text-slate-600')}><span className={cx('relative grid h-7 w-12 place-items-center rounded-full', cur && 'bg-teal-100')}><NavIcon name={i.icon} className="h-5 w-5" />{c && (i.stop ? isHot(c) : c.late > 0) ? <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-red-600" aria-hidden /> : null}</span><span className="max-w-full truncate">{i.short ?? i.label}</span></Link></li>; })}
+        <ul className="mx-auto flex max-w-xl">{bar.map((i) => { const cur = i.key === on; const c = countOf(pulse, i); return <li key={i.key} className="min-w-0 flex-1"><Link href={i.href} aria-current={cur ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-0.5 text-tiny', cur ? 'font-semibold text-teal-900' : 'text-slate-600')}><span className={cx('relative grid h-7 w-12 place-items-center rounded-full', cur && 'bg-teal-100')}><NavIcon name={i.icon} className="h-5 w-5" />{i.key === 'work' && pulse?.mine.here ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-emerald-700 px-1 text-center font-semibold leading-[18px] text-white"><span data-keep-words>{pulse.mine.here}</span><span className="sr-only">in the hospital now</span></span> : c && (i.stop ? isHot(c) : c.late > 0) ? <span className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full bg-red-600" aria-hidden /> : null}</span><span className="max-w-full truncate">{i.short ?? i.label}</span></Link></li>; })}
           <li className="min-w-0 flex-1"><button type="button" onClick={() => setMenu(true)} className="flex h-16 w-full flex-col items-center justify-center gap-0.5 text-tiny text-slate-600"><span className="grid h-7 w-12 place-items-center"><LayoutGrid className="h-5 w-5" aria-hidden /></span><span>Menu</span></button></li></ul>
       </nav>
       {menu ? <div className="fixed inset-0 z-[55] overflow-y-auto bg-white p-3 lg:hidden" role="dialog" aria-label="Menu"><div className="mb-2 flex items-center justify-between"><p className="px-2 text-name font-semibold">Menu</p><button type="button" onClick={() => setMenu(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-md text-slate-600"><X className="h-5 w-5" aria-hidden /></button></div><Entries groups={[...groups, { key: 'more', label: null, items: [more] }]} on={on} pulse={pulse} big /></div> : null}

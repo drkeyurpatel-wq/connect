@@ -37,15 +37,18 @@ export const stopOf = (key: string | null | undefined): StopDef<string> | undefi
 export const placeOnLine = (key: string) => STOPS.findIndex((s) => s.key === key);
 export const stageLabel = (stop: string, stage: string): string => stopOf(stop)?.stages.find((s) => s.code === stage)?.label ?? stopOf(stop)?.label ?? 'Other work';
 
+/** Where a patient is at this moment. */
+export type Here = { place: 'opd' | 'bed' | 'chair'; spot?: string; doctor?: string; since?: string };
 export type QueueRow = {
   id: string; pid: string | null; name: string | null; h1: string | null; age: number | null; sex: string | null; lang: string | null; centre_id: string; centre: string; what: string | null; doctor: string | null; stop: string; stage: string; state: string | null; state_on: string | null;
   plan_on: string | null; at: string | null; since: string | null; ticket: string | null; task: string | null; code: string | null; title: string | null; type: string | null; subject_type: string | null; subject_id: string | null; desk: string | null; staff: string | null; due: string | null; late: boolean; late_from: string | null;
   nobody: boolean; tries: number; payer_type: string | null; payer: string | null; value: number | null; risk: number; why: string | null; last: string | null; up_from: string | null;
-  kind?: string; /** How many steps the desk has for this patient, and which. */ steps?: number; tasks?: string[] | null;
+  kind?: string; /** How many steps the desk has for this patient, and which. */ steps?: number; tasks?: string[] | null; /** The patient is in the hospital now, and this list would not say so by itself. */ here?: Here | null;
 };
 export type Facet = { id: string; name?: string; n: number };
 export type QueueData = {
   total: number; people: number; late: number; value: number | null; page: number; size: number; at: string; rows: QueueRow[];
+  /** Patients of this desk whom somebody has to speak to and who are in the hospital now. */ here?: ({ id: string; pid: string; name: string } & Here)[] | null;
   views: Record<string, number>; stages: Record<string, { n: number; late: number; value: number | null; days: number | null }>;
   facets: { doctors: Facet[]; payers: Facet[]; staff: Facet[]; specialities: Facet[] } | null;
 };

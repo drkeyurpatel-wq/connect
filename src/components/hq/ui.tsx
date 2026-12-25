@@ -15,8 +15,8 @@ export function Why({ children }: { children: string }) {
   return m ? <span><span>{m[1]}</span>: <span data-keep-words>{m[2]}</span></span> : <span>{children}</span>;
 }
 
-export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cx('min-w-0 rounded-lg border border-line bg-white', className)}>{children}</section>;
+export function Panel({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cx('min-w-0 rounded-lg border border-line bg-white', className)}>{children}</section>;
 }
 export function PanelHead({ title, note, children, icon: Icon, tone }: { title: string; note?: React.ReactNode; children?: React.ReactNode; icon?: LucideIcon; tone?: 'ai' }) {
   return (

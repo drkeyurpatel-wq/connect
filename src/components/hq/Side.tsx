@@ -10,11 +10,12 @@ import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
 import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
-import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type QueueRow } from '@/lib/line';
+import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type Here, type QueueRow } from '@/lib/line';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
 import { WorkTitle } from './Grid';
+import { HereBar, Wanted } from './Here';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
 import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSteps';
@@ -26,7 +27,7 @@ import type { LogItem } from '@/lib/patient-chart';
 
 type Reason = { code: string; text: string; points: number; advice: string | null };
 export type SideData = {
-  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null } | null;
+  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null; /** In the hospital at this moment. */ here?: (Here & { status?: string; ward?: string }) | null } | null; /** Desks that want to speak to a patient who is in the OPD or in a bed. */ calls?: { desk: string; staff: string | null }[] | null;
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; doctor?: string | null; token?: number | null; plan_on: string | null; at: string | null }[];
@@ -36,6 +37,8 @@ export type SideData = {
 const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
+/** Rows that are about the place itself: there it is no news that the patient is in the house. */
+const IN_HOUSE = new Set(['opd', 'stay', 'home', 'theatre', 'chair', 'daycare']);
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
 /** The number for WhatsApp, without the plus sign. */
 const upFirst = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -77,6 +80,8 @@ export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, on
             {phone ? <a href={wa(phone)} target="_blank" rel="noreferrer" className={cx(btn('plain', 'md'), 'px-2.5')} aria-label="WhatsApp"><MessageCircle className="h-4 w-4" aria-hidden /></a> : null}
             {pe ?? row?.pid ? <Link href={`/people/${pe?.id ?? row?.pid}`} className={cx(btn('plain', 'md'), 'px-2.5')}><UserRound className="h-4 w-4" aria-hidden /><span>Chart</span></Link> : null}
           </div>)}
+          {pe?.here && !IN_HOUSE.has(d?.row?.kind ?? '') && !all ? <HereBar h={pe.here} talk={Boolean(call) || d?.task?.code === 'CASE_ESTIMATE'} /> : null}
+          {d?.calls?.length ? <Wanted calls={d.calls} className="border-b border-teal-200" /> : null}
           {d?.row || row ? <div className="border-b border-line px-3 py-2.5">
             <p className="text-head font-semibold leading-snug">{d?.home || row?.id.startsWith('home:') ? <><span>Going home</span>{d?.row?.what ?? row?.what ? <>: <span>{plain(d?.row?.what ?? row?.what)}</span></> : null}</> : <span>{plain(d?.row?.what ?? row?.what ?? row?.type)}</span>}</p>
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer === d?.row?.what ? null : d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>

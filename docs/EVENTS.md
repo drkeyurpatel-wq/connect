@@ -335,6 +335,7 @@ No event in this group carries a fee, commission or payout.
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `opd.visit.step_undone` | A step of a visit is taken back at the desk | `visit_id`, `from`, `to` |
+| `opd.visit.check_in_undone` | A check-in is taken back within 30 minutes: wrong patient or wrong doctor | `visit_id`, `appointment_id?`, `token_no` |
 | `visit.due.created` | A visit is due: the doctor said "come back", or a referral to another Health1 doctor | `followup_task_id`, `kind` (`review`, `referral`), `due_on`, `visit_id` |
 | `visit.due.planned` | The patient names a day for it | `followup_task_id`, `due_on` |
 | `visit.due.booked` | An appointment is made for it | `followup_task_id`, `appointment_id` |

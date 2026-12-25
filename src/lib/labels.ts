@@ -13,16 +13,18 @@ const kept = new Map<Lang, { at: number; words: Words }>();
  * English label to Gujarati or Hindi. The list is the same for everyone and changes rarely, so the server keeps it for five
  * minutes. Not read at all for English. A label that is not in the list stays in English.
  */
-export const getScreenWords = cache(async (): Promise<{ lang: Lang; words: Words }> => {
-  const lang = ((await getStaffProfile())?.preferred_language ?? 'en') as Lang;
-  if (lang !== 'gu' && lang !== 'hi') return { lang: 'en', words: {} };
+export const getScreenWords = cache(async (): Promise<{ lang: Lang; words: Words }> => wordsFor((await getStaffProfile())?.preferred_language));
+
+/** The words of one language, also for a paper that the patient takes along and that is written in the patient's language. */
+export async function wordsFor(language: string | null | undefined): Promise<{ lang: Lang; words: Words }> {
+  const lang = (language ?? 'en') as Lang; if (lang !== 'gu' && lang !== 'hi') return { lang: 'en', words: {} };
   const have = kept.get(lang);
   if (have && Date.now() - have.at < KEEP_MS) return { lang, words: have.words };
   const { data } = await createClient().schema('crm').rpc('screen_words', { p_lang: lang });
   const words = (data ?? {}) as Words;
   if (Object.keys(words).length > 0) kept.set(lang, { at: Date.now(), words });
   return { lang, words };
-});
+}
 
 /** Turns a fixed English phrase into the signed-in person's language on the server, for the frame and page titles. */
 export const getSay = cache(async (): Promise<(english: string) => string> => {

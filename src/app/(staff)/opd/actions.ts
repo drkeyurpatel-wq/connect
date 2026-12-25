@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
 import { clean } from '@/lib/plain-error';
+import type { TokenCard } from '@/lib/check-in';
 
 export type OpdState = { error?: string; /** When it was saved, for a form that stays on its page. */ ok?: number; /** The visit that was called in with it. */ called?: string };
 
@@ -120,25 +121,36 @@ export async function finishVisit(_prev: OpdState, formData: FormData): Promise<
   redirect('/opd');
 }
 
-/** Checks in a patient who came without an appointment: someone on record by their record, a new patient with name and mobile number. */
-export async function walkIn(_prev: OpdState, formData: FormData): Promise<OpdState> {
-  const known = said(formData.get('person_id'));
-  const base = z.object({ centre_id: uuid, consultant_id: uuid }).safeParse({ centre_id: formData.get('centre_id'), consultant_id: formData.get('consultant_id') });
-  if (!base.success) return { error: 'Pick the doctor.' };
-  let p: Record<string, unknown>;
-  if (known) {
-    if (!uuid.safeParse(known).success) return { error: 'Patient not found.' };
-    p = { ...base.data, person_id: known, reason: said(formData.get('reason'))?.slice(0, 200) };
-  } else {
-    const who = z.object({ full_name: z.string().min(2).max(120), mobile: z.string().min(1), choice_reason_code: z.string().min(2).max(40), city: z.string().max(80).optional(), age: z.coerce.number().int().min(0).max(120).optional(), gender: z.enum(['male', 'female', 'other']).optional() })
-      .safeParse({ full_name: said(formData.get('full_name')), mobile: said(formData.get('mobile')), choice_reason_code: said(formData.get('choice_reason_code')), city: said(formData.get('city')), age: said(formData.get('age')), gender: said(formData.get('gender')) });
-    if (!who.success) return { error: said(formData.get('choice_reason_code')) ? 'Check the name, the mobile number and the age.' : 'Ask why they chose Health1, and pick the answer.' };
-    const mobile = normaliseMobile(who.data.mobile);
-    if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.' };
-    p = { ...base.data, ...who.data, mobile, reason: said(formData.get('reason'))?.slice(0, 200), is_training: formData.get('is_training') === 'on' };
+export type CheckInInput = { centre: string; doctor?: string; appointment?: string; person?: string; name?: string; mobile?: string; age?: string; gender?: string; city?: string; language?: string; why?: string; reason?: string; practice?: boolean };
+/** The check-in desk: a booked patient, a known one or a new one. Gives the token without leaving the page. */
+export async function checkInHere(i: CheckInInput): Promise<{ card?: TokenCard; error?: string }> {
+  const text = (v: string | undefined, max: number) => { const t = v?.trim(); return t ? t.slice(0, max) : undefined; };
+  const more = z.object({ age: z.coerce.number().int().min(0).max(120).optional(), gender: z.enum(['male', 'female', 'other']).optional() }).safeParse({ age: text(i.age, 3), gender: text(i.gender, 10) });
+  if (!more.success) return { error: 'Check the age.' };
+  if (!uuid.safeParse(i.centre).success) return { error: 'Pick the hospital first.' };
+  let p: Record<string, unknown> = { ...more.data, reason: text(i.reason, 200) };
+  if (i.appointment) { if (!uuid.safeParse(i.appointment).success) return { error: 'Appointment not found.' }; p = { ...p, appointment_id: i.appointment }; }
+  else {
+    if (!uuid.safeParse(i.doctor).success) return { error: 'Pick the doctor.' };
+    p = { ...p, centre_id: i.centre, consultant_id: i.doctor };
+    if (i.person) { if (!uuid.safeParse(i.person).success) return { error: 'Patient not found.' }; p = { ...p, person_id: i.person }; }
+    else {
+      const name = text(i.name, 120); const mobile = normaliseMobile(i.mobile ?? '');
+      if (!name || name.length < 2) return { error: 'Write the name of the patient.' };
+      if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.' };
+      if (!text(i.why, 40)) return { error: 'Ask why they chose Health1, and pick the answer.' };
+      p = { ...p, full_name: name, mobile, city: text(i.city, 80), language: z.enum(['gu', 'hi', 'en']).safeParse(i.language).data, choice_reason_code: text(i.why, 40), is_training: i.practice === true };
+    }
   }
-  const { data, error } = await createClient().schema('crm').rpc('opd_walk_in', { p });
+  const { data, error } = await createClient().schema('crm').rpc('check_in', { p });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'The patient could not be checked in.') };
-  refresh();
-  redirect(`/opd/${(data as { visit_id: string }).visit_id}?notice=token`);
+  refresh(); return { card: data as TokenCard };
+}
+
+/** Wrong patient or wrong doctor: the check-in is taken back while the patient still waits. */
+export async function takeBackCheckIn(visit: string): Promise<{ error?: string }> {
+  if (!uuid.safeParse(visit).success) return { error: 'Visit not found.' };
+  const { error } = await createClient().schema('crm').rpc('check_in_undo', { p_visit: visit });
+  if (error) return { error: plain(error.code, error.message) };
+  refresh(visit); return {};
 }

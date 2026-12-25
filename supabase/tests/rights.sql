@@ -171,6 +171,27 @@ begin
   perform pg_temp.act_as('92'); j := crm.opd_page(v_task);
   perform pg_temp.ok('doctor: what another hospital wrote is not in the page of the visit', j is not null and position('SECRET' in j::text) = 0, left(coalesce(j -> 'brief' ->> 'reason', ''), 60));
 
+  -- The check-in desk (0151): only who checks patients in, only at the own hospital, and the slip shows nothing about the patient that the desk may not know.
+  reset role; select v.id into v_task from crm.opd_visit v where v.centre_id = v_c and v.deleted_at is null and v.status <> 'cancelled' order by v.arrived_at desc limit 1;
+  insert into crm.opd_visit (centre_id, person_id, consultant_id, visit_date, token_no, status, arrived_at) select v_other, v_person, (select id from crm.consultant where id <> v_doc limit 1), crm_private.today_ist(), 991, 'waiting', now() returning id into v_case;
+  perform pg_temp.act_as('95');
+  perform pg_temp.refused('call centre: check-in desk', format('select crm.check_in_desk(%L, true)', v_c));
+  perform pg_temp.refused('call centre: a patient at the check-in desk', format('select crm.check_in_person(%L, %L)', v_person, v_c));
+  perform pg_temp.refused('call centre: checks a patient in', format('select crm.check_in(jsonb_build_object(''centre_id'', %L, ''person_id'', %L, ''consultant_id'', %L))', v_c, v_person, v_doc));
+  perform pg_temp.refused('call centre: takes a check-in back', format('select crm.check_in_undo(%L)', v_task));
+  perform pg_temp.hidden('call centre: slip with the token', format('select crm.token_slip(%L)', v_task));
+  perform pg_temp.act_as('91');
+  perform pg_temp.refused('front desk: check-in desk of another hospital', format('select crm.check_in_desk(%L, true)', v_other));
+  perform pg_temp.refused('front desk: check-in desk without a hospital', 'select crm.check_in_desk(null, true)');
+  perform pg_temp.refused('front desk: a patient at another hospital''s desk', format('select crm.check_in_person(%L, %L)', v_person, v_other));
+  perform pg_temp.refused('front desk: checks a patient in at another hospital', format('select crm.check_in(jsonb_build_object(''centre_id'', %L, ''person_id'', %L, ''consultant_id'', %L))', v_other, v_person, v_doc));
+  perform pg_temp.refused('front desk: takes back a check-in of another hospital', format('select crm.check_in_undo(%L)', v_case));
+  perform pg_temp.hidden('front desk: slip of another hospital', format('select crm.token_slip(%L)', v_case));
+  perform pg_temp.act_as('92');
+  perform pg_temp.refused('doctor: takes back a check-in', format('select crm.check_in_undo(%L)', v_task));
+  perform pg_temp.ok('nobody reads the helpers of the desk directly', not has_function_privilege('authenticated', 'crm_private.token_card(uuid)', 'execute') and not has_function_privilege('authenticated', 'crm_private.wants_to_talk(uuid, uuid, timestamptz)', 'execute')
+    and not has_function_privilege('authenticated', 'crm_private.here_now(uuid[])', 'execute') and not has_function_privilege('authenticated', 'crm_private.here_of(uuid, uuid)', 'execute'));
+
   -- Values that only keep the database busy.
   perform pg_temp.act_as('93'); t0 := clock_timestamp();
   perform pg_temp.refused('theatre day of the beginning of time', 'select crm.theatre_day(null, ''-infinity'')');
