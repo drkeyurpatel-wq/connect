@@ -1,163 +1,91 @@
+import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { getFilters } from '@/lib/filters';
-import { formatDateIST, formatDuration, formatTimeIST } from '@/lib/format';
+import { AutoRefresh } from '@/components/shared/AutoRefresh';
+import type { FreeBed } from '@/components/line/BedPick';
+import { Group } from '@/components/line/Group';
+import { OneTap } from '@/components/line/OneTap';
+import { PageHead } from '@/components/line/PageHead';
+import { Empty, Failed, Go, Slip, Stub, Who } from '@/components/line/Slip';
 import { addDays, todayIST } from '@/lib/appointments';
 import { ADMISSION_TYPE } from '@/lib/beds';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { FilterBar } from '@/components/shared/FilterBar';
-import { AutoRefresh } from '@/components/shared/AutoRefresh';
-import { ArrivedButton, PickBedForm, WardAcceptButton } from '../beds/BedForms';
+import { clock, dayMonth, span } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
+import { GiveBed } from '../beds/BedForms';
+import { markArrived, wardAccept } from '../beds/actions';
 
-type Stay = {
-  id: string; centre_id: string; full_name: string; health1_id: string; admission_case_id: string | null; consultant_name: string; admission_type: string;
-  status: string; arrived_at: string; admitted_at: string | null; ward_accepted_at: string | null; current_bed_id: string | null; bed_code: string | null;
-  ward_name: string | null; arrival_to_bed_seconds: number; is_training: boolean;
-};
-type Expected = { id: string; centre_id: string; full_name: string; health1_id: string; consultant_name: string; procedure_name: string | null; planned_admission_on: string; room_type: string | null; is_training: boolean };
-type Summary = { admission_case_id: string; items_total: number; items_ok: number; items_blocked: number; items_late: number; readiness_percent: number };
-type ReadyBed = { id: string; centre_id: string; code: string; ward_name: string; room_type: string; status: string; reserved_case_id: string | null };
+type Stay = { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; admission_case_id: string | null; consultant_name: string; admission_type: string; status: string; arrived_at: string; admitted_at: string | null; ward_accepted_at: string | null; current_bed_id: string | null; bed_code: string | null; ward_name: string | null; is_training: boolean };
+type Coming = { id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; consultant_name: string; procedure_name: string | null; procedure_text: string | null; planned_admission_on: string; room_type: string | null; is_training: boolean };
+type Ready = { admission_case_id: string; items_total: number; items_ok: number; items_blocked: number; items_late: number };
+type Bed = { id: string; centre_id: string; code: string; ward_name: string; status: string; reserved_case_id: string | null };
+const HOW = ['When the patient reaches the hospital, tap "Patient arrived".', 'Give a bed. The ward is told by itself.', 'The nurse taps "Received" when the patient is in the ward.'];
 
-function Practice() {
-  return <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span>;
-}
-
-/** The admission desk's day: who is expected, who has arrived and needs a bed, and who the ward still has to receive. */
+/** Coming in: who needs a bed now, whom the ward has to receive, and who is expected today and tomorrow. */
 export default async function AdmissionsPage() {
   const { profile, role, permissions } = await requireStaff();
-  const canView = permissions.has('bed.view');
-  const canAdmit = permissions.has('admission.manage');
-  const filters = getFilters();
-  const today = todayIST();
-  const tomorrow = addDays(today, 1);
-  let stays: Stay[] = []; let expected: Expected[] = []; let summaries: Summary[] = []; let beds: ReadyBed[] = [];
-  if (canView) {
-    const crm = createClient().schema('crm');
-    let sq = crm.from('admission_live')
-      .select('id, centre_id, full_name, health1_id, admission_case_id, consultant_name, admission_type, status, arrived_at, admitted_at, ward_accepted_at, current_bed_id, bed_code, ward_name, arrival_to_bed_seconds, is_training')
-      .in('status', ['arrived', 'admitted']).order('arrived_at').limit(500);
-    let eq = crm.from('admission_case_live').select('id, centre_id, full_name, health1_id, consultant_name, procedure_name, planned_admission_on, room_type, is_training')
-      .is('closed_at', null).not('planned_admission_on', 'is', null).lte('planned_admission_on', tomorrow).order('planned_admission_on').limit(500);
-    let bq = crm.from('bed_live').select('id, centre_id, code, ward_name, room_type, status, reserved_case_id').in('status', ['ready', 'reserved']).order('ward_order').order('code').limit(1000);
-    if (filters.centre) { sq = sq.eq('centre_id', filters.centre); eq = eq.eq('centre_id', filters.centre); bq = bq.eq('centre_id', filters.centre); }
-    const [s, e, b] = await Promise.all([sq, eq, bq]);
-    stays = ((s.data ?? []) as Stay[]).filter((x) => x.status === 'arrived' || !x.ward_accepted_at || (x.admitted_at ?? '') >= `${today}T00:00:00+05:30`);
-    const arrivedCases = new Set(((s.data ?? []) as Stay[]).map((x) => x.admission_case_id));
-    expected = ((e.data ?? []) as Expected[]).filter((x) => !arrivedCases.has(x.id));
-    beds = (b.data ?? []) as ReadyBed[];
-    if (expected.length > 0) {
-      const { data } = await crm.from('checklist_summary').select('admission_case_id, items_total, items_ok, items_blocked, items_late, readiness_percent').in('admission_case_id', expected.map((x) => x.id));
-      summaries = (data ?? []) as Summary[];
-    }
-    if (stays.length + expected.length > 0) {
-      await crm.rpc('log_read', { p_table: 'admission', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-    }
-  }
-  const waiting = stays.filter((x) => x.status === 'arrived');
-  const toReceive = stays.filter((x) => x.status === 'admitted' && !x.ward_accepted_at);
-  const doneToday = stays.filter((x) => x.status === 'admitted' && x.ward_accepted_at);
-  const bedsFor = (centreId: string, caseId: string | null) => beds
-    .filter((b) => b.centre_id === centreId && (b.status === 'ready' || (caseId !== null && b.reserved_case_id === caseId)))
-    .map((b) => ({ value: b.id, label: `${b.code} · ${b.ward_name} · ${b.room_type}${b.status === 'reserved' ? ' · held for this patient' : ''}` }));
+  if (!permissions.has('bed.view')) notFound();
+  const canAdmit = permissions.has('admission.manage'); const centre = role?.centre_id ?? getFilters().centre ?? null;
+  const today = todayIST(); const tomorrow = addDays(today, 1); const crm = createClient().schema('crm');
+  let sq = crm.from('admission_live').select('id, centre_id, person_id, full_name, health1_id, admission_case_id, consultant_name, admission_type, status, arrived_at, admitted_at, ward_accepted_at, current_bed_id, bed_code, ward_name, is_training').in('status', ['arrived', 'admitted']).order('arrived_at').limit(1000);
+  let eq = crm.from('admission_case_live').select('id, centre_id, person_id, full_name, health1_id, consultant_name, procedure_name, procedure_text, planned_admission_on, room_type, is_training').is('closed_at', null).not('planned_admission_on', 'is', null).lte('planned_admission_on', tomorrow).order('planned_admission_on').limit(500);
+  let bq = crm.from('bed_live').select('id, centre_id, code, ward_name, status, reserved_case_id').in('status', ['ready', 'reserved']).order('ward_order').order('code').limit(1000);
+  const tq = crm.from('task_live').select('subject_id, task_type_code, due_at').in('task_type_code', ['ADMIT_TO_BED', 'WARD_ACCEPT']).eq('status', 'open').limit(500);
+  if (centre) { sq = sq.eq('centre_id', centre); eq = eq.eq('centre_id', centre); bq = bq.eq('centre_id', centre); }
+  const [s, e, b, r, t] = await Promise.all([sq, eq, bq, crm.from('checklist_summary').select('admission_case_id, items_total, items_ok, items_blocked, items_late').lte('admit_on', tomorrow).gte('admit_on', addDays(today, -14)).limit(1000), tq,
+    crm.rpc('log_read', { p_table: 'admission', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const all = (s.data ?? []) as Stay[]; const beds = (b.data ?? []) as Bed[]; const ready = (r.data ?? []) as Ready[];
+  const due = new Map(((t.data ?? []) as { subject_id: string; due_at: string | null }[]).map((x) => [x.subject_id, x.due_at]));
+  const inHospital = new Set(all.map((x) => x.admission_case_id));
+  const coming = ((e.data ?? []) as Coming[]).filter((x) => !inHospital.has(x.id));
+  const now = Date.now(); const late = (x: { id: string }) => { const d = due.get(x.id); return Boolean(d && Date.parse(d) < now); };
+  const waiting = all.filter((x) => x.status === 'arrived'); const receive = all.filter((x) => x.status === 'admitted' && !x.ward_accepted_at); const done = all.filter((x) => x.status === 'admitted' && x.ward_accepted_at && (x.admitted_at ?? '') >= new Date(`${today}T00:00:00+05:30`).toISOString());
+  const overdue = coming.filter((x) => x.planned_admission_on < today); const forToday = coming.filter((x) => x.planned_admission_on === today); const forTomorrow = coming.filter((x) => x.planned_admission_on === tomorrow);
+  const free = (c: string): FreeBed[] => beds.filter((x) => x.centre_id === c && x.status === 'ready').map((x) => ({ id: x.id, code: x.code, ward: x.ward_name }));
+  const heldFor = (id: string | null) => { const h = id ? beds.find((x) => x.reserved_case_id === id) : undefined; return h ? { id: h.id, code: h.code, ward: h.ward_name } : undefined; };
+
+  const row = (x: Coming) => {
+    const sm = ready.find((y) => y.admission_case_id === x.id); const held = heldFor(x.id); const missed = x.planned_admission_on < today;
+    return (
+      <Slip key={x.id} stub={<Stub ticket={held?.code ?? null} icon="arrivals" tone={missed ? 'late' : undefined} />}
+        side={missed ? <span className="font-semibold text-red-700"><span>Was to come on</span> {dayMonth(x.planned_admission_on)}</span> : sm ? <span className={sm.items_blocked + sm.items_late > 0 ? 'font-semibold text-red-700' : 'text-slate-600'}>{sm.items_ok} <span>of</span> {sm.items_total} <span>papers ready</span></span> : null}
+        action={canAdmit && x.planned_admission_on <= today ? <OneTap action={markArrived} fields={{ case_id: x.id }}>Patient arrived</OneTap> : <Go href={`/cases/${x.id}`} kind="plain">Open</Go>}>
+        <Who id={x.person_id} name={x.full_name} h1={x.health1_id} practice={x.is_training} />
+        <span className="block text-base text-slate-900"><Link href={`/cases/${x.id}`} className="underline-offset-4 hover:underline" data-keep-words>{x.procedure_name ?? x.procedure_text ?? 'Admission'}</Link></span>
+        <span className="block text-base text-slate-600"><span data-keep-words>{x.consultant_name}</span>{held ? null : <>, <span className="text-amber-800">no bed kept yet</span></>}</span>
+      </Slip>);
+  };
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <AutoRefresh seconds={10} />
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Arrivals</h1>
-        {canView ? <Link href="/beds" className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Beds</Link> : null}
-        {canAdmit ? <Link href="/admissions/direct" className="flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Emergency or direct</Link> : null}
-      </div>
-      {!canView ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include admissions.</p>
-      ) : (
-        <>
-          <div className="mt-3"><FilterBar fields={['centre']} path="/admissions" /></div>
-
-          <h2 className="mt-5 text-base font-semibold">Arrived, waiting for a bed ({waiting.length})</h2>
-          {waiting.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is waiting for a bed.</p> : (
-            <ul className="mt-2 space-y-2">
-              {waiting.map((x) => {
-                const options = bedsFor(x.centre_id, x.admission_case_id);
-                const held = beds.find((b) => x.admission_case_id !== null && b.reserved_case_id === x.admission_case_id)?.id;
-                const late = x.arrival_to_bed_seconds > 1800;
-                return (
-                  <li key={x.id} className="card p-4">
-                    <p className="break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</p>
-                    <p className="text-sm text-slate-700">{x.consultant_name} · {ADMISSION_TYPE[x.admission_type] ?? x.admission_type}</p>
-                    <p className={`text-sm ${late ? 'font-semibold text-red-800' : 'text-slate-700'}`}>Arrived {formatTimeIST(x.arrived_at)} · waiting {formatDuration(x.arrival_to_bed_seconds)}{late ? ' · late' : ''}</p>
-                    {canAdmit ? (
-                      <div className="mt-3">
-                        {options.length === 0 ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">No bed is ready. Ask the room coordinator.</p>
-                          : <PickBedForm admissionId={x.id} beds={options} heldBed={held} />}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          <h2 className="mt-6 text-base font-semibold">In bed, ward to receive ({toReceive.length})</h2>
-          {toReceive.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">The ward has received every patient.</p> : (
-            <ul className="mt-2 space-y-2">
-              {toReceive.map((x) => (
-                <li key={x.id} className="flex flex-col gap-3 card p-4 sm:flex-row sm:items-center">
-                  <Link href={x.current_bed_id ? `/beds/${x.current_bed_id}` : '/beds'} className="min-w-0 flex-1">
-                    <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
-                    <span className="block text-sm text-slate-700">Bed {x.bed_code} · {x.ward_name} · {x.consultant_name}</span>
-                    <span className="block text-sm text-slate-700">Arrival to bed: {formatDuration(x.arrival_to_bed_seconds)}</span>
-                  </Link>
-                  {canAdmit ? <WardAcceptButton admissionId={x.id} /> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <h2 className="mt-6 text-base font-semibold">Expected today and tomorrow ({expected.length})</h2>
-          {expected.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No planned admission is expected.</p> : (
-            <ul className="mt-2 space-y-2">
-              {expected.map((x) => {
-                const sm = summaries.find((y) => y.admission_case_id === x.id);
-                const held = beds.find((b) => b.reserved_case_id === x.id);
-                const overdue = x.planned_admission_on < today;
-                const red = sm ? sm.items_blocked + sm.items_late > 0 : false;
-                return (
-                  <li key={x.id} className="flex flex-col gap-3 card p-4 sm:flex-row sm:items-center">
-                    <Link href={`/cases/${x.id}`} className="min-w-0 flex-1">
-                      <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
-                      <span className="block text-sm text-slate-700">{x.consultant_name}{x.procedure_name ? ` · ${x.procedure_name}` : ''}</span>
-                      <span className={`block text-sm ${overdue ? 'font-semibold text-red-800' : 'text-slate-700'}`}>
-                        {x.planned_admission_on === today ? 'Today' : x.planned_admission_on === tomorrow ? 'Tomorrow' : `Was due ${formatDateIST(x.planned_admission_on)}`}
-                        {held ? ` · bed ${held.code} held` : ' · no bed held yet'}
-                      </span>
-                      {sm ? <span className={`block text-sm ${red ? 'font-semibold text-red-800' : 'text-slate-700'}`}>{sm.items_ok} of {sm.items_total} ready ({sm.readiness_percent}%){sm.items_blocked ? ` · ${sm.items_blocked} stuck` : ''}{sm.items_late ? ` · ${sm.items_late} late` : ''}</span> : null}
-                    </Link>
-                    {canAdmit && x.planned_admission_on <= today ? <ArrivedButton caseId={x.id} /> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {doneToday.length > 0 ? (
-            <>
-              <h2 className="mt-6 text-base font-semibold">Admitted today ({doneToday.length})</h2>
-              <ul className="mt-2 space-y-2">
-                {doneToday.map((x) => (
-                  <li key={x.id}>
-                    <Link href={x.current_bed_id ? `/beds/${x.current_bed_id}` : '/beds'} className="block card p-4">
-                      <span className="block break-words text-base font-medium">{x.full_name}{x.is_training ? <Practice /> : null}</span>
-                      <span className="block text-sm text-slate-700">Bed {x.bed_code} · {x.ward_name} · arrival to bed {formatDuration(x.arrival_to_bed_seconds)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <AutoRefresh seconds={15} />
+      <PageHead title="Coming in" how={{ id: 'arrivals', steps: HOW }} action={canAdmit ? <Go href="/admissions/direct">Emergency or direct</Go> : null} sub={<><span>{coming.length} expected</span>, <span>{beds.filter((x) => x.status === 'ready').length} beds free</span></>} />
+      {s.error || e.error ? <Failed /> : all.length + coming.length === 0 || waiting.length + receive.length + coming.length + done.length === 0 ? <Empty title="Nobody is coming in today or tomorrow">A patient comes here when an admission date is fixed on the surgery patient’s page.</Empty> : null}
+      {waiting.length > 0 ? (
+        <Group title="Waiting for a bed" n={waiting.length} late={waiting.some(late)}>{waiting.map((x) => (
+          <Slip key={x.id} stub={<Stub ticket={null} icon="beds" tone={late(x) ? 'late' : 'soon'} />} side={<span className={late(x) ? 'font-semibold text-red-700' : 'text-slate-600'}><span>Waiting</span> {span(now - Date.parse(x.arrived_at))}</span>}
+            below={canAdmit ? <GiveBed admission={x.id} beds={free(x.centre_id)} held={heldFor(x.admission_case_id)} /> : null}>
+            <Who id={x.person_id} name={x.full_name} h1={x.health1_id} practice={x.is_training} />
+            <span className="block text-base text-slate-600"><span data-keep-words>{x.consultant_name}</span>, <span>{ADMISSION_TYPE[x.admission_type] ?? x.admission_type}</span></span>
+          </Slip>))}</Group>
+      ) : null}
+      {receive.length > 0 ? (
+        <Group title="In bed, the ward has to receive" n={receive.length} late={receive.some(late)}>{receive.map((x) => (
+          <Slip key={x.id} stub={<Stub ticket={x.bed_code} icon="beds" tone={late(x) ? 'late' : undefined} />} side={x.admitted_at ? <span className={late(x) ? 'font-semibold text-red-700' : 'text-slate-600'}><span>In bed since</span> {clock(x.admitted_at)}</span> : null}
+            action={canAdmit ? <OneTap action={wardAccept} fields={{ admission_id: x.id }}>Received</OneTap> : null}>
+            <Who id={x.person_id} name={x.full_name} h1={x.health1_id} practice={x.is_training} />
+            <span className="block text-base text-slate-600" data-keep-words>{x.ward_name}, {x.consultant_name}</span>
+          </Slip>))}</Group>
+      ) : null}
+      {overdue.length > 0 ? <Group title="Did not come yet" n={overdue.length} late>{overdue.map(row)}</Group> : null}
+      {forToday.length > 0 ? <Group title="Expected today" n={forToday.length}>{forToday.map(row)}</Group> : null}
+      {forTomorrow.length > 0 ? <Group title="Expected tomorrow" n={forTomorrow.length}>{forTomorrow.map(row)}</Group> : null}
+      {done.length > 0 ? (
+        <Group title="Admitted today" n={done.length}>{done.map((x) => (
+          <Slip key={x.id} stub={<Stub ticket={x.bed_code} icon="beds" />} action={<Go href={`/inpatients/${x.id}`} kind="plain">Open</Go>}>
+            <Who id={x.person_id} name={x.full_name} h1={x.health1_id} practice={x.is_training} /><span className="block text-base text-slate-600" data-keep-words>{x.ward_name}, {x.consultant_name}</span>
+          </Slip>))}</Group>
+      ) : null}
+    </div>
   );
 }

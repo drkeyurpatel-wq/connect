@@ -3,7 +3,8 @@
  * records each kind. A kind it does not know opens on the general page /do, so a new kind always has a working button.
  */
 export type Work = { task_id: string; code: string; subject_type: string | null; subject_id: string | null; person_id: string | null };
-export type WorkAction = { verb: string; href: string; tick?: undefined } | { verb: string; href?: undefined; tick: 'done' | 'seen' };
+export type Tick = 'done' | 'seen' | 'bed' | 'ward';
+export type WorkAction = { verb: string; href: string; tick?: undefined } | { verb: string; href?: undefined; tick: Tick };
 
 /** Calls to a patient. They open on one page with the number, what to say and large answers, one patient after another. */
 export const CALLS = [
@@ -13,9 +14,10 @@ export const CALLS = [
 const isCall = (code: string) => (CALLS as readonly string[]).includes(code);
 
 /** Work that is finished with one tap: there is nothing to record except that it was done. */
-const TICKS: Record<string, { verb: string; tick: 'done' | 'seen' }> = {
+const TICKS: Record<string, { verb: string; tick: Tick }> = {
   HUDDLE_ACTION: { verb: 'Done', tick: 'done' }, PRACTICE_CALL: { verb: 'Done', tick: 'done' }, PRACTICE_VISIT: { verb: 'Done', tick: 'done' },
   CRITICAL_RESULT: { verb: 'Doctor told', tick: 'done' }, FOLLOWUP_CONCERN: { verb: 'Doctor told', tick: 'done' }, DESK_ANSWER: { verb: 'Seen', tick: 'seen' },
+  BED_CLEAN: { verb: 'Bed is ready', tick: 'bed' }, WARD_ACCEPT: { verb: 'Received', tick: 'ward' },
 };
 
 /** Work that has its own screen: the word on the button, and the address with the id in place of {id} or {person}. */
@@ -24,8 +26,8 @@ const SCREENS: Record<string, [verb: string, href: string]> = {
   DIAGNOSTIC_ORDER: ['Open', '/diagnostics?find={id}'], HC_REPORT: ['Open', '/health-checks/{id}'],
   CASE_ESTIMATE: ['Open', '/cases/{id}'], DISCOUNT_DECIDE: ['Decide', '/cases/{id}'], CHECKLIST_ITEM: ['Open', '/cases/checklist/{id}'],
   CASHLESS_SEND: ['Open', '/cashless/{id}'], CASHLESS_CHASE: ['Open', '/cashless/{id}'], CASHLESS_QUERY: ['Open', '/cashless/{id}'],
-  ADMIT_TO_BED: ['Give a bed', '/admissions'], WARD_ACCEPT: ['Accept', '/admissions'], BED_CLEAN: ['Open', '/beds/{id}'],
-  DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],
+  ADMIT_TO_BED: ['Give a bed', '/admissions'],
+  DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}?tab=family#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],
   COMPLAINT_CLOSE: ['Open', '/complaints/{id}'], SERVICE_REQUEST: ['Open', '/requests/{id}'], SERVICE_RECOVERY: ['Open', '/surveys/recovery/{id}'], REVIEW_LOW: ['Reply', '/marketing/reviews/{id}'],
   GRIEVANCE_ACK: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_CRITICAL: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MAJOR: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MINOR: ['Open', '/grievances/{id}'], GRIEVANCE_REVIEW: ['Open', '/grievances/{id}'],
   SO_ASSIGN: ['Open', '/opinions/{id}'], SO_OPINION: ['Open', '/opinions/{id}'], SO_SHARE: ['Open', '/opinions/{id}'],
@@ -41,7 +43,7 @@ export const KNOWN = [...CALLS, ...Object.keys(TICKS), ...Object.keys(SCREENS)];
 export function actionFor(w: Work): WorkAction {
   if (isCall(w.code)) return { verb: 'Call', href: `/do/${w.task_id}` };
   const t = TICKS[w.code];
-  if (t) return { verb: t.verb, tick: t.tick };
+  if (t) return t.tick === 'done' || w.subject_id ? { verb: t.verb, tick: t.tick } : { verb: 'Open', href: `/do/${w.task_id}` };
   const s = SCREENS[w.code];
   if (!s) return { verb: 'Open', href: `/do/${w.task_id}` };
   const [verb, href] = s;
@@ -72,7 +74,7 @@ export const NUMBERS: Record<string, { label: string; href: string }> = {
   tests_to_do: { label: 'tests to do', href: '/diagnostics?tab=todo' }, reports_awaited: { label: 'reports awaited', href: '/diagnostics?tab=waiting' },
   in_bed: { label: 'patients in bed', href: '/inpatients' }, going_home: { label: 'going home', href: '/discharge' }, beds_free: { label: 'beds free', href: '/beds' }, admissions_today: { label: 'to be admitted today', href: '/admissions' },
   surgery_open: { label: 'surgery patients open', href: '/cases' }, surgery_soon: { label: 'due in the next 2 days', href: '/cases?tab=dated' },
-  ins_with_us: { label: 'requests waiting for us', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless' },
+  ins_with_us: { label: 'requests waiting for us', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless?tab=them' },
   ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
 };
 

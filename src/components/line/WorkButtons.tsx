@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { answerLate, tickTask, type WorkState } from '@/app/actions';
+import type { Tick } from '@/lib/work';
 import { buttonClass } from './Slip';
 
 function Submit({ children, kind = 'main', name, value }: { children: React.ReactNode; kind?: 'main' | 'plain'; name?: string; value?: string }) {
@@ -12,11 +13,11 @@ function Submit({ children, kind = 'main', name, value }: { children: React.Reac
 const Problem = ({ s }: { s: WorkState }) => (s.error ? <p role="alert" className="mt-2 text-base text-red-800">{s.error}</p> : null);
 
 /** The button for work that is finished with one tap. */
-export function TickButton({ taskId, askId, verb }: { taskId: string; askId?: string | null; verb: string }) {
+export function TickButton({ taskId, how, subject, verb }: { taskId: string; how: Tick; subject: string | null; verb: string }) {
   const [state, action] = useFormState<WorkState, FormData>(tickTask, {});
   return (
     <form action={action}>
-      <input type="hidden" name="task_id" value={taskId} />{askId ? <input type="hidden" name="ask_id" value={askId} /> : null}
+      <input type="hidden" name="task_id" value={taskId} /><input type="hidden" name="how" value={how} />{subject ? <input type="hidden" name="subject_id" value={subject} /> : null}
       <Submit>{verb}</Submit><Problem s={state} />
     </form>
   );

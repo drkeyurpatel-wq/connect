@@ -59,12 +59,13 @@ export type WorkState = { error?: string; ok?: number };
 const id = z.string().uuid();
 const refresh = () => { for (const p of ['/', '/work', '/road', '/slipping']) revalidatePath(p); };
 
-/** One tap on a list: work that only needs "done", or an answer from another desk that has been read. */
+/** One tap on a list: work that only needs "done", an answer from another desk that has been read, a clean bed, or a patient received in the ward. */
 export async function tickTask(_prev: WorkState, data: FormData): Promise<WorkState> {
-  const task = id.safeParse(data.get('task_id')); const seen = id.safeParse(data.get('ask_id'));
-  if (!task.success) return { error: 'Something went wrong. Refresh the page and try again.' };
-  const crm = createClient().schema('crm');
-  const { error } = seen.success ? await crm.rpc('desk_ask_seen', { p_ask: seen.data }) : await crm.rpc('task_complete', { p_task: task.data, p_note: null });
+  const task = id.safeParse(data.get('task_id')); const subject = id.safeParse(data.get('subject_id')); const how = data.get('how');
+  if (!task.success || (how !== 'done' && !subject.success)) return { error: 'Something went wrong. Refresh the page and try again.' };
+  const crm = createClient().schema('crm'); const what = subject.success ? subject.data : null;
+  const { error } = how === 'seen' ? await crm.rpc('desk_ask_seen', { p_ask: what }) : how === 'bed' ? await crm.rpc('bed_set_status', { p_bed: what, p_status: 'ready', p_note: null })
+    : how === 'ward' ? await crm.rpc('admission_ward_accept', { p_admission: what }) : await crm.rpc('task_complete', { p_task: task.data, p_note: null });
   if (error) return { error: error.message };
   refresh();
   return { ok: Date.now() };

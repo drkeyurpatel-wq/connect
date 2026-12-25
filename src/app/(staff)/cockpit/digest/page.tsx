@@ -68,7 +68,7 @@ export default async function MorningList() {
           </List>
           <List title="Complaints open" count={complaints.length} empty="None.">
             {complaints.map((k) => (
-              <li key={k.id}><Link href={`/inpatients/${k.admission_id}#complaints`} className="block rounded-lg border border-red-200 p-3">
+              <li key={k.id}><Link href={`/inpatients/${k.admission_id}?tab=needs#complaints`} className="block rounded-lg border border-red-200 p-3">
                 <span className="block break-words text-sm font-semibold">{k.person?.full_name ?? 'Patient'} · {DEPT[k.department] ?? k.department}</span>
                 <span className="block break-words text-sm text-slate-700">{k.detail ? `${k.detail} · ` : ''}opened {formatDateTimeIST(k.created_at)}</span>
               </Link></li>

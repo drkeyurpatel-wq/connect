@@ -7,5 +7,5 @@ export default async function ComplaintLink({ params }: { params: { id: string }
   await requireStaff();
   const { data } = await createClient().schema('crm').from('complaint').select('admission_id').eq('id', params.id).maybeSingle();
   if (!data) notFound();
-  redirect(`/inpatients/${(data as { admission_id: string }).admission_id}#complaints`);
+  redirect(`/inpatients/${(data as { admission_id: string }).admission_id}?tab=needs#complaints`);
 }

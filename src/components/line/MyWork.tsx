@@ -71,7 +71,7 @@ function What({ i }: { i: Item }) {
 
 function Button({ i, person, kind = 'main' }: { i: Item; person: string | null; kind?: 'main' | 'plain' }) {
   const a = actionFor({ ...i, person_id: person });
-  return a.tick ? <TickButton taskId={i.task_id} askId={a.tick === 'seen' ? i.subject_id : null} verb={a.verb} /> : <Go href={a.href} kind={kind}>{a.verb}</Go>;
+  return a.tick ? <TickButton taskId={i.task_id} how={a.tick} subject={i.subject_id} verb={a.verb} /> : <Go href={a.href} kind={kind}>{a.verb}</Go>;
 }
 
 function WorkRow({ r, up }: { r: Row; up: boolean }) {

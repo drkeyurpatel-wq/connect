@@ -1,85 +1,66 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDuration, formatTimeIST } from '@/lib/format';
-import { DISCHARGE_TYPE, PAYER_GROUP } from '@/lib/discharge';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { Check, Minus } from 'lucide-react';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
-import { LeftButton, StepDoneButton, StepSkipForm } from '../DischargeForms';
+import { Back, HeadSlip } from '@/components/line/HeadSlip';
+import { OneTap } from '@/components/line/OneTap';
+import { DueText, Go, Stub } from '@/components/line/Slip';
+import { DISCHARGE_TYPE } from '@/lib/discharge';
+import { clock, dayWord, dueOf, span } from '@/lib/due';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
+import { patientLeft, setStep } from '../actions';
+import { NotNeeded } from '../DischargeForms';
 
 type Case = {
-  id: string; centre_id: string; admission_id: string; person_id: string; full_name: string; health1_id: string; discharge_type: string; payer_group: string; status: string;
-  fit_at: string | null; left_at: string | null; target_minutes: number | null; consultant_name: string; bed_code: string | null; ward_name: string | null;
-  elapsed_seconds: number | null; steps_total: number; steps_closed: number; is_training: boolean;
+  id: string; centre_id: string; admission_id: string; person_id: string; full_name: string; health1_id: string; discharge_type: string; status: string; fit_at: string | null; left_at: string | null; target_minutes: number | null; consultant_name: string; bed_code: string | null; ward_name: string | null; elapsed_seconds: number | null;
+  steps_total: number; steps_closed: number; is_training: boolean;
 };
-type Step = { id: string; code: string; name: string; target_minutes: number; after_code: string | null; status: string; started_at: string | null; done_at: string | null; note: string | null; owner: { name: string } | null };
+type Step = { id: string; code: string; name: string; target_minutes: number; after_code: string | null; status: string; started_at: string | null; done_at: string | null; note: string | null; owner: { code: string; name: string } | null };
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One discharge: each desk's step with its own clock, and "Patient has left" when all are done. */
+/** One patient going home: every desk's step, whose turn it is, and "Patient has left" when all is done. */
 export default async function DischargeCasePage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!permissions.has('bed.view')) notFound();
+  const { role, permissions } = await requireStaff();
+  if (!permissions.has('bed.view') || !uuid.test(params.id)) notFound();
   const crm = createClient().schema('crm');
-  const { data } = await crm.from('discharge_live')
-    .select('id, centre_id, admission_id, person_id, full_name, health1_id, discharge_type, payer_group, status, fit_at, left_at, target_minutes, consultant_name, bed_code, ward_name, elapsed_seconds, steps_total, steps_closed, is_training')
-    .eq('id', params.id).maybeSingle();
+  const [{ data }, { data: st }] = await Promise.all([
+    crm.from('discharge_live').select('id, centre_id, admission_id, person_id, full_name, health1_id, discharge_type, status, fit_at, left_at, target_minutes, consultant_name, bed_code, ward_name, elapsed_seconds, steps_total, steps_closed, is_training').eq('id', params.id).maybeSingle(),
+    crm.from('discharge_step').select('id, code, name, target_minutes, after_code, status, started_at, done_at, note, owner:owner_role_id(code, name)').eq('discharge_case_id', params.id).is('deleted_at', null).order('display_order'),
+    crm.rpc('log_read', { p_table: 'discharge_case', p_row_id: params.id, p_person_id: null, p_centre_id: null }),
+  ]);
   const c = data as Case | null;
   if (!c) notFound();
-  await crm.rpc('log_read', { p_table: 'discharge_case', p_row_id: c.id, p_person_id: c.person_id, p_centre_id: c.centre_id });
-  const { data: stepRows } = await crm.from('discharge_step').select('id, code, name, target_minutes, after_code, status, started_at, done_at, note, owner:owner_role_id(name)')
-    .eq('discharge_case_id', c.id).is('deleted_at', null).order('display_order');
-  const steps = (stepRows ?? []) as unknown as Step[];
-  const canWork = permissions.has('discharge.work') && c.status === 'in_progress';
-  const over = c.target_minutes !== null && (c.elapsed_seconds ?? 0) > c.target_minutes * 60;
-  const allClosed = steps.length > 0 && steps.every((s) => s.status !== 'pending');
+  const steps = (st ?? []) as unknown as Step[]; const canWork = permissions.has('discharge.work') && c.status === 'in_progress';
+  const over = c.target_minutes !== null && (c.elapsed_seconds ?? 0) > c.target_minutes * 60; const done = steps.length > 0 && steps.every((s) => s.status !== 'pending');
   const nameOf = (code: string | null) => steps.find((s) => s.code === code)?.name ?? '';
-  const now = Date.now();
+  const mine = (s: Step) => s.owner?.code === role?.role_code;
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <AutoRefresh seconds={10} />
-      <Link href="/discharge" className="text-sm font-medium text-brand">‹ Discharge</Link>
-      <section className={`mt-2 rounded-xl border p-4 ${over && c.status !== 'left' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-        <h1 className="break-words page-title">{c.full_name}{c.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
-        <p className="text-sm text-slate-700">{c.health1_id} · bed {c.bed_code ?? '—'}{c.ward_name ? ` · ${c.ward_name}` : ''} · {c.consultant_name}</p>
-        <p className={`mt-2 text-2xl font-semibold ${over ? 'text-red-800' : ''}`}>{formatDuration(c.elapsed_seconds ?? 0)} <span className="text-sm font-normal text-slate-700">of {formatDuration((c.target_minutes ?? 0) * 60)} allowed</span></p>
-        <p className="text-sm text-slate-700">{PAYER_GROUP[c.payer_group]} · {DISCHARGE_TYPE[c.discharge_type]} · fit at {formatTimeIST(c.fit_at)}{c.left_at ? ` · left at ${formatTimeIST(c.left_at)}` : ''}</p>
-        <p className="text-sm text-slate-700">{c.steps_closed} of {c.steps_total} steps done</p>
-        <Link href={`/people/${c.person_id}`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Patient screen</Link>
-      </section>
-
-      {canWork && allClosed ? <div className="mt-4"><LeftButton caseId={c.id} /></div> : null}
-      {c.status === 'left' ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">The patient has left. The bed has gone for cleaning.</p> : null}
-
-      <ul className="mt-4 space-y-2">
-        {steps.map((s) => {
-          const waiting = s.status === 'pending' && !s.started_at;
-          const dueMs = s.started_at ? new Date(s.started_at).getTime() + s.target_minutes * 60_000 : null;
-          const left = s.status === 'pending' && dueMs !== null ? Math.round((dueMs - now) / 1000) : null;
-          const took = s.done_at && s.started_at ? Math.round((new Date(s.done_at).getTime() - new Date(s.started_at).getTime()) / 1000) : null;
-          return (
-            <li key={s.id} className={`rounded-xl border p-4 ${s.status !== 'pending' ? 'border-slate-200 bg-slate-50' : left !== null && left < 0 ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-              <p className="break-words text-base font-medium">{s.status === 'done' ? '✓ ' : ''}{s.name}</p>
-              <p className={`text-sm ${left !== null && left < 0 ? 'font-semibold text-red-800' : 'text-slate-700'}`}>{s.owner?.name} ·{' '}
-                {s.status === 'done' ? `done at ${formatTimeIST(s.done_at)}${took !== null ? `, took ${formatDuration(took)}` : ''}`
-                  : s.status === 'skipped' ? `not needed: ${s.note ?? ''}`
-                  : waiting ? `starts after “${nameOf(s.after_code)}”`
-                  : left !== null && left >= 0 ? `${formatDuration(left)} left of ${s.target_minutes} min` : `${formatDuration(-(left ?? 0))} late`}</p>
-              {canWork && s.status === 'pending' ? (
-                <div className="mt-3 space-y-2">
-                  {s.code === 'FEEDBACK' && permissions.has('survey.take') ? (
-                    <Link href={`/surveys/new?admission=${c.admission_id}`} className="flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Take feedback now</Link>
-                  ) : <StepDoneButton stepId={s.id} />}
-                  <details>
-                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Not needed for this patient</summary>
-                    <div className="mt-2"><StepSkipForm stepId={s.id} /></div>
-                  </details>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-    </StaffShell>
+    <div className="max-w-4xl">
+      <AutoRefresh seconds={20} />
+      <Back href="/discharge">Going home</Back>
+      <HeadSlip stub={<Stub ticket={c.bed_code} icon="discharge" tone={over && c.status !== 'left' ? 'late' : undefined} />} person={c.person_id} name={c.full_name} h1={c.health1_id} practice={c.is_training}
+        side={<p className="text-base"><span className={`block text-2xl font-bold ${over ? 'text-red-700' : ''}`}>{span((c.elapsed_seconds ?? 0) * 1000)}</span><span className="text-slate-600"><span>of</span> {span((c.target_minutes ?? 0) * 60_000)} <span>allowed</span></span></p>}>
+        <p className="text-base text-slate-600" data-keep-words>{[c.consultant_name, c.ward_name].filter(Boolean).join(', ')}</p>
+        <p className="text-base">{c.discharge_type !== 'routine' ? <><span className="font-semibold text-red-700">{DISCHARGE_TYPE[c.discharge_type]}</span>, </> : null}{c.fit_at ? <><span>fit since</span> <span data-keep-words>{dayWord(c.fit_at)}, {clock(c.fit_at)}</span></> : null}</p>
+      </HeadSlip>
+      {c.status === 'left' ? <p className="mt-5 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900"><span>The patient left</span>{c.left_at ? <span data-keep-words> {dayWord(c.left_at)}, {clock(c.left_at)}</span> : null}. <span>The bed went for cleaning.</span></p>
+        : canWork && done ? <div className="mt-5 rounded-lg border-2 border-teal-700 p-4"><p className="mb-3 text-lg font-semibold">Everything is done.</p><OneTap action={patientLeft} fields={{ case_id: c.id }} wide>Patient has left</OneTap></div> : null}
+      <ul className="mt-6 divide-y divide-slate-200 border-y border-slate-200">{steps.map((s) => {
+        const wait = s.status === 'pending' && !s.started_at; const due = s.status === 'pending' && s.started_at ? dueOf(new Date(Date.parse(s.started_at) + s.target_minutes * 60_000).toISOString()) : null;
+        return (
+          <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5">
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${s.status === 'done' ? 'bg-teal-700 text-white' : s.status === 'skipped' ? 'bg-slate-200 text-slate-600' : due?.tone === 'late' ? 'border-2 border-red-700' : wait ? 'border-2 border-dashed border-slate-300' : 'border-2 border-teal-700'}`} aria-hidden>{s.status === 'done' ? <Check className="h-5 w-5" strokeWidth={3} /> : s.status === 'skipped' ? <Minus className="h-5 w-5" /> : null}</span>
+            <span className="min-w-0 flex-1 basis-60"><span className={`block text-lg font-semibold ${s.status === 'pending' && !wait ? '' : 'text-slate-600'}`}>{s.name}</span>
+              <span className="block text-base text-slate-600"><span>{s.owner?.name}</span>{s.status === 'done' && s.done_at ? <>, <span>done at</span> {clock(s.done_at)}</> : s.status === 'skipped' ? <>, <span>not needed</span>{s.note ? <span data-keep-words>: {s.note}</span> : null}</> : wait ? <>, <span>comes after</span> <span>{nameOf(s.after_code)}</span></> : null}</span>
+              {due ? <DueText due={due} className="text-base" /> : null}</span>
+            {canWork && s.status === 'pending' ? (
+              <span className="flex flex-wrap items-start gap-2">
+                {s.code === 'FEEDBACK' && permissions.has('survey.take') ? <Go href={`/surveys/new?admission=${c.admission_id}`} kind={mine(s) ? 'main' : 'plain'}>Take feedback</Go> : <OneTap action={setStep} fields={{ step_id: s.id, status: 'done' }} kind={mine(s) ? 'main' : 'plain'}>Done</OneTap>}
+                <details className="text-base"><summary className="inline-flex min-h-12 cursor-pointer items-center px-1 font-medium text-teal-800">Not needed</summary><div className="mt-2 w-64"><NotNeeded step={s.id} /></div></details>
+              </span>) : null}
+          </li>);
+      })}</ul>
+    </div>
   );
 }

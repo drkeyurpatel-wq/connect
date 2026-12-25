@@ -7,5 +7,5 @@ export default async function RequestLink({ params }: { params: { id: string } }
   await requireStaff();
   const { data } = await createClient().schema('crm').from('service_request').select('admission_id').eq('id', params.id).maybeSingle();
   if (!data) notFound();
-  redirect(`/inpatients/${(data as { admission_id: string }).admission_id}#requests`);
+  redirect(`/inpatients/${(data as { admission_id: string }).admission_id}?tab=needs#requests`);
 }

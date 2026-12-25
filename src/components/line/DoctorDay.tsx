@@ -63,7 +63,7 @@ export async function DoctorDay() {
             <span className="block text-base"><span>Report of</span> <span className="font-semibold" data-keep-words>{r.test}</span></span>{r.critical ? <span className="block font-semibold text-red-700">Critical result</span> : null}
           </Slip>))}
         {d.asked.map((k) => { const a = actionFor(k); return (
-          <Slip key={k.task_id} stub={<Stub ticket={k.ticket} icon={iconFor(k.code)} tone={dueOf(k.due_at)?.tone} />} side={<DueText due={dueOf(k.due_at)} />} action={a.tick ? <TickButton taskId={k.task_id} askId={a.tick === 'seen' ? k.subject_id : null} verb={a.verb} /> : <Go href={a.href}>{a.verb}</Go>}>
+          <Slip key={k.task_id} stub={<Stub ticket={k.ticket} icon={iconFor(k.code)} tone={dueOf(k.due_at)?.tone} />} side={<DueText due={dueOf(k.due_at)} />} action={a.tick ? <TickButton taskId={k.task_id} how={a.tick} subject={k.subject_id} verb={a.verb} /> : <Go href={a.href}>{a.verb}</Go>}>
             <Who id={k.person_id} name={k.name} h1={k.h1} /><span className="block break-words text-base text-slate-700" data-keep-words>{k.detail}</span>
           </Slip>); })}
       </ul>) },

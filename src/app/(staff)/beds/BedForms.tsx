@@ -1,180 +1,96 @@
 'use client';
 
 import { useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
-import { assignBed, directAdmission, markArrived, reserveBed, setBedStatus, transferBed, wardAccept, type BedState } from './actions';
+import { useFormState } from 'react-dom';
+import { BedPick, type FreeBed } from '@/components/line/BedPick';
+import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
+import { buttonClass } from '@/components/line/Slip';
+import { assignBed, directAdmission, reserveBed, setBedStatus, transferBed, type BedState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
 
-function Go({ label, tone = 'main', wide }: { label: string; tone?: 'main' | 'quiet'; wide?: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending}
-      className={`h-12 rounded-lg px-4 text-base font-semibold disabled:opacity-60 ${wide ? 'w-full' : ''} ${tone === 'main' ? 'bg-brand text-brand-fg' : 'border border-slate-400 bg-white'}`}>
-      {pending ? '…' : label}
-    </button>
+/** A bed for a patient who has arrived. A bed kept for the patient is one tap; any other free bed is picked from the buttons. */
+export function GiveBed({ admission, beds, held }: { admission: string; beds: FreeBed[]; held?: FreeBed }) {
+  const [state, action] = useFormState<BedState, FormData>(assignBed, {});
+  const [open, setOpen] = useState(false); const [code, setCode] = useState('');
+  if (!open) return (
+    <div className="mt-3 flex flex-wrap justify-end gap-2">
+      {held ? <form action={action}><input type="hidden" name="admission_id" value={admission} /><input type="hidden" name="bed_id" value={held.id} /><Save>Admit to {held.code}</Save></form> : null}
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass(held ? 'plain' : 'main')}>{held ? 'Another bed' : 'Give a bed'}</button>
+      <div className="basis-full"><Problem error={state.error} /></div>
+    </div>
   );
-}
-
-function Problem({ state }: { state: BedState }) {
-  return state.error ? <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null;
-}
-
-/** One tap: bed is ready, or back in use, or the hold is released. */
-export function BedReadyButton({ bedId, label, tone }: { bedId: string; label: string; tone?: 'main' | 'quiet' }) {
-  const [state, action] = useFormState<BedState, FormData>(setBedStatus, {});
   return (
-    <form action={action}>
-      <input type="hidden" name="bed_id" value={bedId} />
-      <input type="hidden" name="status" value="ready" />
-      <Go label={label} tone={tone} wide />
-      <Problem state={state} />
+    <form action={action} className="mt-3 space-y-4 border-t border-slate-200 pt-4">
+      <input type="hidden" name="admission_id" value={admission} />
+      <BedPick beds={beds} onPick={(b) => setCode(b.code)} />
+      <Problem error={state.error} />
+      <div className="flex flex-wrap gap-2">{beds.length > 0 ? <Save>{code ? `Admit to ${code}` : 'Admit'}</Save> : null}<button type="button" onClick={() => setOpen(false)} className={buttonClass('plain')}>Not now</button></div>
     </form>
   );
 }
 
-/** Take a bed out of use. A reason is needed. */
-export function BedOutOfUseForm({ bedId }: { bedId: string }) {
-  const [state, action] = useFormState<BedState, FormData>(setBedStatus, {});
+/** Moves a patient to another free bed. The old bed goes for cleaning by itself. */
+export function MoveBed({ admission, beds }: { admission: string; beds: FreeBed[] }) {
+  const [state, action] = useFormState<BedState, FormData>(transferBed, {}); const [code, setCode] = useState('');
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="bed_id" value={bedId} />
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Why is the bed out of use?</span>
-        <select name="status" defaultValue="blocked" className={control}>
-          <option value="blocked">Blocked (kept empty)</option>
-          <option value="maintenance">Under repair</option>
-        </select>
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Reason</span>
-        <input name="note" required maxLength={200} className={control} placeholder="For example: AC not working" />
-      </label>
-      <Go label="Take out of use" tone="quiet" wide />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="admission_id" value={admission} />
+      <BedPick beds={beds} onPick={(b) => setCode(b.code)} />
+      <Problem error={state.error} />
+      {beds.length > 0 ? <Save>{code ? `Move to ${code}` : 'Move'}</Save> : null}
     </form>
   );
 }
 
-export function ReserveForm({ bedId, cases }: { bedId: string; cases: Option[] }) {
+/** Keeps a free bed for a patient with an admission date. */
+export function HoldBed({ bed, patients }: { bed: string; patients: Option[] }) {
   const [state, action] = useFormState<BedState, FormData>(reserveBed, {});
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="bed_id" value={bedId} />
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Hold this bed for</span>
-        <select name="case_id" required defaultValue="" className={control}>
-          <option value="" disabled>Pick the patient</option>
-          {cases.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </select>
-      </label>
-      <Go label="Hold bed" wide />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="bed_id" value={bed} />
+      <label className="block"><span className="mb-1 block text-base font-semibold">For which patient?</span>
+        <select name="case_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled>-</option>{patients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+      <Problem error={state.error} />
+      <Save>Keep this bed</Save>
     </form>
   );
 }
 
-export function ArrivedButton({ caseId }: { caseId: string }) {
-  const [state, action] = useFormState<BedState, FormData>(markArrived, {});
+/** Takes a bed out of use, with the reason. */
+export function OutOfUse({ bed }: { bed: string }) {
+  const [state, action] = useFormState<BedState, FormData>(setBedStatus, {}); const [why, setWhy] = useState('');
   return (
-    <form action={action} className="sm:shrink-0">
-      <input type="hidden" name="case_id" value={caseId} />
-      <Go label="Patient arrived" wide />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="bed_id" value={bed} />
+      <OneOf name="status" label="Why?" options={[{ value: 'maintenance', label: 'It needs a repair' }, { value: 'blocked', label: 'It must stay empty' }]} value={why} onPick={setWhy} />
+      <label className="block"><span className="mb-1 block text-base font-semibold">What is wrong?</span><input name="note" required maxLength={200} autoComplete="off" className={fieldClass} /></label>
+      <Problem error={state.error} />
+      <Save>Take out of use</Save>
     </form>
   );
 }
 
-/** Pick a bed for an arrived patient, or a new bed for a patient who is moving. */
-export function PickBedForm({ admissionId, beds, heldBed, move }: { admissionId: string; beds: Option[]; heldBed?: string; move?: boolean }) {
-  const [state, action] = useFormState<BedState, FormData>(move ? transferBed : assignBed, {});
-  return (
-    <form action={action} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-      <input type="hidden" name="admission_id" value={admissionId} />
-      <label className="block min-w-0 flex-1">
-        <span className="mb-1 block text-sm font-medium">{move ? 'Move to bed' : 'Bed'}</span>
-        <select name="bed_id" required defaultValue={heldBed ?? ''} className={control}>
-          <option value="" disabled>Pick a ready bed</option>
-          {beds.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-        </select>
-      </label>
-      <Go label={move ? 'Move patient' : 'Admit to this bed'} tone={move ? 'quiet' : 'main'} />
-      <div className="sm:basis-full"><Problem state={state} /></div>
-    </form>
-  );
-}
-
-export function WardAcceptButton({ admissionId }: { admissionId: string }) {
-  const [state, action] = useFormState<BedState, FormData>(wardAccept, {});
-  return (
-    <form action={action} className="sm:shrink-0">
-      <input type="hidden" name="admission_id" value={admissionId} />
-      <Go label="Patient received in ward" wide />
-      <Problem state={state} />
-    </form>
-  );
-}
-
-export function DirectAdmissionForm({ centreId, doctors, beds, person }: { centreId: string; doctors: Option[]; beds: Option[]; person: { id: string; label: string } | null }) {
+/** An emergency or direct admission: the patient goes to the bed first, the papers come after. */
+export function DirectAdmission({ centre, doctors, beds, person }: { centre: string; doctors: Option[]; beds: FreeBed[]; person: { id: string; label: string } | null }) {
   const [state, action] = useFormState<BedState, FormData>(directAdmission, {});
-  const [type, setType] = useState(state.values?.admission_type ?? 'emergency');
-  const v = state.values ?? {};
+  const v = state.values ?? {}; const [type, setType] = useState(v.admission_type ?? 'emergency');
   return (
-    <form action={action} className="mt-4 space-y-4 card p-4">
-      <input type="hidden" name="centre_id" value={centreId} />
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">What kind of admission?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {[['emergency', 'Emergency'], ['direct', 'Direct (not an emergency)']].map(([value, label]) => (
-            <label key={value} className="relative block cursor-pointer">
-              <input type="radio" name="admission_type" value={value} checked={type === value} onChange={() => setType(value)} className="peer sr-only" />
-              <span className="flex min-h-12 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-base peer-checked:border-brand peer-checked:bg-teal-50 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-brand">{label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {person ? (
-        <>
-          <input type="hidden" name="person_id" value={person.id} />
-          <p className="rounded-lg bg-slate-100 px-3 py-3 text-base"><span className="text-sm text-slate-600">Patient</span><br /><span className="font-medium">{person.label}</span></p>
-        </>
-      ) : (
+    <form action={action} className="mt-5 max-w-2xl space-y-5">
+      <input type="hidden" name="centre_id" value={centre} />
+      <OneOf name="admission_type" label="Is it an emergency?" options={[{ value: 'emergency', label: 'Yes, emergency' }, { value: 'direct', label: 'No, direct admission' }]} value={type} onPick={setType} />
+      {person ? <><input type="hidden" name="person_id" value={person.id} /><p className="rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold" data-keep-words>{person.label}</p></> : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Patient’s name</span>
-            <input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={control} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Mobile number (patient or family)</span>
-            <input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={control} />
-          </label>
+          <label className="block"><span className="mb-1 block text-base font-semibold">Mobile number (patient or family)</span><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={fieldClass} /></label>
+          <label className="block"><span className="mb-1 block text-base font-semibold">Patient’s name</span><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={fieldClass} /></label>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Doctor</span>
-          <select name="consultant_id" required defaultValue={v.consultant_id ?? ''} className={control}>
-            <option value="" disabled>Pick the doctor</option>
-            {doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Bed</span>
-          <select name="bed_id" required defaultValue={v.bed_id ?? ''} className={control}>
-            <option value="" disabled>Pick a ready bed</option>
-            {beds.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-          </select>
-        </label>
-      </div>
-      {!person ? (
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" name="is_training" className="h-5 w-5" /> Practice record (for training, not a real patient)
-        </label>
-      ) : null}
-      <Go label="Admit now" wide />
-      <Problem state={state} />
-      <p className="text-sm text-slate-600">The patient goes straight to the bed. The short paperwork list opens next and can be finished after the patient is settled.</p>
+      <label className="block"><span className="mb-1 block text-base font-semibold">Doctor</span>
+        <select name="consultant_id" required defaultValue={v.consultant_id ?? ''} className={fieldClass} data-keep-words><option value="" disabled>-</option>{doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select></label>
+      <div><p className="mb-2 text-base font-semibold">Bed</p><BedPick beds={beds} value={v.bed_id ?? ''} /></div>
+      {!person ? <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="is_training" className="h-6 w-6" /><span>Practice record, not a real patient</span></label> : null}
+      <Problem error={state.error} />
+      <Save wide>Admit now</Save>
     </form>
   );
 }

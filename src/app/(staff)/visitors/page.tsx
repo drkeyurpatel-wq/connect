@@ -40,7 +40,7 @@ export default async function VisitorsPage() {
             <h2 className="mt-4 text-base font-semibold">Inside now</h2>
             {inside.length === 0 ? <p className="mt-1 text-sm text-slate-600">Nobody with a pass is inside.</p> : (
               <ul className="mt-2 divide-y divide-slate-100 text-sm">
-                {inside.map((p) => <li key={p.id} className="flex min-h-11 flex-wrap items-center gap-x-2 py-1"><Link href={`/inpatients/${p.admission_id}#visitors`} className="font-medium text-brand">{p.name}</Link><span className="text-slate-600">{p.kind === 'attendant' ? 'attendant' : 'visitor'}{p.last_in_at ? ` · in since ${formatDateTimeIST(p.last_in_at)}` : ''}</span></li>)}
+                {inside.map((p) => <li key={p.id} className="flex min-h-11 flex-wrap items-center gap-x-2 py-1"><Link href={`/inpatients/${p.admission_id}?tab=family#visitors`} className="font-medium text-brand">{p.name}</Link><span className="text-slate-600">{p.kind === 'attendant' ? 'attendant' : 'visitor'}{p.last_in_at ? ` · in since ${formatDateTimeIST(p.last_in_at)}` : ''}</span></li>)}
               </ul>
             )}
             <p className="mt-3 text-xs text-slate-500">Passes are given on the patient&apos;s stay page, under &quot;Attendant and visitor passes&quot;.{permissions.has('masters.manage') ? <> Visiting hours: <Link href="/settings/visiting-hours" className="text-brand">Settings</Link>.</> : null}</p>

@@ -1,297 +1,192 @@
-import { InsurancePanel } from '@/components/staff/InsurancePanel';
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import Link from '@/components/shared/Link';
+import { Quiet, quietLink } from '@/components/line/Group';
+import { Back, HeadSlip } from '@/components/line/HeadSlip';
+import { OneTap } from '@/components/line/OneTap';
+import { DueText, Go, Stub } from '@/components/line/Slip';
+import { Tabs } from '@/components/line/Tabs';
+import { InsurancePanel } from '@/components/staff/InsurancePanel';
+import { PAYER_LABEL } from '@/lib/beds';
+import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatDateTimeIST, formatDuration } from '@/lib/format';
-import { todayIST } from '@/lib/appointments';
-import { ADMISSION_TYPE, PAYER_LABEL } from '@/lib/beds';
-import { ageFrom, dayLine, type StayRow } from '@/lib/stay';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { ORDER_STATUS, URGENCY } from '@/lib/orders';
-import { addDays } from '@/lib/appointments';
-import { FitForm, PlanDischargeForm } from '../../discharge/DischargeForms';
-import { OrderForm, OrderStepButton } from '../../diagnostics/OrderForms';
+import { yearsOf, type StayRow } from '@/lib/stay';
+import { createClient } from '@/lib/supabase/server';
+import { DayForm, FitForm } from '../../discharge/DischargeForms';
+import { orderStep } from '../../diagnostics/actions';
+import { closeRequest, setFlag } from '../actions';
+import { AnswerOpinion, CloseComplaint, ComplaintForm, FlagForm, OpinionForm, OrderForm, PlanForm, RequestForm, RoundForm } from '../StayForms';
 import { FamilyCard } from './FamilyCard';
 import { VisitorCard } from './VisitorCard';
-import { ClearFlagButton, CloseComplaintForm, CloseRequestButton, ComplaintForm, PlanForm, RaiseFlagForm, RequestForm, RoundForm, CloseOpinionForm, OpinionForm } from '../StayForms';
 
 type Stay = StayRow & {
-  id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; date_of_birth: string | null; gender: string | null;
-  admission_case_id: string | null; consultant_name: string; speciality_name: string | null; admission_type: string; payer_type: string | null;
-  admitted_at: string; current_bed_id: string | null; bed_code: string | null; ward_name: string | null; procedure_text: string | null;
-  plan_text: string | null; plan_is_today: boolean | null; is_training: boolean;
+  id: string; centre_id: string; person_id: string; full_name: string; health1_id: string; date_of_birth: string | null; gender: string | null; admission_case_id: string | null; consultant_name: string; speciality_name: string | null; payer_type: string | null; admitted_at: string; current_bed_id: string | null; bed_code: string | null;
+  ward_name: string | null; procedure_text: string | null; plan_text: string | null; plan_is_today: boolean | null; is_training: boolean;
 };
+type Flag = { id: string; note: string | null; flag_type: { code: string; name: string; is_automatic: boolean } | null };
+type Crm = ReturnType<ReturnType<typeof createClient>['schema']>;
+type Has = Set<string>;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TABS = ['tests', 'needs', 'family', 'insurance'] as const;
+const box = 'rounded-lg border border-slate-300 p-4'; const summary = 'min-h-8 cursor-pointer text-lg font-semibold';
 
-/** One in-patient: today's plan, the expected discharge date, what is pending and the flags. */
-export default async function StayPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!permissions.has('bed.view')) notFound();
+/** One patient in bed: today's plan, going home, tests, what the patient needs, and the family. */
+export default async function StayPage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
+  const { permissions: has } = await requireStaff();
+  if (!has.has('bed.view') || !uuid.test(params.id)) notFound();
   const crm = createClient().schema('crm');
-  const { data } = await crm.from('inpatient_live')
-    .select('id, centre_id, person_id, full_name, health1_id, date_of_birth, gender, admission_case_id, consultant_name, speciality_name, admission_type, payer_type, admitted_at, current_bed_id, bed_code, ward_name, procedure_text, plan_text, plan_is_today, is_training, day_of_stay, expected_stay_days, expected_discharge_on, long_stay, no_discharge_date, no_plan_today, manual_flags')
-    .eq('id', params.id).maybeSingle();
+  const [{ data }, { data: fl }, { data: ex }, { data: dc }, { count }] = await Promise.all([
+    crm.from('inpatient_live').select('id, centre_id, person_id, full_name, health1_id, date_of_birth, gender, admission_case_id, consultant_name, speciality_name, payer_type, admitted_at, current_bed_id, bed_code, ward_name, procedure_text, plan_text, plan_is_today, is_training, day_of_stay, expected_stay_days, expected_discharge_on, long_stay, no_discharge_date, no_plan_today, manual_flags').eq('id', params.id).maybeSingle(),
+    crm.from('flag').select('id, note, flag_type:flag_type_id(code, name, is_automatic)').eq('admission_id', params.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
+    crm.from('stay_experience_live').select('open_requests, open_complaints').eq('admission_id', params.id).maybeSingle(),
+    crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', params.id).is('deleted_at', null).maybeSingle(),
+    crm.from('care_order').select('id', { count: 'exact', head: true }).eq('admission_id', params.id).is('deleted_at', null).in('status', ['ordered', 'taken']),
+    crm.rpc('log_read', { p_table: 'admission', p_row_id: params.id, p_person_id: null, p_centre_id: null }),
+  ]);
   const s = data as Stay | null;
   if (!s) notFound();
-  await crm.rpc('log_read', { p_table: 'admission', p_row_id: s.id, p_person_id: s.person_id, p_centre_id: s.centre_id });
-  const [plans, flags, types, tasks] = await Promise.all([
-    crm.from('daily_plan').select('id, plan_date, plan_text, expected_discharge_on').eq('admission_id', s.id).is('deleted_at', null).order('plan_date', { ascending: false }).limit(30),
-    crm.from('flag').select('id, note, raised_at, flag_type:flag_type_id(code, name, is_automatic)').eq('admission_id', s.id).is('cleared_at', null).is('deleted_at', null).order('raised_at'),
-    crm.from('flag_type').select('code, name').eq('active', true).eq('is_automatic', false).is('deleted_at', null).order('display_order'),
-    crm.from('task_live').select('id, title, colour, seconds_left').eq('person_id', s.person_id).eq('status', 'open').order('due_at', { nullsFirst: false }).limit(50),
-  ]);
-  const [reqTypes, reqs, rounds, complaintRows] = await Promise.all([
-    crm.from('service_request_type').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
-    crm.from('service_request').select('id, note, created_at, type:service_request_type_id(name)').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
-    crm.from('round_entry').select('id, done_at, rating_doctor, rating_nursing, rating_room, rating_food, rating_billing, comment').eq('admission_id', s.id).is('deleted_at', null).order('done_at', { ascending: false }).limit(10),
-    crm.from('complaint').select('id, department, detail, origin, created_at').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
-  ]);
-  const typeOptions = ((reqTypes.data ?? []) as { code: string; name: string }[]).map((t) => ({ value: t.code, label: t.name }));
-  const openRequests = (reqs.data ?? []) as unknown as { id: string; note: string | null; created_at: string; type: { name: string } | null }[];
-  const roundRows = (rounds.data ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[];
-  const openComplaints = (complaintRows.data ?? []) as { id: string; department: string; detail: string | null; origin: string; created_at: string }[];
-  const [ccRows, spRows, docRows] = await Promise.all([
-    crm.from('cross_consult').select('id, reason, status, created_at, answered_at, answer_note, speciality:to_speciality_id(name), doctor:to_consultant_id(full_name), task:task_id(due_at)').eq('admission_id', s.id).neq('status', 'cancelled').is('deleted_at', null).order('created_at', { ascending: false }).limit(30),
-    crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
-    crm.from('consultant').select('id, full_name, speciality:speciality_id(name)').eq('centre_id', s.centre_id).eq('active', true).is('deleted_at', null).order('full_name'),
-  ]);
-  const opinions = (ccRows.data ?? []) as unknown as { id: string; reason: string; status: string; created_at: string; answered_at: string | null; answer_note: string | null; speciality: { name: string } | null; doctor: { full_name: string } | null; task: { due_at: string | null } | null }[];
-  const openOpinions = opinions.filter((o) => o.status === 'open');
-  const specialityOptions = ((spRows.data ?? []) as { id: string; name: string }[]).map((x) => ({ value: x.id, label: x.name }));
-  const doctorOptions = ((docRows.data ?? []) as unknown as { id: string; full_name: string; speciality: { name: string } | null }[]).map((x) => ({ value: x.id, label: x.full_name, speciality: x.speciality?.name ?? '' }));
-  const canService = permissions.has('stay.service');
-  const { data: dc } = await crm.from('discharge_case').select('id, status, planned_on').eq('admission_id', s.id).is('deleted_at', null).maybeSingle();
-  const discharge = dc as { id: string; status: string; planned_on: string | null } | null;
-  const canMark = permissions.has('discharge.mark');
-  const { data: orderRows } = permissions.has('order.view')
-    ? await crm.from('order_live').select('id, order_kind, test_name, urgency, status, ordered_at, is_critical, seconds_left').eq('admission_id', s.id).neq('status', 'cancelled').order('ordered_at', { ascending: false }).limit(50)
-    : { data: [] };
-  const orders = (orderRows ?? []) as { id: string; order_kind: string; test_name: string; urgency: string; status: string; ordered_at: string; is_critical: boolean; seconds_left: number | null }[];
-  const openOrders = orders.filter((o) => o.status !== 'reported').length;
-  const roundToday = roundRows[0] && formatDateIST(roundRows[0].done_at) === formatDateIST(new Date().toISOString());
-  const DEPT: Record<string, string> = { doctor: 'Doctor', nursing: 'Nursing', room: 'Room', food: 'Food', billing: 'Billing', other: 'Other' };
-  const planRows = (plans.data ?? []) as { id: string; plan_date: string; plan_text: string; expected_discharge_on: string | null }[];
-  const open = (flags.data ?? []) as unknown as { id: string; note: string | null; raised_at: string; flag_type: { code: string; name: string; is_automatic: boolean } | null }[];
-  const openCodes = new Set(open.map((f) => f.flag_type?.code));
-  const flagOptions = ((types.data ?? []) as { code: string; name: string }[]).filter((t) => !openCodes.has(t.code)).map((t) => ({ value: t.code, label: t.name }));
-  const pending = (tasks.data ?? []) as { id: string; title: string; colour: string; seconds_left: number | null }[];
-  const canPlan = permissions.has('stay.plan');
-  const canFlag = permissions.has('stay.flag');
-  const today = todayIST();
-  const facts = [ageFrom(s.date_of_birth), s.gender ? s.gender[0].toUpperCase() + s.gender.slice(1) : null, s.payer_type ? PAYER_LABEL[s.payer_type] ?? s.payer_type : null, ADMISSION_TYPE[s.admission_type]].filter(Boolean);
-  const auto = [s.long_stay ? 'Stay longer than expected' : null, s.no_discharge_date ? 'No expected discharge date' : null, s.no_plan_today ? 'No plan entered today' : null].filter(Boolean) as string[];
+  const flags = ((fl ?? []) as unknown as Flag[]).filter((f) => f.flag_type); const needs = ex as { open_requests: number; open_complaints: number } | null;
+  const leaving = dc as { id: string; status: string; planned_on: string | null } | null;
+  const insurance = has.has('cashless.view') && s.payer_type !== 'cash';
+  const tab = TABS.find((t) => t === searchParams.tab && (t !== 'insurance' || insurance)) ?? 'now'; const at = (t: string) => `/inpatients/${s.id}?tab=${t}`;
+  const goes = s.expected_discharge_on; const over = goes !== null && daysFrom(goes) < 0;
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/inpatients" className="text-sm font-medium text-brand">‹ In-patients</Link>
-      <section className="mt-2 card p-4">
-        <h1 className="break-words page-title">{s.full_name}{s.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 align-middle text-xs font-medium">Practice</span> : null}</h1>
-        <p className="text-sm text-slate-700">{s.health1_id}{facts.length ? ` · ${facts.join(' · ')}` : ''}</p>
-        <p className="mt-1 text-sm text-slate-700">Bed {s.bed_code ?? '—'}{s.ward_name ? ` · ${s.ward_name}` : ''} · {s.consultant_name}{s.speciality_name ? ` (${s.speciality_name})` : ''}</p>
-        {s.procedure_text ? <p className="text-sm text-slate-700">{s.procedure_text}</p> : null}
-        <p className={`mt-1 text-base ${s.long_stay ? 'font-semibold text-red-800' : 'font-medium'}`}>{dayLine(s)} · in bed since {formatDateTimeIST(s.admitted_at)}</p>
-        <p className="text-sm text-slate-700">Expected discharge: {s.expected_discharge_on ? formatDateIST(s.expected_discharge_on) : 'not entered yet'}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/people/${s.person_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Patient screen</Link>
-          {s.current_bed_id ? <Link href={`/beds/${s.current_bed_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Bed</Link> : null}
-          {(permissions.has('checklist.work') || permissions.has('case.view')) && s.admission_case_id ? <Link href={`/cases/${s.admission_case_id}/checklist`} className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Paperwork list</Link> : null}
-        </div>
-      </section>
+    <div>
+      <Back href="/inpatients">Patients in bed</Back>
+      <HeadSlip stub={<Stub ticket={s.bed_code} icon="beds" tone={s.no_plan_today || over ? 'late' : undefined} />} person={s.person_id} name={s.full_name} age={yearsOf(s.date_of_birth)} sex={s.gender} h1={s.health1_id} practice={s.is_training}
+        side={leaving && leaving.status === 'in_progress' ? <Go href={`/discharge/${leaving.id}`}>Going home: open the steps</Go> : null}>
+        {s.procedure_text ? <p className="text-lg font-semibold" data-keep-words>{s.procedure_text}</p> : null}
+        <p className="text-base text-slate-600"><span data-keep-words>{[s.consultant_name, s.speciality_name, s.ward_name].filter(Boolean).join(', ')}</span>{s.payer_type ? <>, <span>{PAYER_LABEL[s.payer_type] ?? s.payer_type}</span></> : null}</p>
+        <p className="text-base font-medium"><span>Day</span> {s.day_of_stay}, {goes ? <span className={over ? 'text-red-700' : ''}><span>{over ? 'was to go home on' : 'goes home'}</span> {over ? dayMonth(goes) : dayWord(goes)}</span> : <span className="text-red-700">no day for going home yet</span>}</p>
+        {flags.filter((f) => !f.flag_type?.is_automatic || !/PLAN|DATE|LONG/.test(f.flag_type.code)).map((f) => (
+          <div key={f.id} className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-red-50 px-3 py-2 text-base text-red-900"><span className="min-w-0 flex-1"><span className="font-semibold">{f.flag_type?.name}</span>{f.note ? <span data-keep-words>: {f.note}</span> : null}</span>
+            {has.has('stay.flag') && f.flag_type && !f.flag_type.is_automatic ? <OneTap action={setFlag} fields={{ admission_id: s.id, flag_code: f.flag_type.code, raise: 'no' }} kind="plain">Remove</OneTap> : null}</div>))}
+      </HeadSlip>
+      <Tabs label="Parts of this page" current={tab} tabs={[
+        { key: 'now', label: 'Today', href: `/inpatients/${s.id}` }, { key: 'tests', label: 'Tests', href: at('tests'), n: count ?? 0 }, { key: 'needs', label: 'Requests and complaints', href: at('needs'), n: (needs?.open_requests ?? 0) + (needs?.open_complaints ?? 0), late: needs?.open_complaints },
+        { key: 'family', label: 'Family and passes', href: at('family') }, ...(insurance ? [{ key: 'insurance', label: 'Insurance', href: at('insurance') }] : []),
+      ]} />
+      {tab === 'now' ? <Today s={s} flags={flags} leaving={leaving} has={has} crm={crm} /> : tab === 'tests' ? <Tests s={s} has={has} crm={crm} /> : tab === 'needs' ? <Needs s={s} has={has} crm={crm} /> : tab === 'family' ? <Family s={s} has={has} />
+        : <div className="mt-5 max-w-3xl"><InsurancePanel stayId={s.id} caseId={s.admission_case_id ?? undefined} payerType={s.payer_type} canManage={has.has('cashless.manage')} /></div>}
+    </div>
+  );
+}
 
-      <section className="mt-4 card p-4">
-        <h2 className="mb-3 text-base font-semibold">Today’s plan</h2>
-        {canPlan ? <PlanForm admissionId={s.id} plan={s.plan_is_today ? s.plan_text ?? '' : ''} expectedOn={s.expected_discharge_on && s.expected_discharge_on >= today ? s.expected_discharge_on : ''} minDate={today} />
-          : <p className="break-words text-base">{s.plan_is_today && s.plan_text ? s.plan_text : <span className="text-slate-600">No plan entered today.</span>}</p>}
-      </section>
-
-      <section className="mt-4 card p-4">
-        <h2 className="text-base font-semibold">Flags</h2>
-        {auto.length + open.length === 0 ? <p className="mt-2 text-sm text-slate-600">No flags.</p> : (
-          <ul className="mt-2 space-y-2">
-            {auto.map((f) => <li key={f} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-900">{f}</li>)}
-            {open.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 rounded-lg bg-red-50 px-3 py-2">
-                <span className="min-w-0 flex-1 text-sm text-red-900"><span className="font-medium">{f.flag_type?.name}</span>{f.note ? <span className="break-words"> · {f.note}</span> : null}<span className="block text-xs text-red-800">Since {formatDateTimeIST(f.raised_at)}</span></span>
-                {canFlag && f.flag_type && !f.flag_type.is_automatic ? <ClearFlagButton admissionId={s.id} code={f.flag_type.code} /> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {canFlag && flagOptions.length > 0 ? (
-          <details className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Raise a flag</summary>
-            <div className="mt-2"><RaiseFlagForm key={open.length} admissionId={s.id} flags={flagOptions} /></div>
-          </details>
-        ) : null}
-      </section>
-
-      <section id="discharge" className="mt-4 scroll-mt-4 card p-4">
-        <h2 className="text-base font-semibold">Discharge</h2>
-        {discharge && discharge.status !== 'planned' ? (
-          <Link href={`/discharge/${discharge.id}`} className="mt-2 flex min-h-12 items-center justify-center rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg">Discharge in progress: open the steps</Link>
-        ) : (
-          <>
-            <p className="mt-1 text-sm text-slate-700">{discharge?.planned_on ? `Planned for ${formatDateIST(discharge.planned_on)}.` : 'Not planned yet.'}</p>
-            {canMark ? (
-              <div className="mt-3 space-y-4">
-                <PlanDischargeForm admissionId={s.id} today={today} tomorrow={addDays(today, 1)} current={discharge?.planned_on ?? ''} />
-                <details>
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Mark fit for discharge now</summary>
-                  <div className="mt-2"><FitForm admissionId={s.id} /></div>
-                </details>
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
-
-      {permissions.has('order.view') ? (
-        <section id="tests" className="mt-4 scroll-mt-4 card p-4">
-          <h2 className="text-base font-semibold">Tests ({openOrders} waiting)</h2>
-          {orders.length > 0 ? (
-            <ul className="mt-2 space-y-2">
-              {orders.map((o) => {
-                const late = o.seconds_left !== null && o.seconds_left < 0;
-                return (
-                  <li key={o.id} className={`rounded-lg px-3 py-2 ${o.is_critical ? 'bg-red-50' : o.status === 'reported' ? 'bg-slate-50' : 'bg-amber-50'}`}>
-                    <p className="text-sm"><span className="font-medium">{o.test_name}</span> · {o.order_kind === 'lab' ? 'Lab' : 'Radiology'}{o.urgency !== 'routine' ? ` · ${URGENCY[o.urgency]}` : ''}</p>
-                    <p className={`text-xs ${late || o.is_critical ? 'font-semibold text-red-800' : 'text-slate-600'}`}>{ORDER_STATUS[o.order_kind][o.status]}{o.is_critical ? ' · critical result' : ''} · ordered {formatDateTimeIST(o.ordered_at)}
-                      {o.seconds_left === null ? '' : o.seconds_left >= 0 ? ` · ${formatDuration(o.seconds_left)} left` : ` · ${formatDuration(-o.seconds_left)} late`}</p>
-                    {permissions.has('order.manage') && (o.status === 'ordered' || o.status === 'collected') ? <div className="mt-2 sm:w-56"><OrderStepButton orderId={o.id} step="cancelled" label="Cancel this order" tone="quiet" /></div> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          {permissions.has('order.place') ? (
-            <details className="mt-3">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Order a test</summary>
-              <div className="mt-2"><OrderForm key={orders.length} admissionId={s.id} /></div>
-            </details>
-          ) : null}
+async function Today({ s, flags, leaving, has, crm }: { s: Stay; flags: Flag[]; leaving: { id: string; status: string; planned_on: string | null } | null; has: Has; crm: Crm }) {
+  const canPlan = has.has('stay.plan'); const written = Boolean(s.plan_is_today && s.plan_text);
+  const [{ data: ts }, { data: ps }, { data: ft }] = await Promise.all([
+    crm.from('task_live').select('id, title, due_at, colour, owner_role_name').eq('person_id', s.person_id).eq('status', 'open').order('due_at', { nullsFirst: false }).limit(60),
+    crm.from('daily_plan').select('id, plan_date, plan_text').eq('admission_id', s.id).is('deleted_at', null).order('plan_date', { ascending: false }).limit(30),
+    has.has('stay.flag') ? crm.from('flag_type').select('code, name').eq('active', true).eq('is_automatic', false).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
+  ]);
+  const tasks = (ts ?? []) as { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string }[]; const plans = ((ps ?? []) as { id: string; plan_date: string; plan_text: string }[]).filter((p) => daysFrom(p.plan_date) < 0);
+  const open = new Set(flags.map((f) => f.flag_type?.code)); const types = ((ft ?? []) as { code: string; name: string }[]).filter((t) => !open.has(t.code)).map((t) => ({ value: t.code, label: t.name }));
+  const goes = s.expected_discharge_on && daysFrom(s.expected_discharge_on) >= 0 ? s.expected_discharge_on : '';
+  return (
+    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="min-w-0 space-y-6">
+        <section className={canPlan && !written ? 'rounded-lg border-2 border-teal-700 p-4' : box}>
+          <h2 className="text-lg font-semibold">Plan for today</h2>
+          {written ? <p className="mt-1 whitespace-pre-line break-words text-lg" data-keep-words>{s.plan_text}</p> : canPlan ? null : <p className="mt-1 text-base font-semibold text-red-700">No plan for today yet</p>}
+          {canPlan ? written ? <details className="mt-3"><summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-teal-800">Change the plan</summary><div className="mt-2"><PlanForm key={s.plan_text} stay={s.id} plan={s.plan_text ?? ''} goes={goes} /></div></details> : <div className="mt-3"><PlanForm stay={s.id} plan="" goes={goes} /></div> : null}
         </section>
-      ) : null}
-
-      <section id="requests" className="mt-4 scroll-mt-4 card p-4">
-        <h2 className="text-base font-semibold">Requests ({openRequests.length} open)</h2>
-        <Link href={`/inpatients/${s.id}/links`} className="mt-2 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Bedside QR code and feedback link</Link>
-        {openRequests.length > 0 ? (
-          <ul className="mt-2 space-y-2">
-            {openRequests.map((q) => (
-              <li key={q.id} className="flex items-center gap-3 rounded-lg bg-amber-50 px-3 py-2">
-                <span className="min-w-0 flex-1 text-sm"><span className="font-medium">{q.type?.name}</span>{q.note ? <span className="break-words"> · {q.note}</span> : null}<span className="block text-xs text-slate-600">Raised {formatDateTimeIST(q.created_at)}</span></span>
-                {canService ? <CloseRequestButton admissionId={s.id} requestId={q.id} /> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {canService ? (
-          <details className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Raise a request</summary>
-            <div className="mt-2"><RequestForm key={openRequests.length} admissionId={s.id} types={typeOptions} /></div>
-          </details>
-        ) : null}
-      </section>
-
-      <section id="round" className="mt-4 scroll-mt-4 card p-4">
-        <h2 className="text-base font-semibold">Bedside round</h2>
-        {roundRows[0] ? (
-          <p className="mt-1 text-sm text-slate-700">Last round {formatDateTimeIST(roundRows[0].done_at)}: doctor {roundRows[0].rating_doctor}, nursing {roundRows[0].rating_nursing}, room {roundRows[0].rating_room}, food {roundRows[0].rating_food}, billing {roundRows[0].rating_billing}{roundRows[0].comment ? ` · “${roundRows[0].comment}”` : ''}</p>
-        ) : <p className="mt-1 text-sm text-slate-600">No round done yet.</p>}
-        {canService ? (
-          roundToday ? (
-            <details className="mt-3">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Today’s round is done. Do another</summary>
-              <div className="mt-2"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
-            </details>
-          ) : <div className="mt-3"><RoundForm key={roundRows.length} admissionId={s.id} /></div>
-        ) : null}
-      </section>
-
-      <section id="opinions" className="mt-4 scroll-mt-4 card p-4">
-        <h2 className="text-base font-semibold">Opinions from other specialities ({openOpinions.length} waiting)</h2>
-        {opinions.length > 0 ? (
-          <ul className="mt-2 space-y-3">
-            {opinions.map((o) => {
-              const late = o.status === 'open' && o.task?.due_at ? new Date(o.task.due_at).getTime() < Date.now() : false;
-              return (
-                <li key={o.id} className={`rounded-lg px-3 py-2 ${o.status === 'open' ? (late ? 'bg-red-50' : 'bg-amber-50') : 'bg-slate-50'}`}>
-                  <p className="text-sm"><span className="font-medium">{o.speciality?.name ?? 'Speciality'}</span>{o.doctor ? ` · ${o.doctor.full_name}` : ''}<span className="break-words"> · {o.reason}</span></p>
-                  <p className="text-xs text-slate-700">Asked {formatDateTimeIST(o.created_at)}{o.status === 'open' ? (late ? ' · past the 4 hours allowed' : ' · waiting') : o.answered_at ? ` · answered ${formatDateTimeIST(o.answered_at)}` : ''}</p>
-                  {o.status === 'answered' && o.answer_note ? <p className="mt-1 whitespace-pre-line break-words text-sm">{o.answer_note}</p> : null}
-                  {o.status === 'open' && canPlan ? <CloseOpinionForm admissionId={s.id} consultId={o.id} /> : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-        {canPlan ? (
-          <details className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Ask for an opinion</summary>
-            <div className="mt-2"><OpinionForm key={opinions.length} admissionId={s.id} specialities={specialityOptions} doctors={doctorOptions} /></div>
-          </details>
-        ) : null}
-      </section>
-
-      <div className="mt-4"><FamilyCard stayId={s.id} canSend={permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} home={false} /></div>
-      {permissions.has('discharge.work') || permissions.has('followup.work') || permissions.has('stay.plan') || permissions.has('admission.manage') ? <div className="mt-4"><Link href={`/home-care/new?person=${s.person_id}&stay=${s.id}`} className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Arrange home care after going home</Link></div> : null}
-      <div className="mt-4"><VisitorCard stayId={s.id} canIssue={permissions.has('visitor.scan') || permissions.has('stay.service') || permissions.has('stay.plan') || permissions.has('admission.manage')} inHospital /></div>
-
-      {permissions.has('cashless.view') ? (
-        <div className="mt-4"><InsurancePanel stayId={s.id} caseId={s.admission_case_id ?? undefined} payerType={s.payer_type} canManage={permissions.has('cashless.manage')} /></div>
-      ) : null}
-
-      <section id="complaints" className="mt-4 scroll-mt-4 card p-4">
-        <h2 className="text-base font-semibold">Complaints ({openComplaints.length} open)</h2>
-        {openComplaints.length > 0 ? (
-          <ul className="mt-2 space-y-3">
-            {openComplaints.map((k) => (
-              <li key={k.id} className="rounded-lg bg-red-50 px-3 py-2">
-                <p className="text-sm text-red-900"><span className="font-medium">{DEPT[k.department]}</span>{k.detail ? <span className="break-words"> · {k.detail}</span> : null}</p>
-                <p className="text-xs text-red-800">Opened {formatDateTimeIST(k.created_at)}{k.origin === 'round' ? ' from the bedside round' : ''}</p>
-                {canService ? <CloseComplaintForm admissionId={s.id} complaintId={k.id} /> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {canService ? (
-          <details className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">Open a complaint</summary>
-            <div className="mt-2"><ComplaintForm key={openComplaints.length} admissionId={s.id} /></div>
-          </details>
-        ) : null}
-      </section>
-
-      <section className="mt-4">
-        <h2 className="text-base font-semibold">Pending for this patient ({pending.length})</h2>
-        {pending.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nothing is pending.</p> : (
-          <ul className="mt-2 space-y-1">
-            {pending.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${t.colour === 'red' ? 'bg-red-500' : t.colour === 'amber' ? 'bg-amber-500' : 'bg-emerald-500'}`} aria-hidden />
-                <span className="min-w-0 flex-1 break-words">{t.title}</span>
-                <span className={`shrink-0 ${t.colour === 'red' ? 'font-semibold text-red-800' : 'text-slate-600'}`}>
-                  {t.seconds_left === null ? '' : t.seconds_left >= 0 ? `${formatDuration(t.seconds_left)} left` : `${formatDuration(-t.seconds_left)} late`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {planRows.length > 0 ? (
-        <section className="mt-5">
-          <h2 className="text-base font-semibold">Plans so far</h2>
-          <ul className="mt-2 space-y-1 text-sm">
-            {planRows.map((p) => (
-              <li key={p.id} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                <span className="font-medium">{formatDateIST(p.plan_date)}</span><span className="break-words text-slate-700"> · {p.plan_text}</span>
-                {p.expected_discharge_on ? <span className="block text-xs text-slate-600">Expected discharge then: {formatDateIST(p.expected_discharge_on)}</span> : null}
-              </li>
-            ))}
-          </ul>
+        <section id="discharge" className={`${box} scroll-mt-20`}>
+          <h2 className="text-lg font-semibold">Going home</h2>
+          {leaving && leaving.status !== 'planned' ? <p className="mt-3"><Go href={`/discharge/${leaving.id}`}>Open the steps</Go></p> : (
+            <>
+              <p className="mt-1 text-base text-slate-600">{leaving?.planned_on ? <><span>Planned for</span> {dayWord(leaving.planned_on)}</> : 'Not planned yet'}</p>
+              {has.has('discharge.mark') ? (
+                <div className="mt-3 space-y-3">
+                  <details className={box}><summary className={summary}>Fit to go home now</summary><div className="mt-4"><FitForm admission={s.id} /></div></details>
+                  <details className={box}><summary className={summary}>{leaving?.planned_on ? 'Change the day' : 'Plan the day'}</summary><div className="mt-4"><DayForm key={leaving?.planned_on} admission={s.id} current={leaving?.planned_on ?? goes} /></div></details>
+                </div>) : null}
+            </>)}
         </section>
-      ) : null}
-    </StaffShell>
+        {types.length > 0 ? <details className={box}><summary className={summary}>Something everyone should know</summary><div className="mt-4"><FlagForm key={flags.length} stay={s.id} flags={types} /></div></details> : null}
+        {plans.length > 0 ? <details className="text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800">Plans of the days before</summary><ol className="divide-y divide-slate-200 border-y border-slate-200">{plans.map((p) => <li key={p.id} className="py-2.5"><span className="font-medium" data-keep-words>{dayWord(p.plan_date)}</span><span className="block whitespace-pre-line break-words" data-keep-words>{p.plan_text}</span></li>)}</ol></details> : null}
+      </div>
+      <section className="min-w-0">
+        <h2 className="text-lg font-semibold"><span>Waiting for this patient</span> <span className="font-normal text-slate-600">{tasks.length}</span></h2>
+        {tasks.length === 0 ? <p className="mt-1 text-base text-slate-600">Nothing is waiting.</p> : <TaskList rows={tasks.slice(0, 8)} />}
+        {tasks.length > 8 ? <details className="text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800"><span>Show all</span></summary><TaskList rows={tasks.slice(8)} /></details> : null}
+        <Quiet>{s.current_bed_id ? <Link href={`/beds/${s.current_bed_id}`} className={quietLink}>Move to another bed</Link> : null}{s.admission_case_id && (has.has('checklist.work') || has.has('case.view')) ? <Link href={`/cases/${s.admission_case_id}/checklist`} className={quietLink}>Papers for the admission</Link> : null}</Quiet>
+      </section>
+    </div>
+  );
+}
+const TaskList = ({ rows }: { rows: { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string }[] }) => (
+  <ul className="divide-y divide-slate-200">{rows.map((t) => <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block break-words font-medium" data-keep-words>{t.title}</span><span className="text-slate-600">{t.owner_role_name}</span></span><DueText due={dueOf(t.due_at, t.colour)} /></li>)}</ul>);
+
+const ORDER: Record<string, string> = { advised: 'Not planned yet', ordered: 'To be done', taken: 'Done, report awaited', reported: 'Report ready for the doctor', seen: 'Seen by the doctor', closed: 'Finished', declined: 'Not done', cancelled: 'Cancelled' };
+async function Tests({ s, has, crm }: { s: Stay; has: Has; crm: Crm }) {
+  const place = has.has('order.place'); const plan = has.has('stay.plan');
+  const [{ data: os }, { data: cs }, { data: ks }, { data: ti }, { data: sp }, { data: dr }] = await Promise.all([
+    crm.from('care_order').select('id, test_name, status, urgency, is_critical, started_at, doctor_note').eq('admission_id', s.id).is('deleted_at', null).order('started_at', { ascending: false }).limit(60),
+    crm.from('cross_consult').select('id, reason, status, created_at, answered_at, answer_note, speciality:to_speciality_id(name), doctor:to_consultant_id(full_name), task:task_id(due_at)').eq('admission_id', s.id).neq('status', 'cancelled').is('deleted_at', null).order('created_at', { ascending: false }).limit(30),
+    place ? crm.from('order_kind').select('code, name').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }), place ? crm.from('test_item').select('name, order_kind').eq('active', true).is('deleted_at', null).order('name').limit(500) : Promise.resolve({ data: [] }),
+    plan ? crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name') : Promise.resolve({ data: [] }), plan ? crm.from('consultant').select('id, full_name, speciality_id').eq('centre_id', s.centre_id).eq('active', true).is('deleted_at', null).order('full_name') : Promise.resolve({ data: [] }),
+  ]);
+  const orders = (os ?? []) as { id: string; test_name: string; status: string; urgency: string; is_critical: boolean; started_at: string | null; doctor_note: string | null }[];
+  const asked = (cs ?? []) as unknown as { id: string; reason: string; status: string; created_at: string; answered_at: string | null; answer_note: string | null; speciality: { name: string } | null; doctor: { full_name: string } | null; task: { due_at: string | null } | null }[];
+  return (
+    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <section className="min-w-0 space-y-5">
+        {place ? <details open={orders.length === 0} className={box}><summary className={summary}>Order a test</summary><div className="mt-4"><OrderForm key={orders.length} stay={s.id} kinds={((ks ?? []) as { code: string; name: string }[]).map((k) => ({ value: k.code, label: k.name }))} tests={((ti ?? []) as { name: string; order_kind: string }[]).map((t) => ({ name: t.name, kind: t.order_kind }))} /></div></details> : null}
+        {orders.length === 0 ? <p className="text-base text-slate-600">No test ordered in this stay.</p> : (
+          <ul className="divide-y divide-slate-200 border-y border-slate-200">{orders.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3"><span className="min-w-0 flex-1"><span className="block text-lg font-semibold" data-keep-words>{o.test_name}</span>
+              <span className={`block text-base ${o.is_critical ? 'font-semibold text-red-700' : ''}`}><span>{ORDER[o.status] ?? o.status}</span>{o.is_critical ? <>, <span>critical</span></> : null}{o.urgency !== 'routine' && o.status === 'ordered' ? <span className="font-semibold text-amber-800">, <span>{o.urgency === 'stat' ? 'at once' : 'urgent'}</span></span> : null}{o.started_at ? <span className="text-slate-600" data-keep-words>, {dayWord(o.started_at)}, {clock(o.started_at)}</span> : null}</span>
+              {o.doctor_note ? <span className="block text-base" data-keep-words>{o.doctor_note}</span> : null}</span>
+              {has.has('order.manage') && o.status === 'ordered' ? <OneTap action={orderStep} fields={{ order_id: o.id, step: 'cancelled' }} kind="plain">Cancel it</OneTap> : null}</li>))}</ul>)}
+      </section>
+      <section id="opinions" className="min-w-0 scroll-mt-20 space-y-5">
+        <h2 className="text-lg font-semibold">Opinion of another doctor</h2>
+        {asked.length === 0 ? <p className="text-base text-slate-600">Nobody was asked in this stay.</p> : (
+          <ul className="space-y-3">{asked.map((o) => (
+            <li key={o.id} className={box}><p className="text-lg font-semibold" data-keep-words>{[o.doctor?.full_name, o.speciality?.name].filter(Boolean).join(', ')}</p><p className="text-base" data-keep-words>{o.reason}</p>
+              {o.status === 'open' ? <p className="text-base"><DueText due={dueOf(o.task?.due_at)} /></p> : <p className="mt-2 whitespace-pre-line rounded-lg bg-teal-50 px-3 py-2 text-base" data-keep-words>{o.answer_note}</p>}
+              {o.status === 'open' && plan ? <details className="mt-2"><summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-teal-800">Write the opinion</summary><AnswerOpinion stay={s.id} consult={o.id} /></details> : null}</li>))}</ul>)}
+        {plan ? <details className={box}><summary className={summary}>Ask another doctor</summary><div className="mt-4"><OpinionForm key={asked.length} stay={s.id} specialities={((sp ?? []) as { id: string; name: string }[]).map((x) => ({ value: x.id, label: x.name }))} doctors={((dr ?? []) as { id: string; full_name: string; speciality_id: string }[]).map((x) => ({ value: x.id, label: x.full_name, speciality: x.speciality_id }))} /></div></details> : null}
+      </section>
+    </div>
+  );
+}
+
+const ABOUT: Record<string, string> = { doctor: 'Doctor', nursing: 'Nursing', room: 'Room', food: 'Food', billing: 'Billing', other: 'Something else' };
+async function Needs({ s, has, crm }: { s: Stay; has: Has; crm: Crm }) {
+  const can = has.has('stay.service');
+  const [{ data: ty }, { data: rq }, { data: rd }, { data: cp }] = await Promise.all([
+    can ? crm.from('service_request_type').select('code, name').eq('active', true).is('deleted_at', null).order('display_order') : Promise.resolve({ data: [] }),
+    crm.from('service_request').select('id, note, created_at, type:service_request_type_id(name)').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
+    crm.from('round_entry').select('id, done_at, rating_doctor, rating_nursing, rating_room, rating_food, rating_billing, comment').eq('admission_id', s.id).is('deleted_at', null).order('done_at', { ascending: false }).limit(1),
+    crm.from('complaint').select('id, department, detail, created_at').eq('admission_id', s.id).eq('status', 'open').is('deleted_at', null).order('created_at'),
+  ]);
+  const requests = (rq ?? []) as unknown as { id: string; note: string | null; created_at: string; type: { name: string } | null }[]; const complaints = (cp ?? []) as { id: string; department: string; detail: string | null; created_at: string }[];
+  const round = ((rd ?? []) as { id: string; done_at: string; rating_doctor: number; rating_nursing: number; rating_room: number; rating_food: number; rating_billing: number; comment: string | null }[])[0]; const today = round ? daysFrom(round.done_at) === 0 : false;
+  return (
+    <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="min-w-0 space-y-8">
+        <section id="requests" className="scroll-mt-20 space-y-4"><h2 className="text-lg font-semibold">What the patient asked for</h2>
+          {requests.length === 0 ? <p className="text-base text-slate-600">Nothing is open.</p> : <ul className="divide-y divide-slate-200 border-y border-slate-200">{requests.map((q) => <li key={q.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3"><span className="min-w-0 flex-1 text-base"><span className="block font-semibold">{q.type?.name}</span>{q.note ? <span className="block" data-keep-words>{q.note}</span> : null}<span className="text-slate-600" data-keep-words>{dayWord(q.created_at)}, {clock(q.created_at)}</span></span>{can ? <OneTap action={closeRequest} fields={{ admission_id: s.id, request_id: q.id }}>Done</OneTap> : null}</li>)}</ul>}
+          {can ? <details className={box}><summary className={summary}>The patient needs something</summary><div className="mt-4"><RequestForm key={requests.length} stay={s.id} types={((ty ?? []) as { code: string; name: string }[]).map((t) => ({ value: t.code, label: t.name }))} /></div></details> : null}</section>
+        <section id="complaints" className="scroll-mt-20 space-y-4"><h2 className="text-lg font-semibold">Complaints</h2>
+          {complaints.length === 0 ? <p className="text-base text-slate-600">Nothing is open.</p> : <ul className="space-y-3">{complaints.map((k) => <li key={k.id} className="rounded-lg border border-red-300 p-4"><p className="text-base"><span className="font-semibold">{ABOUT[k.department] ?? k.department}</span>{k.detail ? <span className="block" data-keep-words>{k.detail}</span> : null}<span className="text-slate-600" data-keep-words>{dayWord(k.created_at)}, {clock(k.created_at)}</span></p>{can ? <CloseComplaint stay={s.id} complaint={k.id} /> : null}</li>)}</ul>}
+          {can ? <details className={box}><summary className={summary}>Write down a complaint</summary><div className="mt-4"><ComplaintForm key={complaints.length} stay={s.id} /></div></details> : null}</section>
+      </div>
+      <section id="round" className="min-w-0 scroll-mt-20 space-y-4"><h2 className="text-lg font-semibold">Bedside round</h2>
+        {round ? <p className="text-base"><span data-keep-words>{dayWord(round.done_at)}, {clock(round.done_at)}</span>: {[['Doctor', round.rating_doctor], ['Nursing', round.rating_nursing], ['Room', round.rating_room], ['Food', round.rating_food], ['Bill explained', round.rating_billing]].map(([k, v], i) => <span key={k}>{i ? ', ' : ''}<span>{k}</span> <b className={Number(v) <= 3 ? 'text-red-700' : ''}>{v}</b></span>)}{round.comment ? <span className="block" data-keep-words>{round.comment}</span> : null}</p> : <p className="text-base text-slate-600">No round done yet.</p>}
+        {can ? <details open={!today} className={box}><summary className={summary}>{today ? 'Do another round' : 'Do the round for today'}</summary><div className="mt-4"><RoundForm key={round?.id} stay={s.id} /></div></details> : null}</section>
+    </div>
+  );
+}
+
+function Family({ s, has }: { s: Stay; has: Has }) {
+  const send = has.has('stay.service') || has.has('stay.plan') || has.has('admission.manage');
+  return (
+    <div className="mt-6 space-y-8">
+      <FamilyCard stayId={s.id} canSend={send} home={false} />
+      <VisitorCard stayId={s.id} canIssue={send || has.has('visitor.scan')} inHospital />
+      <Quiet><Link href={`/inpatients/${s.id}/links`} className={quietLink}>QR code for the bedside</Link>{has.has('discharge.work') || has.has('followup.work') || has.has('stay.plan') || has.has('admission.manage') ? <Link href={`/home-care/new?person=${s.person_id}&stay=${s.id}`} className={quietLink}>Arrange care at home</Link> : null}</Quiet>
+    </div>
   );
 }

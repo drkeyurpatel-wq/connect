@@ -48,7 +48,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: {
             <ul className="mt-4 space-y-2">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/inpatients/${r.admission_id}#complaints`} className="block card p-4 hover:border-brand">
+                  <Link href={`/inpatients/${r.admission_id}?tab=needs#complaints`} className="block card p-4 hover:border-brand">
                     <span className="block text-base font-semibold">{DEPARTMENT[r.department] ?? r.department}{r.person ? ` · ${r.person.full_name} (${r.person.health1_id})` : ''}</span>
                     {r.detail ? <span className="block break-words text-sm text-slate-800">{r.detail}</span> : null}
                     <span className="block text-sm text-slate-600">

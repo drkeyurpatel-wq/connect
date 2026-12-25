@@ -1,140 +1,71 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { bigClass, DayPick, fieldClass, OneOf, Picked, Problem, Save } from '@/components/line/pick';
 import { bookCase, cancelCase, caseStep, moveCase, type OtState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
+const LENGTHS: Option[] = [['30', '30 min'], ['60', '1 h'], ['90', '1 h 30'], ['120', '2 h'], ['180', '3 h'], ['240', '4 h']].map(([value, label]) => ({ value, label }));
+const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-1 block text-base font-semibold">{children}</span>;
 
-function Go({ label, tone = 'main' }: { label: string; tone?: 'main' | 'quiet' }) {
-  const { pending } = useFormStatus();
+function Length({ value }: { value: string }) {
+  const [v, set] = useState(value); const [other, setOther] = useState(!LENGTHS.some((l) => l.value === value));
   return (
-    <button type="submit" disabled={pending}
-      className={`min-h-12 w-full rounded-lg px-4 py-2 text-base font-semibold disabled:opacity-60 ${tone === 'main' ? 'bg-brand text-brand-fg' : 'border border-slate-400 bg-white'}`}>
-      {pending ? '…' : label}
-    </button>
+    <div><OneOf label="How long does it take?" options={[...LENGTHS, { value: 'other', label: 'Other' }]} value={other ? 'other' : v} onPick={(x) => { setOther(x === 'other'); if (x !== 'other') set(x); }} />
+      {other ? <label className="mt-2 block sm:w-56"><span className="sr-only">Minutes</span><input type="number" min={10} max={720} step={5} inputMode="numeric" value={v} onChange={(e) => set(e.target.value)} className={fieldClass} aria-label="Minutes" /></label> : null}
+      <input type="hidden" name="duration_minutes" value={v} /></div>
   );
 }
-function Problem({ state }: { state: OtState }) {
-  return state.error ? <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null;
-}
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>;
-}
 
-/** One tap of the case clock. When the case is starting late, the reason is asked with the tap. */
-export function StepForm({ bookingId, step, label, tone, reasons }: { bookingId: string; step: string; label: string; tone: 'main' | 'quiet'; reasons?: Option[] }) {
-  const [state, action] = useFormState<OtState, FormData>(caseStep, {});
+/** The one step that comes next for a case. A late start asks why; leaving the theatre asks where to. */
+export function NextStep({ id, step, label, reasons, plain }: { id: string; step: string; label: string; reasons?: Option[]; plain?: boolean }) {
+  const [state, action] = useFormState<OtState, FormData>(caseStep, {}); const [why, setWhy] = useState(''); const [to, setTo] = useState('');
   return (
-    <form action={action} className="space-y-2">
-      <input type="hidden" name="booking_id" value={bookingId} />
-      <input type="hidden" name="step" value={step} />
-      {reasons ? (
-        <Field label="This case is starting late. Why?">
-          <select name="reason_code" required defaultValue="" className={control}>
-            <option value="" disabled>Pick the reason</option>
-            {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-        </Field>
-      ) : null}
-      <Go label={label} tone={tone} />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="booking_id" value={id} /><input type="hidden" name="step" value={step} />
+      {reasons ? <OneOf name="reason_code" label="It starts late. Why?" options={reasons} value={why} onPick={setWhy} /> : null}
+      {step === 'out' ? <OneOf name="out_to" label="Where does the patient go?" options={[{ value: 'recovery', label: 'Recovery' }, { value: 'icu', label: 'ICU' }, { value: 'ward', label: 'Ward' }]} value={to} onPick={setTo} /> : null}
+      <Problem error={state.error} />
+      <Save kind={plain ? 'plain' : 'main'} wide>{label}</Save>
     </form>
   );
 }
 
-export function OutForm({ bookingId }: { bookingId: string }) {
-  const [state, action] = useFormState<OtState, FormData>(caseStep, {});
+/** Before the operation: another time, or not at all. */
+export function ChangeCase({ id, day, time, minutes, reasons }: { id: string; day: string; time: string; minutes: number; reasons: Option[] }) {
+  const [what, setWhat] = useState<'' | 'move' | 'cancel'>(''); const [why, setWhy] = useState('');
+  const [state, action] = useFormState<OtState, FormData>(async (before, form) => { const r = await (form.get('what') === 'move' ? moveCase : cancelCase)(before, form); if (!r.error) setWhat(''); return r; }, {});
+  if (what === '') return <div className="grid gap-2.5 sm:grid-cols-2"><button type="button" onClick={() => setWhat('move')} className={bigClass}>Move to another time</button><button type="button" onClick={() => setWhat('cancel')} className={bigClass}>Cancel the operation</button></div>;
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="booking_id" value={bookingId} />
-      <input type="hidden" name="step" value="out" />
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">Where is the patient going?</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {[['recovery', 'Recovery'], ['icu', 'ICU'], ['ward', 'Ward']].map(([value, label]) => (
-            <label key={value} className="relative block cursor-pointer">
-              <input type="radio" name="out_to" value={value} required className="peer sr-only" />
-              <span className="flex min-h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-base peer-checked:border-brand peer-checked:bg-teal-50 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-brand">{label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Go label="Patient out of theatre" />
-      <Problem state={state} />
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="booking_id" value={id} /><input type="hidden" name="what" value={what} />
+      <Picked label={what === 'move' ? 'Move to another time' : 'Cancel the operation'} onChange={() => setWhat('')} />
+      {what === 'move' ? <><DayPick name="date" label="Which day?" value={day} /><label className="block sm:w-56"><Label>Start time</Label><input type="time" name="time" required defaultValue={time} className={fieldClass} /></label><Length value={String(minutes)} /></>
+        : <><OneOf name="reason_code" label="Why?" options={reasons} value={why} onPick={setWhy} /><p className="text-base text-slate-600">The counsellor is asked to fix a new date and to tell the patient.</p></>}
+      <Problem error={state.error} />
+      <Save>{what === 'move' ? 'Save the new time' : 'Cancel the operation'}</Save>
     </form>
   );
 }
 
-export function CancelForm({ bookingId, reasons }: { bookingId: string; reasons: Option[] }) {
-  const [state, action] = useFormState<OtState, FormData>(cancelCase, {});
+export function BookForm({ patients, theatres, preset }: { patients: (Option & { what: string })[]; theatres: Option[]; preset: string }) {
+  const [state, action] = useFormState<OtState, FormData>(bookCase, {}); const v = state.values ?? {};
+  const [who, setWho] = useState(v.patient ?? preset); const [theatre, setTheatre] = useState(v.theatre_id ?? (theatres.length === 1 ? theatres[0].value : '')); const [implant, setImplant] = useState(v.implant ?? '');
+  const known = patients.find((p) => p.value === who)?.what ?? '';
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="booking_id" value={bookingId} />
-      <Field label="Why is the case cancelled?">
-        <select name="reason_code" required defaultValue="" className={control}>
-          <option value="" disabled>Pick the reason</option>
-          {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
-      </Field>
-      <Go label="Cancel this case" tone="quiet" />
-      <Problem state={state} />
-    </form>
-  );
-}
-
-export function MoveForm({ bookingId, date, time, minutes, minDate }: { bookingId: string; date: string; time: string; minutes: number; minDate: string }) {
-  const [state, action] = useFormState<OtState, FormData>(moveCase, {});
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="booking_id" value={bookingId} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Day"><input type="date" name="date" required min={minDate} defaultValue={date} className={control} /></Field>
-        <Field label="Start time"><input type="time" name="time" required defaultValue={time} className={control} /></Field>
-      </div>
-      <Field label="Length in minutes"><input type="number" name="duration_minutes" required min={10} max={720} step={5} defaultValue={minutes} inputMode="numeric" className={control} /></Field>
-      <Go label="Move the case" tone="quiet" />
-      <Problem state={state} />
-      {state.saved ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Case moved.</p> : null}
-    </form>
-  );
-}
-
-export function BookForm({ patients, theatres, today, preset }: { patients: Option[]; theatres: Option[]; today: string; preset: string }) {
-  const [state, action] = useFormState<OtState, FormData>(bookCase, {});
-  const v = state.values ?? {};
-  return (
-    <form action={action} className="mt-4 space-y-4 card p-4">
-      <Field label="Patient">
-        <select name="patient" required defaultValue={v.patient ?? preset} className={control}>
-          <option value="" disabled>Pick the patient</option>
-          {patients.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Procedure"><input name="procedure_text" required minLength={2} maxLength={200} defaultValue={v.procedure_text ?? ''} className={control} /></Field>
-      <Field label="Theatre or cath lab">
-        <select name="theatre_id" required defaultValue={v.theatre_id ?? ''} className={control}>
-          <option value="" disabled>Pick one</option>
-          {theatres.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Day"><input type="date" name="date" required min={today} defaultValue={v.date ?? today} className={control} /></Field>
-        <Field label="Start time"><input type="time" name="time" required defaultValue={v.time ?? ''} className={control} /></Field>
-      </div>
-      <Field label="Length in minutes"><input type="number" name="duration_minutes" required min={10} max={720} step={5} defaultValue={v.duration_minutes ?? '60'} inputMode="numeric" className={control} /></Field>
-      <Field label="Anaesthetist (optional)"><input name="anaesthetist" maxLength={120} defaultValue={v.anaesthetist ?? ''} className={control} /></Field>
-      <Field label="Special equipment (optional)"><input name="equipment" maxLength={200} defaultValue={v.equipment ?? ''} placeholder="Robot, C-arm, microscope" className={control} /></Field>
-      <Field label="Implant or special items">
-        <select name="implant" defaultValue={v.implant ?? ''} className={control}>
-          <option value="">Not needed</option><option value="yes">Needed and confirmed with stores</option><option value="no">Needed, not confirmed yet</option>
-        </select>
-      </Field>
-      <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input type="checkbox" name="is_emergency" className="h-5 w-5" /> Emergency case (book even if the theatre or surgeon already has a case)
-      </label>
-      <Go label="Book the slot" />
-      <Problem state={state} />
+    <form action={action} className="mt-5 max-w-2xl space-y-6">
+      <label className="block"><Label>Patient</Label><select name="patient" required value={who} onChange={(e) => setWho(e.target.value)} className={fieldClass} data-keep-words><option value="" disabled>-</option>{patients.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
+      <label className="block"><Label>Operation</Label><input key={known} name="procedure_text" required minLength={2} maxLength={200} defaultValue={v.procedure_text || known} autoComplete="off" className={fieldClass} /></label>
+      <OneOf name="theatre_id" label="Which theatre?" options={theatres} value={theatre} onPick={setTheatre} />
+      <DayPick name="date" label="Which day?" value={v.date ?? ''} />
+      <label className="block sm:w-56"><Label>Start time</Label><input type="time" name="time" required defaultValue={v.time ?? ''} className={fieldClass} /></label>
+      <Length value={v.duration_minutes || '60'} />
+      <OneOf name="implant" label="Implant or special items" options={[{ value: '', label: 'Not needed' }, { value: 'yes', label: 'Needed, stores confirmed' }, { value: 'no', label: 'Needed, not confirmed yet' }]} value={implant} onPick={setImplant} />
+      <div className="grid gap-4 sm:grid-cols-2"><label className="block"><Label>Anaesthetist</Label><input name="anaesthetist" maxLength={120} defaultValue={v.anaesthetist ?? ''} autoComplete="off" className={fieldClass} /></label><label className="block"><Label>Special equipment</Label><input name="equipment" maxLength={200} defaultValue={v.equipment ?? ''} autoComplete="off" className={fieldClass} /></label></div>
+      <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="is_emergency" className="h-6 w-6" /><span>Emergency: book it even if the theatre or surgeon is taken</span></label>
+      <Problem error={state.error} />
+      <Save wide>Book the operation</Save>
     </form>
   );
 }
