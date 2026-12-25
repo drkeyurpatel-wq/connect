@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation';
-import { HospitalNow } from '@/components/line/HospitalNow';
+import { Command } from '@/components/hq/Command';
+import type { SearchParams } from '@/components/hq/QueuePage';
+import { hospitalPicked } from '@/lib/hospital';
 import { requireStaff } from '@/lib/staff';
-import { showOf } from '@/lib/work';
 
-/** Hospital now, for people whose home screen is their own list. */
-export default async function RoadPage({ searchParams }: { searchParams: { stop?: string; show?: string } }) {
+/** The command centre for desks whose home is their own queue, and on the wall screen (?wall=1), where no patient is named. */
+export default async function RoadPage({ searchParams }: { searchParams: SearchParams }) {
   const { role, permissions } = await requireStaff();
   if (!permissions.has('line.view')) notFound();
-  return <HospitalNow role={role} stop={searchParams.stop ?? null} show={showOf(searchParams.show)} base="/road" />;
+  const h = await hospitalPicked(role);
+  return <Command centre={h.id} name={h.name} money={permissions.has('financial.view') && searchParams.wall !== '1'} wall={searchParams.wall === '1'} />;
 }

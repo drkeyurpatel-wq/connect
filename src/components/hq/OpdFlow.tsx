@@ -1,0 +1,64 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { ListChecks, Search, Stethoscope, UserRoundPlus } from 'lucide-react';
+import Link from '@/components/shared/Link';
+import { clock } from '@/lib/due';
+import { place, plain, sexAge } from '@/lib/line';
+import { useLive, useOpen } from './live';
+import { Side } from './Side';
+import { StepForm } from './StepBox';
+import { btn, Chip, cx, Panel, PanelHead } from './ui';
+
+type Visit = { id: string; pid: string; token: number; name: string; age?: number; sex?: string; s: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; at: string; pr?: number; plan?: number; blank?: boolean };
+type Doc = { id: string; name: string; speciality: string | null; centre_id: string; centre: string; visits: Visit[]; gone: number; to_come: number; missed: number; next: string | null; each: number | null };
+type Due = { id: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; at: string; doctor: string | null; type: string | null; video: boolean; confirmed: boolean; late: boolean; centre: string };
+export type OpdData = { at: string; numbers: { waiting: number; with_doctor: number; leaving: number; seen: number; gone: number; to_come: number; late_to_come: number; wait: number | null; longest: number | null }; doctors: Doc[]; expected: Due[]; can: { manage: boolean; own: boolean } };
+
+const mins = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+/** A patient as a chip: the token, the name, and how long they have been where they are. */
+function Token({ v, on, onOpen, soon = 20, late = 45 }: { v: Visit; on: boolean; onOpen: (id: string) => void; soon?: number; late?: number }) {
+  const m = mins(v.at); const wait = v.s === 'waiting' || v.s === 'vitals_done'; const bad = (wait && m >= late) || v.blank; const warn = (wait && m >= soon) || Boolean(v.plan);
+  return (
+    <button type="button" onClick={() => onOpen(`opd:${v.id}`)} aria-pressed={on} title={`${v.name}, ${sexAge(v.age, v.sex)}`} className={cx('flex h-9 max-w-[11.5rem] items-center gap-1.5 rounded-md border pl-1 pr-2 text-left lg:h-8', on ? 'border-brand bg-teal-50 ring-1 ring-brand' : bad ? 'border-red-300 bg-red-50 hover:border-red-600' : warn ? 'border-amber-300 bg-amber-50 hover:border-amber-600' : 'border-line bg-white hover:border-brand')}>
+      <span className={cx('grid h-6 min-w-[24px] place-items-center rounded px-1 text-xs font-bold tabular-nums', v.pr ? 'bg-brand text-white' : 'bg-slate-100 text-slate-900')} data-keep-words>{v.token}</span><span className="min-w-0 truncate text-xs font-medium" data-keep-words>{v.name}</span><span className={cx('shrink-0 text-tiny tabular-nums', bad ? 'font-semibold text-red-700' : warn ? 'font-semibold text-amber-800' : 'text-slate-500')} data-keep-words suppressHydrationWarning>{m}m</span></button>
+  );
+}
+
+/** The OPD as it flows: a row for every doctor, from the patients still to come to those who have left. */
+export function OpdFlow({ first, centre, open: openAt, canList }: { first: OpdData; centre: string | null; open: string | null; canList: boolean }) {
+  const { data: d, load, stale } = useLive<OpdData>(`/api/board?what=opd${centre ? `&centre=${centre}` : ''}`, first, 20); const [open, setOpen] = useOpen(openAt); const [q, setQ] = useState(''); const n = d.numbers; const network = !centre && new Set(d.doctors.map((x) => x.centre_id)).size > 1; const low = q.trim().toLowerCase();
+  const docs = useMemo(() => (low ? d.doctors.filter((x) => `${x.name} ${x.speciality ?? ''} ${x.visits.map((v) => `${v.name} ${v.token}`).join(' ')}`.toLowerCase().includes(low)) : d.doctors), [d.doctors, low]); const due = useMemo(() => d.expected.filter((x) => !low || `${x.name} ${x.doctor ?? ''} ${x.h1}`.toLowerCase().includes(low)), [d.expected, low]);
+  const saved = () => { window.dispatchEvent(new Event('h1:changed')); void load(); }; const pick = (id: string) => setOpen(open === id ? null : id);
+  const strip: [string, number | string, string?][] = [['Still to come', n.to_come, n.late_to_come ? `${n.late_to_come} late` : undefined], ['Waiting', n.waiting, n.longest ? `longest ${n.longest} min` : undefined], ['With a doctor', n.with_doctor], ['Before leaving', n.leaving], ['Gone home', n.gone], ['Usual wait', n.wait === null ? '–' : `${n.wait} min`, 'target 25 min']];
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">OPD now</h1><p className="text-grid text-slate-600"><span data-keep-words>{d.doctors.length}</span> <span>doctors</span>, <span data-keep-words>{n.seen}</span> <span>patients seen</span>{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
+        <div className="ml-auto flex flex-wrap gap-2">{canList ? <Link href="/opd?list=1" className={btn()}><ListChecks className="h-4 w-4" aria-hidden /><span>As a list</span></Link> : null}{d.can.manage ? <Link href="/opd/walk-in" className={btn('main')}><UserRoundPlus className="h-4 w-4" aria-hidden /><span>Patient without appointment</span></Link> : null}</div></div>
+      <ul className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-6">{strip.map(([l, v, s]) => <li key={l} className="bg-white px-3 py-1.5"><b className="block text-num font-semibold tabular-nums" data-keep-words>{v}</b><span className="block truncate text-xs text-slate-600">{l}</span><span className={cx('block truncate text-tiny', s && /late|longest [4-9]\d|longest \d{3}/.test(s) ? 'font-medium text-red-700' : 'text-slate-500')}>{s ?? '\u00a0'}</span></li>)}</ul>
+
+      <div className={cx('mt-3 grid items-start gap-3', open ? 'xl:grid-cols-[minmax(0,1fr)_372px]' : 'xl:grid-cols-[minmax(0,1fr)_330px]')}>
+        <Panel>
+          <div className="flex items-center gap-3 border-b border-line px-3 py-2"><label className="flex h-10 w-full items-center gap-1.5 rounded-md border border-slate-300 px-2 focus-within:border-brand sm:w-64 lg:h-8"><Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Patient, token or doctor" aria-label="Patient, token or doctor" className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:!shadow-none lg:text-grid" /></label><span className="hidden text-xs text-slate-500 md:block">The number is the token. Amber waits over 20 minutes, red over 45.</span></div>
+          <div className="hidden border-b border-line bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 lg:grid lg:grid-cols-[170px_190px_minmax(0,1fr)_minmax(0,0.55fr)_84px] lg:gap-3"><span>Doctor</span><span>In the room</span><span>Waiting</span><span>Before leaving</span><span className="text-right">To come</span></div>
+          {docs.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">{low ? 'Nobody fits.' : 'No doctor has patients today.'}</p> : <ul className="divide-y divide-line">{docs.map((x) => {
+            const inn = x.visits.filter((v) => v.s === 'in_consult'); const wait = x.visits.filter((v) => v.s === 'waiting' || v.s === 'vitals_done'); const leave = x.visits.filter((v) => v.s === 'consult_done');
+            return (
+              <li key={x.id + x.centre_id} className="grid gap-2 px-3 py-2 lg:grid-cols-[170px_190px_minmax(0,1fr)_minmax(0,0.55fr)_84px] lg:items-center lg:gap-3">
+                <span className="flex items-baseline gap-2 lg:block"><span className="block truncate text-grid font-semibold" data-keep-words>{plain(x.name)}</span><span className="block truncate text-xs text-slate-500"><span>{x.speciality}</span>{network ? <span data-keep-words>, {place(x.centre)}</span> : null}</span></span>
+                <span className="flex flex-wrap items-center gap-1.5">{inn.length > 0 ? inn.map((v) => <Token key={v.id} v={v} on={open === `opd:${v.id}`} onOpen={pick} />) : wait.length > 0 ? <Chip tone="warn">Free, {wait.length} waiting</Chip> : <span className="text-xs text-slate-400">Free</span>}</span>
+                <span className="flex flex-wrap items-center gap-1.5">{wait.length > 0 ? wait.map((v) => <Token key={v.id} v={v} on={open === `opd:${v.id}`} onOpen={pick} />) : <span className="hidden text-xs text-slate-400 lg:block">Nobody</span>}</span>
+                <span className="flex flex-wrap items-center gap-1.5">{leave.map((v) => <Token key={v.id} v={v} on={open === `opd:${v.id}`} onOpen={pick} />)}</span>
+                <span className="text-xs text-slate-600 lg:text-right"><b className="text-grid font-semibold text-slate-900" data-keep-words>{x.to_come}</b><span className="lg:hidden"> <span>to come</span></span>{x.next ? <span className="lg:block" data-keep-words> {clock(x.next)}</span> : null}<span className="ml-2 text-tiny text-slate-500 lg:ml-0 lg:block"><span data-keep-words>{x.gone}</span> <span>gone</span></span></span>
+              </li>);
+          })}</ul>}
+        </Panel>
+        {open ? <Side key={open} id={open} row={null} run={false} onClose={() => setOpen(null)} onSaved={saved} onSkip={() => setOpen(null)} /> : (
+          <Panel><PanelHead title="Still to come" note={<span data-keep-words>{due.length}</span>} />
+            {due.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nobody else is expected today.</p> : <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto">{due.slice(0, 120).map((a) => (
+              <li key={a.id} className={cx('flex items-center gap-2 px-3 py-1.5', a.late && 'shadow-[inset_3px_0_0_#d97706]')}><button type="button" onClick={() => pick(`appointment:${a.id}`)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left"><span className={cx('w-[58px] shrink-0 text-xs tabular-nums', a.late ? 'font-semibold text-amber-800' : 'text-slate-600')} data-keep-words>{clock(a.at)}</span><span className="min-w-0"><span className="block truncate text-grid font-semibold" data-keep-words>{a.name} <span className="text-tiny font-normal text-slate-500">{sexAge(a.age, a.sex)}</span></span><span className="block truncate text-xs text-slate-600" data-keep-words>{plain(a.doctor)}{network ? `, ${place(a.centre)}` : ''}</span></span></button>
+                {a.video ? <Chip tone="none"><Stethoscope className="h-3 w-3" aria-hidden /><span>Video</span></Chip> : d.can.manage ? <StepForm what="check_in" id={a.id} fields={{}} onDone={saved}>Check in</StepForm> : a.confirmed ? <span className="text-xs text-teal-800">Confirmed</span> : null}</li>))}</ul>}</Panel>)}
+      </div>
+    </div>
+  );
+}

@@ -17,7 +17,16 @@ const config: Config = {
         line: '#e2e8ea',
         ground: '#f3f6f6',
       },
-      fontSize: { tiny: ['11px', '15px'], grid: ['13px', '18px'] },
+      // Fixed sizes for the dense work screens.
+      fontSize: {
+        tiny: ['11px', '15px'], grid: ['13px', '18px'], head: ['14px', '20px'], name: ['16px', '22px'], num: ['18px', '24px'],
+        // The everyday sizes follow the device: roomy on a phone, dense on a computer (see .dense in globals.css).
+        sm: ['var(--t-sm)', 'var(--l-sm)'], base: ['var(--t-base)', 'var(--l-base)'], lg: ['var(--t-lg)', 'var(--l-lg)'], '2xl': ['var(--t-2xl)', 'var(--l-2xl)'],
+      },
+      height: { 11: 'var(--tap-11)', 12: 'var(--tap-12)', 14: 'var(--tap-14)' },
+      minHeight: { 11: 'var(--tap-11)', 12: 'var(--tap-12)', 14: 'var(--tap-14)' },
+      width: { 11: 'var(--tap-11)', 12: 'var(--tap-12)', 14: 'var(--tap-14)' },
+      minWidth: { 11: 'var(--tap-11)', 12: 'var(--tap-12)', 14: 'var(--tap-14)' },
     },
   },
   plugins: [],

@@ -1,0 +1,41 @@
+import { ArrowLeft } from 'lucide-react';
+import Link from '@/components/shared/Link';
+import { cx, Panel } from './ui';
+
+export type TCol<R> = { key: string; label: string; w?: number; right?: boolean; cell: (r: R) => React.ReactNode };
+/**
+ * A plain table for finished work and comparisons: the look of the queue without its machinery. The first cell carries the link, so the
+ * whole row can be pressed. On a phone each row becomes a short card with the names of the columns.
+ */
+export function Table<R extends { id: string }>({ id, cols, rows, href, none }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string }) {
+  if (rows.length === 0) return <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">{none}</p></Panel>;
+  return (
+    <Panel className="mt-3 overflow-hidden">
+      <table className="block w-full border-collapse text-left text-grid md:table">
+        <thead className="hidden md:table-header-group"><tr className="border-b border-line bg-slate-50 text-xs text-slate-600">{cols.map((c) => <th key={c.key} style={c.w ? { width: c.w } : undefined} className={cx('h-8 px-3 font-medium', c.right && 'text-right')}>{c.label}</th>)}</tr></thead>
+        <tbody id={id} className="block md:table-row-group">{rows.map((r) => {
+          const to = href?.(r) ?? null;
+          return (
+            <tr key={r.id} className="relative block border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => (
+              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === 0 ? 'block' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:text-right')}>
+                {i > 0 ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{i === 0 && to ? <Link href={to} className="after:absolute after:inset-0">{c.cell(r)}</Link> : <span className="min-w-0 text-right md:contents">{c.cell(r)}</span>}</td>))}</tr>);
+        })}</tbody>
+      </table>
+    </Panel>
+  );
+}
+
+/** The top of a page that belongs to a queue: the way back, the name, and the tools of the page. */
+export function SubHead({ back, backTo, title, note, children }: { back: string; backTo: string; title: string; note?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <header>
+      <Link href={backTo} className="inline-flex min-h-8 items-center gap-1 text-grid font-medium text-teal-800 hover:underline"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /><span>{back}</span></Link>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{note ? <p className="text-grid text-slate-600">{note}</p> : null}{children ? <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div> : null}</div>
+    </header>
+  );
+}
+
+/** Patient in two lines, as in the queue. */
+export function PatientCell({ name, h1, age }: { name: string; h1: string; age?: string }) {
+  return <span className="block" data-keep-words><b className="font-semibold">{name}</b> {age ? <span className="text-xs text-slate-500">{age}</span> : null}<span className="block text-xs text-slate-500">{h1}</span></span>;
+}

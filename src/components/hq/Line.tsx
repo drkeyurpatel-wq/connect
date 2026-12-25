@@ -8,6 +8,9 @@ import { cx } from './ui';
  */
 export type Station = { key: string; label: string; n: number; late: number; href?: string; /** Share of patients lost before the next stop, in per cent, and what is acceptable. */ loss?: number; allow?: number };
 
+/** Some late work is normal in a hospital. A stop turns red when more than a third of its patients are late. */
+export const isHot = (s: { n: number; late: number }) => s.late >= 3 && s.late * 3 > s.n;
+
 const H = 158; const MID = 60;
 
 /** The network line: as thick as the number of patients on it, with the patients who are lost on the way running off below. */
@@ -30,13 +33,13 @@ export function NetworkLine({ stations, on }: { stations: Station[]; on?: string
       </svg>
       <ol className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {stations.map((s) => {
-          const inner = (
+          const hot = isHot(s); const inner = (
             <>
               <span className={cx('absolute inset-x-0 top-1 truncate text-center text-xs', on === s.key ? 'font-semibold text-white' : 'text-teal-100/90 group-hover:text-white')}>{s.label}</span>
-              <span className={cx('absolute left-1/2 grid h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px]', on === s.key ? 'border-white bg-brand' : s.late > 0 ? 'border-white bg-ink-900' : 'border-white bg-teal-500')} style={{ top: MID }}>{s.late > 0 ? <span className="h-2 w-2 rounded-full bg-red-400" /> : null}</span>
+              <span className={cx('absolute left-1/2 grid h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px]', on === s.key ? 'border-white bg-brand' : hot ? 'border-white bg-ink-900' : 'border-white bg-teal-500')} style={{ top: MID }}>{hot ? <span className="h-2 w-2 rounded-full bg-red-400" /> : null}</span>
               <span className="absolute inset-x-0 text-center" style={{ top: MID + 22 }}>
                 <span className="block text-xl font-semibold leading-6 tracking-tight text-white tabular-nums">{s.n.toLocaleString('en-IN')}</span>
-                <span className={cx('block text-xs tabular-nums', s.late > 0 ? 'font-medium text-red-300' : 'text-teal-200/70')}>{s.late > 0 ? `${s.late.toLocaleString('en-IN')} late` : 'on time'}</span>
+                <span className={cx('block text-xs tabular-nums', hot ? 'font-medium text-red-300' : 'text-teal-200/80')}>{s.late > 0 ? `${s.late.toLocaleString('en-IN')} late` : 'on time'}</span>
               </span>
             </>
           );

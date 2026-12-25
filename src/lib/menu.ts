@@ -2,6 +2,8 @@
  * Every staff screen in one list, and the short menu each role gets. A role sees three to five screens; everything else the
  * person may open is on the More page, with a line saying what it is for. A new department adds a row here.
  */
+import { STOPS, type StopKey } from './line';
+
 type Has = (permission: string) => boolean;
 export type AreaKey = 'patients' | 'before' | 'stay' | 'after' | 'growth' | 'numbers';
 export type Screen = { key: string; href: string; label: string; help: string; area: AreaKey; icon: string; show: (has: Has, role: string | null) => boolean };
@@ -126,4 +128,40 @@ export function menuFor(role: string | null, has: Has, isDoctor: boolean): Menu 
   const shown = new Set(main.map((m) => m.key));
   const more = AREAS.map((a) => ({ ...a, screens: SCREENS.filter((s) => s.area === a.key && !shown.has(s.key) && s.show(has, role)) })).filter((a) => a.screens.length > 0);
   return { main, more };
+}
+
+export type NavItem = { key: string; href: string; label: string; icon: string; /** A stop on the patient's line. */ stop?: boolean; also?: string };
+export type NavGroup = { key: string; label: string | null; items: NavItem[] };
+
+/** The stops of the line each desk works on. Managers and coordinators see the whole line. */
+const LINE_FOR: Record<string, StopKey[]> = {
+  call_centre_agent: ['enquiry', 'appointment'], call_centre_head: ['enquiry', 'appointment'], marketing_head: ['enquiry', 'appointment'], front_desk: ['appointment', 'opd', 'tests'],
+  consultant: ['opd', 'tests', 'surgery', 'bed', 'theatre', 'home', 'followup'], counsellor: ['surgery', 'insurance', 'theatre'], cashless_desk: ['surgery', 'insurance', 'home'], billing: ['insurance', 'home'],
+  admission_desk: ['surgery', 'bed', 'home'], room_coordinator: ['bed', 'theatre', 'home'], nursing_incharge: ['tests', 'bed', 'theatre', 'home', 'followup'], ot_coordinator: ['surgery', 'bed', 'theatre'], diagnostics_desk: ['tests'], pharmacy: ['home'],
+  followup_desk: ['home', 'followup'], security: [],
+};
+const SCREEN_OF: Record<StopKey, string> = { enquiry: 'leads', appointment: 'appointments', opd: 'opd', tests: 'tests', surgery: 'surgery', insurance: 'insurance', bed: 'beds', theatre: 'theatre', home: 'discharge', followup: 'followups' };
+/** Desks that work with the patients in the beds, not with the beds. */
+const PATIENTS_FIRST = new Set(['consultant', 'nursing_incharge', 'medical_director']);
+const TOOLS: Record<string, string[]> = {
+  call_centre_agent: ['inbox', 'knowledge', 'packages'], call_centre_head: ['calls', 'inbox', 'knowledge', 'leaks'], front_desk: ['healthchecks', 'daycare', 'packages', 'visitors'], counsellor: ['packages', 'knowledge'], cashless_desk: ['packages'], consultant: ['opinions', 'cockpit'],
+  admission_desk: ['arrivals', 'visitors'], room_coordinator: ['arrivals'], nursing_incharge: ['rounds', 'complaints'], patient_coordinator: ['homecare', 'complaints', 'grievances', 'opinions'], followup_desk: ['homecare', 'surveys'], marketing_head: ['marketing', 'network', 'camps', 'leaks', 'events'],
+  ot_coordinator: ['arrivals'], diagnostics_desk: ['healthchecks'], billing: ['packages'], app_admin: ['settings', 'board', 'reports'],
+};
+const BOSS = new Set(['cmd', 'unit_head', 'medical_director', 'team_lead']);
+
+/** The menu in its groups: where the person starts, the line of the patient, and the tools of the desk. Everything else is under All screens. */
+export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGroup[] {
+  const home = homeOf(role, isDoctor); const screen = (key: string) => { const s = SCREENS.find((x) => x.key === key); return s && s.show(has, role) ? s : null; }; const boss = Boolean(role && BOSS.has(role));
+  const top: NavItem[] = home === 'road' ? [{ key: 'command', href: '/', also: '/road', label: 'Command centre', icon: 'cockpit' }, { key: 'work', href: '/work', label: 'My queue', icon: 'work' }]
+    : home === 'day' ? [{ key: 'day', href: '/', label: 'My day', icon: 'day' }, { key: 'work', href: '/work', label: 'My queue', icon: 'work' }] : home === 'visitors' ? [{ key: 'visitors', href: '/', also: '/visitors', label: 'Visitor gate', icon: 'visitors' }] : [{ key: 'work', href: '/', also: '/work', label: 'My queue', icon: 'work' }];
+  if (home === 'work' && screen('road')) top.push({ key: 'command', href: '/road', label: 'Command centre', icon: 'cockpit' });
+  if (screen('slipping')) top.push({ key: 'slipping', href: '/slipping', label: 'Not followed up', icon: 'slipping' });
+  const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))
+    .map((s): NavItem => (s.key === 'bed' ? { key: 'bed', href: role && PATIENTS_FIRST.has(role) ? '/inpatients' : '/beds', also: role && PATIENTS_FIRST.has(role) ? '/beds' : '/inpatients', label: role && PATIENTS_FIRST.has(role) ? 'In bed' : 'Beds', icon: s.icon, stop: true } : { key: s.key, href: s.href, label: s.label, icon: s.icon, stop: true }));
+  const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, label: s.label, icon: s.icon }));
+  const groups: NavGroup[] = [{ key: 'top', label: null, items: top }, { key: 'line', label: 'Patient line', items: line }];
+  if (boss) groups.push({ key: 'numbers', label: 'Insight', items: pick(['leaks', 'huddle', 'cockpit', 'reports']) }, { key: 'growth', label: 'Growth and set-up', items: pick(['marketing', 'network', 'grievances', 'settings']) });
+  else if (role && TOOLS[role]) groups.push({ key: 'tools', label: 'Tools', items: pick(TOOLS[role]) });
+  return groups.filter((g) => g.items.length > 0);
 }

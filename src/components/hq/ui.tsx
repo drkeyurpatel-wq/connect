@@ -16,7 +16,7 @@ export function PanelHead({ title, note, children, icon: Icon, tone }: { title: 
   return (
     <header className={cx('flex min-h-10 items-center gap-2 border-b border-line px-3 py-1.5', tone === 'ai' && 'rounded-t-lg border-ai-100 bg-ai-50')}>
       {Icon ? <Icon className={cx('h-4 w-4 shrink-0', tone === 'ai' ? 'text-ai-700' : 'text-slate-500')} aria-hidden /> : null}
-      <h2 className={cx('whitespace-nowrap text-sm font-semibold', tone === 'ai' && 'text-ai-800')}>{title}</h2>
+      <h2 className={cx('whitespace-nowrap text-head font-semibold', tone === 'ai' && 'text-ai-800')}>{title}</h2>
       {note ? <span className="min-w-0 truncate text-xs text-slate-500">{note}</span> : null}
       {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
     </header>
@@ -55,9 +55,9 @@ const FACE = ['bg-teal-100 text-teal-900', 'bg-sky-100 text-sky-900', 'bg-amber-
 export const initialsOf = (name: string) => name.replace(/^(dr|mr|mrs|ms|smt|shri)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 export function Face({ name, size = 'sm' }: { name: string; size?: 'xs' | 'sm' | 'lg' }) {
   const n = Array.from(name).reduce((a, c) => a + c.charCodeAt(0), 0);
-  return <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full font-semibold', FACE[n % FACE.length], size === 'lg' ? 'h-14 w-14 text-xl' : size === 'sm' ? 'h-7 w-7 text-tiny' : 'h-5 w-5 text-[9px]')}>{initialsOf(name)}</span>;
+  return <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full font-semibold', FACE[n % FACE.length], size === 'lg' ? 'h-[46px] w-[46px] text-name' : size === 'sm' ? 'h-7 w-7 text-tiny' : 'h-5 w-5 text-[9px]')}>{initialsOf(name)}</span>;
 }
 
 const BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-offset-1 disabled:opacity-50';
-export const btn = (kind: 'main' | 'plain' | 'quiet' | 'ai' = 'plain', size: 'sm' | 'md' = 'sm') => cx(BTN, size === 'sm' ? 'h-8 px-2.5 text-grid' : 'h-10 px-3.5 text-sm',
+export const btn = (kind: 'main' | 'plain' | 'quiet' | 'ai' = 'plain', size: 'sm' | 'md' = 'sm') => cx(BTN, size === 'sm' ? 'h-8 px-2.5 text-grid' : 'h-10 px-3.5 text-head',
   kind === 'main' && 'bg-brand text-white hover:bg-teal-800', kind === 'plain' && 'border border-slate-300 bg-white text-slate-800 hover:border-brand hover:bg-teal-50', kind === 'quiet' && 'text-teal-800 hover:bg-teal-50', kind === 'ai' && 'bg-ai-700 text-white hover:bg-ai-800');

@@ -5,6 +5,18 @@
 :root {
   /* One look for everyone: on a phone set to dark, date and choice boxes would otherwise turn white on white. */
   color-scheme: light;
+  --t-sm: 0.875rem; --l-sm: 1.25rem; --t-base: 1rem; --l-base: 1.5rem; --t-lg: 1.125rem; --l-lg: 1.75rem; --t-2xl: 1.5rem; --l-2xl: 2rem;
+  --tap-11: 2.75rem; --tap-12: 3rem; --tap-14: 3.5rem;
+}
+/*
+ * The same screen serves a nurse's phone and a counsellor's computer. On a phone everything is large enough for a thumb; on a computer
+ * text and controls close up, so that one screen holds a department's work and not ten patients.
+ */
+@media (min-width: 1024px) {
+  .dense {
+    --t-sm: 13px; --l-sm: 18px; --t-base: 14px; --l-base: 20px; --t-lg: 15px; --l-lg: 21px; --t-2xl: 21px; --l-2xl: 28px;
+    --tap-11: 32px; --tap-12: 36px; --tap-14: 40px;
+  }
 }
 
 html, body {
@@ -56,12 +68,11 @@ body {
 @layer components {
   /* A white surface: cards, lists, panels. */
   .card {
-    @apply rounded-xl border border-slate-200 bg-white;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    @apply rounded-lg border border-line bg-white;
   }
   /* The page title on every staff screen. */
   .page-title {
-    @apply break-words text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl;
+    @apply break-words text-xl font-semibold tracking-tight text-slate-900;
   }
   /* Cards on a dashboard rise in one after another, as in the HRMS. */
   .stagger > * {
@@ -78,10 +89,10 @@ body {
    * then the row. The stub turns red when the work is late and amber when it is due soon; the row always says so in words too.
    */
   .slip {
-    @apply flex items-stretch rounded-lg border border-slate-200 bg-white;
+    @apply flex items-stretch rounded-lg border border-line bg-white;
   }
   .slip-stub {
-    @apply relative flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-l-lg border-r-2 border-dashed border-slate-300 bg-teal-50 px-1 text-center text-teal-900 sm:w-20;
+    @apply relative flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-l-lg border-r-2 border-dashed border-slate-300 bg-teal-50 px-1 text-center text-teal-900 sm:w-20 lg:w-16;
   }
   .slip-stub::before,
   .slip-stub::after {

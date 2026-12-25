@@ -1,11 +1,10 @@
 import { redirect } from 'next/navigation';
-import { MyWork } from '@/components/line/MyWork';
+import { QueuePage, type SearchParams } from '@/components/hq/QueuePage';
 import { requireStaff } from '@/lib/staff';
-import { tabOf } from '@/lib/work';
 
-/** My work for people whose home screen is something else: managers and doctors. */
-export default async function WorkPage({ searchParams }: { searchParams: { tab?: string } }) {
+/** The work of the person's own desk, for those whose home is something else: managers and doctors. */
+export default async function WorkPage({ searchParams }: { searchParams: SearchParams }) {
   const { role } = await requireStaff();
   if (!role) redirect('/');
-  return <MyWork role={role} tab={tabOf(searchParams.tab)} base="/work" />;
+  return <QueuePage list="mine" params={searchParams} />;
 }

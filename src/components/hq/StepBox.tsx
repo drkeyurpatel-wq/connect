@@ -1,0 +1,179 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useFormState, useFormStatus } from 'react-dom';
+import { ArrowRight, Check, ClipboardCheck } from 'lucide-react';
+import Link from '@/components/shared/Link';
+import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
+import { stepHere } from '@/app/(staff)/queue-actions';
+import type { DoState } from '@/app/(staff)/do/actions';
+import type { Reason } from '@/lib/answers';
+import { clock, dayWord, dueOf, span } from '@/lib/due';
+import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
+import { btn, Chip, cx } from './ui';
+
+export type FreeBed = { id: string; code: string; ward: string; room: string | null; fits: boolean | null; held: boolean | null };
+/** What the database says can be done for this patient, by the kind of open thing (crm_private.side_more). */
+export type More = {
+  theatre?: { id: string; status: string; start: string; end: string; room: string; late: boolean; implant: boolean | null; emergency: boolean; bed: string | null; today: boolean; can: boolean; reasons: Reason[] | null };
+  stay?: { id: string; status: string; bed: string | null; ward: string | null; accepted: boolean; arrived: string; day: number; goes_on: string | null; plan: string | null; needs: string | null; fit: boolean; can_admit: boolean; can_plan: boolean; can_fit: boolean }; beds?: FreeBed[] | null;
+  home?: { id: string; admission: string; status: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
+  order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
+  visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
+  insurance?: { id: string; status: string; kind: string; asked: number | null; sent_at: string | null; query: string | null; can: boolean };
+  appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
+  case?: { id: string; planned_on: string | null; room: string | null; papers: { total: number; ok: number; late: number } | null; can_arrive: boolean; theatre: 'no' | 'booked' | 'open'; can_theatre: boolean; bed: string | null; can_bed: boolean };
+};
+
+/** A form that does one step and then lets the list move on. */
+function Do({ what, id, children, onDone, className }: { what: string; id: string; children: React.ReactNode; onDone: () => void; className?: string }) {
+  const [state, action] = useFormState<DoState, FormData>(stepHere, {}); const done = useRef(onDone); done.current = onDone;
+  useEffect(() => { if (state.ok) done.current(); }, [state.ok]);
+  return <form action={action} className={className}><input type="hidden" hidden name="do" value={what} /><input type="hidden" hidden name="id" value={id} />{children}{state.error ? <p role="alert" className="mt-1.5 rounded bg-red-50 px-2 py-1.5 text-grid text-red-800">{state.error}</p> : null}</form>;
+}
+function Go({ children, name, value, kind = 'main', wide = true, small }: { children: React.ReactNode; name?: string; value?: string; kind?: 'main' | 'plain'; wide?: boolean; small?: boolean }) {
+  const { pending, data } = useFormStatus(); const me = pending && (!name || data?.get(name) === value);
+  return <button type="submit" name={name} value={value} disabled={pending} className={cx(btn(kind, small ? 'sm' : 'md'), wide && 'w-full', !small && 'max-lg:h-11')}>{me ? 'Saving' : children}</button>;
+}
+const Line = ({ label, children, bad }: { label: string; children: React.ReactNode; bad?: boolean }) => <p className="flex justify-between gap-3 text-grid"><span className="text-slate-600">{label}</span><span className={cx('text-right', bad ? 'font-semibold text-red-700' : 'font-medium')}>{children}</span></p>;
+const Box = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <div className="border-b border-line p-3"><p className="mb-1.5 flex items-center gap-2 text-grid font-semibold"><span>{title}</span>{right ? <span className="ml-auto font-normal">{right}</span> : null}</p>{children}</div>;
+const More = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
+
+/** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
+export function StepBox({ m, onDone }: { m: More; onDone: () => void }) {
+  if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
+  if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
+  if (m.home) return <HomeStep h={m.home} onDone={onDone} />;
+  if (m.order) return <TestStep o={m.order} reasons={m.reasons ?? []} onDone={onDone} />;
+  if (m.visit) return <VisitStep v={m.visit} onDone={onDone} />;
+  if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
+  if (m.insurance) return (
+    <Box title="Insurance request">
+      {m.insurance.query && m.insurance.status === 'query' ? <p className="mb-2 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950"><span className="font-semibold">The insurer asks</span>: <span data-keep-words>{m.insurance.query}</span></p> : null}{m.insurance.sent_at ? <Line label="Sent">{dayWord(m.insurance.sent_at)}, {clock(m.insurance.sent_at)}</Line> : null}
+      {m.insurance.can && m.insurance.status === 'to_send' ? <div className="mt-1"><Do what="insurance_sent" id={m.insurance.id} onDone={onDone}><Go>Mark as sent</Go></Do></div> : null}
+      <Link href={`/cashless/${m.insurance.id}`} className={cx(btn(m.insurance.can && m.insurance.status !== 'to_send' ? 'main' : 'quiet', 'md'), 'mt-2 w-full')}><span>{!m.insurance.can ? 'Open the request' : m.insurance.status === 'query' ? 'Answer the insurer' : m.insurance.status === 'sent' ? 'The answer came' : 'Open the request'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link>
+    </Box>);
+  if (m.case) return <CaseStep c={m.case} onDone={onDone} />;
+  return null;
+}
+
+function TheatreStep({ t, onDone }: { t: NonNullable<More['theatre']>; onDone: () => void }) {
+  const next = otNextSteps(t.status)[0]; const why = next?.step === 'in_ot' && t.late;
+  return (
+    <Box title={t.room} right={<Chip tone={t.late ? 'bad' : t.status === 'booked' ? 'none' : 'good'}>{t.late ? 'Late' : OT_STATUS[t.status]}</Chip>}>
+      <div className="space-y-0.5"><Line label="Booked time">{dayWord(t.start)}, {clock(t.start)}</Line><Line label="Bed" bad={!t.bed}>{t.bed ? <span data-keep-words>{t.bed}</span> : <span>Not admitted yet</span>}</Line>{t.implant !== null ? <Line label="Implant" bad={!t.implant}><span>{t.implant ? 'Here' : 'Not here yet'}</span></Line> : null}{t.emergency ? <Line label="Emergency" bad><span>Yes</span></Line> : null}</div>
+      {t.can && t.today && next ? (
+        <Do what="theatre" id={t.id} onDone={onDone} className="mt-2.5 space-y-2.5">{why ? <ReasonPick reasons={t.reasons ?? []} /> : null}<Go name="step" value={next.step}>{next.label}</Go></Do>
+      ) : t.can && t.today && t.status === 'ended' ? (
+        <Do what="theatre" id={t.id} onDone={onDone} className="mt-2.5"><input type="hidden" hidden name="step" value="out" /><p className="mb-1 text-xs font-medium text-slate-600">Patient out of theatre, to:</p><div className="grid grid-cols-3 gap-1.5">{Object.entries(OUT_TO).map(([k, l]) => <Go key={k} name="to" value={k} kind="plain">{l}</Go>)}</div></Do>) : null}
+      <More href={`/ot/${t.id}`}>{t.can ? 'Time, team and implant' : 'Open the operation'}</More>
+    </Box>
+  );
+}
+
+function StayStep({ s, beds, onDone }: { s: NonNullable<More['stay']>; beds: FreeBed[]; onDone: () => void }) {
+  const [all, setAll] = useState(false); const [plan, setPlan] = useState(false); const best = beds.find((b) => b.held) ?? beds.find((b) => b.fits) ?? null;
+  if (s.status === 'arrived') return (
+    <Box title="Needs a bed" right={<span className="text-xs text-slate-600"><span>here for</span> <span data-keep-words>{span(Date.now() - Date.parse(s.arrived))}</span></span>}>
+      {s.needs ? <Line label="Room asked for">{s.needs}</Line> : null}
+      {!s.can_admit ? null : beds.length === 0 ? <p className="mt-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950">No bed is free. Free one on the bed board first.</p> : (
+        <Do what="give_bed" id={s.id} onDone={onDone} className="mt-2 space-y-2">
+          {best ? <Go name="bed" value={best.id}><span>Admit to</span> <span data-keep-words>{best.code}</span>{best.held ? <span className="font-normal opacity-90">(kept)</span> : null}</Go> : null}
+          {all || !best ? <div className="grid grid-cols-4 gap-1.5">{beds.filter((b) => b.id !== best?.id).map((b) => <Go key={b.id} name="bed" value={b.id} kind="plain" small><span data-keep-words title={`${b.ward}, ${b.room ?? ''}`}>{b.code}</span></Go>)}</div> : beds.length > 1 ? <button type="button" onClick={() => setAll(true)} className={cx(btn('quiet'), 'w-full')}><span>Another bed</span> ({beds.length - 1})</button> : null}
+        </Do>)}
+      <More href="/beds">Bed board</More>
+    </Box>);
+  return (
+    <Box title={s.ward ?? 'In bed'} right={<span className="text-xs text-slate-600"><span>Day</span> <span data-keep-words>{s.day}</span></span>}>
+      <Line label="Bed"><span data-keep-words>{s.bed ?? '–'}</span></Line><Line label="Goes home" bad={!s.goes_on}>{s.goes_on ? dayWord(s.goes_on) : <span>No day fixed</span>}</Line>
+      {s.plan ? <p className="mt-1.5 rounded-md bg-slate-50 px-2.5 py-2 text-grid" data-keep-words>{s.plan}</p> : <p className="mt-1.5 text-grid font-medium text-amber-800">No plan for today</p>}
+      {!s.accepted && s.can_admit ? <Do what="received" id={s.id} onDone={onDone} className="mt-2"><Go>Received in the ward</Go></Do> : null}
+      {plan ? (
+        <Do what="plan" id={s.id} onDone={() => { setPlan(false); onDone(); }} className="mt-2 space-y-2.5"><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Plan for today</span><textarea name="note" required maxLength={500} rows={3} defaultValue={s.plan ?? ''} className={cx(fieldClass, 'py-1.5')} /></label><DayPick label="Goes home on" from="today" value={s.goes_on ?? undefined} /><Go>Save the plan</Go></Do>
+      ) : <div className="mt-2 grid grid-cols-2 gap-1.5">{s.can_plan ? <button type="button" onClick={() => setPlan(true)} className={cx(btn(s.plan ? 'plain' : 'main', 'md'))}>{s.plan ? 'Change the plan' : 'Write the plan'}</button> : null}{s.can_fit && !s.fit ? <Do what="fit" id={s.id} onDone={onDone}><Go kind="plain">Fit to go home</Go></Do> : null}</div>}
+      <More href={`/inpatients/${s.id}`}>Open the stay</More>
+    </Box>
+  );
+}
+
+function HomeStep({ h, onDone }: { h: NonNullable<More['home']>; onDone: () => void }) {
+  const open = h.steps.filter((x) => x.status === 'pending'); const [skip, setSkip] = useState<string | null>(null);
+  if (h.status === 'planned') return <Box title="Goes home soon" right={h.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(h.planned_on)}</span> : null}><p className="text-grid text-slate-600">The desks get their steps when the doctor says the patient is fit to go.</p>{h.can_fit ? <Do what="fit" id={h.admission} onDone={onDone} className="mt-2"><Go>Fit to go home</Go></Do> : null}<More href={`/inpatients/${h.admission}`}>Open the stay</More></Box>;
+  return (
+    <Box title="Going home" right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span data-keep-words>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span data-keep-words>{span(h.target * 60_000)}</span></> : null}</span> : null}>
+      <ul className="-mx-1">{h.steps.map((s) => {
+        const due = s.status === 'pending' && s.started ? dueOf(s.due) : null;
+        return (
+          <li key={s.id} className="rounded px-1 py-1"><div className="flex items-center gap-2 text-grid"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s.status === 'done' ? 'border-brand bg-brand text-white' : s.status === 'skipped' ? 'border-slate-300 bg-slate-200' : due?.tone === 'late' ? 'border-red-600 bg-red-100' : s.started ? 'border-amber-500 bg-amber-100' : 'border-slate-300')} aria-hidden>{s.status === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span>
+            <span className="min-w-0 flex-1"><span className={cx('block truncate', s.status === 'pending' ? 'font-medium' : 'text-slate-500')}>{s.name}</span><span className="block truncate text-tiny text-slate-500">{s.status === 'done' && s.done_at ? <span data-keep-words>{clock(s.done_at)}</span> : s.after ? <><span>waits for</span> <span>{s.after}</span></> : s.desk}{due?.tone === 'late' ? <span className="font-semibold text-red-700">, <span data-keep-words>{due.time}</span> <span>late</span></span> : null}</span></span>
+            {s.status === 'pending' && s.started && h.can ? <><Do what="going" id={s.id} onDone={onDone}><input type="hidden" hidden name="step" value="done" /><Go small wide={false} kind={s.mine ? 'main' : 'plain'}>Done</Go></Do>{s.mine ? <button type="button" onClick={() => setSkip(skip === s.id ? null : s.id)} className="text-tiny text-slate-500 underline underline-offset-2">Not needed</button> : null}</> : null}</div>
+            {skip === s.id ? <Do what="going" id={s.id} onDone={() => { setSkip(null); onDone(); }} className="mt-1.5 flex gap-1.5 pl-6"><input type="hidden" hidden name="step" value="skipped" /><input name="note" required maxLength={300} placeholder="Why is it not needed?" aria-label="Why is it not needed?" className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-grid" /><Go small wide={false} kind="plain">Save</Go></Do> : null}
+          </li>);
+      })}</ul>
+      {open.length === 0 && h.can ? <Do what="left" id={h.id} onDone={onDone} className="mt-2"><Go>Patient has left</Go></Do> : null}
+      <More href={`/discharge/${h.id}`}>Open the discharge</More>
+    </Box>
+  );
+}
+
+const SEEN: [string, string, string][] = [['fine', 'All fine', 'The desk tells the patient.'], ['come_back', 'Come back to me', 'The call centre books the visit.'], ['surgery', 'Needs an operation', 'A counsellor takes the patient from here.'], ['call_now', 'Speak to them today', 'The desk calls the patient now.']];
+function TestStep({ o, reasons, onDone }: { o: NonNullable<More['order']>; reasons: Reason[]; onDone: () => void }) {
+  const [critical, setCritical] = useState(false); const [next, setNext] = useState(o.in_bed ? 'fine' : ''); const [plan, setPlan] = useState<'' | 'later' | 'declined'>(''); const out = o.place === 'outside';
+  const urgent = o.critical ? <Chip tone="bad">Critical</Chip> : o.urgency !== 'routine' ? <Chip tone="warn">{o.urgency === 'stat' ? 'At once' : 'Urgent'}</Chip> : null;
+  if (o.status === 'advised') return !o.can_plan ? null : (
+    <Box title={out ? 'Doing it somewhere else' : 'Not done yet'} right={urgent}>
+      {o.fasting ? <p className="mb-1.5 text-grid text-amber-800">Needs an empty stomach.</p> : null}
+      {plan === '' ? <Do what={out ? 'test' : 'test_plan'} id={o.id} onDone={onDone} className="grid grid-cols-2 gap-1.5"><Go name="step" value={out ? 'reported' : 'now'}>{out ? 'Report is here' : 'Patient is here'}</Go><button type="button" onClick={() => setPlan('later')} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Another day</button>{out ? null : <Go name="step" value="outside" kind="plain">Somewhere else</Go>}<button type="button" onClick={() => setPlan('declined')} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Does not want it</button></Do>
+        : <Do what="test_plan" id={o.id} onDone={onDone} className="space-y-2.5"><input type="hidden" hidden name="step" value={plan} />{plan === 'later' ? <DayPick label="Which day?" from="tomorrow" /> : <ReasonPick reasons={reasons} />}<div className="grid grid-cols-2 gap-1.5"><Go>Save</Go><button type="button" onClick={() => setPlan('')} className={btn('plain', 'md')}>Back</button></div></Do>}
+    </Box>);
+  if (o.status === 'ordered') return <Box title="To do now" right={urgent}>{o.fasting ? <p className="mb-1.5 text-grid text-amber-800">Needs an empty stomach.</p> : null}{o.can_step ? <Do what="test" id={o.id} onDone={onDone}><Go name="step" value="taken">{o.taken_label ?? 'Done'}</Go></Do> : <p className="text-grid text-slate-600">The test desk has it.</p>}</Box>;
+  if (o.status === 'taken') return (
+    <Box title="Waiting for the report" right={urgent ?? (o.taken_at ? <span className="text-xs text-slate-600" data-keep-words>{span(Date.now() - Date.parse(o.taken_at))}</span> : null)}>
+      {!o.can_step ? <p className="text-grid text-slate-600">The test desk has it.</p> : <Do what="test" id={o.id} onDone={onDone} className="space-y-1.5"><label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="critical" value="yes" checked={critical} onChange={(e) => setCritical(e.target.checked)} className="h-4 w-4" /><span>Critical: the doctor must know now</span></label><Go name="step" value="reported">{o.ready_label ?? 'Report ready'}</Go></Do>}
+    </Box>);
+  if (o.status === 'reported') return (
+    <Box title={o.own ? 'You have the report. What is next?' : 'The doctor has to see the report'} right={urgent}>
+      {!o.can_see ? <p className="text-grid text-slate-600">It is on the doctor’s list{o.reported_at ? <> <span>since</span> <span data-keep-words>{dayWord(o.reported_at)}, {clock(o.reported_at)}</span></> : null}.</p> : (
+        <Do what="test_seen" id={o.id} onDone={onDone} className="space-y-2"><input type="hidden" hidden name="step" value={next} />
+          {o.in_bed ? null : <div className="grid grid-cols-2 gap-1.5">{SEEN.map(([k, l]) => <button key={k} type="button" aria-pressed={next === k} onClick={() => setNext(k)} className={cx(btn(next === k ? 'main' : 'plain', 'md'), 'max-lg:h-11')}>{l}</button>)}</div>}
+          {next === 'come_back' ? <DayPick label="When?" from="tomorrow" quick={[{ label: 'In 1 week', days: 7 }, { label: 'In 2 weeks', days: 14 }, { label: 'In 1 month', days: 30 }]} /> : null}{next === 'surgery' ? <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Which operation or treatment?</span><input name="what" required maxLength={200} className={fieldClass} /></label> : null}
+          {next ? <><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Note for the desk</span><input name="note" maxLength={300} className={fieldClass} /></label><Go>{o.in_bed ? 'The doctor has seen it' : 'Save'}</Go><p className="text-xs text-slate-600">{o.in_bed ? 'The ward sees it.' : SEEN.find((x) => x[0] === next)?.[2]}</p></> : null}
+        </Do>)}
+    </Box>);
+  if (o.status === 'seen') return <Box title="The doctor has seen it" right={urgent}><p className="flex gap-2 text-grid"><ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden /><span><b className="font-semibold">{SEEN.find((x) => x[0] === o.next_step)?.[1] ?? 'All fine'}</b>{o.note ? <span data-keep-words>. {o.note}</span> : null}</span></p></Box>;
+  return null;
+}
+
+function VisitStep({ v, onDone }: { v: NonNullable<More['visit']>; onDone: () => void }) {
+  const waiting = v.status === 'waiting' || v.status === 'vitals_done';
+  return (
+    <Box title={waiting ? 'Waiting' : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={<span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
+      <Line label="Came">{clock(v.arrived)}</Line>{v.called ? <Line label="Called in">{clock(v.called)}</Line> : null}
+      <div className="mt-2 space-y-1.5">
+        {waiting && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone} className="grid grid-cols-2 gap-1.5"><Go name="step" value="called_in">{v.free || !v.own ? 'Call in' : 'Call in next'}</Go>{v.can && v.status === 'waiting' ? <Go name="step" value="vitals_done" kind="plain">Vitals taken</Go> : v.can ? <Go name="step" value="cancelled" kind="plain">Left without seeing</Go> : null}</Do> : null}
+        {v.status === 'in_consult' ? <Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.own ? 'Write the advice' : 'Open the visit'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
+        {v.status === 'consult_done' ? v.to_plan > 0 || !v.advised ? <Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.advised ? 'Plan tests and visits' : 'Write what the doctor advised'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : v.can ? <Do what="visit_done" id={v.id} onDone={onDone}><Go>Patient can go</Go></Do> : null : null}
+      </div>
+      {v.status === 'consult_done' && v.to_plan > 0 ? <p className="mt-1.5 text-xs text-amber-800"><span data-keep-words>{v.to_plan}</span> <span>advised without a day yet</span></p> : null}
+      {waiting ? <More href={`/opd/${v.id}`}>Open the visit</More> : null}
+    </Box>
+  );
+}
+
+function CaseStep({ c, onDone }: { c: NonNullable<More['case']>; onDone: () => void }) {
+  const todo = [c.theatre === 'open' && c.planned_on && c.can_theatre ? { href: `/ot/new?patient=c:${c.id}`, label: 'Book the theatre' } : null, !c.bed && c.planned_on && c.can_bed ? { href: `/beds/keep/${c.id}`, label: 'Keep a bed' } : null].filter(Boolean) as { href: string; label: string }[];
+  if (!c.can_arrive && todo.length === 0 && !c.papers) return null;
+  return (
+    <Box title="Admission" right={c.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(c.planned_on)}</span> : null}>
+      {c.room ? <Line label="Room asked for">{c.room}</Line> : null}{c.bed ? <Line label="Bed kept"><span data-keep-words>{c.bed}</span></Line> : null}{c.papers ? <Line label="Papers ready" bad={c.papers.late > 0}><span data-keep-words>{c.papers.ok} / {c.papers.total}</span></Line> : null}
+      {c.can_arrive ? <Do what="arrived" id={c.id} onDone={onDone} className="mt-2"><Go>Patient has arrived</Go></Do> : null}
+      {todo.map((t) => <Link key={t.href} href={t.href} className={cx(btn('plain', 'md'), 'mt-2 w-full')}>{t.label}</Link>)}
+      <More href={`/cases/${c.id}`}>Cost, papers and dates</More>
+    </Box>
+  );
+}
+
+/** One step as a button outside the panel, on a board. */
+export function StepForm({ what, id, fields, children, onDone, className, big }: { what: string; id: string; fields: Record<string, string>; children: React.ReactNode; onDone: () => void; className?: string; big?: boolean }) {
+  return <Do what={what} id={id} onDone={onDone} className={className}>{Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" hidden name={k} value={v} />)}<Go small={!big} wide={Boolean(big)}>{children}</Go></Do>;
+}
