@@ -39,7 +39,7 @@ export function ConsultantBlocks({ r }: { r: GridRow }) {
         <Num n={r.admitted} label="Admitted" href={to('/inpatients')} />
         <Num n={percent(r.advised_converted, r.advised)} label="Advised, then admitted" />
         <Num n={r.open_cases} label="Still deciding" href={to('/cases')} />
-        <Num n={formatRupeesShort(Number(r.open_estimate_paise))} label="Estimate value open" href={to('/cases')} />
+        {r.open_estimate_paise === null ? null : <Num n={formatRupeesShort(Number(r.open_estimate_paise))} label="Estimate value open" href={to('/cases')} />}
         <Num n={r.open_over_7_days} label="Advised over 7 days ago" href={to('/cases')} warn={r.open_over_7_days > 0} />
       </Block>
       <Block title="Stay">

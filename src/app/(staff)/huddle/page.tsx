@@ -174,7 +174,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
         <AutoRefresh seconds={60} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <BrandMark size="lg" />
-          <p className="text-2xl font-semibold">Daily huddle · {centreName} · {day(today)}</p>
+          <h1 className="text-2xl font-semibold"><span>Daily huddle</span>, <span data-keep-words>{centreName}, {day(today)}</span></h1>
           <Link href="/huddle" className="text-base font-medium text-brand underline">Leave wall view</Link>
         </div>
         {body}

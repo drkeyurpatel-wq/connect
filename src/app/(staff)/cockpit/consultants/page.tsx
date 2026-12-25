@@ -27,7 +27,7 @@ export default async function ConsultantGrid({ searchParams }: { searchParams: {
       <div className="mt-3"><FilterBar fields={['centre', 'speciality']} path="/cockpit/consultants" /></div>
       <DayRange from={from} to={to} today={today}>
         <label className="block"><span className="mb-1 block text-sm font-medium">Order by</span>
-          <select name="sort" defaultValue={sort} className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">{Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
+          <select name="sort" defaultValue={sort} className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm">{Object.entries(SORTS).filter(([k]) => k !== 'open_value' || rows.some((r) => r.open_estimate_paise !== null)).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
         </label>
       </DayRange>
       <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)} · {rows.length} {rows.length === 1 ? 'consultant' : 'consultants'}. Tap any teal number to see the patients behind it.</p>

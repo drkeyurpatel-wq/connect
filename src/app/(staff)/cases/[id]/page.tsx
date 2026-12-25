@@ -17,7 +17,7 @@ import { AdviceForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, Take
 import { Decision } from './Decision';
 
 type Task = { task_id: string; code: string; subject_type: string | null; subject_id: string | null; name: string; detail: string | null; desk: string; staff: string | null; due_at: string | null; attempts: number | null; mine: boolean };
-type Estimate = { no: number; kind: string; room_type: string | null; payer_type: string | null; lines: { label: string; amount_paise: string | number }[]; total_paise: number; change: number | null; note: string | null; at: string | null; by: string | null; accepted: boolean | null };
+type Estimate = { no: number; kind: string; room_type: string | null; payer_type: string | null; lines: { label: string; amount_paise: string | number }[]; total_paise: number | null; change: number | null; note: string | null; at: string | null; by: string | null; accepted: boolean | null };
 type Page = {
   case: {
     id: string; centre_id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; mobile: string | null; mobile_masked: string | null; practice: boolean; what: string | null; procedure_id: string | null; procedure_text: string | null; urgency: string; needs_theatre: boolean;
@@ -26,7 +26,7 @@ type Page = {
   };
   ticks: Record<string, TickState>; papers: PaperCount | null; stay: { id: string; status: string; admitted_at: string | null } | null; theatre: { id: string; at: string; name: string | null; status: string } | null; bed: string | null; tasks: Task[]; estimates: Estimate[];
   discounts: { id: string; amount_paise: number; reason: string; status: string; approved_paise: number | null; note: string | null; at: string; by: string | null }[]; talks: { kind: string; note: string | null; decision: string | null; at: string; by: string | null }[];
-  insurance: { id: string; kind: string; status: string; payer: string | null; asked_paise: number | null; approved_paise: number | null; sent_at: string | null; decided_at: string | null }[] | null; reasons: Reason[]; can: { work: boolean; approve: boolean; insure: boolean; theatre: boolean; checklist: boolean };
+  insurance: { id: string; kind: string; status: string; payer: string | null; asked_paise: number | null; approved_paise: number | null; sent_at: string | null; decided_at: string | null }[] | null; reasons: Reason[]; can: { money: boolean; work: boolean; approve: boolean; insure: boolean; theatre: boolean; checklist: boolean };
 };
 type TabKey = 'now' | 'cost' | 'insurance' | 'talks' | 'advice';
 
@@ -73,7 +73,7 @@ export default async function CasePage({ params, searchParams }: { params: { id:
         </div>
       </header>
 
-      {can.approve && pending ? <section className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4"><h2 className="text-lg font-semibold">A discount waits for your decision</h2><p className="mb-3 mt-1 text-base"><span data-keep-words>{pending.by}</span> <span>asked for</span> <b>{formatRupees(pending.amount_paise)}</b>{d.estimates[0] ? <> <span>off</span> {formatRupees(d.estimates[0].total_paise)}</> : null}. <span data-keep-words>{pending.reason}</span></p><DiscountDecideForm caseId={c.id} requestId={pending.id} asked={formatRupees(pending.amount_paise)} /></section> : null}
+      {can.approve && pending ? <section className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4"><h2 className="text-lg font-semibold">A discount waits for your decision</h2><p className="mb-3 mt-1 text-base"><span data-keep-words>{pending.by}</span> <span>asked for</span> <b>{formatRupees(pending.amount_paise)}</b>{d.estimates[0] ? <> <span>off</span> {formatRupees(d.estimates[0].total_paise ?? 0)}</> : null}. <span data-keep-words>{pending.reason}</span></p><DiscountDecideForm caseId={c.id} requestId={pending.id} asked={formatRupees(pending.amount_paise)} /></section> : null}
 
       <Tabs label="Parts of this page" current={tab} tabs={[
         { key: 'now', label: 'What is ready', href: `/cases/${c.id}` }, { key: 'cost', label: 'Cost', href: at('cost') }, ...(d.insurance && c.payer_type !== 'cash' ? [{ key: 'insurance', label: 'Insurance', href: at('insurance') }] : []),
@@ -117,25 +117,32 @@ async function roomTypes(centre: string): Promise<string[]> {
 
 async function Cost({ d }: { d: Page }) {
   const c = d.case; const crm = createClient().schema('crm');
-  const [{ data: prices }, rooms] = d.can.work ? await Promise.all([crm.from('package_catalogue').select('id, procedure_id, procedure_name, room_type, payer_type, amount_paise, inclusions').eq('centre_id', c.centre_id).order('procedure_name').order('amount_paise').limit(500), roomTypes(c.centre_id)]) : [{ data: [] }, []];
+  const [{ data: prices }, rooms] = d.can.work && d.can.money ? await Promise.all([crm.from('package_catalogue').select('id, procedure_id, procedure_name, room_type, payer_type, amount_paise, inclusions').eq('centre_id', c.centre_id).order('procedure_name').order('amount_paise').limit(500), roomTypes(c.centre_id)]) : [{ data: [] }, []];
   const packs: Pack[] = ((prices ?? []) as { id: string; procedure_id: string; procedure_name: string; room_type: string; payer_type: string; amount_paise: number; inclusions: string | null }[]).map((p) => ({ id: p.id, procedure_id: p.procedure_id, name: p.procedure_name, room: p.room_type, payer: p.payer_type, amount: Number(p.amount_paise), includes: p.inclusions }));
   const latest = d.estimates[0]; const pending = d.discounts.some((x) => x.status === 'pending');
   return (
     <div className="two">
       <section className="min-w-0">
-        {!latest ? <p className="text-lg font-semibold">No cost has been told to the patient yet.</p> : (
+        {!latest ? <p className="text-lg font-semibold">No cost has been told to the patient yet.</p> : !d.can.money ? (
           <>
-            <p className="text-3xl font-bold" data-keep-words>{formatRupees(latest.total_paise - c.discount_paise)}</p>
+            <p className="text-lg font-semibold">The cost was told to the family</p>
+            <p className="text-base text-slate-600" data-keep-words>{dayWord(latest.at)}{latest.by ? `, ${latest.by}` : ''}</p>
+            <p className={`mt-3 text-lg font-semibold ${latest.accepted ? 'text-teal-800' : 'text-amber-800'}`}>{latest.accepted ? 'The family agreed' : 'The family has not agreed yet'}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-3xl font-bold" data-keep-words>{formatRupees((latest.total_paise ?? 0) - c.discount_paise)}</p>
             <p className="text-base text-slate-600">{c.discount_paise > 0 ? <><span>After</span> {formatRupees(c.discount_paise)} <span>discount</span>, </> : null}<span>told</span> {dayWord(latest.at)}{latest.by ? <span data-keep-words>, {latest.by}</span> : null}</p>
             <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{latest.lines.map((l, i) => <li key={i} className="flex justify-between gap-4 py-2 text-base"><span data-keep-words>{l.label}</span><span className="font-medium">{formatRupees(Number(l.amount_paise))}</span></li>)}</ul>
             {latest.note ? <p className="mt-2 text-base text-slate-600" data-keep-words>{latest.note}</p> : null}
             <div className="mt-4 flex flex-wrap items-start gap-2.5">{latest.accepted ? <p className="flex min-h-12 items-center text-lg font-semibold text-teal-800">The family agreed</p> : d.can.work ? <OneTap action={agreeCost} fields={{ case_id: c.id }}>The family agrees</OneTap> : <p className="flex min-h-12 items-center text-lg font-semibold text-amber-800">The family has not agreed yet</p>}<Go href={`/cases/${c.id}/estimate`} kind="plain">Show or print it</Go></div>
-            {d.estimates.length > 1 ? <details className="mt-4 text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800">Earlier estimates ({d.estimates.length - 1})</summary><ul className="space-y-1">{d.estimates.slice(1).map((e) => <li key={e.no}>{formatRupees(e.total_paise)}, {dayWord(e.at)}{e.by ? <span data-keep-words>, {e.by}</span> : null}</li>)}</ul></details> : null}
+            {d.estimates.length > 1 ? <details className="mt-4 text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800">Earlier estimates ({d.estimates.length - 1})</summary><ul className="space-y-1">{d.estimates.slice(1).map((e) => <li key={e.no}>{formatRupees(e.total_paise ?? 0)}, {dayWord(e.at)}{e.by ? <span data-keep-words>, {e.by}</span> : null}</li>)}</ul></details> : null}
           </>
         )}
+        {!d.can.money ? <p className="mt-4 max-w-prose text-base text-slate-600">Your role does not show amounts. The counsellor and the billing desk see them and change the estimate.</p> : null}
         {d.discounts.length > 0 ? <div className="mt-6"><h2 className="text-lg font-semibold">Discounts</h2><ul className="mt-1 divide-y divide-slate-200 text-base">{d.discounts.map((x) => <li key={x.id} className="py-2"><b>{formatRupees(x.amount_paise)}</b> <span>{x.status === 'pending' ? 'waits for the unit head' : x.status === 'approved' ? 'approved' : 'refused'}</span>{x.status === 'approved' && x.approved_paise !== x.amount_paise ? <> ({formatRupees(x.approved_paise ?? 0)})</> : null}<span className="block text-slate-600" data-keep-words>{x.reason}{x.note ? `. ${x.note}` : ''}</span></li>)}</ul></div> : null}
       </section>
-      {d.can.work ? (
+      {d.can.work && d.can.money ? (
         <section className="min-w-0 space-y-4">
           <details open={!latest} className="rounded-lg border border-slate-300 bg-white p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">{latest ? 'Change the estimate' : 'Write the estimate'}</summary><div className="mt-3"><EstimateForm caseId={c.id} hasEarlier={Boolean(latest)} room={c.room_type ?? ''} payer={c.payer_type ?? ''} procedureId={c.procedure_id ?? ''} packs={packs} rooms={rooms} start={latest ? latest.lines.map((l) => ({ label: l.label, amount: String(Number(l.amount_paise) / 100) })) : []} /></div></details>
           {latest && !pending ? <details className="rounded-lg border border-slate-300 bg-white p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Ask for a discount</summary><div className="mt-3"><DiscountRequestForm caseId={c.id} /></div></details> : null}
