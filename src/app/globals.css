@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  /* One look for everyone: on a phone set to dark, date and choice boxes would otherwise turn white on white. */
+  color-scheme: light;
 }
 
 html, body {
@@ -11,7 +12,7 @@ html, body {
 }
 
 body {
-  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-white text-slate-900;
   font-family: var(--font-latin), var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
@@ -23,6 +24,10 @@ body {
  * Status colours (green, amber, red) are kept for on time, due soon and late, and nothing else.
  */
 @layer base {
+  /* A group of choices may be narrower than its longest row; without this it pushes the page sideways on a phone. */
+  fieldset {
+    min-width: 0;
+  }
   :focus-visible {
     outline: 2px solid #0f766e;
     outline-offset: 2px;
@@ -68,9 +73,115 @@ body {
   .stagger > *:nth-child(5) { animation-delay: 160ms; }
   .stagger > *:nth-child(6) { animation-delay: 200ms; }
   .stagger > *:nth-child(n + 7) { animation-delay: 240ms; }
+  /*
+   * One patient on a list, like the paper slip from the token machine: a tinted stub with the token or bed, a perforated edge,
+   * then the row. The stub turns red when the work is late and amber when it is due soon; the row always says so in words too.
+   */
+  .slip {
+    @apply flex items-stretch rounded-lg border border-slate-200 bg-white;
+  }
+  .slip-stub {
+    @apply relative flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-l-lg border-r-2 border-dashed border-slate-300 bg-teal-50 px-1 text-center text-teal-900 sm:w-20;
+  }
+  .slip-stub::before,
+  .slip-stub::after {
+    content: '';
+    @apply absolute h-3 w-3 rounded-full border border-slate-200 bg-white;
+    right: -7px;
+  }
+  .slip-stub::before {
+    top: -7px;
+    clip-path: inset(50% 0 0 0);
+  }
+  .slip-stub::after {
+    bottom: -7px;
+    clip-path: inset(0 0 50% 0);
+  }
+  .slip-stub.is-late {
+    @apply bg-red-50 text-red-800;
+  }
+  .slip-stub.is-soon {
+    @apply bg-amber-50 text-amber-900;
+  }
+  /* The painted line, large: down the page on a phone, across it from a tablet up. Each stop paints the stretch to the next one. */
+  .floor-line {
+    @apply relative md:grid md:auto-cols-fr md:grid-flow-col;
+  }
+  .floor-line > li {
+    @apply relative;
+  }
+  .floor-line > li:not(:last-child)::before {
+    content: '';
+    @apply absolute bg-teal-700;
+    left: 21px;
+    top: 50%;
+    width: 10px;
+    height: 100%;
+  }
+  .floor-stop {
+    @apply relative z-10 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-[6px] border-teal-700 bg-white text-lg font-bold text-slate-900;
+  }
+  .floor-stop.is-empty {
+    @apply font-medium text-slate-400;
+  }
+  .floor-stop.is-on {
+    @apply bg-teal-700 text-white;
+  }
+  a:hover > .floor-stop:not(.is-on) {
+    @apply bg-teal-50;
+  }
+  /* The painted line, small, on a patient's page. */
+  .small-line {
+    @apply flex;
+  }
+  .small-line > li {
+    @apply relative flex min-w-0 flex-1 flex-col items-center gap-1.5;
+  }
+  .small-line > li:not(:last-child)::before {
+    content: '';
+    @apply absolute h-1 bg-slate-200;
+    left: 50%;
+    top: 8px;
+    width: 100%;
+  }
+  .small-line > li.is-passed:not(:last-child)::before {
+    @apply bg-teal-700;
+  }
+  .small-stop {
+    @apply relative z-10 h-5 w-5 rounded-full border-[3px] border-slate-300 bg-white;
+  }
+  .is-passed > .small-stop {
+    @apply border-teal-700 bg-teal-700;
+  }
+  .is-here > .small-stop {
+    @apply border-teal-700 bg-white;
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2);
+  }
+  .small-name {
+    @apply hidden text-center text-xs leading-tight text-slate-500 md:block;
+  }
+  .is-here > .small-name {
+    @apply whitespace-nowrap text-sm font-semibold text-teal-800;
+  }
+  .is-passed > .small-name {
+    @apply text-slate-700;
+  }
+  /* Loading shapes: hidden at first, so a quick screen never flashes them. */
+  .appear-late {
+    animation: appear-late 0.2s ease 0.25s backwards;
+  }
   /* The Health1 logo colours, as the thin bar across the top of the sign-in page. */
   .brand-bar {
     background: linear-gradient(90deg, #e53935 0 25%, #f9b800 25% 50%, #1fa58a 50% 75%, #1d4f9c 75% 100%);
+  }
+}
+
+@media (min-width: 768px) {
+  .floor-line > li:not(:last-child)::before {
+    left: 50%;
+    top: 29px;
+    width: 100%;
+    height: 10px;
   }
 }
 
@@ -104,6 +215,10 @@ a.card:hover {
   border-color: rgba(15, 118, 110, 0.4);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   transform: translateY(-2px);
+}
+@keyframes appear-late {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }

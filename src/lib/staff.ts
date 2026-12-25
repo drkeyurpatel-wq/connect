@@ -1,7 +1,6 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-
 import { ROLE_COOKIE } from '@/lib/session';
 
 export { ROLE_COOKIE, SEEN_COOKIE, IDLE_MINUTES } from '@/lib/session';
@@ -25,17 +24,22 @@ export type StaffProfile = {
   roles: StaffRole[];
 };
 
-/** The signed-in staff member with their roles, or null when not signed in or not on the staff list. */
-export const getStaffProfile = cache(async (): Promise<StaffProfile | null> => {
+type Session = StaffProfile & { permissions: string[]; consultant_id: string | null };
+
+/** Everything the frame and the screens need to know about the signed-in person, in one database call per request. */
+const getSession = cache(async (): Promise<Session | null> => {
   // The middleware has already checked the sign-in with the auth server on this request, and the database checks the token
   // again on every query, so the session in the cookie is enough here; no second trip to the auth server.
   const supabase = createClient();
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return null;
-  const { data, error } = await supabase.schema('crm').rpc('my_profile');
+  const { data, error } = await supabase.schema('crm').rpc('my_session');
   if (error || !data) return null;
-  return data as StaffProfile;
+  return data as Session;
 });
+
+/** The signed-in staff member with their roles, or null when not signed in or not on the staff list. */
+export const getStaffProfile = cache(async (): Promise<StaffProfile | null> => getSession());
 
 /** The role the staff member is working in now: the one they picked, or their first. */
 export function getActiveRole(profile: StaffProfile): StaffRole | null {
@@ -48,20 +52,15 @@ export function roleLabel(role: StaffRole): string {
 }
 
 /** Permission codes held in any role. Used to show or hide actions; the database still checks every action. */
-export const getPermissions = cache(async (): Promise<Set<string>> => {
-  const supabase = createClient();
-  const { data } = await supabase.schema('crm').rpc('my_permissions');
-  return new Set((data ?? []) as string[]);
-});
+export const getPermissions = cache(async (): Promise<Set<string>> => new Set((await getSession())?.permissions ?? []));
 
 /** Loads the signed-in staff member for a screen, or sends them to sign-in. */
-export async function requireStaff(): Promise<{ profile: StaffProfile; role: StaffRole | null; permissions: Set<string> }> {
-  // Both in parallel: they do not depend on each other, and each is cached for the rest of the screen.
-  const [profile, permissions] = await Promise.all([getStaffProfile(), getPermissions()]);
-  if (!profile) {
+export async function requireStaff(): Promise<{ profile: StaffProfile; role: StaffRole | null; permissions: Set<string>; consultantId: string | null }> {
+  const session = await getSession();
+  if (!session) {
     const { redirect } = await import('next/navigation');
     redirect('/auth/sign-out');
   }
-  return { profile: profile as StaffProfile, role: getActiveRole(profile as StaffProfile), permissions };
+  const profile = session as Session;
+  return { profile, role: getActiveRole(profile), permissions: await getPermissions(), consultantId: profile.consultant_id };
 }
-

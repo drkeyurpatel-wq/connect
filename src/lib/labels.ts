@@ -5,10 +5,19 @@ import { getStaffProfile } from '@/lib/staff';
 export type Labels = (key: string, fallback: string) => string;
 type Row = { key: string; en: string; gu: string | null; hi: string | null };
 
-/** The word list, read once per screen and shared by labels and screen words. Not read at all for English. */
+const KEEP_MS = 5 * 60_000;
+let kept: { at: number; rows: Row[] } | null = null;
+
+/**
+ * The word list. It is the same for everyone and changes rarely, so the server keeps it for five minutes instead of reading
+ * about 2,000 rows for every screen. Not read at all for English.
+ */
 const getRows = cache(async (): Promise<Row[]> => {
-  const { data } = await createClient().schema('crm').from('translation').select('key, en, gu, hi').is('deleted_at', null).limit(3000);
-  return (data ?? []) as Row[];
+  if (kept && Date.now() - kept.at < KEEP_MS) return kept.rows;
+  const { data } = await createClient().schema('crm').from('translation').select('key, en, gu, hi').is('deleted_at', null).limit(5000);
+  const rows = (data ?? []) as Row[];
+  if (rows.length > 0) kept = { at: Date.now(), rows };
+  return rows;
 });
 
 /**
@@ -40,4 +49,10 @@ export const getScreenWords = cache(async (): Promise<ScreenWords> => {
     if (to && to !== row.en) words[row.en] = to;
   }
   return { lang, words };
+});
+
+/** Turns a fixed English phrase into the signed-in person's language on the server, for the frame and page titles. */
+export const getSay = cache(async (): Promise<(english: string) => string> => {
+  const words = (await getScreenWords())?.words;
+  return (english) => words?.[english] ?? english;
 });

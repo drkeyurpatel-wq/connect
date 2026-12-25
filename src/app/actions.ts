@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffProfile, ROLE_COOKIE } from '@/lib/staff';
@@ -13,7 +14,9 @@ export async function switchRole(formData: FormData): Promise<void> {
   const profile = await getStaffProfile();
   if (!profile || !profile.roles.some((r) => r.staff_role_id === id.data)) return;
   cookies().set(ROLE_COOKIE, id.data, { httpOnly: true, sameSite: 'lax', secure: true, path: '/', maxAge: 60 * 60 * 24 * 90 });
-  revalidatePath('/');
+  // The menu and the home screen depend on the role, so the whole frame is drawn again and the person starts from their home.
+  revalidatePath('/', 'layout');
+  redirect('/');
 }
 
 export type TaskDoneState = { error?: string };
@@ -50,4 +53,37 @@ export async function setLanguage(formData: FormData): Promise<void> {
   if (!['en', 'gu', 'hi'].includes(lang)) return;
   await createClient().schema('crm').rpc('my_language_set', { p_lang: lang });
   revalidatePath('/', 'layout');
+}
+
+export type WorkState = { error?: string; ok?: number };
+const id = z.string().uuid();
+const refresh = () => { for (const p of ['/', '/work', '/road', '/slipping']) revalidatePath(p); };
+
+/** One tap on a list: work that only needs "done", or an answer from another desk that has been read. */
+export async function tickTask(_prev: WorkState, data: FormData): Promise<WorkState> {
+  const task = id.safeParse(data.get('task_id')); const seen = id.safeParse(data.get('ask_id'));
+  if (!task.success) return { error: 'Something went wrong. Refresh the page and try again.' };
+  const crm = createClient().schema('crm');
+  const { error } = seen.success ? await crm.rpc('desk_ask_seen', { p_ask: seen.data }) : await crm.rpc('task_complete', { p_task: task.data, p_note: null });
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: Date.now() };
+}
+
+/** Late work that was sent up: the senior writes what they did about it, or takes it over. */
+export async function answerLate(_prev: WorkState, data: FormData): Promise<WorkState> {
+  const task = id.safeParse(data.get('task_id'));
+  if (!task.success) return { error: 'Something went wrong. Refresh the page and try again.' };
+  const crm = createClient().schema('crm');
+  if (data.get('how') === 'take') {
+    const { error } = await crm.rpc('task_take', { p_task: task.data });
+    if (error) return { error: error.message };
+  } else {
+    const note = z.string().trim().min(3).max(500).safeParse(data.get('note'));
+    if (!note.success) return { error: 'Write what you did about it.' };
+    const { error } = await crm.rpc('escalation_note', { p_task: task.data, p_note: note.data });
+    if (error) return { error: error.message };
+  }
+  refresh();
+  return { ok: Date.now() };
 }
