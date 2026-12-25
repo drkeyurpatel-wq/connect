@@ -20,7 +20,7 @@ type Task = { task_id: string; code: string; subject_type: string | null; subjec
 type Estimate = { no: number; kind: string; room_type: string | null; payer_type: string | null; lines: { label: string; amount_paise: string | number }[]; total_paise: number; change: number | null; note: string | null; at: string | null; by: string | null; accepted: boolean | null };
 type Page = {
   case: {
-    id: string; centre_id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; mobile: string | null; mobile_masked: string | null; practice: boolean; what: string | null; procedure_id: string | null; procedure_text: string | null; urgency: string;
+    id: string; centre_id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; mobile: string | null; mobile_masked: string | null; practice: boolean; what: string | null; procedure_id: string | null; procedure_text: string | null; urgency: string; needs_theatre: boolean;
     doctor: string | null; speciality: string | null; visit_id: string | null; stay_days: number | null; room_type: string | null; special_items: string | null; payer_type: string | null; advised_at: string; planned_on: string | null; missed: boolean; decision: string | null; counsellor_id: string | null; counsellor: string | null; open: boolean;
     lost_reason: string | null; lost_to: string | null; close_note: string | null; closed_at: string | null; estimate_paise: number | null; discount_paise: number;
   };
@@ -174,13 +174,13 @@ function Talks({ d }: { d: Page }) {
 async function Advice({ d }: { d: Page }) {
   const c = d.case;
   const [{ data }, rooms] = d.can.work ? await Promise.all([createClient().schema('crm').from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(500), roomTypes(c.centre_id)]) : [{ data: [] }, []];
-  const facts = ([['What was advised', c.what], ['Doctor', [c.doctor, c.speciality].filter(Boolean).join(', ')], ['Expected stay', c.stay_days === null ? null : `${c.stay_days} ${c.stay_days === 1 ? 'day' : 'days'}`], ['Room', c.room_type], ['Who pays', c.payer_type ? PAYER[c.payer_type] : null], ['Implant or special items', c.special_items]] as [string, string | null][]).filter(([, v]) => v);
+  const facts = ([['What was advised', c.what], ['What the admission is for', c.needs_theatre ? 'Operation or procedure' : 'Treatment, no operation'], ['Doctor', [c.doctor, c.speciality].filter(Boolean).join(', ')], ['Expected stay', c.stay_days === null ? null : `${c.stay_days} ${c.stay_days === 1 ? 'day' : 'days'}`], ['Room', c.room_type], ['Who pays', c.payer_type ? PAYER[c.payer_type] : null], ['Implant or special items', c.special_items]] as [string, string | null][]).filter(([, v]) => v);
   return (
     <div className="mt-5 grid gap-x-10 gap-y-8 lg:grid-cols-2">
       <dl className="divide-y divide-slate-200 border-y border-slate-200">{facts.map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-6 py-2.5 text-base"><dt className="text-slate-600">{k}</dt><dd className="font-medium" data-keep-words>{v}</dd></div>)}
         {c.visit_id ? <div className="py-1"><Link href={`/opd/${c.visit_id}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">Open the OPD visit</Link></div> : null}</dl>
       {d.can.work ? <details open={!c.what} className="self-start rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Change the advice</summary><div className="mt-3"><AdviceForm caseId={c.id} rooms={rooms} procedures={((data ?? []) as { id: string; name: string }[]).map((p) => ({ value: p.id, label: p.name }))}
-        v={{ procedure_id: c.procedure_id ?? '', procedure_text: c.procedure_text ?? '', urgency: c.urgency, expected_stay_days: c.stay_days === null ? '' : String(c.stay_days), room_type: c.room_type ?? '', special_items: c.special_items ?? '', payer_type: c.payer_type ?? '' }} /></div></details> : null}
+        v={{ procedure_id: c.procedure_id ?? '', procedure_text: c.procedure_text ?? '', urgency: c.urgency, expected_stay_days: c.stay_days === null ? '' : String(c.stay_days), room_type: c.room_type ?? '', special_items: c.special_items ?? '', payer_type: c.payer_type ?? '', needs_theatre: String(c.needs_theatre) }} /></div></details> : null}
     </div>
   );
 }

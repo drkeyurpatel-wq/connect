@@ -13,6 +13,7 @@ const PAYERS: Option[] = [
   { value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Company' },
   { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' },
 ];
+const COMES_FOR: Option[] = [{ value: 'true', label: 'Operation or procedure' }, { value: 'false', label: 'Treatment, no operation' }];
 const URGENCY: Option[] = [{ value: 'planned', label: 'Planned' }, { value: 'urgent', label: 'Within days' }, { value: 'emergency', label: 'Emergency' }];
 
 const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
@@ -34,10 +35,11 @@ function Room({ rooms, value, onChange }: { rooms: string[]; value: string; onCh
 /** What the doctor advised, corrected or filled in at the desk. */
 export function AdviceForm({ caseId, v, procedures, rooms }: { caseId: string; v: Record<string, string>; procedures: Option[]; rooms: string[] }) {
   const [state, action] = useFormState<CaseState, FormData>(saveAdvice, {});
-  const [urgency, setUrgency] = useState(v.urgency || 'planned'); const [payer, setPayer] = useState(v.payer_type ?? '');
+  const [urgency, setUrgency] = useState(v.urgency || 'planned'); const [payer, setPayer] = useState(v.payer_type ?? ''); const [theatre, setTheatre] = useState(v.needs_theatre || 'true');
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" hidden name="case_id" value={caseId} />
+      <OneOf name="needs_theatre" label="What is the admission for?" options={COMES_FOR} value={theatre} onPick={setTheatre} />
       {procedures.length > 0 ? <Field label="Operation or treatment"><select name="procedure_id" defaultValue={v.procedure_id ?? ''} className={fieldClass}><option value="">Not on the list</option>{procedures.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select></Field>
         : <input type="hidden" hidden name="procedure_id" value="" />}
       <Field label="In the doctor's words"><input name="procedure_text" maxLength={200} defaultValue={v.procedure_text ?? ''} autoComplete="off" className={fieldClass} /></Field>

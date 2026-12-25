@@ -75,8 +75,8 @@ export const NUMBERS: Record<string, { label: string; href: string }> = {
   tests_to_do: { label: 'tests to do', href: '/diagnostics?tab=todo' }, reports_awaited: { label: 'reports awaited', href: '/diagnostics?tab=waiting' },
   in_bed: { label: 'patients in bed', href: '/inpatients' }, going_home: { label: 'going home', href: '/discharge' }, beds_free: { label: 'beds free', href: '/beds' }, admissions_today: { label: 'to be admitted today', href: '/admissions' },
   surgery_open: { label: 'surgery patients open', href: '/cases' }, surgery_soon: { label: 'due in the next 2 days', href: '/cases?tab=dated' },
-  ins_with_us: { label: 'requests waiting for us', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless?tab=them' },
-  ot_to_book: { label: 'operations to book', href: '/ot#to-book' }, ins_to_start: { label: 'insurers still to ask', href: '/cashless#to-start' }, ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
+  ins_with_us: { label: 'to send or answer', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless?tab=them' },
+  ot_to_book: { label: 'operations to book', href: '/ot#to-book' }, ins_to_start: { label: 'insurance requests to start', href: '/cashless#to-start' }, ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
 };
 
 /** What an open thing on a patient's line is called. */

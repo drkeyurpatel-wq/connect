@@ -25,8 +25,8 @@ export async function saveAdvice(_prev: CaseState, formData: FormData): Promise<
   const parsed = z.object({
     id: uuid, procedure_text: z.string().trim().max(200), procedure_id: z.string().uuid().optional().or(z.literal('')),
     urgency: z.enum(['emergency', 'urgent', 'planned']), expected_stay_days: z.string().regex(/^[0-9]{0,3}$/),
-    room_type: z.string().trim().max(60), special_items: z.string().trim().max(300), payer_type: PAYER,
-  }).safeParse(Object.fromEntries(['id', 'procedure_text', 'procedure_id', 'urgency', 'expected_stay_days', 'room_type', 'special_items', 'payer_type'].map((k) => [k, String(formData.get(k === 'id' ? 'case_id' : k) ?? '')])));
+    room_type: z.string().trim().max(60), special_items: z.string().trim().max(300), payer_type: PAYER, needs_theatre: z.enum(['true', 'false']),
+  }).safeParse(Object.fromEntries(['id', 'procedure_text', 'procedure_id', 'urgency', 'expected_stay_days', 'room_type', 'special_items', 'payer_type', 'needs_theatre'].map((k) => [k, String(formData.get(k === 'id' ? 'case_id' : k) ?? '')])));
   if (!parsed.success) return { error: 'Say what was advised and how urgent it is.' };
   const { id, ...p } = parsed.data;
   const { error } = await createClient().schema('crm').rpc('case_set_advice', { p_case: id, p });

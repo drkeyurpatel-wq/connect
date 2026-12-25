@@ -684,6 +684,7 @@ export const LISTS: ListDef[] = [
       { name: 'name', label: 'What must be ready', type: 'text', required: true },
       role('owner_role_id', 'Who does it'),
       { name: 'due_hours_before', label: 'Due this many hours before 8 am on the admission day', type: 'number', required: true, min: 0, max: 720, initial: '24' },
+      { name: 'only_operation', label: 'Only when an operation is planned', type: 'boolean', help: 'Not asked for when the patient comes in for treatment without an operation.' },
       order, active,
     ],
   },
