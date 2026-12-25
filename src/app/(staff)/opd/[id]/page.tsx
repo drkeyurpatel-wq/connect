@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Check } from 'lucide-react';
 import Link from '@/components/shared/Link';
+import { btn, cx } from '@/components/hq/ui';
 import { State } from '@/components/line/LineRows';
 import { Go, Stub, Who } from '@/components/line/Slip';
 import type { Doctor } from '@/lib/answers';
@@ -37,10 +38,11 @@ export default async function VisitPage({ params, searchParams }: { params: { id
   const edit = open && d.can_advise && (searchParams.edit === '1' || (!v.advised && (!waits || doctorHere)));
   const toTest = d.tests.filter(testToPlan); const toVisit = d.visits.filter(visitToPlan); const left = toTest.length + toVisit.length;
   const planned = [...d.tests.filter((t) => !testToPlan(t)).map((t) => ({ id: t.id, what: t.name, ...testState(t) })), ...d.visits.filter((x) => !visitToPlan(x)).map((x) => ({ id: x.id, what: visitName(x), ...visitState(x) }))];
+  const times: [string, string | null][] = [['Arrived', v.arrived_at], ['Vitals done', v.vitals_at], ['Called in', v.called_at], ['Doctor finished', v.consult_ended_at], ['Left', v.left_at]];
   const back = doctorHere && !d.can_manage ? { href: '/', label: 'My day' } : { href: '/opd', label: 'OPD today' };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link href={back.href} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">{back.label}</span></Link>
       {searchParams.notice === 'token' ? <p role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900"><span>Checked in. Tell the patient: token</span> {v.token} <span>for</span> <span data-keep-words>{v.doctor}</span></p> : null}
       <header className="slip mt-1">
@@ -52,11 +54,8 @@ export default async function VisitPage({ params, searchParams }: { params: { id
         </div>
       </header>
 
-      {open && d.before.length > 0 ? (
-        <section className="mt-4 border-l-4 border-amber-400 pl-4 text-base"><h2 className="font-semibold">Still open from before</h2>
-          <ul className="mt-0.5 space-y-0.5 text-slate-700">{d.before.map((b, i) => <li key={i}><span className="font-medium">{KIND[b.kind] ?? b.kind}</span>{b.what ? <span data-keep-words>, {b.what}</span> : null}: <State state={b.state} on={b.state_on} /></li>)}</ul></section>
-      ) : null}
-
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="min-w-0 lg:rounded-lg lg:border lg:border-line lg:bg-white lg:p-4 lg:[&>section:first-child]:mt-0">
       {waits && !v.advised && d.can_manage && v.today ? (
         <section className="mt-6 flex flex-wrap items-start gap-2.5"><VisitButton visit={v.id} step="called_in">Send in to the doctor</VisitButton>{v.status === 'waiting' ? <VisitButton visit={v.id} step="vitals_done" kind="plain">Vitals done</VisitButton> : null}</section>
       ) : null}
@@ -97,6 +96,18 @@ export default async function VisitPage({ params, searchParams }: { params: { id
           {waits ? <VisitButton visit={v.id} step="cancelled" kind="plain" then="list">Checked in by mistake</VisitButton> : null}
         </div>
       ) : null}
+      </div>
+      <aside className="grid gap-3">
+        {open && d.before.length > 0 ? (
+          <section className="rounded-lg border border-amber-300 bg-amber-50 p-3"><h2 className="text-head font-semibold">Still open from before</h2>
+            <ul className="mt-1 space-y-1.5 text-grid text-slate-800">{d.before.map((b, i) => <li key={i}><span className="font-medium">{KIND[b.kind] ?? b.kind}</span>{b.what ? <span data-keep-words>, {b.what}</span> : null}<span className="block text-slate-600"><State state={b.state} on={b.state_on} /></span></li>)}</ul></section>
+        ) : null}
+        <section className="rounded-lg border border-line bg-white p-3"><h2 className="text-head font-semibold">This visit</h2>
+          <dl className="mt-1 divide-y divide-line text-grid">{times.map(([k, t]) => <div key={k} className="flex justify-between gap-4 py-1.5"><dt className="text-slate-600">{k}</dt><dd className="tabular-nums" data-keep-words>{t ? clock(t) : '–'}</dd></div>)}
+            {v.called_at ? <div className="flex justify-between gap-4 py-1.5"><dt className="text-slate-600">Waited</dt><dd className="tabular-nums">{span(Math.max(0, Date.parse(v.called_at) - Date.parse(v.arrived_at)))}</dd></div> : null}</dl>
+          <Link href={`/people/${pe.id}`} className={cx(btn(), 'mt-2 w-full')}>Open the patient’s chart</Link></section>
+      </aside>
+      </div>
     </div>
   );
 }

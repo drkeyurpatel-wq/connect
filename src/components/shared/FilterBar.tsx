@@ -18,7 +18,7 @@ const TABLES: Partial<Record<FilterKey, { table: string; label: string }>> = {
   source: { table: 'source', label: 'name' },
 };
 
-const control = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm';
+const control = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2 text-sm md:h-8 md:text-grid';
 
 /**
  * The one filter bar used on every list and dashboard. Each screen says which filters apply to it;
@@ -41,13 +41,13 @@ export async function FilterBar({ fields, path }: { fields: FilterKey[]; path: s
   const active = shown.some((key) => current[key]);
 
   return (
-    <form action={saveFilters} className="card p-3">
+    <form action={saveFilters} className="rounded-lg border border-line bg-white p-3 md:p-2">
       <input type="hidden" name="_shown" value={shown.join(',')} />
       <input type="hidden" name="_path" value={path} />
-      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end md:items-center">
         {shown.map((key) => (
-          <label key={key} className="block sm:w-44">
-            <span className="mb-1 block text-xs font-medium text-slate-600">{LABELS[key]}</span>
+          <label key={key} className="block sm:w-44 md:flex md:w-auto md:items-center md:gap-2">
+            <span className="mb-1 block text-xs font-medium text-slate-600 md:mb-0">{LABELS[key]}</span>
             {key === 'from' || key === 'to' ? (
               <input type="date" name={key} defaultValue={current[key] ?? ''} className={control} />
             ) : (
@@ -59,9 +59,9 @@ export async function FilterBar({ fields, path }: { fields: FilterKey[]; path: s
           </label>
         ))}
         <div className="col-span-2 flex gap-2 sm:col-span-1">
-          <button type="submit" className="h-11 flex-1 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg sm:flex-none">Show</button>
+          <button type="submit" className="h-11 flex-1 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg sm:flex-none md:h-8 md:px-3 md:text-grid">Show</button>
           {active ? (
-            <button type="submit" name="_clear" value="1" className="h-11 flex-1 rounded-lg border border-slate-300 px-4 text-sm font-medium sm:flex-none">
+            <button type="submit" name="_clear" value="1" className="h-11 flex-1 rounded-md border border-slate-300 px-4 text-sm font-medium sm:flex-none md:h-8 md:px-3 md:text-grid">
               Clear
             </button>
           ) : null}

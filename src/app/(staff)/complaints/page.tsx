@@ -4,7 +4,8 @@ import { requireStaff } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';
 import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
-import { FilterBar } from '@/components/shared/FilterBar';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, SubHead, Table } from '@/components/hq/Table';
 
 type Row = {
   id: string; admission_id: string; department: string; detail: string | null; origin: string; status: string; created_at: string; closed_at: string | null; close_note: string | null;
@@ -33,34 +34,17 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: {
   const now = Date.now();
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <h1 className="page-title">Complaints</h1>
-      <p className="mt-1 text-sm text-slate-600">From patients in a bed. Open a complaint to see the stay and close it with a note. Each one is also in the <Link href="/grievances" className="font-medium text-brand">grievance register</Link>.</p>
+      <SubHead back="Patients in bed" backTo="/inpatients" title="Complaints from the wards" note={<><span>Each one is also in the</span> <Link href="/grievances" className="font-medium text-teal-800 hover:underline">grievance register</Link></>}>
+        <Seg label="Complaints" current={closed ? 'closed' : 'open'} items={[{ key: 'open', label: 'Open', href: '/complaints' }, { key: 'closed', label: 'Closed', href: '/complaints?show=closed' }]} />
+      </SubHead>
       {!canView ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include in-patients.</p> : (
-        <>
-          <div className="mt-3"><FilterBar fields={['centre']} path="/complaints" /></div>
-          <div className="mt-3 flex gap-2">
-            <Link href="/complaints" aria-current={!closed ? 'page' : undefined} className={`flex h-11 items-center rounded-lg border px-4 text-sm font-medium ${!closed ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>Open</Link>
-            <Link href="/complaints?show=closed" aria-current={closed ? 'page' : undefined} className={`flex h-11 items-center rounded-lg border px-4 text-sm font-medium ${closed ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>Closed</Link>
-          </div>
-          {rows.length === 0 ? (
-            <p className="mt-4 card p-5 text-base text-slate-700">{closed ? 'No closed complaint yet.' : 'No open complaint. Complaints are opened from a patient’s stay or a bedside round.'}</p>
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {rows.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/inpatients/${r.admission_id}?tab=needs#complaints`} className="block card p-4 hover:border-brand">
-                    <span className="block text-base font-semibold">{DEPARTMENT[r.department] ?? r.department}{r.person ? ` · ${r.person.full_name} (${r.person.health1_id})` : ''}</span>
-                    {r.detail ? <span className="block break-words text-sm text-slate-800">{r.detail}</span> : null}
-                    <span className="block text-sm text-slate-600">
-                      {ORIGIN[r.origin] ?? r.origin} · {closed && r.closed_at ? `closed ${formatDateTimeIST(r.closed_at)}` : `open for ${formatDuration(Math.max(0, Math.round((now - Date.parse(r.created_at)) / 1000)))}`}
-                    </span>
-                    {closed && r.close_note ? <span className="block text-sm text-slate-700">{r.close_note}</span> : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <Table rows={rows} href={(r) => `/inpatients/${r.admission_id}?tab=needs#complaints`} none={closed ? 'No closed complaint yet.' : 'No open complaint. A complaint is opened from the page of a patient in bed, or on a bedside round.'} cols={[
+          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.person?.full_name ?? 'Patient'} h1={r.person?.health1_id ?? ''} /> },
+          { key: 'd', label: 'About', cell: (r) => <span><span className="font-medium">{DEPARTMENT[r.department] ?? r.department}</span><span className="block text-xs text-slate-500">{ORIGIN[r.origin] ?? r.origin}</span></span> },
+          { key: 't', label: 'What was said', cell: (r) => <span className="break-words" data-keep-words>{r.detail ?? '–'}</span> },
+          closed ? { key: 'c', label: 'How it was closed', cell: (r) => <span><span className="break-words" data-keep-words>{r.close_note ?? '–'}</span><span className="block text-xs text-slate-500" data-keep-words>{r.closed_at ? formatDateTimeIST(r.closed_at) : ''}</span></span> }
+            : { key: 'o', label: 'Open for', right: true, cell: (r) => { const s = Math.max(0, Math.round((now - Date.parse(r.created_at)) / 1000)); return <span className={s > 86_400 ? 'font-semibold text-red-700' : ''}>{formatDuration(s)}</span>; } },
+        ]} />
       )}
     </StaffShell>
   );

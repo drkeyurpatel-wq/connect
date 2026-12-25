@@ -5,6 +5,11 @@ import { getFilters } from '@/lib/filters';
 import { formatDateTimeIST, formatDuration } from '@/lib/format';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { FilterBar } from '@/components/shared/FilterBar';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, SubHead, Table } from '@/components/hq/Table';
+import { btn, Chip } from '@/components/hq/ui';
+import { ListFilter } from '@/components/line/ListFilter';
+import { plain, place } from '@/lib/line';
 
 const VIEWS = [
   { key: 'all', label: 'All calls' }, { key: 'waiting', label: 'Missed, not called back' }, { key: 'in', label: 'Incoming' }, { key: 'out', label: 'Outgoing' },
@@ -48,71 +53,33 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
 
   return (
     <StaffShell profile={profile} activeRole={role}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Calls</h1>
-        <div className="ml-auto flex flex-wrap gap-2">
-          {canView ? <Link href="/calls/agents" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Agents</Link> : null}
-          {permissions.has('call.import') ? (
-            <>
-              <Link href="/calls/import" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload call log</Link>
-              <Link href="/calls/recordings" className="flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Upload recordings</Link>
-            </>
-          ) : null}
-        </div>
-      </div>
+      <SubHead back="Enquiries" backTo="/leads" title="Calls" note={<><span>{seesAll ? 'Calls of every agent' : 'Your own calls, and calls on enquiries you hold'}</span>{upload ? <span>, one upload only</span> : null}</>}>
+        {canView ? <Link href="/calls/agents" className={btn('quiet')}>Agents</Link> : null}
+        {permissions.has('call.import') ? <><Link href="/calls/import" className={btn()}>Upload call log</Link><Link href="/calls/recordings" className={btn()}>Upload recordings</Link></> : null}
+      </SubHead>
       {!canView ? (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include calls.</p>
       ) : (
         <>
-          <p className="mt-1 text-sm text-slate-600">{seesAll ? 'Calls of every agent.' : 'Your own calls, and calls on leads you hold.'}{upload ? ' Showing one upload only.' : ''}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {VIEWS.map((v) => (
-              <Link key={v.key} href={link(v.key)}
-                className={`flex h-11 items-center rounded-lg px-4 text-sm font-medium ${v.key === view ? 'bg-brand text-brand-fg' : 'border border-slate-300 bg-white'}`}>
-                {v.label}
-              </Link>
-            ))}
-            {upload ? <Link href={`/calls?view=${view}`} className="flex h-11 items-center px-2 text-sm font-medium text-brand">Show all uploads</Link> : null}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Seg label="Calls" current={view} items={VIEWS.map((v) => ({ key: v.key, label: v.label, href: link(v.key) }))} />
+            {upload ? <Link href={`/calls?view=${view}`} className={btn('quiet')}>Show all uploads</Link> : null}
           </div>
           <div className="mt-3"><FilterBar fields={['centre', 'from', 'to']} path="/calls" /></div>
-          {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : null}
-          {rows.length === 0 && !failed ? (
-            <p className="mt-4 card p-5 text-sm text-slate-600">
-              {view === 'waiting' ? 'No missed call is waiting for a call back.' : 'No calls here yet. Calls appear when an agent logs one on a lead, or when the call log is uploaded.'}
-            </p>
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {rows.map((r) => {
-                const href = `/calls/${r.id}`;
-                const body = (
-                  <>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-base font-medium">
-                        {r.full_name ?? 'Number not on record'} <span className="font-normal text-slate-600">{r.health1_id ?? r.party_masked ?? ''}</span>
-                      </span>
-                      <span className="mt-0.5 block text-sm text-slate-700">
-                        {r.direction === 'in' ? 'Incoming' : 'Outgoing'} · {OUTCOME[r.status] ?? r.status}
-                        {r.status === 'answered' && r.duration_seconds ? ` · ${formatDuration(r.duration_seconds)}` : ''}
-                        {' · '}{r.staff_name ?? (r.agent_ref ? `${r.agent_ref} (agent not matched)` : 'no agent')}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-slate-500">
-                        {formatDateTimeIST(r.started_at)} · {r.centre_name}{r.match_status === 'several' ? ' · more than one person on this number' : ''}{r.provider === 'manual' ? ' · logged by hand' : ''}{r.has_recording ? ' · recording' : ''}
-                      </span>
-                    </span>
-                    {r.waiting_for_call_back ? <span className="shrink-0 rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-800">Call back</span> : null}
-                    {r.score_total !== null ? (
-                      <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${r.score_critical || r.score_total < 60 ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}>Score {r.score_total}</span>
-                    ) : null}
-                  </>
-                );
-                return (
-                  <li key={r.id}>
-                    <Link href={href} className="flex items-start gap-3 card p-4 hover:border-brand">{body}</Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : (
+            <>
+              {rows.length > 8 ? <ListFilter list="calls" label="Name, number or agent" /> : null}
+              <Table id="calls" rows={rows} href={(r) => `/calls/${r.id}`} none={view === 'waiting' ? 'No missed call is waiting for a call back.' : 'No calls here yet. Calls appear when an agent logs one, or when the call log is uploaded.'} cols={[
+                { key: 'p', label: 'Patient or number', cell: (r) => <PatientCell name={r.full_name ?? 'Number not on record'} h1={r.health1_id ?? r.party_masked ?? ''} /> },
+                { key: 'w', label: 'When', cell: (r) => <span data-keep-words>{formatDateTimeIST(r.started_at)}<span className="block text-xs text-slate-500">{place(r.centre_name)}</span></span> },
+                { key: 'd', label: 'Direction', cell: (r) => (r.direction === 'in' ? 'Incoming' : 'Outgoing') },
+                { key: 'o', label: 'Result', cell: (r) => <span><span className={r.status === 'answered' ? '' : 'text-slate-600'}>{OUTCOME[r.status] ?? r.status}</span>{r.match_status === 'several' ? <span className="block text-xs text-amber-800">more than one person on this number</span> : null}</span> },
+                { key: 'l', label: 'Length', right: true, cell: (r) => (r.status === 'answered' && r.duration_seconds ? formatDuration(r.duration_seconds) : '–') },
+                { key: 'a', label: 'Agent', cell: (r) => <span>{r.staff_name ? <span data-keep-words>{plain(r.staff_name)}</span> : r.agent_ref ? <><span data-keep-words>{r.agent_ref}</span> <span className="text-xs text-slate-500">agent not matched</span></> : 'No agent'}<span className="block text-xs text-slate-500">{r.provider === 'manual' ? 'Logged by hand' : r.has_recording ? 'Recording' : ''}</span></span> },
+                { key: 's', label: 'Score', right: true, cell: (r) => (r.score_total === null ? '–' : <span className={r.score_critical || r.score_total < 60 ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'}>{r.score_total}</span>) },
+                { key: 'c', label: '', act: true, cell: (r) => (r.waiting_for_call_back ? <Chip tone="bad">Call back</Chip> : null) },
+              ]} />
+            </>)}
         </>
       )}
     </StaffShell>

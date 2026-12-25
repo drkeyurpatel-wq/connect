@@ -23,7 +23,7 @@ type Found = { person_id: string; name: string; h1: string; age: number | null; 
 const NavIcon = ({ name, className }: { name: string; className: string }) => { const I = ICONS[name] ?? LayoutGrid; return <I className={className} aria-hidden />; };
 const under = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 /** Screens that use the whole width: lists, boards and the chart. Forms and settings keep a readable width. */
-const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints']);
+const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done']);
 const isWide = (path: string) => WIDE.has(path) || /^\/people\/[0-9a-f-]{36}$/.test(path);
 
 /** One stop of the menu's line: the dot stands on it, red when something there is late. */
