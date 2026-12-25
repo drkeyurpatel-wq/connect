@@ -41,6 +41,7 @@ const SCREENS: Record<string, [verb: string, href: string]> = {
 export const KNOWN = [...CALLS, ...Object.keys(TICKS), ...Object.keys(SCREENS)];
 
 export function actionFor(w: Work): WorkAction {
+  if (w.code === 'SURGERY_REDATE' && w.subject_type === 'ot_booking' && w.subject_id) return { verb: 'Fix the time', href: `/ot/${w.subject_id}` };
   if (isCall(w.code)) return { verb: 'Call', href: `/do/${w.task_id}` };
   const t = TICKS[w.code];
   if (t) return t.tick === 'done' || w.subject_id ? { verb: t.verb, tick: t.tick } : { verb: 'Open', href: `/do/${w.task_id}` };
@@ -75,7 +76,7 @@ export const NUMBERS: Record<string, { label: string; href: string }> = {
   in_bed: { label: 'patients in bed', href: '/inpatients' }, going_home: { label: 'going home', href: '/discharge' }, beds_free: { label: 'beds free', href: '/beds' }, admissions_today: { label: 'to be admitted today', href: '/admissions' },
   surgery_open: { label: 'surgery patients open', href: '/cases' }, surgery_soon: { label: 'due in the next 2 days', href: '/cases?tab=dated' },
   ins_with_us: { label: 'requests waiting for us', href: '/cashless' }, ins_with_them: { label: 'waiting for the insurer', href: '/cashless?tab=them' },
-  ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
+  ot_to_book: { label: 'operations to book', href: '/ot#to-book' }, ins_to_start: { label: 'insurers still to ask', href: '/cashless#to-start' }, ot_today: { label: 'operations today', href: '/ot' }, ot_now: { label: 'in theatre now', href: '/ot' }, slipped: { label: 'not followed up', href: '/slipping' },
 };
 
 /** What an open thing on a patient's line is called. */

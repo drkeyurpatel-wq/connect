@@ -58,43 +58,16 @@ export async function shareEstimate(_prev: CaseState, formData: FormData): Promi
       tariff_package_id: uuid.safeParse(formData.get('tariff_package_id')).success ? String(formData.get('tariff_package_id')) : '' },
   });
   if (error) return { error: plain(error.code, error.message) };
-  return done(id.data, 'Estimate saved. It is queued to go to the patient on WhatsApp.');
+  return done(id.data, 'Saved. Show it to the patient, or print it.');
 }
 
-/** Logs a counselling session, a follow-up call or the doctor's call-back. */
-export async function logContact(_prev: CaseState, formData: FormData): Promise<CaseState> {
-  const parsed = z.object({
-    id: uuid, kind: z.enum(['counselling', 'follow_up', 'consultant_callback']), note: z.string().trim().max(1000),
-    decision: z.enum(['thinking', 'comparing', 'declined']).optional().or(z.literal('')),
-  }).safeParse({ id: formData.get('case_id'), kind: formData.get('kind'), note: String(formData.get('note') ?? ''), decision: String(formData.get('decision') ?? '') });
-  if (!parsed.success) return { error: 'Pick the kind of contact.' };
-  const { error } = await createClient().schema('crm').rpc('case_log_contact', {
-    p_case: parsed.data.id, p_kind: parsed.data.kind, p_note: parsed.data.note || null, p_decision: parsed.data.decision || null,
-  });
+/** The family agrees to the cost they were told. Fixing an admission date says the same. */
+export async function agreeCost(_prev: CaseState, formData: FormData): Promise<CaseState> {
+  const id = uuid.safeParse(formData.get('case_id'));
+  if (!id.success) return { error: 'Patient not found.' };
+  const { error } = await createClient().schema('crm').rpc('estimate_accept', { p_case: id.data });
   if (error) return { error: plain(error.code, error.message) };
-  return done(parsed.data.id, 'Saved.');
-}
-
-export async function bookDate(_prev: CaseState, formData: FormData): Promise<CaseState> {
-  const parsed = z.object({ id: uuid, on: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) }).safeParse({ id: formData.get('case_id'), on: formData.get('admit_on') });
-  if (!parsed.success) return { error: 'Pick the admission date.' };
-  const { error } = await createClient().schema('crm').rpc('case_book_date', { p_case: parsed.data.id, p_on: parsed.data.on });
-  if (error) return { error: plain(error.code, error.message) };
-  return done(parsed.data.id, 'Admission date saved.');
-}
-
-export async function closeLost(_prev: CaseState, formData: FormData): Promise<CaseState> {
-  const parsed = z.object({ id: uuid, reason: z.string().trim().min(2).max(40), lost_to: z.string().trim().max(120), note: z.string().trim().max(500) })
-    .safeParse({ id: formData.get('case_id'), reason: formData.get('reason_code'), lost_to: String(formData.get('lost_to') ?? ''), note: String(formData.get('note') ?? '') });
-  if (!parsed.success) return { error: 'Pick why the patient is not coming.' };
-  const quotedRaw = String(formData.get('quoted') ?? '').trim();
-  const quoted = quotedRaw ? parseRupees(quotedRaw) : null;
-  if (quotedRaw && quoted === null) return { error: 'The other hospital\'s price must be an amount in rupees.' };
-  const { error } = await createClient().schema('crm').rpc('case_close_lost', {
-    p_case: parsed.data.id, p_reason_code: parsed.data.reason, p_lost_to: parsed.data.lost_to || null, p_quoted_paise: quoted, p_note: parsed.data.note || null,
-  });
-  if (error) return { error: plain(error.code, error.message) };
-  return done(parsed.data.id, 'Case closed.');
+  return done(id.data, 'Saved.');
 }
 
 export async function takeCase(_prev: CaseState, formData: FormData): Promise<CaseState> {
@@ -102,7 +75,7 @@ export async function takeCase(_prev: CaseState, formData: FormData): Promise<Ca
   if (!parsed.success) return { error: 'Pick a staff member.' };
   const { error } = await createClient().schema('crm').rpc('case_assign', { p_case: parsed.data.id, p_staff: parsed.data.staff });
   if (error) return { error: plain(error.code, error.message) };
-  return done(parsed.data.id, 'Counsellor changed.');
+  return done(parsed.data.id, 'Saved.');
 }
 
 export async function requestDiscount(_prev: CaseState, formData: FormData): Promise<CaseState> {

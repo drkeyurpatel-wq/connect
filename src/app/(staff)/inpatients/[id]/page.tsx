@@ -11,6 +11,7 @@ import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { requireStaff } from '@/lib/staff';
 import { yearsOf, type StayRow } from '@/lib/stay';
 import { createClient } from '@/lib/supabase/server';
+import { shortTitle } from '@/lib/task-title';
 import { DayForm, FitForm } from '../../discharge/DischargeForms';
 import { orderStep } from '../../diagnostics/actions';
 import { closeRequest, setFlag } from '../actions';
@@ -118,7 +119,7 @@ async function Today({ s, flags, leaving, has, crm }: { s: Stay; flags: Flag[]; 
 }
 type TaskRow = { id: string; title: string; due_at: string | null; colour: string | null; owner_role_name: string };
 const TaskList = ({ rows }: { rows: TaskRow[] }) => (
-  <ul className="divide-y divide-slate-200">{rows.map((t) => <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block break-words font-medium" data-keep-words>{t.title}</span><span className="text-slate-600">{t.owner_role_name}</span></span><DueText due={dueOf(t.due_at, t.colour)} /></li>)}</ul>);
+  <ul className="divide-y divide-slate-200">{rows.map((t) => <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block break-words font-medium">{shortTitle(t.title)}</span><span className="text-slate-600">{t.owner_role_name}</span></span><DueText due={dueOf(t.due_at, t.colour)} /></li>)}</ul>);
 
 const ORDER: Record<string, string> = { advised: 'Not planned yet', ordered: 'To be done', taken: 'Done, report awaited', reported: 'Report ready for the doctor', seen: 'Seen by the doctor', closed: 'Finished', declined: 'Not done', cancelled: 'Cancelled' };
 async function Tests({ s, has, crm }: { s: Stay; has: Has; crm: Crm }) {

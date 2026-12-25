@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile, parseRupees } from '@/lib/format';
-import { getList, type Field } from '@/lib/admin/lists';
+import { codeFrom, getList, isShortCode, type Field } from '@/lib/admin/lists';
 
 export type SaveState = { error?: string; values?: Record<string, string> };
 
@@ -59,7 +59,7 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
       // Typed in India time, stored in UTC.
       return /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(v) ? { value: `${v}:00+05:30` } : { error: `${field.label}: pick the date and time.` };
     case 'lookup':
-      return uuid.test(v) ? { value: v } : { error: `${field.label}: pick one from the list.` };
+      return (field.lookup?.by === 'code' ? /^[A-Za-z0-9_-]{2,40}$/ : uuid).test(v) ? { value: v } : { error: `${field.label}: pick one from the list.` };
     default:
       return v.length > 200 ? { error: `${field.label} is too long.` } : { value: v };
   }
@@ -78,11 +78,19 @@ export async function saveRow(_prev: SaveState, formData: FormData): Promise<Sav
   const list = getList(String(formData.get('_list') ?? ''));
   if (!list) return { error: 'This list does not exist.' };
   const id = String(formData.get('_id') ?? '');
+  const isNew = !uuid.test(id);
+  if (isNew && list.noAdd) return { error: 'Nothing can be added to this list.' };
   const values: Record<string, string> = {};
   const row: Record<string, unknown> = {};
   for (const field of list.fields) {
-    const raw = String(formData.get(field.name) ?? '');
+    let raw = String(formData.get(field.name) ?? '');
     values[field.name] = raw;
+    if (isShortCode(field)) {
+      // The app recognises a row by its code, so it is set once: from the name, unless one was typed.
+      if (!isNew && formData.get('_has_code') === 'yes') continue;
+      raw ||= codeFrom(String(formData.get('name') ?? formData.get('label') ?? formData.get('title') ?? ''), field.type) || `X${Date.now().toString(36).toUpperCase()}`;
+      if (field.type === 'template_code') raw = raw.toLowerCase();
+    }
     const result = read(field, raw);
     if ('error' in result) return { error: result.error, values };
     row[field.name] = result.value;
@@ -100,8 +108,12 @@ export async function saveRow(_prev: SaveState, formData: FormData): Promise<Sav
     return { error: 'A notice needs how it goes, a template code and who it goes to.', values };
   }
 
+  if (typeof row.opens_at === 'string' && typeof row.closes_at === 'string' && row.closes_at <= row.opens_at) {
+    return { error: 'The closing time must be after the opening time.', values };
+  }
+
   const table = createClient().schema('crm').from(list.table);
-  const { error } = uuid.test(id) ? await table.update(row).eq('id', id) : await table.insert(row);
+  const { error } = isNew ? await table.insert(row) : await table.update(row).eq('id', id);
   if (error) return { error: friendly(error.code, error.message), values };
   revalidatePath(`/settings/${list.key}`);
   redirect(`/settings/${list.key}?saved=1`);

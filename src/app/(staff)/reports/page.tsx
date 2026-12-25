@@ -14,8 +14,8 @@ import { formatDateIST as day } from '@/lib/format';
 
 const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', outcomes: 'Outcome scores', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
 const QUALITY: Record<string, { label: string; to: string }> = {
-  leads_unowned: { label: 'Open leads given to nobody', to: '/leads?view=unassigned' },
-  leads_no_first_call: { label: 'Leads older than a day with no first call', to: '/leads?view=open' },
+  leads_unowned: { label: 'Open leads given to nobody', to: '/leads?tab=nobody' },
+  leads_no_first_call: { label: 'Leads older than a day with no first call', to: '/leads?tab=open' },
   appointments_not_closed: { label: 'Past appointments still marked as booked', to: '/appointments' },
   visits_no_outcome: { label: 'OPD visits from earlier days with no outcome', to: '/opd' },
   cases_no_estimate: { label: 'Admissions advised over a day ago with no estimate', to: '/cases' },

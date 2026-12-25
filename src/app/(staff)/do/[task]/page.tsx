@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { SeeReport } from '@/components/line/SeeReport';
 import { DueText, Go, Stub, Who } from '@/components/line/Slip';
@@ -31,6 +32,8 @@ export default async function DoPage({ params, searchParams }: { params: { task:
   if (!card) return <div>{back}<h1 className="page-title mt-2">This is not on your list</h1><p className="mt-2 max-w-xl text-base text-slate-600">Another desk has it now, or it is already finished. Your list shows what is waiting for you.</p><div className="mt-5"><Go href="/">Open my list</Go></div></div>;
 
   const { task: t, person: pe, followup: f } = card;
+  // The theatre desk moves the operation on the theatre page; there is nobody to call.
+  if (t.code === 'SURGERY_REDATE' && t.subject_type === 'ot_booking' && t.subject_id && t.status === 'open') redirect(`/ot/${t.subject_id}`);
   const isCall = (CALLS as readonly string[]).includes(t.code);
   const answers = answersFor(card);
   const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? null;
@@ -53,7 +56,7 @@ export default async function DoPage({ params, searchParams }: { params: { task:
         <div className="mt-6"><p className="text-lg font-semibold">This is already finished{t.done_by ? <span data-keep-words>, by {t.done_by}</span> : null}.</p>{t.note ? <p className="mt-1 text-base text-slate-600" data-keep-words>{t.note}</p> : null}
           <div className="mt-5 flex flex-wrap gap-2">{next ? <Go href={`/do/${next}`}>Next call</Go> : <Go href="/">Open my list</Go>}{pe ? <Go href={`/people/${pe.id}`} kind="plain">Open the patient</Go> : null}</div></div>
       ) : (
-        <div className="mt-5 grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="mt-5 grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-rows-[auto_1fr]">
           <div className="min-w-0 space-y-6">
             {isCall ? <Phone card={card} /> : null}
             <Facts card={card} />
@@ -63,6 +66,15 @@ export default async function DoPage({ params, searchParams }: { params: { task:
                 <div className="pb-4" data-keep-words><KbBody body={card.script.body} /></div>
               </details>
             ) : null}
+          </div>
+          <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            {answers.length > 0 ? <CallForm task={t.id} centre={t.centre_id} answers={answers} reasons={card.reasons} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} tests={card.tests ?? []}
+              from={t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null} next={Boolean(next)} />
+              : t.code === 'DESK_ASK' ? <NoteForm task={t.id} answer="reply" label="Your answer" button="Send the answer" />
+              : card.report ? <SeeReport id={card.report.id} inBed={card.report.in_bed} home />
+              : <NoteForm task={t.id} answer="done" label="What was done?" button="Done" />}
+          </div>
+          {card.also.length > 0 || (isCall && card.last.length > 0) ? <div className="min-w-0 space-y-6 border-t border-slate-200 pt-6 lg:border-0 lg:pt-0">
             {card.also.length > 0 ? (
               <section><h2 className="text-base font-semibold">Also open for this patient</h2>
                 <ul className="mt-1 space-y-1 text-base text-slate-700">{card.also.map((a, i) => <li key={i}><span className="font-medium">{KIND[a.kind] ?? a.kind}</span>{a.what ? <span data-keep-words>, {a.what}</span> : null}<span className="block text-slate-600"><State state={a.state} on={a.state_on} /></span></li>)}</ul>
@@ -73,14 +85,7 @@ export default async function DoPage({ params, searchParams }: { params: { task:
                 <ul className="mt-1 space-y-1 text-base text-slate-700">{card.last.map((l) => <li key={l.at}><span className="text-slate-600" data-keep-words>{dayWord(l.at)}, {clock(l.at)}:</span> <span>{CALL_WORD[l.what ?? ''] ?? 'Call'}</span>{l.note ? <span data-keep-words>. {l.note}</span> : null}</li>)}</ul>
               </section>
             ) : null}
-          </div>
-          <div className="min-w-0">
-            {answers.length > 0 ? <CallForm task={t.id} centre={t.centre_id} answers={answers} reasons={card.reasons} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} tests={card.tests ?? []}
-              from={t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null} next={Boolean(next)} />
-              : t.code === 'DESK_ASK' ? <NoteForm task={t.id} answer="reply" label="Your answer" button="Send the answer" />
-              : card.report ? <SeeReport id={card.report.id} inBed={card.report.in_bed} home />
-              : <NoteForm task={t.id} answer="done" label="What was done?" button="Done" />}
-          </div>
+          </div> : null}
         </div>
       )}
     </div>

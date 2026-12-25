@@ -16,8 +16,12 @@ function plain(code: string | undefined, message: string): string {
   return message;
 }
 function refresh(id?: string) {
-  revalidatePath('/ot'); if (id) revalidatePath(`/ot/${id}`);
+  for (const p of ['/ot', '/cases', '/']) revalidatePath(p);
+  if (id) revalidatePath(`/ot/${id}`);
 }
+const IMPLANT = z.enum(['no', 'waiting', 'ready']);
+/** "Not needed", "not here yet" and "here" are three different things; the papers of the patient follow this answer. */
+const implantOf = (v: z.infer<typeof IMPLANT>) => (v === 'no' ? { implant_needed: false } : { implant_needed: true, implant_ready: v === 'ready' });
 
 /** Books a theatre or cath lab slot. The database refuses a clash for the theatre or the surgeon. */
 export async function bookCase(_prev: OtState, formData: FormData): Promise<OtState> {
@@ -25,16 +29,16 @@ export async function bookCase(_prev: OtState, formData: FormData): Promise<OtSt
   const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
   const parsed = z.object({
     patient: z.string().regex(/^(a|c):[0-9a-f-]{36}$/), theatre_id: uuid, date: day, time, duration_minutes: z.coerce.number().int().min(10).max(720),
-    procedure_text: z.string().trim().min(2).max(200), anaesthetist: z.string().trim().max(120), equipment: z.string().trim().max(200), implant: z.enum(['', 'yes', 'no']),
+    procedure_text: z.string().trim().min(2).max(200), anaesthetist: z.string().trim().max(120), equipment: z.string().trim().max(200), implant: IMPLANT,
   }).safeParse(values);
-  if (!parsed.success) return { error: 'Pick the patient, the theatre, the day and time, and write the procedure and how long it should take.', values };
+  if (!parsed.success) return { error: values.implant ? 'Pick the patient, the theatre, the day and the time, and write the operation and how long it takes.' : 'Say if an implant or special item is needed.', values };
   const d = parsed.data;
   const [kind, id] = [d.patient.slice(0, 1), d.patient.slice(2)];
   const { data, error } = await createClient().schema('crm').rpc('ot_book', {
     p: {
       ...(kind === 'a' ? { admission_id: id } : { admission_case_id: id }), theatre_id: d.theatre_id, slot_start: `${d.date}T${d.time}:00+05:30`,
       duration_minutes: d.duration_minutes, procedure_text: d.procedure_text, anaesthetist: d.anaesthetist, equipment: d.equipment,
-      ...(d.implant ? { implant_ready: d.implant === 'yes' } : {}), is_emergency: formData.get('is_emergency') === 'on',
+      ...implantOf(d.implant), is_emergency: formData.get('is_emergency') === 'on',
     },
   });
   if (error) return { error: plain(error.code, error.message), values };
@@ -51,6 +55,18 @@ export async function caseStep(_prev: OtState, formData: FormData): Promise<OtSt
   if (error) return { error: plain(error.code, error.message) };
   refresh(parsed.data.id);
   return {};
+}
+
+/** The anaesthetist, the implant and the equipment, any time before the operation is over. */
+export async function saveDetails(_prev: OtState, formData: FormData): Promise<OtState> {
+  const parsed = z.object({ id: uuid, anaesthetist: z.string().trim().max(120), equipment: z.string().trim().max(200), implant: IMPLANT })
+    .safeParse({ id: formData.get('booking_id'), anaesthetist: String(formData.get('anaesthetist') ?? ''), equipment: String(formData.get('equipment') ?? ''), implant: formData.get('implant') });
+  if (!parsed.success) return { error: 'Say if an implant or special item is needed.' };
+  const { id, anaesthetist, equipment, implant } = parsed.data;
+  const { error } = await createClient().schema('crm').rpc('ot_details', { p_booking: id, p: { anaesthetist, equipment, ...implantOf(implant) } });
+  if (error) return { error: plain(error.code, error.message) };
+  refresh(id);
+  return { saved: true };
 }
 
 export async function cancelCase(_prev: OtState, formData: FormData): Promise<OtState> {

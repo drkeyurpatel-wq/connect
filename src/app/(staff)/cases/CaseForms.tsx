@@ -1,167 +1,100 @@
 'use client';
 
 import { useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
-import { bookDate, closeLost, decideDiscount, logContact, requestDiscount, saveAdvice, shareEstimate, takeCase, type CaseState } from './actions';
+import { useFormState } from 'react-dom';
+import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
+import { buttonClass } from '@/components/line/Slip';
+import { formatRupees } from '@/lib/format';
+import { decideDiscount, requestDiscount, saveAdvice, shareEstimate, takeCase, type CaseState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
+export type Pack = { id: string; procedure_id: string; name: string; room: string; payer: string; amount: number; includes: string | null };
 const PAYERS: Option[] = [
-  { value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Corporate' },
+  { value: 'cash', label: 'Self-pay' }, { value: 'insurance', label: 'Insurance' }, { value: 'corporate', label: 'Company' },
   { value: 'pmjay', label: 'PMJAY' }, { value: 'other_scheme', label: 'Other scheme' },
 ];
+const URGENCY: Option[] = [{ value: 'planned', label: 'Planned' }, { value: 'urgent', label: 'Within days' }, { value: 'emergency', label: 'Emergency' }];
 
-function Go({ label, busy, tone = 'main', name, value }: { label: string; busy?: string; tone?: 'main' | 'quiet' | 'danger'; name?: string; value?: string }) {
-  const { pending } = useFormStatus();
-  const look = tone === 'main' ? 'bg-brand text-brand-fg' : tone === 'danger' ? 'border border-red-300 bg-white text-red-800' : 'border border-slate-400 bg-white';
-  return <button type="submit" name={name} value={value} disabled={pending} className={`h-12 rounded-lg px-4 text-base font-semibold disabled:opacity-60 ${look}`}>{pending ? busy ?? '…' : label}</button>;
-}
+const Field = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
+  <label className="block"><span className="mb-1 block text-base font-semibold">{label}{hint ? <span className="font-normal text-slate-600"> ({hint})</span> : null}</span>{children}</label>
+);
+const Told = ({ state }: { state: CaseState }) => (state.notice && !state.error ? <p role="status" className="rounded-lg bg-teal-50 px-3 py-2.5 text-base font-semibold text-teal-900">{state.notice}</p> : <Problem error={state.error} />);
 
-function Result({ state }: { state: CaseState }) {
-  if (state.error) return <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>;
-  if (state.notice) return <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">{state.notice}</p>;
-  return null;
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>;
-}
-
-export function AdviceForm({ caseId, v, procedures }: { caseId: string; v: Record<string, string>; procedures: Option[] }) {
-  const [state, action] = useFormState<CaseState, FormData>(saveAdvice, {});
+function Room({ rooms, value, onChange }: { rooms: string[]; value: string; onChange?: (v: string) => void }) {
+  const all = value && !rooms.includes(value) ? [value, ...rooms] : rooms;
   return (
-    <form action={action} className="space-y-3">
+    <Field label="Room">
+      <select name="room_type" {...(onChange ? { value, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value) } : { defaultValue: value })} className={fieldClass}>
+        <option value="">Not decided</option>{all.map((r) => <option key={r} value={r}>{r}</option>)}
+      </select>
+    </Field>
+  );
+}
+
+/** What the doctor advised, corrected or filled in at the desk. */
+export function AdviceForm({ caseId, v, procedures, rooms }: { caseId: string; v: Record<string, string>; procedures: Option[]; rooms: string[] }) {
+  const [state, action] = useFormState<CaseState, FormData>(saveAdvice, {});
+  const [urgency, setUrgency] = useState(v.urgency || 'planned'); const [payer, setPayer] = useState(v.payer_type ?? '');
+  return (
+    <form action={action} className="space-y-5">
       <input type="hidden" hidden name="case_id" value={caseId} />
-      {procedures.length > 0 ? (
-        <Field label="Procedure from the list (optional)">
-          <select name="procedure_id" defaultValue={v.procedure_id ?? ''} className={control}>
-            <option value="">Not on the list</option>
-            {procedures.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </Field>
-      ) : <input type="hidden" hidden name="procedure_id" value="" />}
-      <Field label="What was advised"><input name="procedure_text" maxLength={200} defaultValue={v.procedure_text ?? ''} autoComplete="off" className={control} /></Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="How urgent">
-          <select name="urgency" defaultValue={v.urgency ?? 'planned'} className={control}>
-            <option value="planned">Planned</option><option value="urgent">Urgent, within days</option><option value="emergency">Emergency</option>
-          </select>
-        </Field>
-        <Field label="Expected stay, in days"><input name="expected_stay_days" inputMode="numeric" pattern="[0-9]{0,3}" defaultValue={v.expected_stay_days ?? ''} className={control} /></Field>
-        <Field label="Room type"><input name="room_type" maxLength={60} defaultValue={v.room_type ?? ''} autoComplete="off" className={control} /></Field>
-        <Field label="Who pays">
-          <select name="payer_type" defaultValue={v.payer_type ?? ''} className={control}>
-            <option value="">Not known yet</option>
-            {PAYERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <Field label="Implant or special items (optional)"><input name="special_items" maxLength={300} defaultValue={v.special_items ?? ''} autoComplete="off" className={control} /></Field>
-      <Result state={state} />
-      <Go label="Save advice" busy="Saving…" tone="quiet" />
+      {procedures.length > 0 ? <Field label="Operation or treatment"><select name="procedure_id" defaultValue={v.procedure_id ?? ''} className={fieldClass}><option value="">Not on the list</option>{procedures.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</select></Field>
+        : <input type="hidden" hidden name="procedure_id" value="" />}
+      <Field label="In the doctor's words"><input name="procedure_text" maxLength={200} defaultValue={v.procedure_text ?? ''} autoComplete="off" className={fieldClass} /></Field>
+      <OneOf name="urgency" label="How soon?" options={URGENCY} value={urgency} onPick={setUrgency} />
+      <OneOf name="payer_type" label="Who pays?" options={PAYERS} value={payer} onPick={setPayer} />
+      <div className="grid gap-5 sm:grid-cols-2"><Field label="Days in hospital"><input name="expected_stay_days" inputMode="numeric" pattern="[0-9]{0,3}" defaultValue={v.expected_stay_days ?? ''} className={fieldClass} /></Field><Room rooms={rooms} value={v.room_type ?? ''} /></div>
+      <Field label="Implant or special items" hint="only if needed"><input name="special_items" maxLength={300} defaultValue={v.special_items ?? ''} autoComplete="off" className={fieldClass} /></Field>
+      <Told state={state} />
+      <Save>Save the advice</Save>
     </form>
   );
 }
 
-/** Estimate lines typed in rupees. The total is shown as the lines are typed; the server adds it up again. */
-export function EstimateForm({ caseId, start, roomType, payerType, hasEarlier }: {
-  caseId: string; start: { label: string; amount: string }[]; roomType: string; payerType: string; hasEarlier: boolean;
+/** What it will cost: a package price in one tap, or line by line. The total adds itself up; the server adds it up again. */
+export function EstimateForm({ caseId, start, room: startRoom, payer: startPayer, procedureId, hasEarlier, packs, rooms }: {
+  caseId: string; start: { label: string; amount: string }[]; room: string; payer: string; procedureId: string; hasEarlier: boolean; packs: Pack[]; rooms: string[];
 }) {
   const [state, action] = useFormState<CaseState, FormData>(shareEstimate, {});
   const [lines, setLines] = useState(start.length ? start : [{ label: '', amount: '' }]);
+  const [room, setRoom] = useState(startRoom); const [payer, setPayer] = useState(startPayer); const [pack, setPack] = useState('');
   const total = lines.reduce((sum, l) => sum + (Number(l.amount.replace(/[₹,\s]/g, '')) || 0), 0);
-  const set = (i: number, key: 'label' | 'amount', value: string) => setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l)));
+  const set = (i: number, key: 'label' | 'amount', value: string) => { setPack(''); setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l))); };
+  const mine = packs.filter((p) => p.procedure_id === procedureId); const others = packs.filter((p) => p.procedure_id !== procedureId);
+  const take = (id: string) => {
+    const p = packs.find((x) => x.id === id); setPack(p ? id : '');
+    if (!p) return;
+    setLines([{ label: `${p.name}, ${p.room}`, amount: String(p.amount / 100) }]); setRoom(p.room); if (!payer) setPayer(p.payer);
+  };
+  const picked = packs.find((p) => p.id === pack);
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="case_id" value={caseId} />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Kind">
-          <select name="kind" defaultValue="itemised" className={control}><option value="itemised">Itemised</option><option value="package">Package</option></select>
-        </Field>
-        <Field label="Room type"><input name="room_type" maxLength={60} defaultValue={roomType} autoComplete="off" className={control} /></Field>
-        <Field label="Who pays">
-          <select name="payer_type" defaultValue={payerType} className={control}>
-            <option value="">Not known yet</option>
-            {PAYERS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </Field>
-      </div>
-      <div className="space-y-2">
-        {lines.map((l, i) => (
-          <div key={i} className="flex gap-2">
-            <input name="line_label" aria-label={`Line ${i + 1} name`} placeholder="For example Procedure, Stay, Implant" value={l.label} onChange={(e) => set(i, 'label', e.target.value)} maxLength={120} autoComplete="off" className={`${control} min-w-0 flex-1`} />
-            <input name="line_amount" aria-label={`Line ${i + 1} amount in rupees`} placeholder="₹" inputMode="decimal" value={l.amount} onChange={(e) => set(i, 'amount', e.target.value)} autoComplete="off" className={`${control} w-32 shrink-0 text-right`} />
-          </div>
-        ))}
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setLines([...lines, { label: '', amount: '' }])} className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-medium">Add a line</button>
-          {lines.length > 1 ? <button type="button" onClick={() => setLines(lines.slice(0, -1))} className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-medium">Remove last line</button> : null}
-          <span className="ml-auto text-base font-semibold">Total ₹{total.toLocaleString('en-IN')}</span>
-        </div>
-      </div>
-      <Field label={hasEarlier ? 'Note (needed if this is more than 10% above the last estimate)' : 'Note (optional)'}>
-        <input name="note" maxLength={500} autoComplete="off" className={control} />
-      </Field>
-      <Result state={state} />
-      <Go label={hasEarlier ? 'Save new estimate' : 'Share estimate'} busy="Saving…" />
-    </form>
-  );
-}
-
-export function ContactForm({ caseId }: { caseId: string }) {
-  const [state, action] = useFormState<CaseState, FormData>(logContact, {});
-  return (
-    <form action={action} key={state.stamp ?? 0} className="space-y-3">
-      <input type="hidden" hidden name="case_id" value={caseId} />
-      <Field label="What did the patient or family say?"><textarea name="note" rows={2} maxLength={1000} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-brand" /></Field>
-      <Field label="Where do they stand?">
-        <select name="decision" defaultValue="" className={control}>
-          <option value="">Nothing new</option><option value="thinking">Thinking about it</option><option value="comparing">Comparing with another hospital</option><option value="declined">Said no</option>
-        </select>
-      </Field>
-      <Result state={state} />
-      <div className="flex flex-wrap gap-2">
-        <Go name="kind" value="follow_up" label="Save follow-up call" busy="Saving…" />
-        <Go name="kind" value="counselling" label="Save counselling" busy="Saving…" tone="quiet" />
-        <Go name="kind" value="consultant_callback" label="Doctor called them" busy="Saving…" tone="quiet" />
-      </div>
-    </form>
-  );
-}
-
-export function DateForm({ caseId, current, min }: { caseId: string; current: string; min: string }) {
-  const [state, action] = useFormState<CaseState, FormData>(bookDate, {});
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="case_id" value={caseId} />
-      <Field label="Admission date"><input type="date" name="admit_on" required min={min} defaultValue={current} className={control} /></Field>
-      <Result state={state} />
-      <Go label={current ? 'Change date' : 'Book admission date'} busy="Saving…" tone={current ? 'quiet' : 'main'} />
-    </form>
-  );
-}
-
-export function LostForm({ caseId, reasons }: { caseId: string; reasons: Option[] }) {
-  const [state, action] = useFormState<CaseState, FormData>(closeLost, {});
-  const [reason, setReason] = useState('');
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="case_id" value={caseId} />
-      <Field label="Why is the patient not coming?">
-        <select name="reason_code" required value={reason} onChange={(e) => setReason(e.target.value)} className={control}>
-          <option value="" disabled>Choose…</option>
-          {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-        </select>
-      </Field>
-      {reason === 'CASE_OTHER_HOSPITAL' ? (
-        <>
-          <Field label="Which hospital?"><input name="lost_to" required maxLength={120} autoComplete="off" className={control} /></Field>
-          <Field label="Their price in rupees, if known"><input name="quoted" inputMode="decimal" autoComplete="off" className={control} /></Field>
-        </>
+    <form action={action} className="space-y-5">
+      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="kind" value={pack ? 'package' : 'itemised'} /><input type="hidden" hidden name="tariff_package_id" value={pack} />
+      {mine.length > 0 ? (
+        <fieldset><legend className="mb-2 text-base font-semibold">Package prices for this operation</legend>
+          <div className="grid gap-2 sm:grid-cols-2">{mine.map((p) => (
+            <button key={p.id} type="button" aria-pressed={pack === p.id} onClick={() => take(p.id)} className={`min-h-14 rounded-lg border px-4 py-2 text-left ${pack === p.id ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`}>
+              <span className="block text-lg font-semibold">{formatRupees(p.amount)}</span><span className="block text-base">{p.room}</span></button>))}</div></fieldset>
       ) : null}
-      <Field label="Note (optional)"><input name="note" maxLength={500} autoComplete="off" className={control} /></Field>
-      <Result state={state} />
-      <Go label="Close this case" busy="Closing…" tone="danger" />
+      {others.length > 0 ? (
+        <Field label={mine.length > 0 ? 'Another package' : 'Take a package price'} hint="only if needed"><select value={others.some((p) => p.id === pack) ? pack : ''} onChange={(e) => take(e.target.value)} className={fieldClass}><option value="">Choose</option>
+          {others.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.room}, {formatRupees(p.amount)}</option>)}</select></Field>
+      ) : null}
+      {picked?.includes ? <p className="text-base text-slate-600"><span>It includes</span>: <span data-keep-words>{picked.includes}</span></p> : null}
+      <OneOf name="payer_type" label="Who pays?" options={PAYERS} value={payer} onPick={setPayer} />
+      <Room rooms={rooms} value={room} onChange={setRoom} />
+      <fieldset><legend className="mb-2 text-base font-semibold">What it costs, in rupees</legend>
+        <div className="space-y-2">{lines.map((l, i) => (
+          <div key={i} className="flex gap-2">
+            <input name="line_label" aria-label={`Line ${i + 1}, what for`} placeholder="Operation, stay, implant" value={l.label} onChange={(e) => set(i, 'label', e.target.value)} maxLength={120} autoComplete="off" className={`${fieldClass} min-w-0 flex-1`} />
+            <span className="w-32 shrink-0"><input name="line_amount" aria-label={`Line ${i + 1}, rupees`} placeholder="₹" inputMode="decimal" value={l.amount} onChange={(e) => set(i, 'amount', e.target.value)} autoComplete="off" className={`${fieldClass} text-right`} /></span>
+          </div>))}</div>
+        <div className="mt-3 flex flex-wrap items-center gap-2"><button type="button" onClick={() => setLines([...lines, { label: '', amount: '' }])} className={buttonClass('plain')}>Add a line</button>
+          {lines.length > 1 ? <button type="button" onClick={() => { setPack(''); setLines(lines.slice(0, -1)); }} className={buttonClass('plain')}>Take the last line away</button> : null}
+          <p className="ml-auto text-xl font-bold"><span>Total</span> <span data-keep-words>{formatRupees(Math.round(total * 100))}</span></p></div></fieldset>
+      <Field label="Note" hint={hasEarlier ? 'needed if it is more than 10% higher than before' : 'only if needed'}><input name="note" maxLength={500} autoComplete="off" className={fieldClass} /></Field>
+      <Told state={state} />
+      <Save>{hasEarlier ? 'Save the new cost' : 'Save the cost'}</Save>
     </form>
   );
 }
@@ -169,10 +102,10 @@ export function LostForm({ caseId, reasons }: { caseId: string; reasons: Option[
 export function TakeForm({ caseId, me }: { caseId: string; me: string }) {
   const [state, action] = useFormState<CaseState, FormData>(takeCase, {});
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} className="space-y-3">
       <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="staff_id" value={me} />
-      <Result state={state} />
-      <Go label="Take this case" busy="Taking…" tone="quiet" />
+      <Problem error={state.error} />
+      <Save kind="plain">I will look after this patient</Save>
     </form>
   );
 }
@@ -180,12 +113,12 @@ export function TakeForm({ caseId, me }: { caseId: string; me: string }) {
 export function DiscountRequestForm({ caseId }: { caseId: string }) {
   const [state, action] = useFormState<CaseState, FormData>(requestDiscount, {});
   return (
-    <form action={action} key={state.stamp ?? 0} className="space-y-3">
+    <form action={action} key={state.stamp ?? 0} className="space-y-5">
       <input type="hidden" hidden name="case_id" value={caseId} />
-      <Field label="Discount asked for, in rupees"><input name="amount" required inputMode="decimal" autoComplete="off" className={control} /></Field>
-      <Field label="Why"><input name="reason" required maxLength={500} autoComplete="off" className={control} /></Field>
-      <Result state={state} />
-      <Go label="Ask the unit head" busy="Sending…" tone="quiet" />
+      <Field label="How much, in rupees?"><input name="amount" required inputMode="decimal" autoComplete="off" className={fieldClass} /></Field>
+      <Field label="Why?"><input name="reason" required maxLength={500} autoComplete="off" className={fieldClass} /></Field>
+      <Told state={state} />
+      <Save kind="plain">Ask the unit head</Save>
     </form>
   );
 }
@@ -193,15 +126,12 @@ export function DiscountRequestForm({ caseId }: { caseId: string }) {
 export function DiscountDecideForm({ caseId, requestId, asked }: { caseId: string; requestId: string; asked: string }) {
   const [state, action] = useFormState<CaseState, FormData>(decideDiscount, {});
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-5">
       <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="request_id" value={requestId} />
-      <Field label={`Amount to approve in rupees (asked: ${asked}). Leave empty to approve all of it.`}><input name="approved" inputMode="decimal" autoComplete="off" className={control} /></Field>
-      <Field label="Note (needed when refusing)"><input name="note" maxLength={500} autoComplete="off" className={control} /></Field>
-      <Result state={state} />
-      <div className="flex flex-wrap gap-2">
-        <Go name="decision" value="approve" label="Approve" busy="Saving…" />
-        <Go name="decision" value="refuse" label="Refuse" busy="Saving…" tone="danger" />
-      </div>
+      <Field label="Approve how much, in rupees?" hint={`leave empty for all of ${asked}`}><input name="approved" inputMode="decimal" autoComplete="off" className={fieldClass} /></Field>
+      <Field label="Note" hint="needed if you refuse"><input name="note" maxLength={500} autoComplete="off" className={fieldClass} /></Field>
+      <Problem error={state.error} />
+      <div className="flex flex-wrap gap-2"><Save name="decision" value="approve">Approve</Save><Save name="decision" value="refuse" kind="plain">Refuse</Save></div>
     </form>
   );
 }

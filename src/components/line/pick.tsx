@@ -23,8 +23,8 @@ export function dayName(day: string): string {
 
 /** Saves a form: says that it is saving, and cannot be pressed twice. */
 export function Save({ children, kind = 'main', name, value, wide }: { children: React.ReactNode; kind?: 'main' | 'plain'; name?: string; value?: string; wide?: boolean }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" name={name} value={value} disabled={pending} className={`${buttonClass(kind)} ${wide ? 'w-full sm:w-auto' : ''}`}>{pending ? 'Saving' : children}</button>;
+  const { pending, data } = useFormStatus();
+  return <button type="submit" name={name} value={value} disabled={pending} className={`${buttonClass(kind)} ${wide ? 'w-full sm:w-auto' : ''}`}>{pending && (!name || data?.get(name) === (value ?? '')) ? 'Saving' : children}</button>;
 }
 
 export const bigClass = 'min-h-14 w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-left text-lg font-semibold hover:border-teal-700 hover:bg-teal-50 disabled:opacity-60';
@@ -186,7 +186,7 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
               <div className="divide-y divide-slate-100">
                 {Array.from(hours.entries()).map(([h, list]) => (
                   <div key={h} className="flex items-start gap-3 py-1.5">
-                    <span className="w-12 shrink-0 pt-3 text-base text-slate-600">{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
+                    <span className="w-14 shrink-0 whitespace-nowrap pt-3 text-base text-slate-600">{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</span>
                     <div className="grid flex-1 grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">{list.map((iso) => <button key={iso} type="button" aria-pressed={slot === iso} aria-label={clock(iso)} onClick={() => setSlot(iso)} className={`${chip(slot === iso)} !px-0 sm:min-w-[4.25rem]`}>{clock(iso).split(' ')[0]}</button>)}</div>
                   </div>
                 ))}

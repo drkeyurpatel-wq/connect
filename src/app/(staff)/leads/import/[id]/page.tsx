@@ -56,7 +56,7 @@ export default async function ImportResultPage({ params, searchParams }: { param
           <p className="mt-2 text-sm text-amber-900">Correct these rows in the sheet and upload them as a new file.</p>
         </section>
       ) : null}
-      <Link href="/leads?view=open" className="mt-4 flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg sm:inline-flex">See the leads</Link>
+      <Link href="/leads?tab=open" className="mt-4 flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg sm:inline-flex">See the enquiries</Link>
     </StaffShell>
   );
 }

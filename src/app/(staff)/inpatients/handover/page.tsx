@@ -8,6 +8,7 @@ import { dayMonth, daysFrom, dayWord } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
+import { shortTitle } from '@/lib/task-title';
 
 type Row = { id: string; person_id: string; full_name: string; health1_id: string; consultant_name: string | null; bed_code: string | null; ward_id: string | null; ward_name: string | null; day_of_stay: number; plan_text: string | null; plan_is_today: boolean; expected_discharge_on: string | null; manual_flags: string[] | null; procedure_text: string | null };
 type Task = { person_id: string; title: string; colour: string | null };
@@ -46,7 +47,7 @@ export default async function HandoverPage({ searchParams }: { searchParams: { w
                 {(r.manual_flags ?? []).length > 0 ? <p className="font-semibold text-red-700">{(r.manual_flags ?? []).join(', ')}</p> : null}</div>
               <div className="min-w-0">{r.plan_is_today && r.plan_text ? <p className="whitespace-pre-line break-words font-medium" data-keep-words>{r.plan_text}</p> : <p className="font-semibold text-red-700">No plan for today</p>}
                 {more.length > 0 ? <p><span>Waiting for the opinion of</span> <span data-keep-words>{more.join(', ')}</span></p> : null}
-                {tasks.length > 0 ? <ul className="mt-1 list-disc pl-5">{tasks.slice(0, 5).map((t, i) => <li key={i} className={t.colour === 'red' ? 'text-red-700' : ''} data-keep-words>{t.title}</li>)}</ul> : null}
+                {tasks.length > 0 ? <ul className="mt-1 list-disc pl-5">{tasks.slice(0, 5).map((t, i) => <li key={i} className={t.colour === 'red' ? 'text-red-700' : ''}>{shortTitle(t.title)}</li>)}</ul> : null}
                 {tasks.length > 5 ? <p className="text-slate-600"><span>and</span> {tasks.length - 5} <span>more</span>{late > 0 ? <>, {late} <span>late</span></> : null}</p> : null}</div>
             </li>);
         })}</ul>)}

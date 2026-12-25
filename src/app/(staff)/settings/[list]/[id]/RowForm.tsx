@@ -1,69 +1,60 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormState } from 'react-dom';
+import { fieldClass, Problem, Save } from '@/components/line/pick';
+import { ShowOnce } from '@/components/line/ShowOnce';
+import { isShortCode, type Field } from '@/lib/admin/lists';
 import { makePinLink, saveRow, type PinLinkState, type SaveState } from '../../actions';
-import type { Field } from '@/lib/admin/lists';
 
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
+type Choices = Record<string, { value: string; label: string }[]>;
 
-function Button({ label, busy, quiet }: { label: string; busy: string; quiet?: boolean }) {
-  const { pending } = useFormStatus();
+function Box({ f, value, choices }: { f: Field; value: string; choices: { value: string; label: string }[] | null }) {
+  if (f.type === 'boolean') {
+    return (
+      <label className="flex min-h-12 items-start gap-3 py-1.5 text-base">
+        <input type="checkbox" name={f.name} defaultChecked={value === 'true' || value === 'on'} className="mt-0.5 h-6 w-6 shrink-0 accent-teal-700" />
+        <span><span className="block font-semibold">{f.label}</span>{f.help ? <span className="block text-slate-600">{f.help}</span> : null}</span>
+      </label>
+    );
+  }
   return (
-    <button type="submit" disabled={pending}
-      className={`h-12 w-full rounded-lg px-5 text-base font-semibold disabled:opacity-60 sm:w-auto ${quiet ? 'border border-slate-400 bg-white' : 'bg-brand text-brand-fg'}`}>
-      {pending ? busy : label}
-    </button>
+    <label className="block">
+      <span className="mb-1 block text-base font-semibold">{f.label}{f.required ? null : <span className="font-normal text-slate-600"> (only if needed)</span>}</span>
+      {choices ? (
+        <select name={f.name} defaultValue={value} required={f.required} className={fieldClass}>
+          <option value="">{f.required ? 'Choose' : f.emptyLabel ?? 'None'}</option>
+          {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ) : f.type === 'longtext' ? <textarea name={f.name} defaultValue={value} required={f.required} rows={5} maxLength={2000} className={`${fieldClass} py-2.5`} /> : (
+        <input name={f.name} defaultValue={value} required={f.required} autoComplete="off" min={f.min} max={f.max} className={fieldClass}
+          type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
+          inputMode={f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined} />
+      )}
+      {f.help ? <span className="mt-1 block text-base text-slate-600">{f.help}</span> : null}
+    </label>
   );
 }
 
-export function RowForm({ listKey, id, fields, options, initial }: {
-  listKey: string; id: string | null; fields: Field[];
-  options: Record<string, { value: string; label: string }[]>; initial: Record<string, string>;
-}) {
+/** One row of a settings list. The short code is made from the name, and the order in lists is out of the way. */
+export function RowForm({ listKey, id, fields, options, initial }: { listKey: string; id: string | null; fields: Field[]; options: Choices; initial: Record<string, string> }) {
   const [state, action] = useFormState<SaveState, FormData>(saveRow, {});
   const v = state.values ?? initial;
+  const code = fields.find(isShortCode); const hasCode = Boolean(id && code && initial[code.name]);
+  const main = fields.filter((f) => !isShortCode(f) && f.name !== 'display_order' && (id || f.name !== 'active'));
+  const more = fields.filter((f) => f.name === 'display_order' || (isShortCode(f) && !hasCode) || (!id && f.name === 'active'));
+  const box = (f: Field) => <Box key={f.name} f={isShortCode(f) ? { ...f, required: false, help: 'Leave empty: it is made from the name.' } : f} value={v[f.name] ?? ''} choices={f.type === 'select' ? f.options ?? [] : f.type === 'lookup' ? options[f.name] ?? [] : null} />;
   return (
-    <form action={action} className="mt-4 space-y-4 card p-4" key={JSON.stringify(v)}>
-      <input type="hidden" hidden name="_list" value={listKey} />
-      <input type="hidden" hidden name="_id" value={id ?? ''} />
-      {fields.map((f) => {
-        const value = v[f.name] ?? '';
-        if (f.type === 'boolean') {
-          return (
-            <label key={f.name} className="flex items-start gap-3">
-              <input type="checkbox" name={f.name} defaultChecked={value === 'true' || value === 'on'} className="mt-1 h-6 w-6 rounded border-slate-400" />
-              <span>
-                <span className="block text-base font-medium">{f.label}</span>
-                {f.help ? <span className="block text-xs text-slate-500">{f.help}</span> : null}
-              </span>
-            </label>
-          );
-        }
-        const choices = f.type === 'select' ? f.options ?? [] : f.type === 'lookup' ? options[f.name] ?? [] : null;
-        return (
-          <label key={f.name} className="block">
-            <span className="mb-1 block text-sm font-medium">{f.label}{f.required ? '' : ' (optional)'}</span>
-            {choices ? (
-              <select name={f.name} defaultValue={value} required={f.required} className={control}>
-                <option value="">{f.required ? 'Choose…' : f.emptyLabel ?? 'None'}</option>
-                {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            ) : f.type === 'longtext' ? (
-              <textarea name={f.name} defaultValue={value} required={f.required} rows={4} maxLength={2000}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none focus:border-brand" />
-            ) : (
-              <input name={f.name} defaultValue={value} required={f.required} autoComplete="off"
-                type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date'
-                  : f.type === 'datetime' ? 'datetime-local' : 'text'}
-                inputMode={f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined}
-                min={f.min} max={f.max} className={control} />
-            )}
-            {f.help ? <span className="mt-1 block text-xs text-slate-500">{f.help}</span> : null}
-          </label>
-        );
-      })}
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-      <Button label="Save" busy="Saving…" />
+    <form action={action} className="mt-6 space-y-5" key={JSON.stringify(v)}>
+      <input type="hidden" hidden name="_list" value={listKey} /><input type="hidden" hidden name="_id" value={id ?? ''} />{hasCode ? <input type="hidden" hidden name="_has_code" value="yes" /> : null}
+      {main.map(box)}
+      {more.length > 0 || hasCode ? (
+        <details className="rounded-lg border border-slate-300 px-4 py-1">
+          <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold">More</summary>
+          <div className="space-y-5 pb-4 pt-2">{more.map(box)}{hasCode && code ? <p className="text-base text-slate-600"><span>Short code</span> <span className="font-medium text-slate-900" data-keep-words>{initial[code.name]}</span></p> : null}</div>
+        </details>
+      ) : null}
+      <Problem error={state.error} />
+      <Save wide>Save</Save>
     </form>
   );
 }
@@ -72,23 +63,11 @@ export function RowForm({ listKey, id, fields, options, initial }: {
 export function PinLinkForm({ staffId }: { staffId: string }) {
   const [state, action] = useFormState<PinLinkState, FormData>(makePinLink, {});
   return (
-    <section className="mt-4 card p-4">
-      <h2 className="text-base font-semibold">PIN link</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        Make a link and send it to this person on WhatsApp. They open it and choose their own PIN. It works once, for 48 hours.
-        Making a new link cancels the old one.
-      </p>
-      <form action={action} className="mt-3">
-        <input type="hidden" hidden name="staff_id" value={staffId} />
-        <Button label="Make PIN link" busy="Making…" quiet />
-      </form>
-      {state.error ? <p role="alert" className="mt-2 text-sm text-red-800">{state.error}</p> : null}
-      {state.link ? (
-        <div className="mt-3 rounded-lg bg-teal-50 p-3">
-          <p className="text-sm font-medium text-teal-900">Copy this link now. It will not be shown again.</p>
-          <p className="mt-1 select-all break-all rounded bg-white p-2 font-mono text-sm">{state.link}</p>
-        </div>
-      ) : null}
+    <section className="mt-10 border-t border-slate-200 pt-6">
+      <h2 className="text-lg font-semibold">PIN link</h2>
+      <p className="mt-1 text-base text-slate-600">Make a link and send it to this person on WhatsApp. They open it and choose their own PIN. It works once, for 48 hours. A new link cancels the old one.</p>
+      <form action={action} className="mt-3 space-y-3"><input type="hidden" hidden name="staff_id" value={staffId} /><Problem error={state.error} /><Save kind="plain">Make a PIN link</Save></form>
+      {state.link ? <div className="mt-4"><ShowOnce url={state.link}>Copy this link now. It is not shown again.</ShowOnce></div> : null}
     </section>
   );
 }

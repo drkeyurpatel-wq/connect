@@ -90,7 +90,7 @@ export function OpinionForm({ stay, specialities, doctors }: { stay: string; spe
   return (
     <form action={action} className="space-y-4">
       <Stay id={stay} />
-      <label className="block"><Label>Which speciality?</Label><select name="speciality_id" required value={spec} onChange={(e) => setSpec(e.target.value)} className={fieldClass} data-keep-words><option value="" disabled>-</option>{specialities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+      <label className="block"><Label>Which speciality?</Label><select name="speciality_id" required value={spec} onChange={(e) => setSpec(e.target.value)} className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{specialities.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
       {mine.length > 0 ? <label className="block"><Label>Which doctor?</Label><select name="consultant_id" defaultValue="" className={fieldClass}><option value="">Any doctor of this speciality</option>{mine.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label> : null}
       <label className="block"><Label>What do you want to know?</Label><textarea name="reason" required minLength={3} maxLength={500} rows={2} className={`${fieldClass} py-2.5`} /></label>
       <Problem error={state.error} /><Save>Ask the doctor</Save>

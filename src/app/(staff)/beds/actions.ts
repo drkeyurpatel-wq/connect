@@ -33,10 +33,11 @@ export async function setBedStatus(_prev: BedState, formData: FormData): Promise
 /** Holds a ready bed for a patient who has an admission date. */
 export async function reserveBed(_prev: BedState, formData: FormData): Promise<BedState> {
   const parsed = z.object({ bed: uuid, c: uuid }).safeParse({ bed: formData.get('bed_id'), c: formData.get('case_id') });
-  if (!parsed.success) return { error: 'Pick the patient to hold this bed for.' };
+  if (!parsed.success) return { error: formData.get('then') ? 'Pick a bed.' : 'Pick the patient to keep this bed for.' };
   const { error } = await createClient().schema('crm').rpc('bed_reserve', { p_bed: parsed.data.bed, p_case: parsed.data.c });
   if (error) return { error: plain(error.code, error.message) };
-  refresh(); revalidatePath(`/beds/${parsed.data.bed}`);
+  refresh(); revalidatePath(`/beds/${parsed.data.bed}`); revalidatePath(`/cases/${parsed.data.c}/checklist`);
+  if (formData.get('then') === 'beds') redirect('/beds');
   return {};
 }
 

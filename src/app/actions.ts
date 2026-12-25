@@ -57,7 +57,7 @@ export async function setLanguage(formData: FormData): Promise<void> {
 
 export type WorkState = { error?: string; ok?: number };
 const id = z.string().uuid();
-const refresh = () => { for (const p of ['/', '/work', '/road', '/slipping']) revalidatePath(p); };
+const refresh = () => { for (const p of ['/', '/work', '/road', '/slipping', '/beds', '/admissions', '/inpatients']) revalidatePath(p); };
 
 /** One tap on a list: work that only needs "done", an answer from another desk that has been read, a clean bed, or a patient received in the ward. */
 export async function tickTask(_prev: WorkState, data: FormData): Promise<WorkState> {

@@ -50,9 +50,22 @@ export function HoldBed({ bed, patients }: { bed: string; patients: Option[] }) 
     <form action={action} className="space-y-4">
       <input type="hidden" hidden name="bed_id" value={bed} />
       <label className="block"><span className="mb-1 block text-base font-semibold">For which patient?</span>
-        <select name="case_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled>-</option>{patients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
+        <select name="case_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{patients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
       <Problem error={state.error} />
       <Save>Keep this bed</Save>
+    </form>
+  );
+}
+
+/** Picks a free bed for one patient who is coming in. */
+export function KeepBed({ caseId, beds }: { caseId: string; beds: FreeBed[] }) {
+  const [state, action] = useFormState<BedState, FormData>(reserveBed, {}); const [code, setCode] = useState('');
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="then" value="beds" />
+      <BedPick beds={beds} onPick={(b) => setCode(b.code)} />
+      <Problem error={state.error} />
+      {beds.length > 0 ? <Save wide>{code ? `Keep ${code}` : 'Keep the bed'}</Save> : null}
     </form>
   );
 }
@@ -86,7 +99,7 @@ export function DirectAdmission({ centre, doctors, beds, person }: { centre: str
         </div>
       )}
       <label className="block"><span className="mb-1 block text-base font-semibold">Doctor</span>
-        <select name="consultant_id" required defaultValue={v.consultant_id ?? ''} className={fieldClass} data-keep-words><option value="" disabled>-</option>{doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select></label>
+        <select name="consultant_id" required defaultValue={v.consultant_id ?? ''} className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select></label>
       <div><p className="mb-2 text-base font-semibold">Bed</p><BedPick beds={beds} value={v.bed_id ?? ''} /></div>
       {!person ? <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="is_training" className="h-6 w-6" /><span>Practice record, not a real patient</span></label> : null}
       <Problem error={state.error} />

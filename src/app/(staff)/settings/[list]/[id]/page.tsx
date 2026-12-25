@@ -1,10 +1,11 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { getList } from '@/lib/admin/lists';
+import { Back } from '@/components/line/HeadSlip';
+import { PageHead } from '@/components/line/PageHead';
+import { Empty } from '@/components/line/Slip';
 import { loadOptions } from '@/lib/admin/data';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { getList } from '@/lib/admin/lists';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { PinLinkForm, RowForm } from './RowForm';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,8 +14,8 @@ export default async function RowPage({ params }: { params: { list: string; id: 
   const list = getList(params.list);
   if (!list) notFound();
   const isNew = params.id === 'new';
-  if (!isNew && !uuid.test(params.id)) notFound();
-  const { profile, role, permissions } = await requireStaff();
+  if (isNew ? list.noAdd : !uuid.test(params.id)) notFound();
+  const { permissions } = await requireStaff();
   const allowed = permissions.has(list.permission);
 
   const initial: Record<string, string> = {};
@@ -37,20 +38,16 @@ export default async function RowPage({ params }: { params: { list: string; id: 
         : String(value);
     }
   }
-  const options = allowed ? await loadOptions(list) : {};
+  if (!allowed) return <><Back href="/settings">Settings</Back><PageHead title={list.title} /><Empty title="Your role cannot change this list">Ask the app admin if something here must change.</Empty></>;
+  const options = await loadOptions(list);
+  const first = list.fields.find((f) => f.name === list.columns[0]);
+  const name = !first ? '' : first.type === 'lookup' ? options[first.name]?.find((o) => o.value === initial[first.name])?.label ?? '' : first.type === 'select' ? first.options?.find((o) => o.value === initial[first.name])?.label ?? '' : initial[first.name];
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/settings/${list.key}`} className="text-sm font-medium text-brand">‹ {list.title}</Link>
-      <h1 className="mt-2 page-title">{isNew ? `Add to ${list.title}` : `Change ${list.title}`}</h1>
-      {allowed ? (
-        <>
-          <RowForm listKey={list.key} id={isNew ? null : params.id} fields={list.fields} options={options} initial={initial} />
-          {list.key === 'staff' && !isNew ? <PinLinkForm staffId={params.id} /> : null}
-        </>
-      ) : (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change this list.</p>
-      )}
-    </StaffShell>
+    <div className="max-w-2xl">
+      <PageHead back={<Back href={`/settings/${list.key}`}>{list.title}</Back>} title={isNew ? 'Add' : <span data-keep-words>{name || list.title}</span>} sub={isNew ? list.title : null} />
+      <RowForm listKey={list.key} id={isNew ? null : params.id} fields={list.fields} options={options} initial={initial} />
+      {list.key === 'staff' && !isNew ? <PinLinkForm staffId={params.id} /> : null}
+    </div>
   );
 }

@@ -9,11 +9,14 @@ import { formatRupees } from '@/lib/format';
 import { KIND as REQUEST, STATUS as REQUEST_STATUS } from '@/lib/insurance';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
+import type { PaperCount } from '@/lib/papers';
 import { actionFor } from '@/lib/work';
-import { AdviceForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, TakeForm } from '../CaseForms';
+import { OneTap } from '@/components/line/OneTap';
+import { agreeCost } from '../actions';
+import { AdviceForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, TakeForm, type Pack } from '../CaseForms';
 import { Decision } from './Decision';
 
-type Task = { task_id: string; code: string; subject_id: string | null; name: string; detail: string | null; desk: string; staff: string | null; due_at: string | null; attempts: number | null; mine: boolean };
+type Task = { task_id: string; code: string; subject_type: string | null; subject_id: string | null; name: string; detail: string | null; desk: string; staff: string | null; due_at: string | null; attempts: number | null; mine: boolean };
 type Estimate = { no: number; kind: string; room_type: string | null; payer_type: string | null; lines: { label: string; amount_paise: string | number }[]; total_paise: number; change: number | null; note: string | null; at: string | null; by: string | null; accepted: boolean | null };
 type Page = {
   case: {
@@ -21,7 +24,7 @@ type Page = {
     doctor: string | null; speciality: string | null; visit_id: string | null; stay_days: number | null; room_type: string | null; special_items: string | null; payer_type: string | null; advised_at: string; planned_on: string | null; missed: boolean; decision: string | null; counsellor_id: string | null; counsellor: string | null; open: boolean;
     lost_reason: string | null; lost_to: string | null; close_note: string | null; closed_at: string | null; estimate_paise: number | null; discount_paise: number;
   };
-  ticks: Record<string, TickState>; groups: Record<string, { total: number; ok: number; late: number; stuck: number }>; stay: { id: string; status: string; admitted_at: string | null } | null; theatre: { id: string; at: string; name: string | null; status: string } | null; bed: string | null; tasks: Task[]; estimates: Estimate[];
+  ticks: Record<string, TickState>; papers: PaperCount | null; stay: { id: string; status: string; admitted_at: string | null } | null; theatre: { id: string; at: string; name: string | null; status: string } | null; bed: string | null; tasks: Task[]; estimates: Estimate[];
   discounts: { id: string; amount_paise: number; reason: string; status: string; approved_paise: number | null; note: string | null; at: string; by: string | null }[]; talks: { kind: string; note: string | null; decision: string | null; at: string; by: string | null }[];
   insurance: { id: string; kind: string; status: string; payer: string | null; asked_paise: number | null; approved_paise: number | null; sent_at: string | null; decided_at: string | null }[] | null; reasons: Reason[]; can: { work: boolean; approve: boolean; insure: boolean; theatre: boolean; checklist: boolean };
 };
@@ -34,7 +37,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One patient advised an operation or admission: what is ready, what is not, which desk has it, and what the family decided. */
 export default async function CasePage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string } }) {
-  const { profile, permissions } = await requireStaff();
+  const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
   const crm = createClient().schema('crm');
   const { data } = await crm.rpc('case_page', { p_case: params.id });
@@ -43,14 +46,15 @@ export default async function CasePage({ params, searchParams }: { params: { id:
   const c = d.case; const can = d.can; const pending = d.discounts.find((x) => x.status === 'pending');
   const tab: TabKey = (['cost', 'insurance', 'talks', 'advice'] as const).find((t) => t === searchParams.tab) ?? 'now';
   const at = (t: string) => `/cases/${c.id}?tab=${t}`;
-  const checklist = Object.keys(d.groups).length > 0 && (can.checklist || permissions.has('case.view'));
+  const papers = d.papers; const list = `/cases/${c.id}/checklist`; const myPapers = papers?.desks.find((x) => x.role_id === role?.role_id); const theirs = papers?.desks.filter((x) => x !== myPapers) ?? [];
   const hrefs: Record<string, string> = {
-    estimate: at('cost'), ...(d.insurance ? { insurance: at('insurance') } : {}), ...(checklist ? { fitness: `/cases/${c.id}/checklist#clinical`, room: `/cases/${c.id}/checklist#room`, told: `/cases/${c.id}/checklist#instructions` } : {}),
-    ...(d.theatre ? { theatre: `/ot/${d.theatre.id}` } : can.theatre && c.open ? { theatre: '/ot/new' } : {}),
+    estimate: at('cost'), ...(d.insurance ? { insurance: at('insurance') } : {}), ...(papers ? { fitness: `${list}#clinical`, room: `${list}#room`, told: `${list}#instructions` } : {}),
+    ...(d.theatre ? { theatre: `/ot/${d.theatre.id}` } : can.theatre && c.open ? { theatre: `/ot/new?patient=c:${c.id}` } : {}),
   };
   if (!permissions.has('ot.view')) delete hrefs.theatre;
   const mine = d.tasks.filter((t) => t.mine); const others = d.tasks.filter((t) => !t.mine);
-  const call = mine.find((t) => actionFor({ task_id: t.task_id, code: t.code, subject_type: null, subject_id: t.subject_id, person_id: c.person_id }).href?.startsWith('/do/'));
+  const act = (t: Task) => actionFor({ task_id: t.task_id, code: t.code, subject_type: t.subject_type, subject_id: t.subject_id, person_id: c.person_id });
+  const call = mine.find((t) => act(t).href?.startsWith('/do/'));
 
   return (
     <div>
@@ -79,18 +83,22 @@ export default async function CasePage({ params, searchParams }: { params: { id:
       {tab === 'now' ? (
         <div className="mt-5 grid gap-x-10 gap-y-8 lg:grid-cols-2">
           <div className="min-w-0 space-y-8">
-            <section><Ticks ticks={d.ticks} hrefs={hrefs} say /></section>
+            <section><Ticks ticks={d.ticks} hrefs={hrefs} say />
+              {papers ? <Link href={list} className="flex min-h-14 items-center gap-3 border-b border-slate-200 text-lg font-semibold hover:text-teal-800"><span>All papers</span><span className={`ml-auto text-base font-normal ${papers.late + papers.stuck > 0 ? 'text-red-700' : 'text-slate-600'}`}>{papers.ok} / {papers.total} <span>ready</span>{papers.late > 0 ? <>, {papers.late} <span>late</span></> : null}{papers.stuck > 0 ? <>, {papers.stuck} <span>stuck</span></> : null}</span></Link> : null}</section>
             {d.theatre ? <p className="text-base"><span>Theatre</span>: <span data-keep-words>{d.theatre.name}, {dayWord(d.theatre.at)}, {clock(d.theatre.at)}</span></p> : null}
-            {others.length > 0 ? (
+            {others.length + theirs.length > 0 ? (
               <section><h2 className="text-lg font-semibold">With other desks</h2>
-                <ul className="mt-1 divide-y divide-slate-200">{others.map((t) => <li key={t.task_id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0"><span className="block font-medium" data-keep-words>{t.detail ?? t.name}</span><span className="text-slate-600">{t.desk}{t.staff ? <span data-keep-words>, {t.staff}</span> : null}</span></span><DueText due={dueOf(t.due_at)} /></li>)}</ul></section>
+                <ul className="mt-1 divide-y divide-slate-200">
+                  {others.map((t) => <li key={t.task_id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span className="min-w-0"><span className="block font-medium" data-keep-words>{t.detail ?? t.name}</span><span className="text-slate-600"><span>{t.desk}</span>{t.staff ? <span data-keep-words>, {t.staff}</span> : null}</span></span><DueText due={dueOf(t.due_at)} /></li>)}
+                  {theirs.map((x) => <li key={x.role_id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5 text-base"><span><span className="font-medium">{x.desk}</span>, {x.n} <span>{x.n === 1 ? 'paper' : 'papers'}</span></span><DueText due={dueOf(x.due_at)} /></li>)}
+                </ul></section>
             ) : null}
           </div>
           <div className="min-w-0 space-y-8">
             {call ? <section className="rounded-lg border-2 border-teal-700 p-4"><p className="text-lg font-semibold">{call.name}</p><p className="mb-3 text-base"><DueText due={dueOf(call.due_at)} />{call.attempts ? <span className="text-slate-600">, <span>tried</span> {call.attempts}</span> : null}</p><Go href={`/do/${call.task_id}`}>Call the patient</Go></section> : null}
-            {mine.filter((t) => t !== call).length > 0 ? (
+            {mine.filter((t) => t !== call).length > 0 || myPapers ? (
               <section><h2 className="text-lg font-semibold">For you</h2>
-                <ul className="mt-1 divide-y divide-slate-200">{mine.filter((t) => t !== call).map((t) => { const a = actionFor({ task_id: t.task_id, code: t.code, subject_type: null, subject_id: t.subject_id, person_id: c.person_id }); return <li key={t.task_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block font-medium" data-keep-words>{t.detail ?? t.name}</span><DueText due={dueOf(t.due_at)} /></span>{a.href && a.href !== `/cases/${c.id}` ? <Go href={a.href} kind="plain">{a.verb}</Go> : t.code === 'CASE_ESTIMATE' ? <Go href={at('cost')} kind="plain">Write it</Go> : null}</li>; })}</ul></section>
+                <ul className="mt-1 divide-y divide-slate-200">{myPapers ? <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block font-medium">{myPapers.n} <span>{myPapers.n === 1 ? 'paper to get ready' : 'papers to get ready'}</span></span><DueText due={dueOf(myPapers.due_at)} /></span><Go href={list} kind="plain">Open</Go></li> : null}{mine.filter((t) => t !== call).map((t) => { const a = act(t); return <li key={t.task_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 text-base"><span className="min-w-0 flex-1"><span className="block font-medium" data-keep-words>{t.detail ?? t.name}</span><DueText due={dueOf(t.due_at)} /></span>{a.href && a.href !== `/cases/${c.id}` ? <Go href={a.href} kind="plain">{a.verb}</Go> : t.code === 'CASE_ESTIMATE' ? <Go href={at('cost')} kind="plain">Write it</Go> : null}</li>; })}</ul></section>
             ) : null}
             {can.work ? <section><h2 className="mb-3 text-lg font-semibold">What did the patient or family decide?</h2><Decision key={`${c.planned_on}-${d.talks.length}`} id={c.id} dated={Boolean(c.planned_on)} reasons={d.reasons} /></section> : null}
             {can.work && c.counsellor_id !== profile.staff_id ? <TakeForm caseId={c.id} me={profile.staff_id} /> : null}
@@ -101,8 +109,17 @@ export default async function CasePage({ params, searchParams }: { params: { id:
   );
 }
 
-function Cost({ d }: { d: Page }) {
-  const c = d.case; const latest = d.estimates[0]; const pending = d.discounts.some((x) => x.status === 'pending');
+/** The kinds of room this centre has beds for. */
+async function roomTypes(centre: string): Promise<string[]> {
+  const { data } = await createClient().schema('crm').from('bed').select('room_type').eq('centre_id', centre).eq('active', true).is('deleted_at', null).limit(1000);
+  return Array.from(new Set(((data ?? []) as { room_type: string | null }[]).map((b) => b.room_type).filter((r): r is string => Boolean(r)))).sort();
+}
+
+async function Cost({ d }: { d: Page }) {
+  const c = d.case; const crm = createClient().schema('crm');
+  const [{ data: prices }, rooms] = d.can.work ? await Promise.all([crm.from('package_catalogue').select('id, procedure_id, procedure_name, room_type, payer_type, amount_paise, inclusions').eq('centre_id', c.centre_id).order('procedure_name').order('amount_paise').limit(500), roomTypes(c.centre_id)]) : [{ data: [] }, []];
+  const packs: Pack[] = ((prices ?? []) as { id: string; procedure_id: string; procedure_name: string; room_type: string; payer_type: string; amount_paise: number; inclusions: string | null }[]).map((p) => ({ id: p.id, procedure_id: p.procedure_id, name: p.procedure_name, room: p.room_type, payer: p.payer_type, amount: Number(p.amount_paise), includes: p.inclusions }));
+  const latest = d.estimates[0]; const pending = d.discounts.some((x) => x.status === 'pending');
   return (
     <div className="mt-5 grid gap-x-10 gap-y-8 lg:grid-cols-2">
       <section className="min-w-0">
@@ -112,7 +129,7 @@ function Cost({ d }: { d: Page }) {
             <p className="text-base text-slate-600">{c.discount_paise > 0 ? <><span>After</span> {formatRupees(c.discount_paise)} <span>discount</span>, </> : null}<span>told</span> {dayWord(latest.at)}{latest.by ? <span data-keep-words>, {latest.by}</span> : null}</p>
             <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{latest.lines.map((l, i) => <li key={i} className="flex justify-between gap-4 py-2 text-base"><span data-keep-words>{l.label}</span><span className="font-medium">{formatRupees(Number(l.amount_paise))}</span></li>)}</ul>
             {latest.note ? <p className="mt-2 text-base text-slate-600" data-keep-words>{latest.note}</p> : null}
-            <p className="mt-4"><Go href={`/cases/${c.id}/estimate`} kind="plain">Show or print it</Go></p>
+            <div className="mt-4 flex flex-wrap items-start gap-2.5">{latest.accepted ? <p className="flex min-h-12 items-center text-lg font-semibold text-teal-800">The family agreed</p> : d.can.work ? <OneTap action={agreeCost} fields={{ case_id: c.id }}>The family agrees</OneTap> : <p className="flex min-h-12 items-center text-lg font-semibold text-amber-800">The family has not agreed yet</p>}<Go href={`/cases/${c.id}/estimate`} kind="plain">Show or print it</Go></div>
             {d.estimates.length > 1 ? <details className="mt-4 text-base"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-teal-800">Earlier estimates ({d.estimates.length - 1})</summary><ul className="space-y-1">{d.estimates.slice(1).map((e) => <li key={e.no}>{formatRupees(e.total_paise)}, {dayWord(e.at)}{e.by ? <span data-keep-words>, {e.by}</span> : null}</li>)}</ul></details> : null}
           </>
         )}
@@ -120,7 +137,7 @@ function Cost({ d }: { d: Page }) {
       </section>
       {d.can.work ? (
         <section className="min-w-0 space-y-4">
-          <details open={!latest} className="rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">{latest ? 'Change the estimate' : 'Write the estimate'}</summary><div className="mt-3"><EstimateForm caseId={c.id} hasEarlier={Boolean(latest)} roomType={c.room_type ?? ''} payerType={c.payer_type ?? ''} start={latest ? latest.lines.map((l) => ({ label: l.label, amount: String(Number(l.amount_paise) / 100) })) : []} /></div></details>
+          <details open={!latest} className="rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">{latest ? 'Change the estimate' : 'Write the estimate'}</summary><div className="mt-3"><EstimateForm caseId={c.id} hasEarlier={Boolean(latest)} room={c.room_type ?? ''} payer={c.payer_type ?? ''} procedureId={c.procedure_id ?? ''} packs={packs} rooms={rooms} start={latest ? latest.lines.map((l) => ({ label: l.label, amount: String(Number(l.amount_paise) / 100) })) : []} /></div></details>
           {latest && !pending ? <details className="rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Ask for a discount</summary><div className="mt-3"><DiscountRequestForm caseId={c.id} /></div></details> : null}
         </section>
       ) : null}
@@ -156,13 +173,13 @@ function Talks({ d }: { d: Page }) {
 
 async function Advice({ d }: { d: Page }) {
   const c = d.case;
-  const { data } = d.can.work ? await createClient().schema('crm').from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(500) : { data: [] };
+  const [{ data }, rooms] = d.can.work ? await Promise.all([createClient().schema('crm').from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(500), roomTypes(c.centre_id)]) : [{ data: [] }, []];
   const facts = ([['What was advised', c.what], ['Doctor', [c.doctor, c.speciality].filter(Boolean).join(', ')], ['Expected stay', c.stay_days === null ? null : `${c.stay_days} ${c.stay_days === 1 ? 'day' : 'days'}`], ['Room', c.room_type], ['Who pays', c.payer_type ? PAYER[c.payer_type] : null], ['Implant or special items', c.special_items]] as [string, string | null][]).filter(([, v]) => v);
   return (
     <div className="mt-5 grid gap-x-10 gap-y-8 lg:grid-cols-2">
       <dl className="divide-y divide-slate-200 border-y border-slate-200">{facts.map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-6 py-2.5 text-base"><dt className="text-slate-600">{k}</dt><dd className="font-medium" data-keep-words>{v}</dd></div>)}
         {c.visit_id ? <div className="py-1"><Link href={`/opd/${c.visit_id}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">Open the OPD visit</Link></div> : null}</dl>
-      {d.can.work ? <details open={!c.what} className="self-start rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Change the advice</summary><div className="mt-3"><AdviceForm caseId={c.id} procedures={((data ?? []) as { id: string; name: string }[]).map((p) => ({ value: p.id, label: p.name }))}
+      {d.can.work ? <details open={!c.what} className="self-start rounded-lg border border-slate-300 p-4"><summary className="min-h-8 cursor-pointer text-lg font-semibold">Change the advice</summary><div className="mt-3"><AdviceForm caseId={c.id} rooms={rooms} procedures={((data ?? []) as { id: string; name: string }[]).map((p) => ({ value: p.id, label: p.name }))}
         v={{ procedure_id: c.procedure_id ?? '', procedure_text: c.procedure_text ?? '', urgency: c.urgency, expected_stay_days: c.stay_days === null ? '' : String(c.stay_days), room_type: c.room_type ?? '', special_items: c.special_items ?? '', payer_type: c.payer_type ?? '' }} /></div></details> : null}
     </div>
   );

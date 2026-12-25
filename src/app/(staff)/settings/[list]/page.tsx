@@ -1,14 +1,17 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { getList, type Field } from '@/lib/admin/lists';
+import Link from '@/components/shared/Link';
+import { Back } from '@/components/line/HeadSlip';
+import { ListFilter } from '@/components/line/ListFilter';
+import { PageHead } from '@/components/line/PageHead';
+import { Empty, Failed, Go } from '@/components/line/Slip';
 import { loadOptions, type Options } from '@/lib/admin/data';
+import { getList, isShortCode, type Field } from '@/lib/admin/lists';
 import { formatDateIST, formatDateTimeIST, formatRupees, maskMobile } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
 function show(field: Field, value: unknown, options: Options): string {
-  if (value === null || value === undefined || value === '') return field.emptyLabel ?? '—';
+  if (value === null || value === undefined || value === '') return field.emptyLabel ?? '';
   if (field.type === 'boolean') return value ? 'Yes' : 'No';
   if (field.type === 'mobile') return maskMobile(String(value));
   if (field.type === 'time') return String(value).slice(0, 5);
@@ -24,51 +27,34 @@ function show(field: Field, value: unknown, options: Options): string {
 export default async function ListPage({ params, searchParams }: { params: { list: string }; searchParams: { saved?: string } }) {
   const list = getList(params.list);
   if (!list) notFound();
-  const { profile, role, permissions } = await requireStaff();
-  const allowed = permissions.has(list.permission);
+  const { permissions } = await requireStaff();
+  if (!permissions.has(list.permission)) return <><Back href="/settings">Settings</Back><PageHead title={list.title} /><Empty title="Your role cannot change this list">Ask the app admin if something here must change.</Empty></>;
 
-  const [options, rowsResult] = allowed
-    ? await Promise.all([
-        loadOptions(list),
-        createClient().schema('crm').from(list.table).select('*').is('deleted_at', null).order(list.orderBy).limit(500),
-      ])
-    : [{} as Options, { data: [], error: null }];
-  const rows = (rowsResult.data ?? []) as Record<string, unknown>[];
-  const columns = list.columns.map((name) => list.fields.find((f) => f.name === name)!).filter(Boolean);
-  const [title, ...rest] = columns;
+  const [options, { data, error }] = await Promise.all([loadOptions(list), createClient().schema('crm').from(list.table).select('*').is('deleted_at', null).order(list.orderBy).limit(500)]);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const [title, ...rest] = list.columns.map((name) => list.fields.find((f) => f.name === name)!).filter((f) => f && !isShortCode(f) && f.name !== 'active');
+  const hasActive = list.fields.some((f) => f.name === 'active');
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/settings" className="text-sm font-medium text-brand">‹ Settings</Link>
-      <div className="mt-2 flex items-center gap-3">
-        <h1 className="page-title">{list.title}</h1>
-        {allowed ? (
-          <Link href={`/settings/${list.key}/new`} className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add</Link>
-        ) : null}
-      </div>
-      <p className="mt-1 text-sm text-slate-600">{list.intro}</p>
-      {searchParams.saved ? <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-900">Saved.</p> : null}
-
-      {!allowed ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change this list.</p>
-      ) : rowsResult.error ? (
-        <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">The list could not be loaded. Refresh the page.</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-5 card p-6 text-base text-slate-700">Nothing here yet. Use Add to make the first one.</p>
-      ) : (
-        <ul className="mt-4 space-y-2">
-          {rows.map((r) => (
-            <li key={String(r.id)}>
-              <Link href={`/settings/${list.key}/${String(r.id)}`} className="block card p-4 hover:border-brand">
-                <div className="break-words text-base font-medium">{show(title, r[title.name], options)}</div>
-                <div className="mt-1 text-sm text-slate-600">
-                  {rest.map((f) => `${f.label}: ${show(f, r[f.name], options)}`).join(' · ')}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <div className="max-w-4xl">
+      <PageHead back={<Back href="/settings">Settings</Back>} title={list.title} sub={list.intro} action={list.noAdd ? null : <Go href={`/settings/${list.key}/new`}>Add</Go>} />
+      {searchParams.saved ? <p role="status" className="mt-4 rounded-lg bg-teal-50 px-3 py-2.5 text-base text-teal-900">Saved.</p> : null}
+      {error ? <Failed /> : rows.length === 0 ? <Empty title="Nothing on this list yet">{list.noAdd ? null : 'Tap Add to make the first one.'}</Empty> : (
+        <>
+          {rows.length > 8 ? <ListFilter list="settings-rows" label="Find on this list" /> : null}
+          <ul id="settings-rows" className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+            {rows.map((r) => (
+              <li key={String(r.id)}>
+                <Link href={`/settings/${list.key}/${String(r.id)}`} className="flex min-h-14 flex-wrap items-baseline gap-x-6 gap-y-0.5 px-1 py-3 hover:bg-teal-50">
+                  <span className="min-w-0 basis-64 break-words text-lg font-semibold" data-keep-words>{show(title, r[title.name], options) || 'No name'}</span>
+                  <span className="flex min-w-0 flex-1 flex-wrap gap-x-5 text-base">{rest.map((f) => { const v = show(f, r[f.name], options); return v ? <span key={f.name}><span className="text-slate-600">{f.label}</span> <span data-keep-words>{v}</span></span> : null; })}
+                    {hasActive && r.active === false ? <span className="font-semibold text-red-700">Not in use</span> : null}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </StaffShell>
+    </div>
   );
 }

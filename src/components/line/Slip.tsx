@@ -12,7 +12,7 @@ export function Stub({ ticket, icon, tone = 'plain', time, initials }: { ticket:
     <span className={`slip-stub ${tone === 'late' ? 'is-late' : tone === 'soon' ? 'is-soon' : ''}`}>
       {token ? <><span className="text-xs font-medium">Token</span><span className="text-2xl font-bold leading-none">{token}</span></>
         : time ? <><span className="text-lg font-bold leading-none" data-keep-words>{time.split(' ')[0]}</span><span className="text-sm font-medium" data-keep-words>{time.split(' ')[1]}</span></>
-        : ticket ? <><span className="text-xs font-medium">Bed</span><span className={`font-bold leading-tight ${ticket.length > 6 ? 'text-sm' : 'text-base'}`} data-keep-words>{ticket}</span></>
+        : ticket ? <><span className="text-xs font-medium">Bed</span><span className={`font-bold leading-tight ${ticket.length > 5 ? 'text-sm' : 'text-base'} whitespace-nowrap`} data-keep-words>{ticket}</span></>
         : initials ? <span className="text-xl font-bold" data-keep-words aria-hidden>{initials}</span>
         : <Icon className="h-6 w-6" aria-hidden />}
     </span>

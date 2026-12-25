@@ -1,69 +1,26 @@
-import Link from '@/components/shared/Link';
-import { requireStaff } from '@/lib/staff';
+import { PageHead } from '@/components/line/PageHead';
+import { Empty } from '@/components/line/Slip';
 import { LIST_GROUPS, LISTS } from '@/lib/admin/lists';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { requireStaff } from '@/lib/staff';
+import { SettingsBrowse, type SettingsPart } from './SettingsBrowse';
 
 export default async function SettingsPage() {
-  const { profile, role, permissions } = await requireStaff();
-  const mine = LISTS.filter((l) => permissions.has(l.permission));
+  const { permissions } = await requireStaff();
+  const parts: SettingsPart[] = LIST_GROUPS.map((g) => ({
+    name: g.name, help: g.help,
+    items: LISTS.filter((l) => l.group === g.name && permissions.has(l.permission)).map((l) => ({ href: `/settings/${l.key}`, title: l.title, intro: l.intro })),
+  }));
+  if (permissions.has('call.scorecard')) parts.push({ name: 'Call centre', help: 'How answered calls are marked', items: [{ href: '/settings/scorecard', title: 'Call scorecard', intro: 'What each answered call is checked against, and the weights.' }] });
+  if (permissions.has('masters.manage')) {
+    parts.push({ name: 'Other software', help: 'Links to the website and other systems', items: [
+      { href: '/settings/connections', title: 'Connections', intro: 'Whether each link to other software is working.' },
+      { href: '/settings/api-keys', title: 'API keys', intro: 'Keys that let the website and other systems send enquiries in.' }] });
+  }
+  const shown = parts.filter((p) => p.items.length > 0);
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <h1 className="page-title">Settings</h1>
-      {mine.length === 0 && !permissions.has('call.scorecard') ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          Your role cannot change settings.
-        </p>
-      ) : LIST_GROUPS.map((group) => {
-        const lists = mine.filter((l) => l.group === group);
-        if (lists.length === 0) return null;
-        return (
-          <section key={group} className="mt-5">
-            <h2 className="text-sm font-semibold text-slate-600">{group}</h2>
-            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-              {lists.map((l) => (
-                <li key={l.key}>
-                  <Link href={`/settings/${l.key}`} className="block h-full card p-4 hover:border-brand">
-                    <div className="text-base font-medium">{l.title}</div>
-                    <div className="mt-1 text-sm text-slate-600">{l.intro}</div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-      {permissions.has('call.scorecard') ? (
-        <section className="mt-5">
-          <h2 className="text-sm font-semibold text-slate-600">Call centre</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            <li>
-              <Link href="/settings/scorecard" className="block h-full card p-4 hover:border-brand">
-                <div className="text-base font-medium">Call scorecard</div>
-                <div className="mt-1 text-sm text-slate-600">What each answered call is checked against, and the weights.</div>
-              </Link>
-            </li>
-          </ul>
-        </section>
-      ) : null}
-      {permissions.has('masters.manage') ? (
-        <section className="mt-5">
-          <h2 className="text-sm font-semibold text-slate-600">Other software</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            <li>
-              <Link href="/settings/connections" className="block h-full card p-4 hover:border-brand">
-                <div className="text-base font-medium">Connections</div>
-                <div className="mt-1 text-sm text-slate-600">Whether each link to other software is working.</div>
-              </Link>
-            </li>
-            <li>
-              <Link href="/settings/api-keys" className="block h-full card p-4 hover:border-brand">
-                <div className="text-base font-medium">API keys</div>
-                <div className="mt-1 text-sm text-slate-600">Keys that let the website and other systems send enquiries in.</div>
-              </Link>
-            </li>
-          </ul>
-        </section>
-      ) : null}
-    </StaffShell>
+    <div className="max-w-6xl">
+      <PageHead title="Settings" sub="Everything the app works with. A change is used at once, by everyone." />
+      {shown.length === 0 ? <Empty title="Your role cannot change settings">Ask the app admin if something here must change.</Empty> : <SettingsBrowse parts={shown} />}
+    </div>
   );
 }

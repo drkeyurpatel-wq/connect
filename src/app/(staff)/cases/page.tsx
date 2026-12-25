@@ -12,10 +12,10 @@ import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 import { actionFor } from '@/lib/work';
 
-type Holder = { task_id: string; code: string; subject_id: string | null; desk: string; staff: string | null; since: string | null; due_at: string | null; late: boolean; detail: string | null; mine: boolean };
+type Holder = { task_id: string; code: string; subject_type: string | null; subject_id: string | null; desk: string; staff: string | null; since: string | null; due_at: string | null; late: boolean; detail: string | null; mine: boolean };
 type Row = {
   id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; what: string | null; doctor: string | null; urgency: string; advised_at: string; planned_on: string | null; missed: boolean; decision: string | null; practice: boolean;
-  counsellor: string | null; lost_reason: string | null; lost_to: string | null; closed_at: string | null; last_contact: string | null; ticks: Record<string, TickState>; holder: Holder | null;
+  counsellor: string | null; lost_reason: string | null; lost_to: string | null; closed_at: string | null; last_contact: string | null; ticks: Record<string, TickState>; papers: { total: number; ok: number } | null; holder: Holder | null;
 };
 type Board = { counts: { open: number; dated: number; lost: number }; rows: Row[] };
 type Tab = 'open' | 'dated' | 'lost';
@@ -58,7 +58,7 @@ export default async function SurgeryPage({ searchParams }: { searchParams: { ta
 
 function SurgeryRow({ r, tab, canOpen }: { r: Row; tab: Tab; canOpen: boolean }) {
   const h = r.holder; const open = canOpen ? `/cases/${r.id}` : `/people/${r.person_id}`;
-  const act = h?.mine ? actionFor({ task_id: h.task_id, code: h.code, subject_type: null, subject_id: h.subject_id, person_id: r.person_id }) : null;
+  const act = h?.mine ? actionFor({ task_id: h.task_id, code: h.code, subject_type: h.subject_type, subject_id: h.subject_id, person_id: r.person_id }) : null;
   const red = tab !== 'lost' && (r.missed || h?.late || !h);
   const away = r.planned_on ? daysFrom(r.planned_on) : null;
   return (
@@ -73,7 +73,7 @@ function SurgeryRow({ r, tab, canOpen }: { r: Row; tab: Tab; canOpen: boolean })
         </>
       )}
       action={act?.href ? <Go href={act.href}>{act.verb}</Go> : <Go href={open} kind="plain">Open</Go>}
-      below={tab === 'lost' ? null : <Ticks ticks={r.ticks} />}>
+      below={tab === 'lost' ? null : <><Ticks ticks={r.ticks} />{r.papers ? <p className="mt-1.5 text-base text-slate-600"><span>Papers ready</span>: {r.papers.ok} / {r.papers.total}</p> : null}</>}>
       <Who id={r.person_id} name={r.name} age={r.age} sex={r.sex} h1={r.h1} practice={r.practice} />
       <span className="block break-words text-base font-semibold text-slate-900" data-keep-words={r.what ? true : undefined}>{canOpen ? <Link href={open} className="underline-offset-4 hover:underline">{r.what ?? 'What was advised is not filled in'}</Link> : r.what}</span>
       <span className="block text-base text-slate-600"><span data-keep-words>{r.doctor}</span>{r.urgency !== 'planned' && tab !== 'lost' ? <>, <span className="font-semibold text-amber-800">{r.urgency === 'emergency' ? 'emergency' : 'urgent'}</span></> : null}</span>

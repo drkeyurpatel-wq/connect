@@ -16,7 +16,8 @@ const taken = (el: Element | null) => el !== null && Object.keys(el).some((k) =>
 /**
  * Shows screen labels in Gujarati or Hindi. A label is swapped only when the whole of it is in the word list;
  * names, numbers, notes typed by staff and anything not in the list stay as they are.
- * Add data-keep-words to an element to leave everything inside it alone (patient names, for example).
+ * Add data-keep-words to an element to leave everything inside it alone (patient names, for example). Inside such an element, data-words
+ * marks a part that is a label after all ("Pick one" at the top of a list of names).
  */
 export function ScreenWords({ lang, words }: { lang: 'en' | 'gu' | 'hi'; words: Record<string, string> }) {
   useEffect(() => {
@@ -26,7 +27,7 @@ export function ScreenWords({ lang, words }: { lang: 'en' | 'gu' | 'hi'; words: 
       const to = words[core] ?? words[core.replace(/'/g, '’')] ?? words[core.replace(/’/g, "'")];
       return to ? text.replace(/^(\s*)[\s\S]*?(\s*)$/, (_m, a: string, b: string) => `${a}${to}${b}`) : null;
     };
-    const kept = (el: Element | null) => !el || SKIP.has(el.tagName) || el.closest('[data-keep-words]') !== null;
+    const kept = (el: Element | null) => !el || SKIP.has(el.tagName) || (el.closest('[data-keep-words],[data-words]')?.hasAttribute('data-keep-words') ?? false);
     const waiting = new Map<Node, number>();
     const ready = (n: Node, el: Element | null) => {
       if (taken(el)) { waiting.delete(n); return true; }

@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
-import { Quiet, quietLink } from '@/components/line/Group';
+import { Group, Quiet, quietLink } from '@/components/line/Group';
+import { NeedRow, type Need } from '@/components/line/NeedRow';
 import { OneTap } from '@/components/line/OneTap';
 import { PageHead } from '@/components/line/PageHead';
 import { Empty, Failed, Go } from '@/components/line/Slip';
@@ -19,7 +20,6 @@ type Bed = {
 };
 const SHOW = { all: null, free: ['ready'], cleaning: ['cleaning'], taken: ['occupied'], kept: ['reserved'], out: ['blocked', 'maintenance'] } as const;
 const HOW = ['Free beds are tinted green. Tap one to keep it for a patient.', 'When a bed is clean, tap "Ready" on it.', 'Tap a bed with a patient to move the patient or open the stay.'];
-const CLEAN_MINUTES = 30;
 
 /** The beds, ward by ward, as they stand on the floor: free, taken, being cleaned, kept, or out of use. */
 export default async function BedsPage({ searchParams }: { searchParams: { show?: string } }) {
@@ -30,9 +30,10 @@ export default async function BedsPage({ searchParams }: { searchParams: { show?
   const crm = createClient().schema('crm');
   let q = crm.from('bed_live').select('id, ward_id, ward_name, floor, code, status, status_note, full_name, consultant_name, admission_id, expected_discharge_on, ward_accepted_at, reserved_for_name, reserved_for_date, cleaning_seconds').order('ward_order').order('ward_name').order('display_order').order('code').limit(1000);
   if (centre) q = q.eq('centre_id', centre);
-  const [{ data, error }] = await Promise.all([q, crm.rpc('log_read', { p_table: 'admission', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const [{ data, error }, { data: wanted }, { data: jobs }] = await Promise.all([q, crm.rpc('surgery_needs', { p_what: 'bed', p_centre: centre }), crm.from('task_live').select('subject_id, due_at').eq('task_type_code', 'BED_CLEAN').eq('status', 'open').limit(500), crm.rpc('log_read', { p_table: 'admission', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const toKeep = (wanted ?? []) as Need[]; const cleanBy = new Map(((jobs ?? []) as { subject_id: string; due_at: string | null }[]).map((j) => [j.subject_id, j.due_at])); const now = Date.now();
   const beds = (data ?? []) as Bed[]; const today = todayIST();
-  const n = (...s: string[]) => beds.filter((b) => s.includes(b.status)).length; const lateClean = (b: Bed) => b.status === 'cleaning' && (b.cleaning_seconds ?? 0) > CLEAN_MINUTES * 60;
+  const n = (...s: string[]) => beds.filter((b) => s.includes(b.status)).length; const lateClean = (b: Bed) => { const by = cleanBy.get(b.id); return b.status === 'cleaning' && Boolean(by && Date.parse(by) < now); };
   const list = SHOW[show] as readonly string[] | null; const shown = list ? beds.filter((b) => list.includes(b.status)) : beds;
   const wards = Array.from(new Map(shown.map((b) => [b.ward_id, b])).values());
   const at = (k: string) => (k === 'all' ? '/beds' : `/beds?show=${k}`);
@@ -48,6 +49,7 @@ export default async function BedsPage({ searchParams }: { searchParams: { show?
             { key: 'all', label: 'All beds', href: at('all'), n: beds.length }, { key: 'free', label: 'Free', href: at('free'), n: n('ready') }, { key: 'cleaning', label: 'Being cleaned', href: at('cleaning'), n: n('cleaning'), late: beds.filter(lateClean).length },
             { key: 'taken', label: 'Taken', href: at('taken'), n: n('occupied') }, { key: 'kept', label: 'Kept', href: at('kept'), n: n('reserved') }, { key: 'out', label: 'Out of use', href: at('out'), n: n('blocked', 'maintenance') },
           ]} />
+          {show === 'all' && toKeep.length > 0 ? <Group title="Coming in, no bed kept" n={toKeep.length}>{toKeep.map((x) => <NeedRow key={x.id} n={x} icon="arrivals" href={canManage ? `/beds/keep/${x.id}` : null} verb="Keep a bed" room />)}</Group> : null}
           {shown.length === 0 ? <Empty title="No bed is like this right now" /> : wards.map((w) => {
             const mine = shown.filter((b) => b.ward_id === w.ward_id);
             return (
