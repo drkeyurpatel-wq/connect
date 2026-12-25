@@ -2,6 +2,7 @@ import { BrainCircuit, ChevronRight, MonitorPlay, Sun, Target, TrendingDown } fr
 import Link from '@/components/shared/Link';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
 import { Failed } from '@/components/line/Slip';
+import { AGENTS } from '@/lib/ai';
 import { clock } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { place, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
@@ -18,7 +19,7 @@ type Risky = { id: string; pid: string; name: string; age: number | null; sex: s
 type Goal = { code: string; name: string; unit: 'count' | 'minutes' | 'percent'; more: boolean; value: number | null; usual: number | null; target: number | null };
 export type CommandData = {
   at: string; stops: Record<string, { n: number; late: number }>; lost: Record<string, number | null>; people: number; late: number; undated: { n: number; value: number | null }; done_today: number;
-  hospitals: Hospital[]; watch: Watch[]; risky: Risky[]; beds: { day: string; cap: number; stays: number; planned: number; usual: number }[]; today: Goal[];
+  prepared: Record<string, number> | null; hospitals: Hospital[]; watch: Watch[]; risky: Risky[]; beds: { day: string; cap: number; stays: number; planned: number; usual: number }[]; today: Goal[];
 };
 
 /** Where a warning is dealt with. */
@@ -69,8 +70,8 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
       </section>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_330px]">
-        {one ? <OneHospital h={one} money={money} /> : (
-          <Panel>
+        {one ? <div className="flex flex-col gap-3"><OneHospital h={one} money={money} />{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
+          <Panel className="flex flex-col">
             <PanelHead title="Hospitals" note="Red and amber are off target. Tap a hospital to see only that one." />
             <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-grid tabular-nums">
               <thead><tr className="border-b border-line text-left text-xs text-slate-500"><th className="py-1.5 pl-3 font-medium">Hospital</th>{['Enquiries', 'First call', 'OPD wait', 'Tests open', 'No date yet', 'Insurer', 'Recovery', 'Beds taken', 'Theatre', 'Lost, 30 days'].map((c, i) => <th key={c} className={cx('px-1.5 text-right font-medium', i === 9 && 'pr-3')}>{c}</th>)}</tr></thead>
@@ -91,6 +92,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
                   </HospitalRow>);
               })}</tbody>
             </table></div>
+            {wall ? null : <AiReady ready={d.prepared} />}
           </Panel>)}
 
         <Panel className="border-ai-200">
@@ -124,6 +126,18 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
           <p className="border-t border-line px-3 py-1.5 text-tiny text-slate-500">The arrow compares with the same time on usual days.</p>
         </Panel>
       </div>
+    </div>
+  );
+}
+
+/** What the agents have ready to be approved, by the part of the hospital it is for. */
+function AiReady({ ready }: { ready: Record<string, number> | null }) {
+  const all = Object.values(ready ?? {}).reduce((a, n) => a + n, 0); if (all === 0) return null;
+  return (
+    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-ai-200 bg-ai-50 px-3 py-2 text-grid">
+      <span className="flex items-center gap-1.5 font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span data-keep-words>{all.toLocaleString('en-IN')}</span> <span>steps ready to approve</span></span>
+      {AGENTS.filter((a) => (ready?.[a.key] ?? 0) > 0).map((a) => <span key={a.key} className="text-slate-700"><b className="font-semibold tabular-nums text-slate-900" data-keep-words>{ready?.[a.key]}</b> <span>{a.label}</span></span>)}
+      <Link href="/ai" className={cx(btn('plain'), 'ml-auto border-ai-200')}><span>Open the AI desk</span><ChevronRight className="h-4 w-4" aria-hidden /></Link>
     </div>
   );
 }

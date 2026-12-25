@@ -270,6 +270,20 @@ revoke execute on function crm_private.ai_fill(text, text, text, text, timestamp
 grant execute on function crm_private.ai_desk(jsonb), crm_private.stay_set_day(uuid, date), crm_private.ai_approve(uuid[], text), crm_private.ai_dismiss(uuid[], text), crm_private.ai_sent_by_hand(uuid), crm_private.ai_switch_set(uuid, text, boolean), crm.ai_desk(jsonb), crm.ai_approve(uuid[], text), crm.ai_dismiss(uuid[], text), crm.ai_sent_by_hand(uuid), crm.ai_switch_set(uuid, text, boolean), crm.stay_set_day(uuid, date) to authenticated, service_role;
 grant execute on function crm_private.ai_prepare() to service_role;
 
+-- The names a question in plain words may contain: the hospitals the person sees, and the doctors and specialities there.
+create or replace function crm_private.ask_names() returns jsonb language plpgsql stable security definer set search_path = '' as $fn$
+declare v_c uuid[] := crm_private.my_centres('person.view', null);
+begin
+  if crm_private.current_staff_id() is null then return null; end if;
+  return jsonb_build_object('hospitals', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name) order by c.display_order), '[]'::jsonb) from crm.centre c where c.id = any (v_c)),
+    'doctors', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.full_name) order by d.full_name), '[]'::jsonb) from crm.consultant d where d.deleted_at is null and d.active and exists (select 1 from crm.consultant_centre cc where cc.consultant_id = d.id and cc.centre_id = any (v_c) and cc.deleted_at is null)),
+    'specialities', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name) order by s.name), '[]'::jsonb) from crm.speciality s where s.deleted_at is null),
+    'stops', (select coalesce(jsonb_agg(m.stop), '[]'::jsonb) from crm_private.my_stops(null) m));
+end $fn$;
+create or replace function crm.ask_names() returns jsonb language sql stable set search_path = '' as $$ select crm_private.ask_names() $$;
+revoke execute on function crm_private.ask_names(), crm.ask_names() from public, anon;
+grant execute on function crm_private.ask_names(), crm.ask_names() to authenticated, service_role;
+
 -- 7. The prepared steps where the work is: beside the patient in every list, on the chart, and as a number in the menu.
 do $$
 declare v text; a text;
@@ -288,6 +302,11 @@ begin
   if position('ai_mine' in v) = 0 then
     if position(a in v) = 0 then raise exception 'crm_private.pulse has changed: add the prepared steps by hand'; end if;
     execute replace(v, a, '''prepared'', (select count(*) from crm_private.ai_mine(p_centre)), ' || a);
+  end if;
+  v := pg_get_functiondef('crm_private.command(uuid)'::regprocedure); a := 'select jsonb_build_object(''at'', now(),';
+  if position('ai_mine' in v) = 0 then
+    if position(a in v) = 0 then raise exception 'crm_private.command has changed: add the prepared steps by hand'; end if;
+    execute replace(v, a, a || E'\n    ''prepared'', (select jsonb_object_agg(z.agent, z.n) from (select m.agent, count(*) as n from crm_private.ai_mine(p_centre) m group by 1) z),');
   end if;
   if not exists (select 1 from cron.job where jobname = 'crm-ai-prepare') then perform cron.schedule('crm-ai-prepare', '4,19,34,49 * * * *', 'select crm_private.ai_prepare()'); end if;
 end $$;

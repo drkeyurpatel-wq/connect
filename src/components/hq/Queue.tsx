@@ -22,6 +22,11 @@ export function DueCell({ iso, nobody }: { iso: string | null; nobody?: boolean 
   return <span className={cx('text-xs', d.tone === 'late' ? 'font-semibold text-red-700' : d.tone === 'soon' ? 'font-semibold text-amber-800' : 'text-slate-600')}>{d.tone === 'late' ? <><span data-keep-words>{d.time}</span> <span>late</span></> : d.tone === 'soon' ? <><span>in</span> <span data-keep-words>{d.time}</span></> : d.word === 'Tomorrow' ? <><span>Tomorrow</span></> : <span data-keep-words>{d.time}</span>}</span>;
 }
 
+/** A filter that was set by a question or a link, with a way to take it off. */
+function Off({ onOff, children }: { onOff: () => void; children: React.ReactNode }) {
+  return <span className="flex h-10 items-center gap-1 rounded-md bg-ai-50 pl-2.5 pr-1 text-grid text-ai-800 ring-1 ring-inset ring-ai-200 md:h-8"><span>{children}</span><button type="button" onClick={onOff} aria-label="Take this filter off" className="grid h-7 w-7 place-items-center rounded hover:bg-ai-100 md:h-6 md:w-6"><X className="h-3.5 w-3.5" aria-hidden /></button></span>;
+}
+
 /** The cells of a list, in the order each stop asks for them. */
 function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: string): Col<QueueRow>[] {
   const where = (r: QueueRow) => (network ? [plain(r.doctor), place(r.centre)] : [plain(r.doctor)]).filter(Boolean).join(', ');
@@ -98,7 +103,7 @@ export function Queue({ list, title, none, centre, network, role, first, params,
   const cols = useMemo(() => columns(cross ? (can.money && list !== 'mine' ? ['risk', 'patient', 'what', 'where', 'next', 'due', 'value'] : ['risk', 'patient', 'what', 'where', 'next', 'due']) : (stop?.cols ?? []).filter((c) => c !== 'value' || can.money), list, network, stop?.when ?? 'When'), [cross, can.money, list, network, stop]);
   const sortCol = cols.find((c) => SORT_OF[c.key as ColKey]?.key === (sort?.key ?? s0.sort))?.key; const views = list === 'mine' ? MY_VIEWS : VIEWS; const viewN = (k: string) => data.views[k || (list === 'mine' ? 'now' : 'all')] ?? 0;
   const strip = cross ? STOPS.map((s) => ({ code: s.key as string, label: s.label })) : stop?.stages ?? []; const current = data.rows.find((r) => r.id === open) ?? null;
-  const filters = p.q || p.doctor || p.payer || p.staff || p.speciality || p.stage; const from = data.page * data.size;
+  const filters = p.q || p.doctor || p.payer || p.staff || p.speciality || p.stage || p.quiet || p.day; const from = data.page * data.size;
 
   return (
     <div>
@@ -114,7 +119,7 @@ export function Queue({ list, title, none, centre, network, role, first, params,
       {above}
       {strip.length > 0 ? (
         <ol className="mt-3 flex gap-px overflow-x-auto rounded-lg border border-line bg-line">{strip.filter((s) => !cross || data.stages[s.code]).map((s) => {
-          const z = data.stages[s.code] ?? { n: 0, late: 0, value: null, days: null }; const on = p.stage === s.code;
+          const z = data.stages[s.code] ?? { n: 0, late: 0, value: null, days: null }; const on = p.stage.split(',').includes(s.code);
           return <li key={s.code} className="min-w-[8.5rem] flex-1"><button type="button" aria-pressed={on} onClick={() => change({ stage: on ? '' : s.code })} className={cx('block h-full w-full px-3 py-2 text-left', on ? 'bg-teal-50 shadow-[inset_0_-2px_0_#0f766e]' : 'bg-white hover:bg-slate-50')}>
             <span className="flex items-baseline gap-2"><b className="text-num font-semibold leading-6 tracking-tight tabular-nums">{z.n.toLocaleString('en-IN')}</b><span className="min-w-0 truncate text-grid font-medium">{s.label}</span></span>
             <span className="flex gap-2 text-xs text-slate-500">{z.late > 0 ? <span className="font-medium text-red-700"><span>{z.late}</span> <span>late</span></span> : <span>{z.n > 0 ? 'on time' : 'none'}</span>}{can.money && z.value ? <span className="ml-auto tabular-nums" data-keep-words>{formatRupeesShort(z.value)}</span> : z.days !== null && z.n > 0 && !cross ? <span className="ml-auto tabular-nums"><span data-keep-words>{z.days}</span> <span>days</span></span> : null}</span></button></li>;
@@ -133,6 +138,8 @@ export function Queue({ list, title, none, centre, network, role, first, params,
             <Pick label="Who pays" value={p.payer} rows={facets.current?.payers} on={(payer) => change({ payer })} name={(_n, id) => PAYER[id] ?? id} words />
             <Pick label="Who has it" value={p.staff} rows={facets.current?.staff} on={(staff) => change({ staff })} name={plain} />
             <Pick label="Speciality" value={p.speciality} rows={facets.current?.specialities} on={(speciality) => change({ speciality })} words />
+            {p.quiet ? <Off onOff={() => change({ quiet: '' })}><span>Nobody spoke to them for</span> <span data-keep-words>{p.quiet}</span> <span>days</span></Off> : null}
+            {p.day ? <Off onOff={() => change({ day: '' })}><span>{({ today: 'Planned for today', tomorrow: 'Planned for tomorrow', week: 'Next 7 days', past: 'Date has passed' } as Record<string, string>)[p.day]}</span></Off> : null}
             {filters ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER, view: p.view, sort: p.sort, up: p.up }); }} className={btn('quiet')}>Clear filters</button> : null}
           </div>
           {problem ? <p role="alert" className="border-b border-line bg-red-50 px-3 py-2 text-grid text-red-800">{problem}</p> : null}

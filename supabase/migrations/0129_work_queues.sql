@@ -67,7 +67,7 @@ $$;
 create or replace function crm_private.queue(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $fn$
 declare
   v_stop text := coalesce(p ->> 'stop', 'late'); v_view text := coalesce(nullif(p ->> 'view', ''), case when p ->> 'stop' = 'mine' then 'now' else 'all' end); v_stage text := nullif(p ->> 'stage', ''); v_centre uuid := nullif(p ->> 'centre', '')::uuid; v_role uuid := nullif(p ->> 'role', '')::uuid;
-  v_doctor uuid := nullif(p ->> 'doctor', '')::uuid; v_payer text := nullif(p ->> 'payer', ''); v_staff uuid := nullif(p ->> 'staff', '')::uuid; v_spec uuid := nullif(p ->> 'speciality', '')::uuid; v_q text := nullif(btrim(p ->> 'q'), '');
+  v_doctor uuid := nullif(p ->> 'doctor', '')::uuid; v_payer text := nullif(p ->> 'payer', ''); v_staff uuid := nullif(p ->> 'staff', '')::uuid; v_spec uuid := nullif(p ->> 'speciality', '')::uuid; v_q text := nullif(btrim(p ->> 'q'), ''); v_quiet int := nullif(p ->> 'quiet', '')::int; v_day text := nullif(p ->> 'day', ''); v_d0 date := crm_private.today_ist();
   v_sort text := coalesce(nullif(p ->> 'sort', ''), 'ai'); v_up boolean := coalesce((p ->> 'up')::boolean, false); v_size int := least(greatest(coalesce((p ->> 'size')::int, 50), 1), 200); v_page int := greatest(coalesce((p ->> 'page')::int, 0), 0);
   v_me uuid := crm_private.current_staff_id(); v_own uuid := crm_private.own_consultant_id(); v_end timestamptz := (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata'; v jsonb; v_people uuid[]; v_ids uuid[]; v_export boolean := coalesce((p ->> 'export')::boolean, false);
 begin
@@ -91,10 +91,12 @@ begin
     where v_stop = 'mine'),
   b as materialized (
     select src.*, (src.nobody or src.late_from < now()) is true as late, (src.nobody or src.late_from < now() or src.due_at < v_end) is true as today, crm_private.queue_score(src.risk, src.nobody, src.late_from, src.due_at, src.value_paise) as score from src
-    where (v_doctor is null or src.consultant_id = v_doctor) and (v_payer is null or src.payer_type = v_payer) and (v_staff is null or src.staff_id = v_staff) and (v_spec is null or src.speciality_id = v_spec) and (v_ids is null or src.person_id = any (v_ids))),
+    where (v_doctor is null or src.consultant_id = v_doctor) and (v_payer is null or src.payer_type = v_payer) and (v_staff is null or src.staff_id = v_staff) and (v_spec is null or src.speciality_id = v_spec) and (v_ids is null or src.person_id = any (v_ids) or src.what ilike '%' || v_q || '%')
+      and (v_quiet is null or coalesce(src.last_contact_at, src.since) < now() - v_quiet * interval '1 day')
+      and (v_day is null or case v_day when 'today' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 when 'tomorrow' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) = v_d0 + 1 when 'week' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) between v_d0 and v_d0 + 6 when 'past' then coalesce((src.at at time zone 'Asia/Kolkata')::date, src.plan_on) < v_d0 else true end)),
   w as materialized (
     select * from b where case v_view when 'all' then true when 'now' then case when v_stop = 'mine' then b.tab = 'now' and b.own else b.today end when 'late' then b.late and b.own when 'high' then b.risk >= 70 when 'nobody' then b.nobody or b.staff_id is null when 'me' then b.staff_id = v_me when 'desk' then b.tab = 'now' when 'later' then b.tab = 'later' and b.own when 'up' then b.tab = 'up' else true end),
-  f as materialized (select * from w where v_stage is null or w.stage = v_stage or w.stop = v_stage),
+  f as materialized (select * from w where v_stage is null or w.stage = any (string_to_array(v_stage, ',')) or w.stop = v_stage),
   pg as materialized (
     select f.*, pe.full_name, pe.health1_id, pe.date_of_birth, pe.gender, pe.preferred_language from f left join crm.person pe on pe.id = f.person_id
     order by case when v_sort = 'ai' then f.score end desc nulls last, case when v_sort = 'risk' and not v_up then f.risk end desc nulls last, case when v_sort = 'risk' and v_up then f.risk end, case when v_sort = 'name' and not v_up then pe.full_name end desc nulls last, case when v_sort = 'name' and v_up then pe.full_name end,

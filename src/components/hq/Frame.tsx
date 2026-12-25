@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, Building2, ChevronDown, LayoutGrid, Search, UserRound, X } from 'lucide-react';
+import { Bell, BrainCircuit, Building2, ChevronDown, ChevronRight, LayoutGrid, Search, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { PageOutline } from '@/components/shared/PageOutline';
 import { ICONS } from '@/components/staff/icons';
 import { useGoing } from '@/lib/going';
+import { EXAMPLES } from '@/lib/ask';
+import { formatRupeesShort } from '@/lib/format';
 import type { NavGroup, NavItem } from '@/lib/menu';
+import type { AskAnswer } from '@/app/api/ask/route';
+import { pickCentre } from '@/components/shared/filter-actions';
 import { place, plain, sexAge } from '@/lib/line';
 import { isHot } from './Line';
 import { cx } from './ui';
@@ -90,7 +94,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <Link href="/" className="shrink-0 lg:hidden" aria-label="Health1 Connect"><img src="/health1-logo.webp" alt="Health1" className="h-8 w-auto" /></Link>
           {picker ?? <span className="hidden h-9 items-center gap-2 rounded-md border border-line px-3 text-grid font-semibold sm:flex" data-keep-words><Building2 className="h-4 w-4 text-brand" aria-hidden />{place(hospital)}</span>}
-          <button type="button" onClick={() => setFind(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 text-left text-grid text-slate-600 hover:border-brand sm:h-9 sm:max-w-[30rem]"><Search className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Find a patient or a screen</span><kbd className="ml-auto hidden shrink-0 whitespace-nowrap rounded border border-slate-300 bg-white px-1.5 font-sans text-tiny text-slate-500 md:block">Ctrl K</kbd></button>
+          <button type="button" onClick={() => setFind(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 text-left text-grid text-slate-600 hover:border-brand sm:h-9 sm:max-w-[30rem]"><Search className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Find a patient, or ask a question</span><kbd className="ml-auto hidden shrink-0 whitespace-nowrap rounded border border-slate-300 bg-white px-1.5 font-sans text-tiny text-slate-500 md:block">Ctrl K</kbd></button>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <span className="hidden items-center gap-1.5 text-xs text-slate-600 xl:flex" role="status"><span className={cx('h-2 w-2 rounded-full', live ? 'bg-emerald-600' : 'bg-amber-500')} aria-hidden /><span>{live ? 'Live' : 'No connection'}</span></span>
             {up > 0 ? <Link href="/work?view=up" className="relative grid h-10 w-10 place-items-center rounded-md text-slate-600 hover:bg-slate-100 sm:h-9 sm:w-9" aria-label="Sent up to you"><Bell className="h-[18px] w-[18px]" aria-hidden /><span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-600 px-1 text-center text-tiny font-semibold text-white" data-keep-words>{up > 99 ? '99+' : up}</span></Link> : null}
@@ -108,33 +112,37 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
           <li className="min-w-0 flex-1"><button type="button" onClick={() => setMenu(true)} className="flex h-16 w-full flex-col items-center justify-center gap-0.5 text-tiny text-slate-600"><span className="grid h-7 w-12 place-items-center"><LayoutGrid className="h-5 w-5" aria-hidden /></span><span>Menu</span></button></li></ul>
       </nav>
       {menu ? <div className="fixed inset-0 z-[55] overflow-y-auto bg-white p-3 lg:hidden" role="dialog" aria-label="Menu"><div className="mb-2 flex items-center justify-between"><p className="px-2 text-name font-semibold">Menu</p><button type="button" onClick={() => setMenu(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-md text-slate-600"><X className="h-5 w-5" aria-hidden /></button></div><Entries groups={[...groups, { key: 'more', label: null, items: [more] }]} on={on} pulse={pulse} big /></div> : null}
-      {find ? <FinderBox screens={finder} canFind={canFind} onClose={() => setFind(false)} /> : null}
+      {find ? <FinderBox screens={finder} stops={groups.flatMap((g) => g.items).filter((i) => i.stop).map((i) => i.key)} canFind={canFind} onClose={() => setFind(false)} /> : null}
     </div>
   );
 }
 
 /** One box for everything: patients as they are typed, by name, mobile or Health1 ID, and screens by their name. */
-function FinderBox({ screens, canFind, onClose }: { screens: Finder[]; canFind: boolean; onClose: () => void }) {
-  const router = useRouter(); const [q, setQ] = useState(''); const [pick, setPick] = useState(0); const [found, setFound] = useState<Found[]>([]); const [busy, setBusy] = useState(false); const text = q.trim();
+function FinderBox({ screens, stops, canFind, onClose }: { screens: Finder[]; stops: string[]; canFind: boolean; onClose: () => void }) {
+  const router = useRouter(); const [q, setQ] = useState(''); const [pick, setPick] = useState(0); const [found, setFound] = useState<Found[]>([]); const [lists, setLists] = useState<AskAnswer[]>([]); const [busy, setBusy] = useState(false); const text = q.trim();
   useEffect(() => {
-    if (!canFind || text.length < 3) { setFound([]); setBusy(false); return; } let on = true; setBusy(true);
-    const t = setTimeout(() => { fetch(`/api/patients?q=${encodeURIComponent(text)}`, { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (on) setFound((d.rows ?? []) as Found[]); }).catch(() => undefined).finally(() => { if (on) setBusy(false); }); }, 200);
+    if (text.length < 3) { setFound([]); setLists([]); setBusy(false); return; } let on = true; setBusy(true); const get = (url: string): Promise<{ rows?: Found[]; answers?: AskAnswer[] }> => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const t = setTimeout(() => { void Promise.all([canFind ? get(`/api/patients?q=${encodeURIComponent(text)}`).then((d) => { if (on) setFound(d.rows ?? []); }) : null, /\d{5}/.test(text) ? null : get(`/api/ask?q=${encodeURIComponent(text)}`).then((d) => { if (on) setLists(d.answers ?? []); })]).finally(() => { if (on) setBusy(false); }); }, 220);
     return () => { on = false; clearTimeout(t); };
   }, [text, canFind]);
-  const pages = useMemo(() => { const low = text.toLowerCase(); return screens.filter((x) => !low || x.label.toLowerCase().includes(low) || x.help.toLowerCase().includes(low)).slice(0, text ? 5 : 9); }, [screens, text]);
-  const hits = useMemo(() => [...found.map((f) => ({ href: `/people/${f.person_id}` })), ...(canFind && text.length > 1 ? [{ href: `/people?q=${encodeURIComponent(text)}` }] : []), ...pages], [found, pages, canFind, text]);
-  useEffect(() => { setPick(0); }, [q, found.length]);
-  const go = (href: string) => { onClose(); router.push(href); }; const row = (i: number) => cx('flex w-full items-center gap-3 rounded-md px-3 py-2 text-left', i === pick ? 'bg-teal-50' : '');
+  const pages = useMemo(() => { const low = text.toLowerCase(); return screens.filter((x) => !low || x.label.toLowerCase().includes(low) || x.help.toLowerCase().includes(low)).slice(0, text ? 5 : 6); }, [screens, text]);
+  const examples = useMemo(() => (text ? [] : EXAMPLES.filter((x) => !x.stop || stops.includes(x.stop)).slice(0, 4)), [text, stops]); const all = canFind && text.length > 1;
+  const hits = useMemo(() => [...lists.map((l) => ({ href: l.href, centre: l.centre })), ...found.map((f) => ({ href: `/people/${f.person_id}`, centre: null })), ...(all ? [{ href: `/people?q=${encodeURIComponent(text)}`, centre: null }] : []), ...pages.map((x) => ({ href: x.href, centre: null }))], [lists, found, pages, all, text]);
+  useEffect(() => { setPick(0); }, [q, found.length, lists.length]);
+  const go = async (h: { href: string; centre?: string | null }) => { onClose(); if (h.centre) await pickCentre(h.centre); router.push(h.href); if (h.centre) router.refresh(); }; const row = (i: number) => cx('flex w-full items-center gap-3 rounded-md px-3 py-2 text-left', i === pick ? 'bg-teal-50' : ''); const f0 = lists.length; const a0 = f0 + found.length; const p0 = a0 + (all ? 1 : 0);
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-ink-950/40 p-3 pt-[8vh]" onClick={onClose}>
-      <div role="dialog" aria-label="Find a patient or a screen" className="w-full max-w-xl overflow-hidden rounded-lg bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Find a patient or a screen, or ask" className="w-full max-w-xl overflow-hidden rounded-lg bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line pl-3.5 pr-1.5"><Search className={cx('h-4 w-4 shrink-0 text-slate-500', busy && 'animate-pulse')} aria-hidden />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, mobile or Health1 ID" aria-label="Name, mobile or Health1 ID" onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setPick((p) => Math.min(p + 1, hits.length - 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setPick((p) => Math.max(p - 1, 0)); } if (e.key === 'Enter' && hits[pick]) { e.preventDefault(); go(hits[pick].href); } }} className="h-12 min-w-0 flex-1 border-0 bg-transparent text-base shadow-none outline-none focus:!shadow-none" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, mobile, Health1 ID, or ask in plain words" aria-label="Name, mobile, Health1 ID, or ask in plain words" onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setPick((p) => Math.min(p + 1, hits.length - 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setPick((p) => Math.max(p - 1, 0)); } if (e.key === 'Enter' && hits[pick]) { e.preventDefault(); void go(hits[pick]); } }} className="h-12 min-w-0 flex-1 border-0 bg-transparent text-base shadow-none outline-none focus:!shadow-none" />
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-md text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" aria-hidden /></button></div>
         <ul className="max-h-[62vh] overflow-y-auto p-1.5">
-          {found.map((f, i) => <li key={f.person_id}><button type="button" onClick={() => go(`/people/${f.person_id}`)} onMouseEnter={() => setPick(i)} className={row(i)}><UserRound className="h-4 w-4 shrink-0 text-slate-500" aria-hidden /><span className="min-w-0 flex-1" data-keep-words><span className="block truncate text-head"><b className="font-semibold">{f.name}</b> <span className="text-xs text-slate-500">{sexAge(f.age, f.sex)}</span></span><span className="block truncate text-xs text-slate-500">{[f.h1, f.city].filter(Boolean).join(', ')}</span></span>{f.ticket ? <span className="shrink-0 rounded bg-slate-100 px-1.5 text-xs" data-keep-words>{f.ticket}</span> : f.now?.state ? <span className="shrink-0 text-xs text-slate-600">{f.now.state}</span> : null}</button></li>)}
-          {canFind && text.length > 1 ? <li><button type="button" onClick={() => go(`/people?q=${encodeURIComponent(text)}`)} onMouseEnter={() => setPick(found.length)} className={row(found.length)}><Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden /><span className="text-head">All patients like <span className="font-semibold" data-keep-words>{text}</span></span></button></li> : null}
-          {pages.map((s, k) => { const i = found.length + (canFind && text.length > 1 ? 1 : 0) + k; return <li key={s.href}><button type="button" onClick={() => go(s.href)} onMouseEnter={() => setPick(i)} className={row(i)}><LayoutGrid className="h-4 w-4 shrink-0 text-slate-400" aria-hidden /><span className="min-w-0 flex-1"><span className="block text-head font-medium">{s.label}</span>{s.help ? <span className="block truncate text-xs text-slate-500">{s.help}</span> : null}</span></button></li>; })}
+          {examples.map((x) => <li key={x.q}><button type="button" onClick={() => setQ(x.q)} className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-head text-ai-800 hover:bg-ai-50"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><span>{x.q}</span></button></li>)}
+          {lists.map((l, i) => <li key={l.href + l.centre}><button type="button" onClick={() => void go(l)} onMouseEnter={() => setPick(i)} className={cx(row(i), i === pick ? '!bg-ai-100' : 'bg-ai-50', 'mb-1 border border-ai-200')}><BrainCircuit className="h-4 w-4 shrink-0 text-ai-700" aria-hidden /><span className="min-w-0 flex-1"><span className="block text-head font-semibold"><span data-keep-words>{l.total.toLocaleString('en-IN')}</span> <span>{l.total === 1 ? 'patient' : 'patients'}</span>{l.late > 0 ? <span className="ml-1.5 text-xs font-medium text-red-700"><span data-keep-words>{l.late.toLocaleString('en-IN')}</span> <span>late</span></span> : null}{l.value ? <span className="ml-1.5 text-xs font-normal text-slate-600" data-keep-words>{formatRupeesShort(l.value)}</span> : null}</span>
+            <span className="mt-0.5 flex flex-wrap gap-1">{l.words.map((w) => <span key={w} className="rounded bg-white px-1.5 text-xs text-ai-800 ring-1 ring-inset ring-ai-200">{w}</span>)}{l.facts.map((w) => <span key={w} className="rounded bg-white px-1.5 text-xs text-slate-800 ring-1 ring-inset ring-line" data-keep-words>{w}</span>)}</span></span><ChevronRight className="h-4 w-4 shrink-0 text-ai-700" aria-hidden /></button></li>)}
+          {found.map((f, k) => { const i = f0 + k; return <li key={f.person_id}><button type="button" onClick={() => void go({ href: `/people/${f.person_id}` })} onMouseEnter={() => setPick(i)} className={row(i)}><UserRound className="h-4 w-4 shrink-0 text-slate-500" aria-hidden /><span className="min-w-0 flex-1" data-keep-words><span className="block truncate text-head"><b className="font-semibold">{f.name}</b> <span className="text-xs text-slate-500">{sexAge(f.age, f.sex)}</span></span><span className="block truncate text-xs text-slate-500">{[f.h1, f.city].filter(Boolean).join(', ')}</span></span>{f.ticket ? <span className="shrink-0 rounded bg-slate-100 px-1.5 text-xs" data-keep-words>{f.ticket}</span> : f.now?.state ? <span className="shrink-0 text-xs text-slate-600">{f.now.state}</span> : null}</button></li>; })}
+          {all ? <li><button type="button" onClick={() => void go(hits[a0])} onMouseEnter={() => setPick(a0)} className={row(a0)}><Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden /><span className="text-head">All patients like <span className="font-semibold" data-keep-words>{text}</span></span></button></li> : null}
+          {pages.map((s, k) => { const i = p0 + k; return <li key={s.href}><button type="button" onClick={() => void go({ href: s.href })} onMouseEnter={() => setPick(i)} className={row(i)}><LayoutGrid className="h-4 w-4 shrink-0 text-slate-400" aria-hidden /><span className="min-w-0 flex-1"><span className="block text-head font-medium">{s.label}</span>{s.help ? <span className="block truncate text-xs text-slate-500">{s.help}</span> : null}</span></button></li>; })}
           {hits.length === 0 ? <li className="p-3 text-head text-slate-600">Nothing with that name.</li> : null}
         </ul>
       </div>

@@ -45,14 +45,15 @@ export type QueueData = {
   views: Record<string, number>; stages: Record<string, { n: number; late: number; value: number | null; days: number | null }>;
   facets: { doctors: Facet[]; payers: Facet[]; staff: Facet[]; specialities: Facet[] } | null;
 };
-export type QueueParams = { view: string; stage: string; q: string; doctor: string; payer: string; staff: string; speciality: string; sort: string; up: boolean; page: number };
-export const NO_FILTER: QueueParams = { view: '', stage: '', q: '', doctor: '', payer: '', staff: '', speciality: '', sort: '', up: false, page: 0 };
-const KEYS = ['view', 'stage', 'q', 'doctor', 'payer', 'staff', 'speciality', 'sort'] as const;
+export type QueueParams = { view: string; stage: string; q: string; doctor: string; payer: string; staff: string; speciality: string; /** Days since anybody spoke to the patient. */ quiet: string; /** today, tomorrow, week or past. */ day: string; sort: string; up: boolean; page: number };
+export const NO_FILTER: QueueParams = { view: '', stage: '', q: '', doctor: '', payer: '', staff: '', speciality: '', quiet: '', day: '', sort: '', up: false, page: 0 };
+const KEYS = ['view', 'stage', 'q', 'doctor', 'payer', 'staff', 'speciality', 'quiet', 'day', 'sort'] as const;
 
 /** Reads the list's settings from an address. Anything odd is left out; the database checks the rest. */
 export function readParams(get: (k: string) => string | null | undefined): QueueParams {
   const p = { ...NO_FILTER };
   for (const k of KEYS) { const v = get(k); if (v && v.length <= 80) p[k] = v; }
+  if (!/^\d{1,3}$/.test(p.quiet)) p.quiet = ''; if (!['today', 'tomorrow', 'week', 'past'].includes(p.day)) p.day = '';
   p.up = get('up') === '1'; const n = Number(get('page') ?? 0); p.page = Number.isInteger(n) && n > 0 && n < 1000 ? n : 0;
   return p;
 }
