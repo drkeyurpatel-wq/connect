@@ -29,17 +29,20 @@ function Off({ onOff, children }: { onOff: () => void; children: React.ReactNode
 
 /** The cells of a list, in the order each stop asks for them. */
 function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: string): Col<QueueRow>[] {
+  const across = list === 'mine' || list === 'late' || list === 'risk';
   const where = (r: QueueRow) => (network ? [plain(r.doctor), place(r.centre)] : [plain(r.doctor)]).filter(Boolean).join(', ');
   const all: Record<ColKey, Col<QueueRow>> = {
     risk: { key: 'risk', label: 'Risk', w: 54, sort: true, cell: (r) => (r.risk > 0 ? <Risk v={r.risk} /> : <span className="text-xs text-slate-400">–</span>) },
     ticket: { key: 'ticket', label: list === 'opd' ? 'Token' : 'Bed', w: 66, cell: (r) => <span className="font-semibold tabular-nums" data-keep-words>{r.ticket?.replace(/^Token /, '') ?? '–'}</span> },
     patient: { key: 'patient', label: 'Patient', w: 146, grow: true, sort: true, cell: (r) => (r.pid ? <Two a={<span data-keep-words><b className="font-semibold">{r.name}</b> <span className="text-xs text-slate-500">{sexAge(r.age, r.sex)}</span></span>} b={<span data-keep-words>{r.h1}</span>} /> : <Two a={<b className="font-semibold">No patient</b>} b={r.type} />) },
     what: { key: 'what', label: 'What for', w: 150, grow: true, cell: (r) => <Two a={<span data-keep-words>{r.what ?? r.type}</span>} b={<span data-keep-words>{where(r)}</span>} /> },
-    where: { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) },
+    // In the list of one stop every patient stands at that stop: the step in words says more than the line would.
+    where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
+      : { key: 'where', label: 'Step', w: 124, sort: true, cell: (r) => <span className={cx('text-xs font-medium', r.late ? 'text-red-700' : dueOf(r.due)?.tone === 'soon' ? 'text-amber-800' : 'text-slate-700')}>{stageLabel(r.stop, r.stage)}</span> },
     next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={r.title === r.type ? r.type : <span data-keep-words>{r.title}</span>} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
     when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : null}</span>} />; const w = when(r); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-400">No date</span>; } },
     since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600" data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : '–'}</span> },
-    due: { key: 'due', label: 'Due', w: 88, sort: true, cell: (r) => <DueCell iso={r.due ?? r.late_from} nobody={r.nobody} /> },
+    due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell iso={r.due ?? r.late_from} nobody={r.nobody} /> },
     payer: { key: 'payer', label: list === 'arrivals' ? 'Pays with' : 'Insurer', w: 150, grow: true, cell: (r) => <Two a={<span data-keep-words>{r.payer ?? PAYER[r.payer_type ?? ''] ?? '–'}</span>} b={list === 'arrivals' ? null : <span data-keep-words>{r.what}</span>} /> },
     value: { key: 'value', label: 'Value', w: 72, right: true, sort: true, cell: (r) => <span data-keep-words>{r.value ? formatRupeesShort(r.value) : '–'}</span> },
   };
@@ -57,7 +60,7 @@ export type QueueProps = {
  */
 export function Queue({ list, title, none, centre, network, role, first, params, open: openAt, can, actions, above }: QueueProps) {
   const [data, setData] = useState(first); const [p, setP] = useState(params); const [open, setOpen] = useState<string | null>(openAt); const [picked, setPicked] = useState(new Set<string>());
-  const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0);
+  const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0); const [given, setGiven] = useState<{ n: number; who: string } | null>(null);
   const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open };
   const base = `list=${list}${centre ? `&centre=${centre}` : ''}${role && list === 'mine' ? `&role=${role}` : ''}`;
   const cross = list === 'mine' || list === 'late' || list === 'risk'; const stop = stopOf(list);
@@ -93,10 +96,11 @@ export function Queue({ list, title, none, centre, network, role, first, params,
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   }, [data.rows, open, show]);
 
-  /** After a step is saved the list is read again. In a run the next patient comes up; otherwise the panel stays and shows who has the patient now. */
+  /** After a step is saved the list is read again. In a run the next patient comes up (also when a newer load overtook this one);
+   *  otherwise the panel stays and shows who has the patient now. */
   const saved = useCallback(async () => {
     const rows = data.rows; const i = rows.findIndex((r) => r.id === now.current.open); const after = [...rows.slice(i + 1), ...rows.slice(0, Math.max(i, 0))].map((r) => r.id);
-    window.dispatchEvent(new Event('h1:changed')); setRev((n) => n + 1); const d = await load(now.current.p, true); const next = d ? after.find((id) => d.rows.some((r) => r.id === id)) ?? null : null; if (run) show(next);
+    window.dispatchEvent(new Event('h1:changed')); setRev((n) => n + 1); const d = await load(now.current.p, true); if (run) show((d ? after.find((id) => d.rows.some((r) => r.id === id)) : after[0]) ?? null);
   }, [data.rows, load, show, run]);
 
   const sort = p.sort ? { key: p.sort, up: p.up } : null; const s0 = firstSort(list);
@@ -129,7 +133,7 @@ export function Queue({ list, title, none, centre, network, role, first, params,
         <Panel>
           <div className="flex items-center gap-1 overflow-x-auto border-b border-line px-2 text-grid" role="tablist" aria-label="Views">
             {views.filter((v) => v.always || viewN(v.key) > 0 || p.view === v.key).map((v) => { const on = p.view === v.key; return <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => change({ view: v.key })} className={cx('flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2', on ? 'border-brand font-semibold text-teal-900' : 'border-transparent text-slate-600 hover:text-slate-900')}><span>{v.label}</span><span className={cx('rounded px-1 text-xs tabular-nums', v.key === 'late' && viewN('late') > 0 ? 'bg-red-50 font-semibold text-red-700' : 'bg-slate-100 text-slate-600')}>{viewN(v.key).toLocaleString('en-IN')}</span></button>; })}
-            <button type="button" onClick={() => void load(p)} className={cx(btn('quiet'), 'ml-auto hidden h-7 shrink-0 text-xs text-slate-600 md:inline-flex')} aria-label="Load again"><RotateCw className={cx('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden /><span className="hidden tabular-nums sm:inline" data-keep-words suppressHydrationWarning>{clock(data.at)}</span></button>
+            <button type="button" onClick={() => void load(p)} className={cx(btn('quiet'), 'ml-auto hidden h-7 shrink-0 text-xs text-slate-600 md:inline-flex')} aria-label="Load again"><RotateCw className={cx('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden /><span className={cx('hidden tabular-nums', open ? '2xl:inline' : 'sm:inline')} data-keep-words suppressHydrationWarning>{clock(data.at)}</span></button>
             <button type="button" onClick={() => change({ sort: '', up: false })} aria-pressed={!sort} title="Risk of losing the patient, how late the step is, and what is at stake" className={cx('hidden h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium md:flex', !sort && s0.sort === 'ai' ? 'bg-ai-50 text-ai-800 ring-1 ring-inset ring-ai-200' : 'text-ai-700 hover:bg-ai-50')}><BrainCircuit className="h-3.5 w-3.5" aria-hidden /><span>{s0.sort === 'ai' ? 'AI order' : 'Usual order'}</span></button>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
@@ -143,7 +147,8 @@ export function Queue({ list, title, none, centre, network, role, first, params,
             {filters ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER, view: p.view, sort: p.sort, up: p.up }); }} className={btn('quiet')}>Clear filters</button> : null}
           </div>
           {problem ? <p role="alert" className="border-b border-line bg-red-50 px-3 py-2 text-grid text-red-800">{problem}</p> : null}
-          {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={() => { setPicked(new Set()); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
+          {given && picked.size === 0 ? <p role="status" className="flex items-center gap-1.5 border-b border-line bg-teal-50 px-3 py-1.5 text-grid text-teal-900"><b className="font-semibold" data-keep-words>{given.n}</b> <span>{given.n === 1 ? 'patient given to' : 'patients given to'}</span> <span data-keep-words>{given.who}</span><button type="button" onClick={() => setGiven(null)} aria-label="Close" className="ml-auto grid h-7 w-7 place-items-center rounded hover:bg-teal-100"><X className="h-3.5 w-3.5" aria-hidden /></button></p> : null}
+          {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={(n, who) => { setPicked(new Set()); setGiven({ n, who }); window.dispatchEvent(new Event('h1:changed')); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
           {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : null}</div> : (
             <div className={cx('transition-opacity', busy && 'opacity-60')}>
               <div className="hidden md:block"><Grid cols={open && list === 'arrivals' ? cols.filter((c) => c.key !== 'payer') : cols} rows={data.rows} open={open} onOpen={(id) => show(id === open ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
@@ -177,15 +182,15 @@ function Card({ r, network, on, onOpen }: { r: QueueRow; network: boolean; on: b
 }
 
 /** What can be done with several patients at once: give their work to someone. */
-function Bulk({ rows, onDone, onClear }: { rows: QueueRow[]; onDone: () => void; onClear: () => void }) {
+function Bulk({ rows, onDone, onClear }: { rows: QueueRow[]; onDone: (n: number, who: string) => void; onClear: () => void }) {
   const [people, setPeople] = useState<{ id: string; name: string; n: number }[] | null>(null); const [busy, start] = useTransition(); const [say, setSay] = useState<string | null>(null);
-  const tasks = rows.map((r) => r.task).filter(Boolean) as string[];
-  useEffect(() => { let on = true; setPeople(null); if (tasks.length > 0) void staffFor(tasks).then((x) => { if (on) setPeople(x); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks.join()]);
+  const tasks = rows.map((r) => r.task).filter(Boolean) as string[]; const alone = rows.filter((r) => r.nobody && !r.task).map((r) => r.id); const n = tasks.length + alone.length;
+  useEffect(() => { let on = true; setPeople(null); if (n > 0) void staffFor(tasks, alone).then((x) => { if (on) setPeople(x); }); return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks.join(), alone.join()]);
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-ai-100 bg-teal-50 px-3 py-1.5 text-grid"><b className="font-semibold tabular-nums">{rows.length} <span>chosen</span></b>
-      {tasks.length === 0 ? <span className="text-slate-600">None of them has open work to give.</span> : people && people.length === 0 ? <span className="text-slate-600">Choose patients of one desk and one hospital.</span> : (
-        <label className="flex items-center gap-1.5"><UserRoundPlus className="h-4 w-4 text-teal-800" aria-hidden /><span>Give to</span><select disabled={busy || !people} defaultValue="" data-keep-words onChange={(e) => { const who = e.target.value; if (!who) return; start(async () => { const r = await giveTasks(tasks, who); if (r.error) setSay(r.error); else onDone(); }); }} className="h-8 rounded-md border border-slate-300 bg-white py-0 pl-2 pr-7 text-grid"><option value="" data-words>{busy ? 'Giving' : 'Pick a person'}</option>{people?.map((x) => <option key={x.id} value={x.id}>{plain(x.name)} ({x.n})</option>)}</select></label>)}
+      {n === 0 ? <span className="text-slate-600">None of them has open work to give.</span> : people && people.length === 0 ? <span className="text-slate-600">Choose patients of one desk and one hospital.</span> : (
+        <label className="flex items-center gap-1.5"><UserRoundPlus className="h-4 w-4 text-teal-800" aria-hidden /><span>Give to</span><select disabled={busy || !people} defaultValue="" data-keep-words onChange={(e) => { const who = e.target.value; if (!who) return; start(async () => { const r = await giveTasks(tasks, who, alone); if (r.error) setSay(r.error); else onDone(r.n ?? 0, plain(people?.find((x) => x.id === who)?.name ?? '')); }); }} className="h-8 rounded-md border border-slate-300 bg-white py-0 pl-2 pr-7 text-grid"><option value="" data-words>{busy ? 'Giving' : 'Pick a person'}</option>{people?.map((x) => <option key={x.id} value={x.id}>{plain(x.name)} ({x.n})</option>)}</select></label>)}
       {say ? <span role="alert" className="text-red-700">{say}</span> : null}
       <button type="button" onClick={onClear} className={cx(btn('quiet'), 'ml-auto')}>Clear</button></div>
   );

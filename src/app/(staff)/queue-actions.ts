@@ -4,19 +4,19 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import type { DoState } from './do/actions';
 
-const ids = z.array(z.string().uuid()).min(1).max(200); const uuid = z.string().uuid();
+const uuid = z.string().uuid(); const ids = z.array(uuid).max(200); const keys = z.array(z.string().regex(/^[a-z_]{2,20}:[0-9a-f-]{36}$/)).max(200);
 const text = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
-/** The people at the desk these pieces of work belong to, the one with the least to do first. */
-export async function staffFor(tasks: string[]): Promise<{ id: string; name: string; n: number }[]> {
-  const t = ids.safeParse(tasks); if (!t.success) return [];
-  const { data } = await createClient().schema('crm').rpc('staff_for', { p_tasks: t.data });
+/** The people at the desk this work belongs to, the one with the least to do first. `rows` are patients nobody has yet ('kind:id'). */
+export async function staffFor(tasks: string[], rows: string[] = []): Promise<{ id: string; name: string; n: number }[]> {
+  const t = ids.safeParse(tasks); const r = keys.safeParse(rows); if (!t.success || !r.success || t.data.length + r.data.length === 0) return [];
+  const { data } = await createClient().schema('crm').rpc('staff_for', { p_tasks: t.data, p_rows: r.data });
   return (data ?? []) as { id: string; name: string; n: number }[];
 }
 
-export async function giveTasks(tasks: string[], staff: string): Promise<{ error?: string; n?: number }> {
-  const t = ids.safeParse(tasks); const s = uuid.safeParse(staff); if (!t.success || !s.success) return { error: 'Pick a person.' };
-  const { data, error } = await createClient().schema('crm').rpc('tasks_give', { p_tasks: t.data, p_staff: s.data });
+export async function giveTasks(tasks: string[], staff: string, rows: string[] = []): Promise<{ error?: string; n?: number }> {
+  const t = ids.safeParse(tasks); const r = keys.safeParse(rows); const s = uuid.safeParse(staff); if (!t.success || !r.success || !s.success) return { error: 'Pick a person.' };
+  const { data, error } = await createClient().schema('crm').rpc('tasks_give', { p_tasks: t.data, p_staff: s.data, p_rows: r.data });
   return error ? { error: error.message } : { n: Number(data ?? 0) };
 }
 

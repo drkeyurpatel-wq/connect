@@ -191,18 +191,30 @@ begin
 end $$;
 
 -- 7. Giving work to a person: who sits at that desk and how much they have already, and handing over several patients at once.
-create or replace function crm_private.staff_for(p_tasks uuid[]) returns jsonb language sql stable security definer set search_path = '' as $$
-  with k as (select distinct t.owner_role_id, t.centre_id from crm.task t where t.id = any (p_tasks) and t.status = 'open' and t.deleted_at is null and crm_private.can_work_task(t.id)), one as (select (array_agg(k.owner_role_id))[1] as role_id, (array_agg(k.centre_id))[1] as centre_id from k having count(*) = 1)
+--    A patient nobody has (given as 'kind:id') gets a next step of the right kind, with the person who takes the patient.
+create or replace function crm_private.give_code(p_kind text) returns text language sql immutable set search_path = '' as $$
+  select case p_kind when 'lead' then 'LEAD_CALLBACK' when 'case' then 'CASE_FOLLOW_UP' when 'order' then 'TEST_CALL' else 'NO_OWNER' end
+$$;
+create or replace function crm_private.rows_to_give(p_rows text[]) returns setof crm.line_row language sql stable security definer set search_path = '' as $$
+  select l.* from unnest(p_rows) x(k) join crm.line_row l on l.kind = split_part(x.k, ':', 1) and l.subject_id::text = split_part(x.k, ':', 2)
+  where l.open and l.nobody and l.task_id is null
+    and (crm_private.can('journey.manage', l.centre_id) or (l.kind = 'lead' and crm_private.can('lead.assign', l.centre_id)) or (l.kind = 'case' and crm_private.can('case.work', l.centre_id)))
+$$;
+create or replace function crm_private.staff_for(p_tasks uuid[], p_rows text[] default '{}') returns jsonb language sql stable security definer set search_path = '' as $$
+  with k as (
+    select t.owner_role_id, t.centre_id from crm.task t where t.id = any (p_tasks) and t.status = 'open' and t.deleted_at is null and crm_private.can_work_task(t.id)
+    union select tt.owner_role_id, l.centre_id from crm_private.rows_to_give(p_rows) l join crm.task_type tt on tt.code = crm_private.give_code(l.kind) and tt.deleted_at is null),
+  one as (select (array_agg(k.owner_role_id))[1] as role_id, (array_agg(k.centre_id))[1] as centre_id from k having count(*) = 1)
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.full_name, 'n', x.n) order by x.n, x.full_name), '[]'::jsonb) from (
     select s.id, s.full_name, (select count(*) from crm.task t where t.owner_staff_id = s.id and t.status = 'open' and t.deleted_at is null and t.due_at < (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata') as n
     from one join crm.staff_role sr on sr.role_id = one.role_id and sr.active and sr.deleted_at is null and (sr.centre_id is null or sr.centre_id = one.centre_id) join crm.staff s on s.id = sr.staff_id and s.active and s.deleted_at is null and s.exited_at is null group by s.id, s.full_name) x
 $$;
-create or replace function crm_private.tasks_give(p_tasks uuid[], p_staff uuid) returns int language plpgsql security definer set search_path = '' as $$
-declare t uuid; k crm.task; n int := 0;
+create or replace function crm_private.tasks_give(p_tasks uuid[], p_staff uuid, p_rows text[] default '{}') returns int language plpgsql security definer set search_path = '' as $$
+declare t uuid; k crm.task; l crm.line_row; v_code text; n int := 0;
 begin
-  if coalesce(cardinality(p_tasks), 0) = 0 or cardinality(p_tasks) > 200 then raise exception 'Choose up to 200 patients' using errcode = 'check_violation'; end if;
-  if not exists (select 1 from jsonb_array_elements(crm_private.staff_for(p_tasks)) x where (x ->> 'id')::uuid = p_staff) then raise exception 'This person does not work at that desk' using errcode = 'check_violation'; end if;
-  foreach t in array p_tasks loop
+  if coalesce(cardinality(p_tasks), 0) + coalesce(cardinality(p_rows), 0) not between 1 and 200 then raise exception 'Choose up to 200 patients' using errcode = 'check_violation'; end if;
+  if not exists (select 1 from jsonb_array_elements(crm_private.staff_for(p_tasks, p_rows)) x where (x ->> 'id')::uuid = p_staff) then raise exception 'This person does not work at that desk' using errcode = 'check_violation'; end if;
+  foreach t in array coalesce(p_tasks, '{}') loop
     select * into k from crm.task x where x.id = t and x.status = 'open' and x.deleted_at is null;
     continue when k.id is null or k.owner_staff_id is not distinct from p_staff;
     -- An enquiry or a surgery patient goes over whole, so that the next step lands with the same person.
@@ -211,12 +223,21 @@ begin
     else perform crm_private.task_assign(t, p_staff); end if;
     n := n + 1;
   end loop;
+  for l in select * from crm_private.rows_to_give(p_rows) loop
+    v_code := crm_private.give_code(l.kind);
+    if l.kind = 'lead' and crm_private.can('lead.assign', l.centre_id) then perform crm_private.lead_assign(l.subject_id, p_staff);
+    elsif l.kind = 'case' and crm_private.can('case.work', l.centre_id) then perform crm_private.case_assign(l.subject_id, p_staff); end if;
+    -- Several tests of one patient are one call.
+    continue when v_code = 'TEST_CALL' and exists (select 1 from crm.task x join crm.task_type tt on tt.id = x.task_type_id and tt.code = 'TEST_CALL' where x.person_id = l.person_id and x.centre_id = l.centre_id and x.status = 'open' and x.deleted_at is null);
+    if crm_private.new_task(v_code, l.centre_id, l.person_id, case l.kind when 'lead' then 'lead' when 'case' then 'admission_case' when 'order' then 'order' else 'open_item' end, l.subject_id,
+      case when v_code = 'NO_OWNER' then 'Nobody has this patient: ' || coalesce(l.what, l.kind) end, null, p_staff) is not null then n := n + 1; end if;
+  end loop;
   return n;
 end $$;
-create or replace function crm.staff_for(p_tasks uuid[]) returns jsonb language sql stable set search_path = '' as $$ select crm_private.staff_for(p_tasks) $$;
-create or replace function crm.tasks_give(p_tasks uuid[], p_staff uuid) returns int language sql set search_path = '' as $$ select crm_private.tasks_give(p_tasks, p_staff) $$;
-revoke execute on function crm_private.staff_for(uuid[]), crm_private.tasks_give(uuid[], uuid), crm.staff_for(uuid[]), crm.tasks_give(uuid[], uuid) from public, anon;
-grant execute on function crm_private.staff_for(uuid[]), crm_private.tasks_give(uuid[], uuid), crm.staff_for(uuid[]), crm.tasks_give(uuid[], uuid) to authenticated, service_role;
+create or replace function crm.staff_for(p_tasks uuid[], p_rows text[] default '{}') returns jsonb language sql stable set search_path = '' as $$ select crm_private.staff_for(p_tasks, p_rows) $$;
+create or replace function crm.tasks_give(p_tasks uuid[], p_staff uuid, p_rows text[] default '{}') returns int language sql set search_path = '' as $$ select crm_private.tasks_give(p_tasks, p_staff, p_rows) $$;
+revoke execute on function crm_private.give_code(text), crm_private.rows_to_give(text[]), crm_private.staff_for(uuid[], text[]), crm_private.tasks_give(uuid[], uuid, text[]), crm.staff_for(uuid[], text[]), crm.tasks_give(uuid[], uuid, text[]) from public, anon;
+grant execute on function crm_private.staff_for(uuid[], text[]), crm_private.tasks_give(uuid[], uuid, text[]), crm.staff_for(uuid[], text[]), crm.tasks_give(uuid[], uuid, text[]) to authenticated, service_role;
 
 create or replace function crm.queue(p jsonb) returns jsonb language sql set search_path = '' as $$ select crm_private.queue(p) $$;
 create or replace function crm.side(p_kind text, p_id uuid) returns jsonb language sql set search_path = '' as $$ select crm_private.side(p_kind, p_id) $$;

@@ -24,6 +24,7 @@ export function PreparedStep({ s, phone, onDone, plainBox }: { s: Step; phone: s
             {s.en ? <button type="button" onClick={() => { setEn((v) => !v); setEdit(false); }} className="ml-auto flex h-8 items-center gap-1 rounded px-1.5 font-medium text-teal-800 hover:bg-teal-50"><Languages className="h-3.5 w-3.5" aria-hidden /><span>{en ? 'Show the message' : 'Read in English'}</span></button> : <span className="ml-auto" />}
             <button type="button" onClick={() => { setEdit((v) => !v); setEn(false); }} className="flex h-8 items-center gap-1 rounded px-1.5 font-medium text-teal-800 hover:bg-teal-50"><Pencil className="h-3 w-3" aria-hidden /><span>{edit ? 'Done' : 'Change'}</span></button></p> : null}
         </div>) : null}
+      {s.through ? <p className="mt-1.5 text-xs text-slate-600"><span>This doctor does not use the app yet. The question goes to</span>: <span>{s.through}</span>.</p> : null}
       {error ? <p role="alert" className="mt-2 rounded bg-red-50 px-2 py-1.5 text-grid text-red-800">{error}</p> : null}
       {no ? <div className="mt-2 grid grid-cols-3 gap-1.5">{WHY_NOT.map(([k, l]) => <button key={k} type="button" disabled={busy} onClick={() => void drop(k)} className={btn()}>{l}</button>)}</div> : (
         <div className="mt-2 flex gap-1.5">

@@ -169,7 +169,8 @@ begin
       and ((a.kind = 'message' and a.centre_id = any (v_contact)) or (a.kind = 'bed' and a.centre_id = any (v_admit)) or (a.kind = 'day' and a.centre_id = any (v_plan)) or (a.kind = 'doctor' and a.centre_id = any (v_case)) or (a.kind = 'person' and a.centre_id = any (v_lead)));
 end $fn$;
 create or replace function crm_private.ai_json(a crm.ai_action) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_strip_nulls(jsonb_build_object('id', a.id, 'rule', a.rule_code, 'agent', a.agent, 'kind', a.kind, 'name', r.name, 'why', a.why, 'lang', a.language, 'body', a.body, 'en', a.body_en, 'label', a.target_label, 'on', a.target_on, 'line', a.line_kind || ':' || a.subject_id, 'stop', a.stop, 'stage', a.stage, 'risk', a.risk, 'at', a.created_at, 'until', a.expires_at)) from crm.ai_rule r where r.code = a.rule_code
+  select jsonb_strip_nulls(jsonb_build_object('id', a.id, 'rule', a.rule_code, 'agent', a.agent, 'kind', a.kind, 'name', r.name, 'why', a.why, 'lang', a.language, 'body', a.body, 'en', a.body_en, 'label', a.target_label, 'on', a.target_on, 'line', a.line_kind || ':' || a.subject_id, 'stop', a.stop, 'stage', a.stage, 'risk', a.risk, 'at', a.created_at, 'until', a.expires_at,
+    'through', case when a.kind = 'doctor' and crm_private.consultant_login(a.target_id) is null then (select x.name from crm.role x where x.code = 'front_desk') end)) from crm.ai_rule r where r.code = a.rule_code
 $$;
 
 -- 4. The desk: what is prepared, by agent, and how useful it was last week.
@@ -226,7 +227,7 @@ begin
       elsif a.kind = 'person' then if crm_private.tasks_give(array[a.task_id], a.to_staff_id) = 0 then raise exception 'This work is already closed or with another person'; end if;
       elsif a.kind = 'doctor' then
         select crm_private.consultant_login(a.target_id) into v_login;
-        perform crm_private.desk_ask_new(a.person_id, a.centre_id, case when v_login is null then (select id from crm.role where code = 'front_desk') end, case when v_login is null then coalesce(a.target_label, 'The doctor') || ': ' || a.body else a.body end, null, v_login is not null);
+        perform crm_private.desk_ask_new(a.person_id, a.centre_id, case when v_login is null then (select id from crm.role where code = 'front_desk') end, case when v_login is null then 'For ' || coalesce(a.target_label, 'the doctor') || ': ' || a.body else a.body end, null, v_login is not null);
       elsif a.kind = 'bed' then perform crm_private.admission_assign_bed(a.subject_id, a.target_id);
       elsif a.kind = 'day' then perform crm_private.stay_set_day(a.subject_id, a.target_on);
       end if;
