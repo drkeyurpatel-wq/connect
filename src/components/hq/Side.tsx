@@ -14,14 +14,14 @@ import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf,
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import { MiniLine } from './Line';
-import { StepBox, type More } from './StepBox';
+import { hasStep, StepBox, type More } from './StepBox';
 import { btn, Chip, cx, Face, Risk } from './ui';
 
 type Reason = { code: string; text: string; points: number; advice: string | null };
 type LogRow = { at: string; kind: string; what: string | null; note: string | null; by: string | null };
 export type SideData = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null } | null;
-  row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null } | null;
+  row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; plan_on: string | null; at: string | null }[];
   ticks: Record<string, string> | null; log: LogRow[]; card?: Card;
@@ -39,38 +39,42 @@ const wa = (m: string) => `https://wa.me/${m.replace(/\D/g, '')}`;
  * The chosen patient beside the list: who, why they are at the top, what to do now, the call itself, and what was said before.
  * Saving a step brings up the next patient.
  */
-export function Side({ id, row, run, onClose, onSaved, onSkip }: { id: string; row: QueueRow | null; run: boolean; onClose: () => void; onSaved: () => void; onSkip: () => void }) {
-  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const box = useRef<HTMLElement>(null);
+export function Side({ id, row, run, rev = 0, bare = false, onClose, onSaved, onSkip }: { id: string; row: QueueRow | null; run: boolean; rev?: number; /** On the chart, where the page itself already says who the patient is and what happened. */ bare?: boolean; onClose: () => void; onSaved: () => void; onSkip: () => void }) {
+  const [d, setD] = useState<SideData | null>(null); const [gone, setGone] = useState<string | null>(null); const box = useRef<HTMLElement>(null); const seen = useRef<string | null>(null);
   useEffect(() => {
-    let on = true; setD(null); setGone(null);
+    let on = true; setGone(null); if (seen.current !== id) { setD(null); box.current?.scrollTo(0, 0); } seen.current = id;
     fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; if (r.ok) setD(x as SideData); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) setGone('No connection. Try again.'); });
-    box.current?.scrollTo(0, 0); return () => { on = false; };
-  }, [id]);
+    return () => { on = false; };
+  }, [id, rev]);
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
-  const act = d?.task && !call && !(IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit)) ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null;
-  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const due = dueOf(d?.task?.due ?? row?.due);
+  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
+  const act = d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null;
+  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = d?.row ? !d.row.open : false; const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
-    <aside ref={box} aria-label={name || 'Details'} className="fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line">
+    <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line'}>
+      {bare ? null : (
       <div className="flex items-start gap-3 border-b border-line p-3">
         <Face name={name || '?'} size="lg" />
         <div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{name || row?.type}</h2>
           <p className="text-xs text-slate-600" data-keep-words>{[sexAge(pe?.age ?? row?.age, pe?.sex ?? row?.sex), pe?.h1 ?? row?.h1, place(d?.row?.centre ?? row?.centre)].filter(Boolean).join(', ')}</p>
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600">{(pe?.lang ?? row?.lang) ? <span>{LANG[(pe?.lang ?? row?.lang) as string]}</span> : null}{pe?.area || pe?.city ? <span data-keep-words>{[pe.area, pe.city].filter(Boolean).join(', ')}</span> : null}</p></div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 xl:h-7 xl:w-7"><X className="h-4 w-4" aria-hidden /></button>
-      </div>
+      </div>)}
       {gone ? <div className="p-4 text-head text-slate-700"><p>{gone}</p><button type="button" onClick={onSaved} className={cx(btn(), 'mt-3')}>Load the list again</button></div> : (
         <>
+          {bare ? null : (
           <div className="flex gap-2 border-b border-line p-3">
             {phone ? <a href={`tel:${phone}`} className={cx(btn('main', 'md'), 'flex-1')}><Phone className="h-4 w-4" aria-hidden /><span className="tabular-nums" data-keep-words>{phoneText(phone)}</span></a> : act?.href ? <Link href={act.href} className={cx(btn('main', 'md'), 'flex-1')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : <span className={cx(btn('plain', 'md'), 'flex-1 text-slate-500')} data-keep-words>{pe ? pe.masked ?? 'No number' : ' '}</span>}
             {phone ? <a href={wa(phone)} target="_blank" rel="noreferrer" className={cx(btn('plain', 'md'), 'px-2.5')} aria-label="WhatsApp"><MessageCircle className="h-4 w-4" aria-hidden /></a> : null}
             {pe ?? row?.pid ? <Link href={`/people/${pe?.id ?? row?.pid}`} className={cx(btn('plain', 'md'), 'px-2.5')}><UserRound className="h-4 w-4" aria-hidden /><span>Chart</span></Link> : null}
-          </div>
+          </div>)}
           {d?.row || row ? <div className="border-b border-line px-3 py-2.5">
-            <p className="text-head font-semibold leading-snug" data-keep-words>{d?.row?.what ?? row?.what ?? row?.type}</p>
+            {d?.home || row?.id.startsWith('home:') ? <p className="text-head font-semibold leading-snug">Going home</p> : <p className="text-head font-semibold leading-snug" data-keep-words>{d?.row?.what ?? row?.what ?? row?.type}</p>}
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
-            <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !/^call/i.test(d.row.state) ? <p className="mt-0.5 truncate text-xs text-slate-600"><span>{d.row.state}</span>{d.row.state_on ? <span data-keep-words> {dayWord(d.row.state_on)}</span> : null}</p> : null}</div>
+            <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) ? <p className="mt-0.5 truncate text-xs text-slate-600"><span>{d.row.state}</span>{d.row.state_on ? <span data-keep-words> {dayWord(d.row.state_on)}</span> : null}</p> : null}</div>
           </div> : null}
-          {reasons.length > 0 ? (
+          {over ? <p className="flex items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span>This step is finished</span></p> : null}
+          {reasons.length > 0 && !over && !bare ? (
             <div className="border-b border-ai-200 bg-ai-50 p-3">
               <p className="flex items-center gap-1.5 text-grid font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Why this patient needs us</span><span className="ml-auto"><Risk v={d?.row?.risk ?? row?.risk ?? 0} wide /></span></p>
               <ul className="mt-1.5 space-y-1 text-grid leading-snug text-slate-800">{reasons.slice(0, 4).map((r) => <li key={r.text} className="flex gap-1.5"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-ai-600" aria-hidden /><span className="min-w-0 flex-1">{singular(r.text)}</span></li>)}</ul>
@@ -78,22 +82,28 @@ export function Side({ id, row, run, onClose, onSaved, onSkip }: { id: string; r
             </div>) : null}
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <>
-              {call ? <CallBox card={call} run={run} onSaved={onSaved} onSkip={onSkip} /> : d.task ? (
-                <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid" data-keep-words>{d.task.title}</p>
-                  <p className="text-xs text-slate-600"><span>{d.task.desk}</span>{d.task.staff ? <span data-keep-words>, {plain(d.task.staff)}</span> : null}{due ? <span className={cx('ml-1.5', due.tone === 'late' ? 'font-semibold text-red-700' : '')}>{due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</p>
-                  {act && d.task.mine ? <div className="mt-2">{act.href ? (phone ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={onSaved} />}</div> : null}
+              {call ? <CallBox card={call} run={run} onSaved={onSaved} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over ? (
+                <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid" data-keep-words>{d.task.title.replace(/ · /g, ', ')}</p>
+                  <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
+                  {act && d.task.mine ? <div className="mt-2">{act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={onSaved} />}</div> : null}
                 </div>) : null}
               <StepBox m={d} onDone={onSaved} />
-              {d.ticks ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/6</span></p>
+              {!call && !d.task && !over && !hasStep(d) && d.row && kindHref(d.row.kind, d.row.sid) ? <div className="border-b border-line p-3 last:border-0"><p className="mb-2 text-grid text-slate-600">Nothing is due yet. The desk gets it on its day.</p><Link href={kindHref(d.row.kind, d.row.sid) as string} className={cx(btn('plain', 'md'), 'w-full')}><span>Open</span><ArrowRight className="h-4 w-4" aria-hidden /></Link></div> : null}
+              {d.ticks && !bare ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/6</span></p>
                 <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-grid">{TICKS.map(([k, l]) => { const s = d.ticks?.[k] ?? 'open'; return <li key={k} className="flex min-w-0 items-center gap-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s === 'done' ? 'border-brand bg-brand text-white' : s === 'na' ? 'border-slate-300 bg-slate-200' : s === 'doing' ? 'border-amber-500 bg-amber-100' : s === 'stop' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{s === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="truncate">{l}</span><span className="truncate text-xs text-slate-500">{TICK_WORD[s]}</span></li>; })}</ul></div> : null}
-              {d.others.length > 0 ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">Also open for this patient</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600" data-keep-words>{o.what}</span></span><span className="shrink-0 text-xs text-slate-600">{stageLabel(o.stop, o.stage)}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
-              {d.log.length > 0 ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l) => <li key={l.at + l.kind} className="flex gap-2"><span className="w-[46px] shrink-0 text-slate-500" data-keep-words>{dayMonth(l.at)}</span><LogIcon kind={l.kind} /><span className="min-w-0"><span className="font-medium">{l.kind === 'call' ? CALL_WORD[l.what ?? ''] ?? 'Call' : LOG_WORD[l.kind] ?? 'Note'}</span>{l.what && l.kind !== 'call' ? <>, <span>{l.what}</span></> : null}{l.note ? <span data-keep-words>. “{l.note}”</span> : null}{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>)}</ul></div> : null}
+              {d.others.length > 0 && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600"><span data-keep-words>{o.what}</span></span></span><span className="shrink-0 text-right text-xs text-slate-600"><span className="block">{stageLabel(o.stop, o.stage)}</span>{o.desk ? <span className="block text-tiny text-slate-500">{o.desk}</span> : null}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
+              {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l) => <li key={l.at + l.kind} className="flex gap-2"><span className="w-[46px] shrink-0 text-slate-500" data-keep-words>{dayMonth(l.at)}</span><LogIcon kind={l.kind} /><span className="min-w-0"><span className="font-medium">{l.kind === 'call' ? CALL_WORD[l.what ?? ''] ?? 'Call' : LOG_WORD[l.kind] ?? 'Note'}</span>{l.what && l.kind !== 'call' ? <>, <span>{l.what}</span></> : null}{l.note ? <span data-keep-words>. “{l.note}”</span> : null}{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>)}</ul></div> : null}
             </>)}
         </>)}
     </aside>
   );
 }
 function LogIcon({ kind }: { kind: string }) { const I = kind === 'visit' ? Stethoscope : kind === 'enquiry' ? CalendarDays : kind === 'counselling' ? ClipboardList : Phone; return <I className="mt-0.5 h-3 w-3 shrink-0 text-slate-500" aria-hidden />; }
+
+/** Which desk or person has the step, and until when. */
+function TaskWho({ t, due }: { t: NonNullable<SideData['task']>; due: ReturnType<typeof dueOf> }) {
+  return <><span>{t.desk}</span>{t.staff ? <span data-keep-words>, {plain(t.staff)}</span> : null}{due ? <span className={cx('ml-1.5', due.tone === 'late' ? 'font-semibold text-red-700' : '')}>{due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</>;
+}
 
 /** The call without leaving the list: what to say, what the patient said, and only the fields that answer needs. */
 export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boolean; onSaved: () => void; onSkip: () => void }) {

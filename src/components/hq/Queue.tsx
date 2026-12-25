@@ -52,7 +52,7 @@ export type QueueProps = {
  */
 export function Queue({ list, title, none, centre, network, role, first, params, open: openAt, can, actions, above }: QueueProps) {
   const [data, setData] = useState(first); const [p, setP] = useState(params); const [open, setOpen] = useState<string | null>(openAt); const [picked, setPicked] = useState(new Set<string>());
-  const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false);
+  const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0);
   const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open };
   const base = `list=${list}${centre ? `&centre=${centre}` : ''}${role && list === 'mine' ? `&role=${role}` : ''}`;
   const cross = list === 'mine' || list === 'late' || list === 'risk'; const stop = stopOf(list);
@@ -88,10 +88,10 @@ export function Queue({ list, title, none, centre, network, role, first, params,
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   }, [data.rows, open, show]);
 
-  /** After a step is saved the patient leaves the list or moves in it, and the next one comes up. */
+  /** After a step is saved the list is read again. In a run the next patient comes up; otherwise the panel stays and shows who has the patient now. */
   const saved = useCallback(async () => {
     const rows = data.rows; const i = rows.findIndex((r) => r.id === now.current.open); const after = [...rows.slice(i + 1), ...rows.slice(0, Math.max(i, 0))].map((r) => r.id);
-    window.dispatchEvent(new Event('h1:changed')); const d = await load(now.current.p, true); const next = d ? after.find((id) => d.rows.some((r) => r.id === id)) ?? null : null; show(run ? next : d?.rows.some((r) => r.id === now.current.open) ? now.current.open : null);
+    window.dispatchEvent(new Event('h1:changed')); setRev((n) => n + 1); const d = await load(now.current.p, true); const next = d ? after.find((id) => d.rows.some((r) => r.id === id)) ?? null : null; if (run) show(next);
   }, [data.rows, load, show, run]);
 
   const sort = p.sort ? { key: p.sort, up: p.up } : null; const s0 = firstSort(list);
@@ -144,7 +144,7 @@ export function Queue({ list, title, none, centre, network, role, first, params,
             </div>)}
           {data.total > data.size ? <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs text-slate-600"><span className="tabular-nums" data-keep-words>{(from + 1).toLocaleString('en-IN')}–{Math.min(from + data.size, data.total).toLocaleString('en-IN')} / {data.total.toLocaleString('en-IN')}</span><span className="ml-auto flex gap-1"><button type="button" disabled={data.page === 0 || busy} onClick={() => change({ page: data.page - 1 })} className={btn()}><ChevronLeft className="h-4 w-4" aria-hidden /><span>Back</span></button><button type="button" disabled={from + data.size >= data.total || busy} onClick={() => change({ page: data.page + 1 })} className={btn()}><span>Next</span><ChevronRight className="h-4 w-4" aria-hidden /></button></span></div> : null}
         </Panel>
-        {open ? <Side key={open} id={open} row={current} run={run} onClose={() => show(null)} onSaved={saved} onSkip={() => { const i = data.rows.findIndex((r) => r.id === open); const n = data.rows.slice(i + 1).find((r) => r.task); show(n?.id ?? null); }} /> : null}
+        {open ? <Side key={open} id={open} rev={rev} row={current} run={run} onClose={() => show(null)} onSaved={saved} onSkip={() => { const i = data.rows.findIndex((r) => r.id === open); const n = data.rows.slice(i + 1).find((r) => r.task); show(n?.id ?? null); }} /> : null}
       </div>
     </div>
   );

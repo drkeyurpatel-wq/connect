@@ -145,5 +145,5 @@ declare v text := pg_get_functiondef('crm_private.side(text, uuid)'::regprocedur
 begin
   if position('side_more' in v) > 0 then return; end if;
   if position(a in v) = 0 then raise exception 'crm_private.side has changed: add side_more by hand'; end if;
-  execute replace(v, a, E'  if l.id is not null and l.open then j := j || crm_private.side_more(l); end if;\n' || a);
+  execute replace(replace(v, 'r.id <> l.id', 'r.id is distinct from l.id'), a, E'  if l.id is not null and l.open then j := j || crm_private.side_more(l); end if;\n' || a);
 end $$;

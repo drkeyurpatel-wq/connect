@@ -39,6 +39,9 @@ const Line = ({ label, children, bad }: { label: string; children: React.ReactNo
 const Box = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <div className="border-b border-line p-3"><p className="mb-1.5 flex items-center gap-2 text-grid font-semibold"><span>{title}</span>{right ? <span className="ml-auto font-normal">{right}</span> : null}</p>{children}</div>;
 const More = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
 
+/** Whether the box has something to show for this patient. */
+export const hasStep = (m: More) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
 export function StepBox({ m, onDone }: { m: More; onDone: () => void }) {
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
@@ -105,7 +108,7 @@ function HomeStep({ h, onDone }: { h: NonNullable<More['home']>; onDone: () => v
         const due = s.status === 'pending' && s.started ? dueOf(s.due) : null;
         return (
           <li key={s.id} className="rounded px-1 py-1"><div className="flex items-center gap-2 text-grid"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s.status === 'done' ? 'border-brand bg-brand text-white' : s.status === 'skipped' ? 'border-slate-300 bg-slate-200' : due?.tone === 'late' ? 'border-red-600 bg-red-100' : s.started ? 'border-amber-500 bg-amber-100' : 'border-slate-300')} aria-hidden>{s.status === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span>
-            <span className="min-w-0 flex-1"><span className={cx('block truncate', s.status === 'pending' ? 'font-medium' : 'text-slate-500')}>{s.name}</span><span className="block truncate text-tiny text-slate-500">{s.status === 'done' && s.done_at ? <span data-keep-words>{clock(s.done_at)}</span> : s.after ? <><span>waits for</span> <span>{s.after}</span></> : s.desk}{due?.tone === 'late' ? <span className="font-semibold text-red-700">, <span data-keep-words>{due.time}</span> <span>late</span></span> : null}</span></span>
+            <span className="min-w-0 flex-1"><span className={cx('block leading-snug', s.status === 'pending' ? 'font-medium' : 'text-slate-500')}>{s.name}</span><span className="block truncate text-tiny text-slate-500">{s.status === 'done' && s.done_at ? <span data-keep-words>{clock(s.done_at)}</span> : s.after ? <><span>waits for</span> <span>{s.after}</span></> : s.desk}{due?.tone === 'late' ? <span className="font-semibold text-red-700">, <span data-keep-words>{due.time}</span> <span>late</span></span> : null}</span></span>
             {s.status === 'pending' && s.started && h.can ? <><Do what="going" id={s.id} onDone={onDone}><input type="hidden" hidden name="step" value="done" /><Go small wide={false} kind={s.mine ? 'main' : 'plain'}>Done</Go></Do>{s.mine ? <button type="button" onClick={() => setSkip(skip === s.id ? null : s.id)} className="text-tiny text-slate-500 underline underline-offset-2">Not needed</button> : null}</> : null}</div>
             {skip === s.id ? <Do what="going" id={s.id} onDone={() => { setSkip(null); onDone(); }} className="mt-1.5 flex gap-1.5 pl-6"><input type="hidden" hidden name="step" value="skipped" /><input name="note" required maxLength={300} placeholder="Why is it not needed?" aria-label="Why is it not needed?" className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-grid" /><Go small wide={false} kind="plain">Save</Go></Do> : null}
           </li>);
@@ -174,6 +177,6 @@ function CaseStep({ c, onDone }: { c: NonNullable<More['case']>; onDone: () => v
 }
 
 /** One step as a button outside the panel, on a board. */
-export function StepForm({ what, id, fields, children, onDone, className, big }: { what: string; id: string; fields: Record<string, string>; children: React.ReactNode; onDone: () => void; className?: string; big?: boolean }) {
-  return <Do what={what} id={id} onDone={onDone} className={className}>{Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" hidden name={k} value={v} />)}<Go small={!big} wide={Boolean(big)}>{children}</Go></Do>;
+export function StepForm({ what, id, fields, children, onDone, className, big, quiet }: { what: string; id: string; fields: Record<string, string>; children: React.ReactNode; onDone: () => void; className?: string; big?: boolean; quiet?: boolean }) {
+  return <Do what={what} id={id} onDone={onDone} className={className}>{Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" hidden name={k} value={v} />)}<Go small={!big} wide={Boolean(big)} kind={quiet ? 'plain' : 'main'}>{children}</Go></Do>;
 }

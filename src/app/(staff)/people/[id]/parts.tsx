@@ -1,7 +1,10 @@
 import Link from '@/components/shared/Link';
-import { AppointmentList, type AppointmentRow } from '@/components/staff/AppointmentList';
+import { btn, Chip, Panel, PanelHead, type Tone } from '@/components/hq/ui';
+import type { AppointmentRow } from '@/components/staff/AppointmentList';
 import { eventDetail, eventLabel } from '@/lib/event-labels';
+import { clock, dayMonth } from '@/lib/due';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
+import { plain } from '@/lib/line';
 import { createClient } from '@/lib/supabase/server';
 import { setConsent } from '../actions';
 import { DaycareBox } from './DaycareBox';
@@ -16,9 +19,15 @@ import { UndoMergeForm } from './PersonForms';
 /** What each part of the patient's page needs. A part is read from the database only when it is opened. */
 export type PartProps = { id: string; centre: string; language: string | null; practice: boolean; open: boolean; has: (p: string) => boolean };
 
-const Two = ({ children }: { children: React.ReactNode }) => <div className="mt-5 grid items-start gap-4 lg:grid-cols-2">{children}</div>;
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="card p-4"><h2 className="text-lg font-semibold">{title}</h2><div className="mt-2">{children}</div></section>;
+const Two = ({ children }: { children: React.ReactNode }) => <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">{children}</div>;
+function Card({ title, children, flush }: { title: string; children: React.ReactNode; /** For a list that brings its own lines and edges. */ flush?: boolean }) {
+  return <Panel><PanelHead title={title} /><div className={flush ? '' : 'p-3'}>{children}</div></Panel>;
+}
+
+const VISIT: Record<string, [string, Tone]> = { booked: ['Booked', 'none'], arrived: ['Here', 'good'], completed: ['Visit done', 'good'], cancelled: ['Cancelled', 'none'], no_show: ['Did not come', 'bad'] };
+function Visits({ rows }: { rows: AppointmentRow[] }) {
+  if (rows.length === 0) return <p className="px-3 py-6 text-center text-grid text-slate-600">No appointment yet.</p>;
+  return <ul className="divide-y divide-line text-grid">{rows.map((r) => { const [w, t] = VISIT[r.status] ?? [r.status, 'none' as Tone]; return <li key={r.id}><Link href={`/appointments/${r.id}`} className="flex items-center gap-3 px-3 py-1.5 hover:bg-slate-50"><span className="w-[118px] shrink-0 tabular-nums" data-keep-words>{dayMonth(r.slot_start)}, {clock(r.slot_start)}</span><span className="min-w-0 flex-1 truncate"><span className="font-medium" data-keep-words>{plain(r.consultant_name)}</span>{r.type_name ? <span className="text-slate-600">, <span>{r.type_name}</span></span> : null}</span><Chip tone={t}><span>{w}</span></Chip></Link></li>; })}</ul>;
 }
 
 /** Appointments, day-care, health checks and home care. */
@@ -26,7 +35,7 @@ export async function VisitsPart({ id, open, has }: PartProps) {
   const { data } = has('appointment.view') ? await createClient().schema('crm').from('appointment_live').select('id, slot_start, status, consultant_name, type_name').eq('person_id', id).order('slot_start', { ascending: false }).limit(20) : { data: null };
   return (
     <Two>
-      {data ? <Card title="Appointments"><AppointmentList rows={data as AppointmentRow[]} bookHref={has('appointment.manage') && open ? `/appointments/new?person=${id}` : null} /></Card> : null}
+      {data ? <Card title="Appointments" flush><Visits rows={data as AppointmentRow[]} /></Card> : null}
       {has('daycare.view') ? <DaycareBox personId={id} canManage={has('daycare.manage')} open={open} /> : null}
       {has('appointment.view') ? <HealthCheckBox personId={id} canBook={has('appointment.manage') && open} /> : null}
       {has('followup.view') || has('discharge.work') || has('stay.plan') ? <HomeCareBox personId={id} canAdd={['discharge.work', 'followup.work', 'stay.plan', 'admission.manage'].some(has) && open} /> : null}
@@ -87,12 +96,12 @@ export async function FamilyPart({ id, open, has }: PartProps) {
           {CONSENT_LABELS.map(([purpose, label]) => {
             const now = consents.find((c) => c.purpose === purpose && c.channel === 'all');
             return (
-              <li key={purpose} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 text-base">
+              <li key={purpose} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-grid">
                 <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">{label}</span><span className="block text-slate-600">{now ? <><span>{now.granted ? 'Yes' : 'No'}</span>, {formatDateIST(now.captured_at)}</> : 'Not asked yet'}</span></span>
                 {has('person.edit') && open ? <span className="flex gap-2">{(['yes', 'no'] as const).map((answer) => (
                   <form key={answer} action={setConsent}>
                     <input type="hidden" hidden name="person" value={id} /><input type="hidden" hidden name="purpose" value={purpose} /><input type="hidden" hidden name="granted" value={answer} />
-                    <button type="submit" disabled={now ? now.granted === (answer === 'yes') : false} className="min-h-12 min-w-14 rounded-lg border border-slate-300 bg-white px-4 text-base font-medium disabled:border-teal-700 disabled:bg-teal-700 disabled:text-white">{answer === 'yes' ? 'Yes' : 'No'}</button>
+                    <button type="submit" disabled={now ? now.granted === (answer === 'yes') : false} className={`${btn('plain')} disabled:!border-brand disabled:!bg-brand disabled:!text-white disabled:!opacity-100`}>{answer === 'yes' ? 'Yes' : 'No'}</button>
                   </form>))}</span> : null}
               </li>
             );
@@ -127,17 +136,17 @@ export async function HistoryPart({ id, practice, open, steps }: PartProps & { s
   const running = new Set(((journeyRows ?? []) as unknown as { ended_at: string | null; journey: { id: string } | null }[]).filter((j) => !j.ended_at).map((j) => j.journey?.id));
   const canStart = ((practiceRows ?? []) as { id: string; name: string }[]).filter((j) => !running.has(j.id));
   return (
-    <div className="mt-5 max-w-3xl">
-      <p className="text-base text-slate-600"><span>{steps ? 'Every step, the small ones too.' : 'The main steps, newest first.'}</span> <Link href={`/people/${id}?tab=history${steps ? '' : '&steps=all'}`} className="font-medium text-teal-800 underline underline-offset-4">{steps ? 'Show the main steps only' : 'Show every step'}</Link></p>
-      {rows.length === 0 ? <p className="mt-4 text-base text-slate-600">Nothing has happened on this record yet.</p> : (
-        <ol className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
-          {rows.map((e) => {
-            const detail = eventDetail(e.name, e.payload ?? {});
-            return <li key={e.id} className="flex flex-col gap-x-6 py-2.5 sm:flex-row"><span className="w-44 shrink-0 text-base text-slate-600" data-keep-words>{formatDateTimeIST(e.occurred_at)}</span>
-              <span className="min-w-0 text-base"><span className="font-medium">{eventLabel(e.name)}</span>{detail ? <span className="block text-slate-600">{detail}</span> : null}{e.is_override && e.override_reason ? <span className="block text-slate-600">{e.override_reason}</span> : null}</span></li>;
-          })}
-        </ol>
-      )}
+    <div className="mt-3">
+      <Panel><PanelHead title={steps ? 'Every step, the small ones too' : 'The main steps, newest first'}><Link href={`/people/${id}?tab=history${steps ? '' : '&steps=all'}`} className={btn('quiet')}>{steps ? 'Show the main steps only' : 'Show every step'}</Link></PanelHead>
+        {rows.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing has happened on this record yet.</p> : (
+          <ol className="divide-y divide-line">
+            {rows.map((e) => {
+              const detail = eventDetail(e.name, e.payload ?? {});
+              return <li key={e.id} className="flex flex-wrap gap-x-4 px-3 py-1.5 text-grid"><span className="w-[150px] shrink-0 tabular-nums text-slate-600" data-keep-words>{formatDateTimeIST(e.occurred_at)}</span>
+                <span className="min-w-0 flex-1 basis-56"><span className="font-medium">{eventLabel(e.name)}</span>{detail ? <span className="text-slate-600">, <span>{detail}</span></span> : null}{e.is_override && e.override_reason ? <span className="text-slate-600">, <span data-keep-words>{e.override_reason}</span></span> : null}</span></li>;
+            })}
+          </ol>
+        )}</Panel>
       {canStart.length > 0 ? <div className="mt-6 max-w-sm space-y-2">{canStart.map((j) => <StartJourneyForm key={j.id} personId={id} journey={j} />)}</div> : null}
     </div>
   );

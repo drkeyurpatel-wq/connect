@@ -143,7 +143,7 @@ begin
     'person', case when pe.id is not null then jsonb_build_object('id', pe.id, 'name', pe.full_name, 'h1', pe.health1_id, 'age', crm_private.age_of(pe.date_of_birth), 'sex', pe.gender, 'lang', pe.preferred_language, 'area', pe.area, 'city', pe.city, 'phones', case when v_contact then crm_private.mobiles_of(pe.id) else '[]'::jsonb end, 'masked', pe.mobile_masked, 'ticket', crm_private.ticket_of(pe.id), 'card', crm_private.card_tier(pe.id)) end,
     'row', case when l.id is not null then jsonb_build_object('kind', l.kind, 'sid', l.subject_id, 'stop', l.stop, 'stage', l.stage, 'what', l.what, 'doctor', l.doctor, 'doctor_id', l.consultant_id, 'centre', (select name from crm.centre where id = l.centre_id), 'centre_id', l.centre_id, 'state', l.state, 'state_on', l.state_on, 'plan_on', l.plan_on, 'at', l.at, 'since', l.since, 'payer_type', l.payer_type, 'payer', (select name from crm.payer where id = l.payer_id), 'value', case when v_money then l.value_paise end, 'risk', l.risk, 'reasons', l.reasons, 'late_from', l.late_from, 'nobody', l.nobody, 'last', l.last_contact_at, 'open', l.open, 'case_id', v_case) end,
     'task', case when k.id is not null and k.status = 'open' then jsonb_build_object('id', k.id, 'code', v_code, 'title', k.title, 'type', (select name from crm.task_type where id = k.task_type_id), 'desk', (select name from crm.role where id = k.owner_role_id), 'staff', (select full_name from crm.staff where id = k.owner_staff_id), 'due', k.due_at, 'tries', k.attempts, 'mine', v_work, 'person_id', k.person_id, 'subject_type', k.subject_type, 'subject_id', k.subject_id, 'note', k.note, 'centre_id', k.centre_id) end,
-    'others', coalesce((select jsonb_agg(jsonb_build_object('kind', r.kind, 'sid', r.subject_id, 'stop', r.stop, 'stage', r.stage, 'what', r.what, 'due', r.due_at, 'late', (r.nobody or r.late_from < now()) is true, 'desk', ro.name, 'plan_on', r.plan_on, 'at', r.at) order by r.late_from nulls last) from crm.line_row r left join crm.role ro on ro.id = r.desk_id where r.person_id = pe.id and r.open and r.id <> l.id and exists (select 1 from crm_private.my_stops(r.centre_id) s where s.stop = r.stop)), '[]'::jsonb),
+    'others', coalesce((select jsonb_agg(jsonb_build_object('kind', r.kind, 'sid', r.subject_id, 'stop', r.stop, 'stage', r.stage, 'what', r.what, 'due', r.due_at, 'late', (r.nobody or r.late_from < now()) is true, 'desk', ro.name, 'plan_on', r.plan_on, 'at', r.at) order by r.late_from nulls last) from crm.line_row r left join crm.role ro on ro.id = r.desk_id where r.person_id = pe.id and r.open and r.id is distinct from l.id and exists (select 1 from crm_private.my_stops(r.centre_id) s where s.stop = r.stop)), '[]'::jsonb),
     'ticks', case when v_case is not null then crm_private.case_ticks(v_case) end,
     'log', coalesce((select jsonb_agg(to_jsonb(z)) from (select * from (
         select x.started_at as at, 'call' as kind, x.disposition_code as what, x.note, s.full_name as by from crm.call x left join crm.staff s on s.id = x.staff_id where x.person_id = pe.id and x.deleted_at is null
@@ -175,6 +175,15 @@ declare v text := pg_get_viewdef('crm_private.line_calc'::regclass, true); a tex
 begin
   if position(b in v) > 0 or position('exp(' in v) > 0 then return; end if;
   if position(a in v) = 0 then raise exception 'line_calc has changed: set the risk curve by hand'; end if;
+  execute 'create or replace view crm_private.line_calc as ' || replace(v, a, b);
+end $$;
+
+-- 6c. A family with a fixed date does not need a call every day: silence counts for them only after five days.
+do $$
+declare v text := pg_get_viewdef('crm_private.line_calc'::regclass, true); a text := 'WHEN st.stage <> ALL (ARRAY[''new''::text, ''later''::text]) THEN EXTRACT(epoch FROM now() - COALESCE(lc.at, i.since)) / 86400::numeric'; b text := 'WHEN st.stage <> ALL (ARRAY[''new''::text, ''later''::text]) AND NOT (st.stage = ''dated''::text AND COALESCE(lc.at, i.since) > (now() - ''5 days''::interval)) THEN EXTRACT(epoch FROM now() - COALESCE(lc.at, i.since)) / 86400::numeric';
+begin
+  if position('5 days' in v) > 0 then return; end if;
+  if position(a in v) = 0 then raise exception 'line_calc has changed: set the days of silence by hand'; end if;
   execute 'create or replace view crm_private.line_calc as ' || replace(v, a, b);
 end $$;
 

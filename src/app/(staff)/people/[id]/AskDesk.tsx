@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
 import { fieldClass, Problem, Save } from '@/components/line/pick';
-import { buttonClass } from '@/components/line/Slip';
+import { MessageCircleQuestion } from 'lucide-react';
+import { btn } from '@/components/hq/ui';
 import { askDesk, type AskState } from '../actions';
 
 /** A question to another desk about this patient. It lands on that desk's list with a time limit, and the answer comes back to the asker. */
@@ -14,16 +15,17 @@ export function AskDesk({ person, centre }: { person: string; centre: string }) 
     setOpen(true); setFailed(false);
     if (!desks) fetch(`/api/desks?${new URLSearchParams({ centre })}`).then(async (r) => { if (!r.ok) throw new Error('desks'); setDesks(((await r.json()) as { desks: { id: string; code: string; name: string }[] }).desks); }).catch(() => setFailed(true));
   };
-  if (!open) return <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><button type="button" onClick={start} className={buttonClass('plain')}>Ask another desk</button>{state.ok ? <p role="status" className="text-base font-medium text-teal-800">Asked. The answer comes to your list.</p> : null}</div>;
+  if (!open) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><button type="button" onClick={start} className={btn()}><MessageCircleQuestion className="h-4 w-4" aria-hidden /><span>Ask another desk</span></button>{state.ok ? <p role="status" className="text-grid font-medium text-teal-800">Asked. The answer comes to your list.</p> : null}</div>;
   return (
-    <form action={action} className="w-full space-y-4 rounded-lg border border-slate-300 p-4">
+    <form action={action} className="space-y-2">
       <input type="hidden" hidden name="person" value={person} /><input type="hidden" hidden name="centre" value={centre} />
-      <label className="block sm:max-w-sm"><span className="mb-1 block text-base font-semibold">Ask whom?</span>
-        <select name="to" required defaultValue="" className={fieldClass}><option value="" disabled>{desks ? 'Pick the desk' : 'Loading the desks'}</option><option value="doctor">The patient’s doctor</option>{desks?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-      {failed ? <p role="alert" className="text-base text-red-900">The desks could not be loaded. Close this and try again.</p> : null}
-      <label className="block"><span className="mb-1 block text-base font-semibold">What do you want to know?</span><textarea name="question" required minLength={3} maxLength={500} rows={2} autoFocus placeholder="For example: is the insurance approved? The patient is waiting here." className={`${fieldClass} py-2.5`} /></label>
+      <div className="grid gap-2 sm:grid-cols-[200px_minmax(0,1fr)]">
+        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Ask whom?</span>
+          <select name="to" required defaultValue="" className={fieldClass}><option value="" disabled>{desks ? 'Pick the desk' : 'Loading the desks'}</option><option value="doctor">The patient’s doctor</option>{desks?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">What do you want to know?</span><input name="question" required minLength={3} maxLength={500} autoFocus placeholder="For example: is the insurance approved? The patient is waiting here." className={fieldClass} /></label></div>
+      {failed ? <p role="alert" className="text-grid text-red-800">The desks could not be loaded. Close this and try again.</p> : null}
       <Problem error={state.error} />
-      <div className="flex flex-wrap gap-2"><Save>Ask</Save><button type="button" onClick={() => setOpen(false)} className={buttonClass('plain')}>Close</button></div>
+      <div className="flex flex-wrap gap-2"><Save>Ask</Save><button type="button" onClick={() => setOpen(false)} className={btn('plain', 'md')}>Close</button></div>
     </form>
   );
 }

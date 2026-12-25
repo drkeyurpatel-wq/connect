@@ -72,7 +72,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
   useEffect(() => { if (!me) return; const off = (e: MouseEvent) => { if (meRef.current && !meRef.current.contains(e.target as Node)) setMe(false); }; document.addEventListener('mousedown', off); return () => document.removeEventListener('mousedown', off); }, [me]);
 
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const on = useMemo(() => { if (under(path, '/do')) return 'work'; let best: { key: string; len: number } | null = null; for (const i of items) for (const h of [i.href, i.also]) if (h && under(path, h) && (!best || h.length > best.len)) best = { key: i.key, len: h.length }; return best?.key ?? 'more'; }, [items, path]);
+  const on = useMemo(() => { if (under(path, '/do')) return 'work'; let best: { key: string; len: number } | null = null; for (const i of items) for (const h of [i.href, i.also]) if (h && under(path, h) && (!best || h.length > best.len)) best = { key: i.key, len: h.length }; return best?.key ?? (under(path, '/people') || path === '/' ? '' : 'more'); }, [items, path]);
   if (wall) return <>{children}</>;
   const bar = items.slice(0, 1).concat(items.filter((i, n) => n > 0 && (i.stop || i.key === 'day'))).slice(0, 4); const up = pulse?.mine.up ?? 0;
   const more: NavItem = { key: 'more', href: '/more', label: 'All screens', icon: 'more' };
