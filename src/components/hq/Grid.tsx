@@ -23,10 +23,10 @@ export function Grid<R extends { id: string }>({ cols, rows, open, onOpen, picke
           {cols.map((c) => <th key={c.key} aria-sort={sort?.key === c.key ? (sort.up ? 'ascending' : 'descending') : undefined} className={cx('h-8 px-2 font-medium', c.right ? 'text-right' : 'text-left')}>
             {c.sort ? <button type="button" onClick={() => onSort?.(c.key)} className={cx('inline-flex items-center gap-0.5 hover:text-slate-900', sort?.key === c.key && 'font-semibold text-slate-900')}>{c.label}{sort?.key === c.key ? sort.up ? <ArrowUp className="h-3 w-3" aria-hidden /> : <ArrowDown className="h-3 w-3" aria-hidden /> : null}</button> : c.label}</th>)}
         </tr></thead>
-        <tbody>{rows.map((r) => {
+        <tbody>{rows.map((r, i) => {
           const on = open === r.id; const sel = picked?.has(r.id);
           return (
-            <tr key={r.id} onClick={() => onOpen?.(r.id)} aria-selected={on} className={cx('h-11 cursor-pointer border-b border-line align-middle', on ? 'bg-teal-50' : sel ? 'bg-ai-50' : 'hover:bg-slate-50')}>
+            <tr key={`${r.id}.${i}`} onClick={() => onOpen?.(r.id)} aria-selected={on} className={cx('h-11 cursor-pointer border-b border-line align-middle', on ? 'bg-teal-50' : sel ? 'bg-ai-50' : 'hover:bg-slate-50')}>
               {picked ? <td className={cx('pl-3', on ? 'shadow-[inset_3px_0_0_#0f766e]' : late?.(r) ? 'shadow-[inset_3px_0_0_#dc2626]' : '')}><input type="checkbox" aria-label="Choose this patient" checked={Boolean(sel)} onClick={(e) => e.stopPropagation()} onChange={(e) => onPick?.([r.id], e.target.checked)} className="h-3.5 w-3.5 align-middle" /></td> : null}
               {cols.map((c) => <td key={c.key} className={cx('overflow-hidden px-2 leading-tight', c.right && 'text-right tabular-nums')}>{c.cell(r)}</td>)}
             </tr>);
@@ -41,10 +41,7 @@ export function Two({ a, b, tone }: { a: React.ReactNode; b?: React.ReactNode; t
   return <><span className={cx('block truncate', tone)}>{a}</span>{b ? <span className="block truncate text-xs text-slate-500">{b}</span> : null}</>;
 }
 
-/** The name of a piece of work. The part that is the same for everybody can be shown in Gujarati or Hindi; names, tests and beds stay as they are. */
-export function WorkTitle({ title, type }: { title: string; type: string }) {
-  const t = title.replace(/ · /g, ', ');
-  if (t === type) return <span>{type}</span>;
-  if (t.startsWith(type)) return <><span>{type}</span><span data-keep-words>{plain(t.slice(type.length))}</span></>;
-  return <span data-keep-words>{plain(t)}</span>;
+/** The name of a piece of work, in one element: in Gujarati and Hindi the fixed words around a name, a test or a bed are found in the word list. */
+export function WorkTitle({ title }: { title: string }) {
+  return <span>{plain(title.replace(/ · /g, ', '))}</span>;
 }

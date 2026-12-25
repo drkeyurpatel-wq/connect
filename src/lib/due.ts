@@ -46,6 +46,16 @@ export function dueOf(iso: string | null | undefined, colour?: string | null, no
   return { tone: 'ok', word: 'On', time: dayMonth(iso, now) };
 }
 
+/**
+ * The day a step is planned for, when only a day is known. Such a step is late from the midnight after that day, and that midnight is what the
+ * database keeps: "late from 28 Dec, 0:00" means "due on 27 Dec".
+ */
+export function plannedDay(lateFrom: string | null | undefined): string | null {
+  if (!lateFrom) return null;
+  const t = new Date(lateFrom); if (Number.isNaN(t.getTime()) || t.getUTCHours() !== 18 || t.getUTCMinutes() !== 30) return null;
+  return new Date(t.getTime() - 60 * MIN).toISOString();
+}
+
 /** A date said in words where that is clearer: "today", "tomorrow", "yesterday", else "28 Dec". */
 export function dayWord(value: string | null | undefined, now = Date.now()): string {
   if (!value) return '';

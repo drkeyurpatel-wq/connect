@@ -57,7 +57,7 @@ function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; p
 }
 
 export function HqFrame({ groups, finder, canFind, user, hospital, first, role, centre, idle, picker, account, children }: {
-  groups: NavGroup[]; finder: Finder[]; canFind: boolean; user: { name: string; role: string; initials: string }; hospital: string; first: Pulse | null; role: string | null; centre: string | null; /** Minutes without a touch before the screen locks. */ idle: number; picker: React.ReactNode; account: React.ReactNode; children: React.ReactNode;
+  groups: NavGroup[]; finder: Finder[]; canFind: boolean; user: { name: string; role: string; /** The hospital of that role, or all of them. */ at: string; initials: string }; hospital: string; first: Pulse | null; role: string | null; centre: string | null; /** Minutes without a touch before the screen locks. */ idle: number; picker: React.ReactNode; account: React.ReactNode; children: React.ReactNode;
 }) {
   const at = usePathname() ?? '/'; const going = useGoing(); const path = going ?? at; const wall = useSearchParams()?.get('wall') === '1';
   const [slow, setSlow] = useState(false); const [find, setFind] = useState(false); const [menu, setMenu] = useState(false); const [me, setMe] = useState(false); const [pulse, setPulse] = useState(first); const [live, setLive] = useState(true); const meRef = useRef<HTMLDivElement>(null);
@@ -90,7 +90,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <Link href="/" className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-line px-4" aria-label="Health1 Connect"><img src="/health1-logo.webp" alt="Health1" className="h-8 w-auto" /><span className="border-l border-slate-300 pl-2.5 text-head font-semibold text-slate-700">Connect</span></Link>
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Main"><Entries groups={groups} on={on} pulse={pulse} /><div className="mt-3 border-t border-line pt-2"><Entries groups={[{ key: 'more', label: null, items: [more] }]} on={on} pulse={null} /></div></nav>
-        <div className="flex items-center gap-2.5 border-t border-line px-3 py-2.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>{user.initials}</span><span className="min-w-0"><span className="block truncate text-grid font-semibold" data-keep-words>{plain(user.name)}</span><span className="block truncate text-xs text-slate-500">{user.role}</span></span></div>
+        <div className="flex items-center gap-2.5 border-t border-line px-3 py-2.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>{user.initials}</span><span className="min-w-0"><span className="block truncate text-grid font-semibold" data-keep-words>{plain(user.name)}</span><span className="block truncate text-xs text-slate-500"><span>{user.role}</span>{user.at ? <>, <span>{user.at}</span></> : null}</span></span></div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-[56px] shrink-0 items-center gap-2 border-b border-line bg-white px-3 sm:gap-3 sm:px-4 print:hidden">
@@ -103,7 +103,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
             {up > 0 ? <Link href="/work?view=up" className="relative grid h-10 w-10 place-items-center rounded-md text-slate-600 hover:bg-slate-100 sm:h-9 sm:w-9" aria-label="Sent up to you"><Bell className="h-[18px] w-[18px]" aria-hidden /><span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-600 px-1 text-center text-tiny font-semibold text-white" data-keep-words>{up > 99 ? '99+' : up}</span></Link> : null}
             <div className="relative" ref={meRef}>
               <button type="button" onClick={() => setMe((v) => !v)} aria-expanded={me} aria-label={`${user.initials}, ${plain(user.name)}`} className="flex h-10 items-center gap-1 rounded-md px-1 hover:bg-slate-50 sm:h-9"><span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-semibold text-white" aria-hidden>{user.initials}</span><ChevronDown className="hidden h-4 w-4 text-slate-500 sm:block" aria-hidden /></button>
-              {me ? <div className="absolute right-0 top-full z-50 mt-1.5 w-[min(19rem,calc(100vw-1.5rem))] rounded-lg border border-line bg-white p-3.5 shadow-lg"><p className="text-head font-semibold" data-keep-words>{plain(user.name)}</p><p className="text-xs text-slate-600">{user.role}</p><div className="mt-3 space-y-3 border-t border-line pt-3">{account}</div></div> : null}
+              {me ? <div className="absolute right-0 top-full z-50 mt-1.5 w-[min(19rem,calc(100vw-1.5rem))] rounded-lg border border-line bg-white p-3.5 shadow-lg"><p className="text-head font-semibold" data-keep-words>{plain(user.name)}</p><p className="text-xs text-slate-600"><span>{user.role}</span>{user.at ? <>, <span>{user.at}</span></> : null}</p><div className="mt-3 space-y-3 border-t border-line pt-3">{account}</div></div> : null}
             </div>
           </div>
         </header>

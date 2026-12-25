@@ -110,7 +110,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
       </Card>
       {merges.length > 0 ? (
         <Card title="Records merged into this one">
-          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-base"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : 'Another record'}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
+          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-base"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : <span data-words>Another record</span>}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
         </Card>
       ) : null}
       {regs.length > 0 ? (

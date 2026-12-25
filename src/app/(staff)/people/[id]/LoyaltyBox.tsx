@@ -32,7 +32,7 @@ export async function LoyaltyBox({ personId, canManage, open }: { personId: stri
       </span>
       {!ended ? (
         <span className="mt-2 block text-sm">
-          {c.free_consults_left} free consult{c.free_consults_left === 1 ? '' : 's'} left · {c.points} points ({formatRupees(c.points * c.point_value_paise)}){c.priority_opd ? ' · priority in OPD' : ''}
+          <span>{`${c.free_consults_left} free consult${c.free_consults_left === 1 ? '' : 's'} left`}</span> · <span>{`${c.points} points`}</span> ({formatRupees(c.points * c.point_value_paise)}){c.priority_opd ? <> · <span>priority in OPD</span></> : null}
         </span>
       ) : null}
     </Link>

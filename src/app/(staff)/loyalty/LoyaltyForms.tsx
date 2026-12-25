@@ -51,7 +51,7 @@ export function IssueForm({ personId, tiers, household }: { personId: string; ti
       {household > 1 ? (
         <label className="flex min-h-11 items-center gap-3 text-base">
           <input type="checkbox" name="add_family" defaultChecked className="h-6 w-6" />
-          Add the {household - 1} family member{household - 1 === 1 ? '' : 's'} on this record (up to {tier?.max_members ?? 0} people in all)
+          <span>{`Add the ${household - 1} family member${household - 1 === 1 ? '' : 's'} on this record (up to ${tier?.max_members ?? 0} people in all)`}</span>
         </label>
       ) : <p className="text-sm text-slate-600">No family is linked on this record yet. Family with the same mobile number join the record by themselves; they can be added to the card later.</p>}
       <Submit label="Issue the card" />

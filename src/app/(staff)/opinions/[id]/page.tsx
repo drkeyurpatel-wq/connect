@@ -42,7 +42,7 @@ export default async function OpinionPage({ params }: { params: { id: string } }
         <p className="text-sm text-slate-600">{o.health1_id} · {o.ref} · {OPINION_SOURCE[o.source] ?? o.source} · {formatDateTimeIST(o.created_at)}</p>
         <p className="mt-3 text-sm font-medium">The question</p><p className="whitespace-pre-wrap text-base">{o.question}</p>
         {o.current_advice ? <><p className="mt-2 text-sm font-medium">Told elsewhere</p><p className="whitespace-pre-wrap text-base">{o.current_advice}</p></> : null}
-        <p className="mt-2 text-sm text-slate-700">{[o.speciality_name, o.consultant_name ? `with ${o.consultant_name}` : 'No doctor yet'].filter(Boolean).join(' · ')}</p>
+        <p className="mt-2 text-sm text-slate-700">{o.speciality_name ? <><span>{o.speciality_name}</span> · </> : null}{o.consultant_name ? <span data-keep-words>{o.consultant_name}</span> : <span>No doctor yet</span>}</p>
         {docCount !== null ? <p className="mt-2 text-sm"><Link href={`/people/${o.person_id}?tab=papers`} className="font-medium text-brand">The patient&apos;s reports ({docCount})</Link></p> : null}
       </section>
 
@@ -63,7 +63,7 @@ export default async function OpinionPage({ params }: { params: { id: string } }
             {doctors.length ? <AssignForm id={o.id} doctors={doctors} label={o.status === 'received' ? 'Give to this doctor' : 'Move to this doctor'} /> : <p className="text-sm text-slate-600">No doctors are set up at this centre.</p>}</section>
         ) : null}
         {o.status === 'with_doctor' && (isDoctor || manage) ? (
-          <section className="card p-4"><h2 className="mb-2 text-base font-semibold">{isDoctor ? 'Your opinion' : `Write the opinion as told by ${o.consultant_name ?? 'the doctor'}`}</h2><WriteOpinionForm id={o.id} /></section>
+          <section className="card p-4"><h2 className="mb-2 text-base font-semibold">{isDoctor ? 'Your opinion' : <><span>The opinion, as told by the doctor</span>{o.consultant_name ? <span data-keep-words>: {o.consultant_name}</span> : null}</>}</h2><WriteOpinionForm id={o.id} /></section>
         ) : null}
         {manage && o.status === 'opinion_given' ? <section className="card p-4"><h2 className="mb-2 text-base font-semibold">Tell the patient</h2><ShareForm id={o.id} /></section> : null}
         {manage && ['received', 'with_doctor', 'opinion_given'].includes(o.status) ? <section className="card p-4"><h2 className="mb-2 text-base font-semibold">Cancel</h2><CancelOpinionForm id={o.id} /></section> : null}

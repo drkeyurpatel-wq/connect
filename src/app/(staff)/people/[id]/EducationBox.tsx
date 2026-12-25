@@ -39,7 +39,7 @@ export async function EducationBox({ personId, centreId, language, canSend }: { 
           <ul className="mt-1 space-y-1 text-sm">
             {links.map((l) => (
               <li key={l.id}><span className="text-slate-700">{formatDateTimeIST(l.created_at)}: {l.item_ids.map((x) => titles.get(x) ?? 'a leaflet').join(', ')}</span>
-                <span className="text-slate-500"> · opened {l.uses} time{l.uses === 1 ? '' : 's'}</span></li>
+                <span className="text-slate-500"> · <span>{`opened ${l.uses} time${l.uses === 1 ? '' : 's'}`}</span></span></li>
             ))}
           </ul>
         </div>

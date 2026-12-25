@@ -28,7 +28,7 @@ export default async function FollowupsDonePage({ searchParams }: { searchParams
       {error ? <Failed /> : <>
         {rows.length > 8 ? <ListFilter list="followups-done" label="Name or doctor" /> : null}
         <Table id="followups-done" rows={rows} none="No follow-up was closed today yet." href={(r) => `/followups/${r.id}`} cols={[
-          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> }, { key: 'w', label: 'What', cell: (r) => <span data-keep-words>{r.title}<span className="block text-xs text-slate-500">{plain(r.consultant_name)}</span></span> },
+          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> }, { key: 'w', label: 'What', cell: (r) => <span><span>{r.title}</span><span className="block text-xs text-slate-500" data-keep-words>{plain(r.consultant_name)}</span></span> },
           { key: 's', label: 'What the patient said', cell: (r) => <span className="inline-flex items-center gap-1.5"><Chip tone={r.red_flag ? 'bad' : r.status === 'missed' ? 'warn' : 'none'}>{r.status === 'missed' ? 'Not reached' : FOLLOWUP_SAID[r.outcome ?? ''] ?? 'Closed'}</Chip></span> }, { key: 't', label: 'Tries', right: true, cell: (r) => r.attempts },
           { key: 'd', label: 'At', right: true, cell: (r) => <span data-keep-words>{r.done_at ? clock(r.done_at) : '–'}</span> },
         ]} />

@@ -48,7 +48,7 @@ export default async function FollowupPage({ params }: { params: { id: string } 
       <Back href="/followups">Follow-ups</Back>
       <HeadSlip stub={<Stub ticket={null} icon={f.kind === 'visit' ? 'appointments' : 'calls'} tone={late ? 'late' : undefined} />} person={f.person_id} name={f.full_name} h1={f.health1_id} practice={f.is_training}
         side={can && task && !code ? <Go href={`/do/${task.id}`}>Call the patient</Go> : null}>
-        <p className="text-lg font-semibold" data-keep-words>{f.title}</p>
+        <p className="text-lg font-semibold">{f.title}</p>
         <p className="text-base text-slate-600">{f.consultant_name ? <span data-keep-words>{f.consultant_name}</span> : null}{f.discharged_at ? <>{f.consultant_name ? ', ' : ''}<span>went home</span> {dayWord(f.discharged_at)}</> : null}</p>
         {due ? <p className="text-base">{task ? <DueText due={dueOf(task.due_at, task.colour)} /> : <span className={late ? 'font-semibold text-red-700' : 'font-medium'}><span>{late ? 'Was due' : 'Due'}</span> {dayWord(f.due_on)}</span>}{f.attempts > 0 ? <span className="font-medium text-amber-800">, <span>no answer so far, tried</span> {f.attempts}</span> : null}</p> : null}
       </HeadSlip>
@@ -81,7 +81,7 @@ export default async function FollowupPage({ params }: { params: { id: string } 
         </section>
         <section className="min-w-0">
           <h2 className="text-lg font-semibold">All follow-ups of this patient</h2>
-          {rest.length === 0 ? <p className="mt-1 text-base text-slate-600">There are no others.</p> : <ul className="mt-1 divide-y divide-slate-200 border-b border-slate-200">{rest.map((o) => <li key={o.id}><Link href={`/followups/${o.id}`} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 py-2.5 text-base hover:bg-slate-50"><span className="min-w-0 font-medium" data-keep-words>{o.title}</span><span className="text-slate-600"><span>{said(o)}</span>, {dayWord(o.due_on)}</span></Link></li>)}</ul>}
+          {rest.length === 0 ? <p className="mt-1 text-base text-slate-600">There are no others.</p> : <ul className="mt-1 divide-y divide-slate-200 border-b border-slate-200">{rest.map((o) => <li key={o.id}><Link href={`/followups/${o.id}`} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 py-2.5 text-base hover:bg-slate-50"><span className="min-w-0 font-medium">{o.title}</span><span className="text-slate-600"><span>{said(o)}</span>, {dayWord(o.due_on)}</span></Link></li>)}</ul>}
           <Quiet>{permissions.has('person.view') ? <Link href={`/people/${f.person_id}`} className={quietLink}>Open the patient</Link> : null}</Quiet>
         </section>
       </div>

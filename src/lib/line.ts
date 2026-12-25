@@ -78,7 +78,7 @@ export const PAYER: Record<string, string> = { cash: 'Self-pay', insurance: 'Ins
 /** Hospitals are all "Health1 …"; on a dense screen the place alone is enough. */
 export const place = (name: string | null | undefined) => (name ?? '').replace(/^Health1\s+/i, '');
 /** "(demo)" marks made-up people in the lists of settings; on the work screens it would only be noise. */
-export const plain = (name: string | null | undefined) => (name ?? '').replace(/\s*\(demo\)$/i, '');
+export const plain = (name: string | null | undefined) => (name ?? '').replace(/\s*\(demo\)/gi, '');
 export const sexAge = (age: number | null | undefined, sex: string | null | undefined) => [age ?? null, sex === 'male' ? 'M' : sex === 'female' ? 'F' : null].filter((x) => x !== null).join(' ');
 
 /** "1 calls not answered" reads as "1 call not answered". The rules in Settings are written for many. */

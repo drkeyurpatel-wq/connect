@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { BrainCircuit, ChevronLeft, ChevronRight, Download, PlayCircle, RotateCw, Search, UserRoundPlus, X } from 'lucide-react';
-import { dayMonth, daysFrom, clock, dueOf, span } from '@/lib/due';
+import { clock, dayMonth, daysFrom, dayWord, dueOf, plannedDay, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { firstSort, HINT, NO_FILTER, PAYER, place, placeOnLine, plain, sexAge, SORT_OF, stageLabel, stopOf, STOPS, writeParams, type ColKey, type Facet, type ListKey, type QueueData, type QueueParams, type QueueRow } from '@/lib/line';
 import { poll } from '@/lib/presence';
@@ -17,10 +17,12 @@ const VIEWS: View[] = [{ key: '', label: 'Everyone', always: true }, { key: 'now
 const MY_VIEWS: View[] = [{ key: '', label: 'To do now', always: true }, { key: 'late', label: 'Late', always: true }, { key: 'high', label: 'High risk' }, { key: 'up', label: 'Sent up to me' }, { key: 'desk', label: 'Whole desk', always: true }, { key: 'later', label: 'Later', always: true }];
 
 const when = (r: QueueRow) => { const v = r.at ?? r.plan_on; if (!v) return null; const n = daysFrom(v); return { day: n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : dayMonth(v), time: r.at ? clock(r.at) : null, past: n < 0 }; };
-export function DueCell({ iso, nobody }: { iso: string | null; nobody?: boolean }) {
-  if (nobody) return <span className="text-xs font-semibold text-red-700">Nobody has it</span>;
-  const d = dueOf(iso); if (!d) return <span className="text-xs text-slate-500">No time set</span>;
-  return <span className={cx('text-xs', d.tone === 'late' ? 'font-semibold text-red-700' : d.tone === 'soon' ? 'font-semibold text-amber-800' : 'text-slate-600')}>{d.tone === 'late' ? <><span data-keep-words>{d.time}</span> <span>late</span></> : d.tone === 'soon' ? <><span>in</span> <span data-keep-words>{d.time}</span></> : d.word === 'Tomorrow' ? <><span>Tomorrow</span></> : <span data-keep-words>{d.time}</span>}</span>;
+export function DueCell({ r }: { r: Pick<QueueRow, 'due' | 'late_from' | 'nobody'> }) {
+  if (r.nobody) return <span className="text-xs font-semibold text-red-700">Nobody has it</span>;
+  const day = r.due ? null : plannedDay(r.late_from); const word = day ? dayWord(day) : '';
+  if (day && word !== 'yesterday' && Date.parse(r.late_from!) > Date.now()) return <span className="text-xs text-slate-600">{word === 'today' ? <span>Today</span> : word === 'tomorrow' ? <span>Tomorrow</span> : <span data-keep-words>{word}</span>}</span>;
+  const d = dueOf(r.due ?? r.late_from); if (!d) return <span className="text-xs text-slate-500">No time set</span>;
+  return <span className={cx('text-xs', d.tone === 'late' ? 'font-semibold text-red-700' : d.tone === 'soon' ? 'font-semibold text-amber-800' : 'text-slate-600')}>{d.tone === 'late' ? <><span>{d.time}</span> <span>late</span></> : d.tone === 'soon' ? <><span>in</span> <span>{d.time}</span></> : d.word === 'Tomorrow' ? <><span>Tomorrow</span></> : <span data-keep-words>{d.time}</span>}</span>;
 }
 
 /** A filter that was set by a question or a link, with a way to take it off. */
@@ -36,15 +38,15 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
     risk: { key: 'risk', label: 'Risk', w: 54, sort: true, cell: (r) => (r.risk > 0 ? <Risk v={r.risk} /> : <span className="text-xs text-slate-500">–</span>) },
     ticket: { key: 'ticket', label: list === 'opd' ? 'Token' : 'Bed', w: 66, cell: (r) => <span className="font-semibold tabular-nums" data-keep-words>{r.ticket?.replace(/^Token /, '') ?? '–'}</span> },
     patient: { key: 'patient', label: 'Patient', w: 146, grow: true, sort: true, cell: (r) => (r.pid ? <Two a={<span data-keep-words><b className="font-semibold">{r.name}</b> <span className="text-xs text-slate-500">{sexAge(r.age, r.sex)}</span></span>} b={<span data-keep-words>{r.h1}</span>} /> : <Two a={<b className="font-semibold">No patient</b>} b={r.type} />) },
-    what: { key: 'what', label: 'What for', w: 150, grow: true, cell: (r) => <Two a={<span data-keep-words>{r.what ?? r.type}</span>} b={<span data-keep-words>{where(r)}</span>} /> },
+    what: { key: 'what', label: 'What for', w: 150, grow: true, cell: (r) => <Two a={<span>{plain(r.what ?? r.type)}</span>} b={<span data-keep-words>{where(r)}</span>} /> },
     // In the list of one stop every patient stands at that stop: the step in words says more than the line would.
     where: across ? { key: 'where', label: 'Where', w: 118, sort: true, cell: (r) => (placeOnLine(r.stop) < 0 ? <span className="text-xs text-slate-600">{r.type}</span> : <MiniLine at={placeOnLine(r.stop)} of={10} tone={r.late ? 'bad' : dueOf(r.due)?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(r.stop, r.stage)} under />) }
       : { key: 'where', label: 'Step', w: 124, sort: true, cell: (r) => <span className={cx('text-xs font-medium', r.late ? 'text-red-700' : dueOf(r.due)?.tone === 'soon' ? 'text-amber-800' : 'text-slate-700')}>{stageLabel(r.stop, r.stage)}</span> },
-    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={<WorkTitle title={r.title ?? r.type ?? ''} type={r.type ?? ''} />} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
-    when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : null}</span>} />; const w = when(r); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-500">No date</span>; } },
-    since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600" data-keep-words>{r.since ? span(Date.now() - Date.parse(r.since)) : '–'}</span> },
-    due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell iso={r.due ?? r.late_from} nobody={r.nobody} /> },
-    payer: { key: 'payer', label: list === 'arrivals' ? 'Pays with' : 'Insurer', w: 150, grow: true, cell: (r) => <Two a={<span data-keep-words>{r.payer ?? PAYER[r.payer_type ?? ''] ?? '–'}</span>} b={list === 'arrivals' ? null : <span data-keep-words>{r.what}</span>} /> },
+    next: { key: 'next', label: 'Next step', w: 140, grow: true, cell: (r) => (r.task ? <Two a={<WorkTitle title={r.title ?? r.type ?? ''} />} b={r.staff ? <span data-keep-words>{plain(r.staff)}</span> : r.desk} /> : r.nobody ? <Two a={<span className="font-medium text-red-700">Nobody is on it</span>} b={r.state} /> : HINT[`${r.stop}.${r.stage}`] && !(r.stop === 'bed' && r.state) ? <Two a={<span className="text-slate-700">{HINT[`${r.stop}.${r.stage}`]}</span>} b={null} /> : <Two a={<span className="text-slate-600"><span>{r.state ?? 'Nothing to do now'}</span>{r.state_on ? <span data-keep-words> {dayMonth(r.state_on)}</span> : null}</span>} b={null} />) },
+    when: { key: 'when', label: whenLabel, w: 86, sort: true, cell: (r) => { if (list === 'arrivals' && r.stop === 'bed') return <Two a={<span className="font-medium">Here now</span>} b={<span>{r.since ? span(Date.now() - Date.parse(r.since)) : null}</span>} />; const w = when(r); return w ? <Two a={<span className={w.past ? INK.bad : ''}>{w.day}</span>} b={w.time ? <span data-keep-words>{w.time}</span> : null} /> : <span className="text-xs text-slate-500">No date</span>; } },
+    since: { key: 'since', label: list === 'opd' ? 'Here for' : list === 'insurance' ? 'Open for' : list === 'bed' ? 'In bed for' : 'Since', w: 72, sort: true, cell: (r) => <span className="text-xs text-slate-600">{r.since ? span(Date.now() - Date.parse(r.since)) : '–'}</span> },
+    due: { key: 'due', label: 'Due', w: 102, sort: true, cell: (r) => <DueCell r={r} /> },
+    payer: { key: 'payer', label: list === 'arrivals' ? 'Pays with' : 'Insurer', w: 150, grow: true, cell: (r) => <Two a={r.payer ? <span data-keep-words>{r.payer}</span> : <span>{PAYER[r.payer_type ?? ''] ?? '–'}</span>} b={list === 'arrivals' ? null : <span data-keep-words>{r.what}</span>} /> },
     value: { key: 'value', label: 'Value', w: 72, right: true, sort: true, cell: (r) => <span data-keep-words>{r.value ? formatRupeesShort(r.value) : '–'}</span> },
   };
   return keys.map((k) => all[k]);
@@ -153,11 +155,11 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
           {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : null}</div> : (
             <div className={cx('transition-opacity', busy && 'opacity-60')}>
               <div className="hidden md:block"><Grid cols={open ? cols.filter((c) => (list === 'arrivals' ? c.key !== 'payer' : cross || cols.length < 7 || c.key !== 'where')) : cols} rows={data.rows} open={open} onOpen={(id) => show(id === open ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
-              <ul className="divide-y divide-line md:hidden">{data.rows.map((r) => <Card key={r.id} r={r} network={network} on={open === r.id} onOpen={() => show(r.id)} />)}</ul>
+              <ul className="divide-y divide-line md:hidden">{data.rows.map((r, i) => <Card key={`${r.id}.${r.task ?? i}`} r={r} work={cross} network={network} on={open === r.id} onOpen={() => show(r.id)} />)}</ul>
             </div>)}
           {data.total > data.size ? <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-xs text-slate-600"><span className="tabular-nums" data-keep-words>{(from + 1).toLocaleString('en-IN')}–{Math.min(from + data.size, data.total).toLocaleString('en-IN')} / {data.total.toLocaleString('en-IN')}</span><span className="ml-auto flex gap-1"><button type="button" disabled={data.page === 0 || busy} onClick={() => change({ page: data.page - 1 })} className={btn()}><ChevronLeft className="h-4 w-4" aria-hidden /><span>Back</span></button><button type="button" disabled={from + data.size >= data.total || busy} onClick={() => change({ page: data.page + 1 })} className={btn()}><span>Next</span><ChevronRight className="h-4 w-4" aria-hidden /></button></span></div> : null}
         </Panel>
-        {open ? <Side key={open} id={open} rev={rev} row={current} run={run} onClose={() => show(null)} onSaved={saved} onSkip={() => { const i = data.rows.findIndex((r) => r.id === open); const n = data.rows.slice(i + 1).find((r) => r.task); show(n?.id ?? null); }} /> : null}
+        {open ? <Side key={open} id={open} rev={rev} row={current} run={run} onClose={() => show(null)} onSaved={saved} onSkip={() => { const i = data.rows.findIndex((r) => r.id === open); const n = data.rows.slice(i + 1).find((r) => r.task && r.id !== open); show(n?.id ?? null); }} /> : null}
       </div>
     </div>
   );
@@ -170,13 +172,14 @@ function Pick({ label, value, rows, on, name, words }: { label: string; value: s
     <option value="" data-words>{label}</option>{rows.map((r) => <option key={r.id} value={r.id}>{(name ? name(r.name, r.id) : r.name) ?? r.id} ({r.n})</option>)}</select>;
 }
 
-/** A row of the list on a phone. */
-function Card({ r, network, on, onOpen }: { r: QueueRow; network: boolean; on: boolean; onOpen: () => void }) {
+/** A row of the list on a phone. In a list over all stops ("My work") it says what has to be done first, then what it is about; in the list of one stop, what it is about and the step. */
+function Card({ r, work, network, on, onOpen }: { r: QueueRow; work: boolean; network: boolean; on: boolean; onOpen: () => void }) {
+  const todo = work && r.task ? r.title ?? r.type : null;
   return (
     <li><button type="button" onClick={onOpen} aria-pressed={on} className={cx('flex w-full items-start gap-3 px-3 py-3 text-left', r.late ? 'shadow-[inset_3px_0_0_#dc2626]' : '', on && 'bg-teal-50')}>
       <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><b className="truncate text-name font-semibold" data-keep-words>{r.name ?? r.type}</b><span className="shrink-0 text-xs text-slate-500" data-keep-words>{sexAge(r.age, r.sex)}</span>{r.ticket ? <Chip className="ml-auto"><span data-keep-words>{r.ticket}</span></Chip> : null}</span>
-        <span className="block truncate text-head text-slate-700" data-keep-words>{r.what ?? r.type}{network ? `, ${place(r.centre)}` : ''}</span>
-        <span className="mt-0.5 flex items-center gap-2 text-head"><span className="truncate text-slate-600">{stageLabel(r.stop, r.stage)}</span><span className="ml-auto shrink-0"><DueCell iso={r.due ?? r.late_from} nobody={r.nobody} /></span></span></span>
+        <span className={cx('block text-head', todo ? 'line-clamp-2 font-medium text-slate-900' : 'truncate text-slate-700')}>{todo ? <WorkTitle title={todo} /> : <><span>{plain(r.what ?? r.type)}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</>}</span>
+        <span className="mt-0.5 flex items-center gap-2 text-head"><span className="truncate text-slate-600">{todo ? <><span>{plain(r.what ?? stageLabel(r.stop, r.stage))}</span>{network ? <span data-keep-words>, {place(r.centre)}</span> : null}</> : stageLabel(r.stop, r.stage)}</span><span className="ml-auto shrink-0"><DueCell r={r} /></span></span></span>
       {r.risk >= 40 ? <span className={cx('mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums', riskTone(r.risk) === 'bad' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800')}>{r.risk}</span> : null}
     </button></li>
   );

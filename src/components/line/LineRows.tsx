@@ -33,9 +33,8 @@ export function LineRows({ rows }: { rows: LineItem[] }) {
             action={<Go href={`/people/${r.person_id}`}>Open</Go>}
             below={r.more.length > 0 ? <p className="mt-1.5 text-sm text-slate-600">Also open: {r.more.map((m, i) => <span key={m.id}>{i > 0 ? ', ' : ''}<span>{KIND[m.kind] ?? m.kind}</span>{m.what ? <span data-keep-words> ({m.what})</span> : null}</span>)}</p> : null}>
             <Who id={r.person_id} name={r.name} age={r.age} sex={r.sex} h1={r.h1} />
-            {r.state === 'Waiting for' && r.what ? <><span className="block break-words text-base text-slate-900"><span>Waiting for</span>: <span data-keep-words>{r.what}</span></span>{r.doctor ? <span className="block text-base text-slate-600" data-keep-words>{r.doctor}</span> : null}</> : (
-              <><span className="block text-base text-slate-900"><State state={r.state} on={r.state_on} /></span>
-                {r.what || r.doctor ? <span className="block break-words text-base text-slate-600" data-keep-words>{[r.what, r.doctor].filter(Boolean).join(', ')}</span> : null}</>)}
+            <span className="block text-base text-slate-900"><State state={r.state} on={r.state_on} /></span>
+            {r.what || r.doctor ? <span className="block break-words text-base text-slate-600">{r.what ? <span>{r.what}</span> : null}{r.doctor ? <span data-keep-words>{r.what ? ', ' : ''}{r.doctor}</span> : null}</span> : null}
           </Slip>
         );
       })}

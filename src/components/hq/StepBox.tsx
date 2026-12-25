@@ -77,7 +77,7 @@ function TheatreStep({ t, onDone }: { t: NonNullable<More['theatre']>; onDone: (
 function StayStep({ s, beds, onDone }: { s: NonNullable<More['stay']>; beds: FreeBed[]; onDone: () => void }) {
   const [all, setAll] = useState(false); const [plan, setPlan] = useState(false); const best = beds.find((b) => b.held) ?? beds.find((b) => b.fits) ?? null;
   if (s.status === 'arrived') return (
-    <Box title="Needs a bed" right={<span className="text-xs text-slate-600"><span>here for</span> <span data-keep-words>{span(Date.now() - Date.parse(s.arrived))}</span></span>}>
+    <Box title="Needs a bed" right={<span className="text-xs text-slate-600"><span>here for</span> <span>{span(Date.now() - Date.parse(s.arrived))}</span></span>}>
       {s.needs ? <Line label="Room asked for">{s.needs}</Line> : null}
       {!s.can_admit ? null : beds.length === 0 ? <p className="mt-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950">No bed is free. Free one on the bed board first.</p> : (
         <Do what="give_bed" id={s.id} onDone={onDone} className="mt-2 space-y-2">
@@ -103,7 +103,7 @@ function HomeStep({ h, onDone }: { h: NonNullable<More['home']>; onDone: () => v
   const open = h.steps.filter((x) => x.status === 'pending'); const [skip, setSkip] = useState<string | null>(null);
   if (h.status === 'planned') return <Box title="Goes home soon" right={h.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(h.planned_on)}</span> : null}><p className="text-grid text-slate-600">The desks get their steps when the doctor says the patient is fit to go.</p>{h.can_fit ? <Do what="fit" id={h.admission} onDone={onDone} className="mt-2"><Go>Fit to go home</Go></Do> : null}<More href={`/inpatients/${h.admission}`}>Open the stay</More></Box>;
   return (
-    <Box title="Going home" right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span data-keep-words>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span data-keep-words>{span(h.target * 60_000)}</span></> : null}</span> : null}>
+    <Box title="Going home" right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span>{span(h.target * 60_000)}</span></> : null}</span> : null}>
       <ul className="-mx-1">{h.steps.map((s) => {
         const due = s.status === 'pending' && s.started ? dueOf(s.due) : null;
         return (
@@ -131,7 +131,7 @@ function TestStep({ o, reasons, onDone }: { o: NonNullable<More['order']>; reaso
     </Box>);
   if (o.status === 'ordered') return <Box title="To do now" right={urgent}>{o.fasting ? <p className="mb-1.5 text-grid text-amber-800">Needs an empty stomach.</p> : null}{o.can_step ? <Do what="test" id={o.id} onDone={onDone}><Go name="step" value="taken">{o.taken_label ?? 'Done'}</Go></Do> : <p className="text-grid text-slate-600">The test desk has it.</p>}</Box>;
   if (o.status === 'taken') return (
-    <Box title="Waiting for the report" right={urgent ?? (o.taken_at ? <span className="text-xs text-slate-600" data-keep-words>{span(Date.now() - Date.parse(o.taken_at))}</span> : null)}>
+    <Box title="Waiting for the report" right={urgent ?? (o.taken_at ? <span className="text-xs text-slate-600">{span(Date.now() - Date.parse(o.taken_at))}</span> : null)}>
       {!o.can_step ? <p className="text-grid text-slate-600">The test desk has it.</p> : <Do what="test" id={o.id} onDone={onDone} className="space-y-1.5"><label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="critical" value="yes" checked={critical} onChange={(e) => setCritical(e.target.checked)} className="h-4 w-4" /><span>Critical: the doctor must know now</span></label><Go name="step" value="reported">{o.ready_label ?? 'Report ready'}</Go></Do>}
     </Box>);
   if (o.status === 'reported') return (

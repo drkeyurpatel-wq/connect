@@ -93,9 +93,9 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
 
         <section aria-label="How the page looks">
           <h2 className="text-base font-semibold">How the page looks</h2>
-          <div className="mt-2 rounded-xl border border-slate-300 bg-slate-50 p-4">
+          <div className="mt-2 rounded-xl border border-slate-300 bg-slate-50 p-4" data-keep-words>
             <p className="mb-4 text-2xl font-semibold text-brand">Health1 Hospitals</p>
-            <PageBlocks blocks={blocks} lang={page.language} form={<p className="rounded-xl border border-dashed border-slate-400 bg-white p-4 text-sm text-slate-600">{page.programme_id ? 'The registration form appears here.' : 'The enquiry form appears here.'}</p>} />
+            <PageBlocks blocks={blocks} lang={page.language} form={<p className="rounded-xl border border-dashed border-slate-400 bg-white p-4 text-sm text-slate-600" data-words>{page.programme_id ? 'The registration form appears here.' : 'The enquiry form appears here.'}</p>} />
           </div>
         </section>
       </div>

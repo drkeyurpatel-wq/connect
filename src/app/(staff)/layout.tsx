@@ -33,7 +33,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <RightsProvider codes={Array.from(permissions)} model={claudeReady()}>
       <ScreenWords lang={words.lang} words={words.words} />
-      <HqFrame groups={groups} finder={finder} canFind={permissions.has('person.view')} user={{ name: profile.full_name, role: role ? roleLabel(role) : '', initials }} hospital={role?.centre_name ?? ''} first={pulse} role={role?.role_id ?? null} centre={picked} idle={IDLE_MINUTES}
+      <HqFrame groups={groups} finder={finder} canFind={permissions.has('person.view')} user={{ name: profile.full_name, role: role?.role_name ?? '', at: role ? role.centre_name ?? 'All hospitals' : '', initials }} hospital={role?.centre_name ?? ''} first={pulse} role={role?.role_id ?? null} centre={picked} idle={IDLE_MINUTES}
         picker={centres.length > 1 ? <CentrePicker centres={centres} current={getFilters().centre ?? ''} all={say('All hospitals')} label={say('Hospital')} /> : null}
         account={<>
           <LanguageSwitch current={profile.preferred_language} />

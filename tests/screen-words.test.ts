@@ -10,5 +10,15 @@ describe('labels in another language', () => {
     expect(inWords('2 h 5 min', gu)).toBe('2 કલાક 5 મિનિટ'); expect(inWords('Till 26 Dec 2026', gu)).toBe('26 Dec 2026 સુધી');
   });
   it('can turn the order of the numbers round, and prefers the exact label', () => { expect(inWords('4 of 9', gu)).toBe('9માંથી 4'); expect(inWords('Day-1 call', gu)).toBe('પહેલા દિવસનો ફોન'); });
+  it('keeps a name inside a fixed sentence, and turns the words around it', () => {
+    const w = { 'Chase * for an answer': '* પાસે જવાબ માગો', '*, for Dr *': '* (Dr *)', 'Report ready: doctor to see it': 'રિપોર્ટ તૈયાર: ડૉક્ટરે જોવાનો છે', '* asks: *': '* પૂછે છે: *', Counsellor: 'કાઉન્સેલર', 'You are not allowed to *': 'તમારી ભૂમિકા આ કરી શકતી નથી', '* has # open, # late. * has #': '*1 પાસે #1 ચાલુ, #2 મોડાં. *2 પાસે #3', 'Tell the result': 'પરિણામ જણાવો' };
+    expect(inWords('Chase Star Health for an answer', w)).toBe('Star Health પાસે જવાબ માગો');
+    expect(inWords('Report ready: doctor to see it, for Dr Alok Naik', w)).toBe('રિપોર્ટ તૈયાર: ડૉક્ટરે જોવાનો છે (Dr Alok Naik)');
+    expect(inWords('Counsellor asks: Is a private room free?', w)).toBe('કાઉન્સેલર પૂછે છે: Is a private room free?');
+    expect(inWords('You are not allowed to see the theatre', w)).toBe('તમારી ભૂમિકા આ કરી શકતી નથી');
+    expect(inWords('Tushar has 41 open, 12 late. Dilip has 9', w)).toBe('Tushar પાસે 41 ચાલુ, 12 મોડાં. Dilip પાસે 9');
+    expect(inWords('Counsellor · Ramesh Patel', w)).toBe('કાઉન્સેલર · Ramesh Patel'); expect(inWords('‹ Counsellor', w)).toBe('‹ કાઉન્સેલર'); expect(inWords('Ramesh · Patel', w)).toBeNull();
+    expect(inWords('Tell the result: CRP and ESR', w)).toBe('પરિણામ જણાવો: CRP and ESR'); expect(inWords('Pain: left knee', w)).toBeNull();
+  });
   it('does not trip over the words every object has', () => { expect(inWords('constructor', gu)).toBeNull(); expect(inWords('toString', gu)).toBeNull(); });
 });

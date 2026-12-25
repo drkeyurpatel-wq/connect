@@ -5,7 +5,7 @@ import { Failed } from '@/components/line/Slip';
 import { AGENTS } from '@/lib/ai';
 import { clock, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
-import { place, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
+import { place, plain, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
 import { createClient } from '@/lib/supabase/server';
 import { HospitalRow } from './HospitalRow';
 import { NetworkLine } from './Line';
@@ -112,7 +112,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
         {wall ? null : <Panel>
           <PanelHead title="Most likely to be lost" icon={TrendingDown}><Link href="/slipping?by=risk" className={btn('quiet')}><span>Open all</span><ChevronRight className="h-4 w-4" aria-hidden /></Link></PanelHead>
           {d.risky.length === 0 ? <p className="p-3 text-grid text-slate-600">Nobody is at high risk.</p> : <ul>{d.risky.slice(0, 6).map((r) => (
-            <li key={r.id} className="border-b border-line last:border-0"><Link href={`${stopOf(r.stop)?.href ?? '/slipping'}?view=high&open=${encodeURIComponent(r.id)}`} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-slate-50"><Face name={r.name} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-1.5" data-keep-words><span className="truncate text-grid font-semibold">{r.name}</span><span className="shrink-0 text-tiny text-slate-500">{sexAge(r.age, r.sex)}</span></span><span className="block truncate text-xs text-slate-600" data-keep-words>{r.what}, {place(r.centre)}</span></span>
+            <li key={r.id} className="border-b border-line last:border-0"><Link href={`${stopOf(r.stop)?.href ?? '/slipping'}?view=high&open=${encodeURIComponent(r.id)}`} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-slate-50"><Face name={r.name} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-1.5" data-keep-words><span className="truncate text-grid font-semibold">{r.name}</span><span className="shrink-0 text-tiny text-slate-500">{sexAge(r.age, r.sex)}</span></span><span className="block truncate text-xs text-slate-600"><span>{plain(r.what)}</span><span data-keep-words>, {place(r.centre)}</span></span></span>
               {money && r.value ? <span className="shrink-0 text-right text-grid font-medium tabular-nums" data-keep-words>{formatRupeesShort(r.value)}</span> : null}<Risk v={r.risk} /></Link></li>))}</ul>}
         </Panel>}
         <Panel>
@@ -177,7 +177,7 @@ function Desks({ rows, open, now }: { rows: Desk[]; open: boolean; now: number }
         const share = r.n ? r.late / r.n : 0; const tone: Tone = r.late === 0 ? 'good' : share > 0.5 ? 'bad' : 'warn';
         const body = <><span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-grid font-medium">{r.name}</span><b className="text-head font-semibold tabular-nums" data-keep-words>{r.n}</b></span>
           <Meter v={r.late === 0 ? 100 : share * 100} tone={tone} className="my-1 w-full" />
-          <span className="flex gap-2 text-tiny text-slate-600">{r.late > 0 ? <span className={cx('font-semibold', tone === 'bad' ? 'text-red-700' : 'text-amber-800')}><span data-keep-words>{r.late}</span> <span>late</span></span> : <span className="text-emerald-800">On time</span>}{r.oldest ? <span><span>longest</span> <span data-keep-words>{span(now - Date.parse(r.oldest))}</span></span> : null}<span className={cx('ml-auto', r.people === 0 && 'font-semibold text-red-700')}>{r.people === 0 ? 'nobody there' : <><span data-keep-words>{r.people}</span> <span>{r.people === 1 ? 'person' : 'people'}</span></>}</span></span></>;
+          <span className="flex gap-2 text-tiny text-slate-600">{r.late > 0 ? <span className={cx('font-semibold', tone === 'bad' ? 'text-red-700' : 'text-amber-800')}><span data-keep-words>{r.late}</span> <span>late</span></span> : <span className="text-emerald-800">On time</span>}{r.oldest ? <span><span>longest</span> <span>{span(now - Date.parse(r.oldest))}</span></span> : null}<span className={cx('ml-auto', r.people === 0 && 'font-semibold text-red-700')}>{r.people === 0 ? 'nobody there' : <><span data-keep-words>{r.people}</span> <span>{r.people === 1 ? 'person' : 'people'}</span></>}</span></span></>;
         return <li key={r.code} className="bg-white">{open ? <Link href={`/work?desk=${r.code}`} className="block px-3 py-2 hover:bg-slate-50">{body}</Link> : <div className="px-3 py-2">{body}</div>}</li>;
       })}</ul>
     </Panel>
