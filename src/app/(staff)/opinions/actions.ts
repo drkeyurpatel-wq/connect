@@ -21,15 +21,3 @@ export async function addOpinion(_prev: OpinionState, f: FormData): Promise<Opin
   revalidatePath('/opinions');
   redirect(`/opinions/${data as string}`);
 }
-
-/** One step: give to a doctor, write the opinion, mark the patient told, or cancel. */
-export async function opinionStep(_prev: OpinionState, f: FormData): Promise<OpinionState> {
-  const p = z.object({ id: uuid, step: z.enum(['assign', 'opinion', 'share', 'cancel']), consultant: uuid.or(z.literal('')), text: z.string().max(4000), advice: z.string().max(30), how: z.string().max(20) })
-    .safeParse(Object.fromEntries(['id', 'step', 'consultant', 'text', 'advice', 'how'].map((k) => [k, String(f.get(k) ?? '')])));
-  if (!p.success) return { error: 'Something was missing. Refresh and try again.' };
-  const d = p.data;
-  const { error } = await createClient().schema('crm').rpc('second_opinion_step', { p_id: d.id, p_step: d.step, p_consultant: d.consultant || null, p_text: d.text || null, p_advice: d.advice || null, p_how: d.how || null });
-  if (error) return { error: plain(error.code, error.message) };
-  revalidatePath(`/opinions/${d.id}`); revalidatePath('/opinions');
-  return { saved: 'Saved.' };
-}

@@ -23,22 +23,11 @@ export async function addHomeCare(_p: HomeState, f: FormData): Promise<HomeState
   redirect(`/home-care/${data as string}`);
 }
 
-export async function stepHomeCare(_p: HomeState, f: FormData): Promise<HomeState> {
-  const p = z.object({ id: uuid, step: z.enum(['accept', 'cancel', 'call']), note: z.string().max(300) }).safeParse({ id: f.get('id'), step: f.get('step'), note: String(f.get('note') ?? '') });
-  if (!p.success) return { error: 'Refresh and try again.' };
-  const crm = createClient().schema('crm');
-  const { error } = p.data.step === 'call'
-    ? await crm.rpc('home_care_call_done', { p_request: p.data.id, p_note: p.data.note })
-    : await crm.rpc('home_care_step', { p_request: p.data.id, p_step: p.data.step, p_note: p.data.note || null });
-  if (error) return { error: plain(error.code, error.message) };
-  revalidatePath('/home-care', 'layout');
-  return { saved: 'Saved.' };
-}
-
+/** One home visit from the list of today. A missed one can get its new day in the same step. */
 export async function stepVisit(_p: HomeState, f: FormData): Promise<HomeState> {
-  const p = z.object({ id: uuid, step: z.enum(['done', 'missed']), note: z.string().max(300) }).safeParse({ id: f.get('id'), step: f.get('step'), note: String(f.get('note') ?? '') });
+  const p = z.object({ id: uuid, step: z.enum(['done', 'missed']), note: z.string().max(300), on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')) }).safeParse({ id: f.get('id'), step: f.get('step'), note: String(f.get('note') ?? ''), on: String(f.get('on') ?? '') });
   if (!p.success) return { error: 'Refresh and try again.' };
-  const { error } = await createClient().schema('crm').rpc('home_care_visit_step', { p_visit: p.data.id, p_step: p.data.step, p_note: p.data.note || null });
+  const { error } = await createClient().schema('crm').rpc('home_care_visit_save', { p_visit: p.data.id, p: { step: p.data.step, note: p.data.note || null, on: p.data.on || null } });
   if (error) return { error: plain(error.code, error.message) };
   revalidatePath('/home-care', 'layout');
   return { saved: 'Saved.' };

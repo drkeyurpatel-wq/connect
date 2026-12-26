@@ -6,11 +6,13 @@ import Link from '@/components/shared/Link';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
 import { DAYCARE_STATUS } from '@/lib/daycare';
-import { clock, dayWord, dueOf, span } from '@/lib/due';
+import { clock, dayMonth, daysFrom, dayWord, dueOf, span } from '@/lib/due';
 import { formatRupees } from '@/lib/format';
 import { HC_STATUS } from '@/lib/healthcheck';
 import type { RequestFacts } from '@/lib/insurance';
+import { OPINION_ADVICE } from '@/lib/opinion';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
+import { plain } from '@/lib/line';
 import { InsuranceStep } from './InsuranceStep';
 import { Box, Do, field, Go, Line, More } from './step-parts';
 import { btn, Chip, cx } from './ui';
@@ -27,11 +29,15 @@ export type Facts = {
   chair?: { id: string; status: string; start: string; end: string; chair: string; chair_id: string; n: number; of: number; arrived: string | null; started: string | null; sure: boolean; note: string | null; today: boolean; late: boolean; over: boolean; later: number; can: boolean; /** Who sits on the booked chair now, and the chairs that are free now. */ taken?: string | null; seats?: { id: string; name: string }[] | null };
   check?: { id: string; status: string; on: string; time: string; price: number; payer: string | null; fasting: boolean | null; sure: boolean; arrived: string | null; tests: string | null; seen: string | null; today: boolean; can: boolean; can_see: boolean };
   appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
+  /** Care at home: which visit is next, one that was missed and has no new day, and whether the last call is still to be made. */
+  care?: { id: string; status: string; what: string; address: string; visits: number; every: number; start: string; note: string | null; done: number; visit: { id: string; n: number; on: string } | null; missed: { id: string; n: number; on: string; why: string | null } | null; call: boolean; can: boolean };
+  /** A second opinion: the question, whom to give it to, and whether the reader is the doctor. */
+  opinion?: { id: string; person: string; ref: string; status: string; question: string; told: string | null; speciality: string | null; doctor: string | null; since: string; papers: number | null; mine: boolean; can: boolean; doctors?: { id: string; name: string; speciality: string | null; same: boolean; open: number; hours: number | null }[] | null };
   case?: { id: string; planned_on: string | null; room: string | null; papers: { total: number; ok: number; late: number } | null; can_arrive: boolean; theatre: 'no' | 'booked' | 'open'; can_theatre: boolean; bed: string | null; can_bed: boolean };
 };
 
 /** Whether the box has something to show for this patient. */
-export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || m.care || (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
 export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The same panel asks the patient whether the day is right: another day and cancelling stand among the answers. */ asked?: boolean; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
@@ -41,6 +47,8 @@ export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The 
   if (m.order) return <TestStep o={m.order} reasons={m.reasons ?? []} onDone={onDone} />;
   if (m.visit) return <VisitStep v={m.visit} onDone={onDone} />;
   if (m.chair) return <ChairStep s={m.chair} asked={asked} onDone={onDone} />;
+  if (m.care) return <CareStep c={m.care} onDone={onDone} />;
+  if (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) return <OpinionStep o={m.opinion} onDone={onDone} />;
   if (m.check) return <CheckStep h={m.check} asked={asked} onDone={onDone} />;
   if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
   if (m.insurance) return <InsuranceStep q={m.insurance} onDone={onDone} />;
@@ -194,6 +202,58 @@ function CheckStep({ h, asked, onDone }: { h: NonNullable<Facts['check']>; asked
           {booked && h.can && !asked ? <div className="grid grid-cols-2 gap-1.5"><button type="button" onClick={() => setPart('move')} className={PLAIN}>Another day</button><button type="button" onClick={() => setPart('cancel')} className={PLAIN}>Cancel</button></div> : null}
         </div>)}
       <More href={`/health-checks/${h.id}`}>What is checked</More>
+    </Box>
+  );
+}
+
+/** Care at home: take the request, write down each visit, give a missed one another day, and ask at the end how it went. */
+function CareStep({ c, onDone }: { c: NonNullable<Facts['care']>; onDone: () => void }) {
+  const [part, setPart] = useState<'' | 'missed' | 'move' | 'again' | 'cancel'>(''); const done = () => { setPart(''); onDone(); }; const v = c.visit; const days = v ? daysFrom(v.on) : 0; const back = <button type="button" onClick={() => setPart('')} className={PLAIN}>Back</button>;
+  return (
+    <Box title="Care at home" right={<Chip tone={c.status === 'requested' || (v && days < 0) ? 'warn' : 'good'}>{c.status === 'requested' ? 'To accept' : v && days < 0 ? 'Visit late' : c.call ? 'All visits over' : 'Going on'}</Chip>}>
+      <div className="space-y-0.5"><Line label="Care"><span data-keep-words>{c.what}</span></Line><Line label="Where"><span data-keep-words>{c.address}</span></Line>
+        {c.status === 'requested' ? <Line label="Visits"><span data-keep-words>{c.visits}</span>{c.every > 1 ? <>, <span>every</span> <span data-keep-words>{c.every}</span> <span>days</span></> : c.visits > 1 ? <>, <span>every day</span></> : null}, <span>from</span> <span data-keep-words>{dayWord(c.start)}</span></Line> : <Line label="Visits done"><span data-keep-words>{c.done} / {c.visits}</span></Line>}
+        {v ? <Line label="Next visit" bad={days < 0}><span data-keep-words>{dayWord(v.on)}</span></Line> : null}{c.note ? <Line label="Note"><span data-keep-words>{c.note}</span></Line> : null}</div>
+      {!c.can ? null : c.status === 'requested' ? (part === 'cancel' ? (
+        <Do what="care" id={c.id} onDone={done} className="mt-2 space-y-2"><input type="hidden" hidden name="step" value="cancel" /><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Why is it not needed?</span><input name="note" required maxLength={300} className={field} /></label><div className="grid grid-cols-2 gap-1.5"><Go>Cancel it</Go>{back}</div></Do>
+      ) : <div className="mt-2.5 space-y-1.5"><Do what="care" id={c.id} onDone={done}><Go name="step" value="accept">Accept and plan the visits</Go></Do><button type="button" onClick={() => setPart('cancel')} className={cx(PLAIN, 'w-full')}>It is not needed</button></div>
+      ) : (<>
+        {c.missed && part === '' ? <div className="mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-900"><p><span>The visit on</span> <span data-keep-words>{dayMonth(c.missed.on)}</span> <span>was missed and has no new day.</span>{c.missed.why ? <span className="block text-xs" data-keep-words>{c.missed.why}</span> : null}</p><button type="button" onClick={() => setPart('again')} className={cx(btn(), 'mt-1.5')}>Give it another day</button></div> : null}
+        {part === 'again' && c.missed ? <Do what="care_visit" id={c.missed.id} onDone={done} className="mt-2 space-y-2.5"><input type="hidden" hidden name="step" value="again" /><DayPick label="Which day?" from="today" /><div className="grid grid-cols-2 gap-1.5"><Go>Save</Go>{back}</div></Do>
+          : c.call ? <Do what="care_call" id={c.id} onDone={done} className="mt-2 space-y-2"><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">What did the patient say?</span><textarea name="note" rows={2} maxLength={300} className={cx(field, 'h-auto py-2 xl:h-auto')} /></label><div className="grid grid-cols-2 gap-1.5"><Go name="step" value="fine">All fine</Go><Go name="step" value="problem" kind="plain">There is a problem</Go></div></Do>
+          : part === 'move' && v ? <Do what="care_visit" id={v.id} onDone={done} className="mt-2 space-y-2.5"><input type="hidden" hidden name="step" value="move" /><DayPick label="Which day?" from="today" /><div className="grid grid-cols-2 gap-1.5"><Go>Save</Go>{back}</div></Do>
+          : part === 'missed' && v ? <Do what="care_visit" id={v.id} onDone={done} className="mt-2 space-y-2.5"><input type="hidden" hidden name="step" value="missed" /><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Why was it missed?</span><input name="note" required maxLength={300} className={field} /></label><DayPick label="On which day instead?" from="today" /><div className="grid grid-cols-2 gap-1.5"><Go>Save</Go>{back}</div></Do>
+          : v ? <div className="mt-2.5 space-y-1.5">{days <= 0 ? <Do what="care_visit" id={v.id} onDone={done} className="space-y-1.5"><input name="note" maxLength={300} aria-label="What the nurse or therapist found" placeholder="What the nurse or therapist found" className={field} /><Go name="step" value="done">The visit is done</Go></Do> : null}
+            <div className="grid grid-cols-2 gap-1.5">{days <= 0 ? <button type="button" onClick={() => setPart('missed')} className={PLAIN}>It was missed</button> : null}<button type="button" onClick={() => setPart('move')} className={PLAIN}>Another day</button></div></div> : null}</>)}
+      <More href={`/home-care/${c.id}`}>All visits</More>
+    </Box>
+  );
+}
+
+/** A second opinion: to a doctor of that speciality, or written down by the doctor. Telling the patient is a call, with the answers of a call. */
+function OpinionStep({ o, onDone }: { o: NonNullable<Facts['opinion']>; onDone: () => void }) {
+  const [part, setPart] = useState<'' | 'give' | 'write' | 'cancel'>(o.status === 'received' ? 'give' : o.mine ? 'write' : ''); const best = (o.doctors ?? []).slice(0, 4); const [who, setWho] = useState(best[0]?.id ?? ''); const [advice, setAdvice] = useState(''); const [all, setAll] = useState(false); const rest = (o.doctors ?? []).slice(4);
+  const back = <button type="button" onClick={() => setPart('')} className={PLAIN}>Back</button>; const row = 'flex min-h-11 w-full items-center gap-2 rounded-md border px-2.5 py-1 text-left text-grid xl:min-h-9';
+  return (
+    <Box title="Second opinion" right={<Chip tone={o.status === 'received' ? 'warn' : 'none'}>{o.status === 'received' ? 'Needs a doctor' : 'With the doctor'}</Chip>}>
+      <p className="rounded-md bg-slate-50 px-2.5 py-2 text-grid leading-snug" data-keep-words>{o.question}</p>
+      <div className="mt-1.5 space-y-0.5">{o.told ? <Line label="Told elsewhere"><span data-keep-words>{o.told}</span></Line> : null}<Line label="Speciality">{o.speciality ? <span>{o.speciality}</span> : <span>Not sure</span>}</Line>{o.status === 'with_doctor' ? <Line label="Doctor"><span data-keep-words>{plain(o.doctor)}</span></Line> : null}
+        {o.papers !== null ? <Line label="Reports" bad={o.papers === 0}>{o.papers === 0 ? <span>None yet</span> : <Link href={`/people/${o.person}?tab=papers`} className="font-medium text-teal-800 underline underline-offset-2"><span data-keep-words>{o.papers}</span> <span>to read</span></Link>}</Line> : null}</div>
+      {part === 'give' && o.can ? (best.length === 0 ? <p className="mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950">No doctor is set up at this hospital.</p> : (
+        <Do what="opinion" id={o.id} onDone={onDone} className="mt-2.5 space-y-2"><input type="hidden" hidden name="step" value="assign" /><input type="hidden" hidden name="chair" value={who} />
+          <div role="group" aria-label="Which doctor?" className="space-y-1">{best.map((d, i) => <button key={d.id} type="button" aria-pressed={who === d.id} onClick={() => setWho(d.id)} className={cx(row, who === d.id ? 'border-brand bg-teal-50' : 'border-slate-300 bg-white hover:border-brand')}><span className="min-w-0 flex-1"><span className="block truncate font-semibold" data-keep-words>{plain(d.name)}</span><span className="block text-xs text-slate-600"><span>{d.speciality}</span>, <span data-keep-words>{d.open}</span> <span>waiting</span>{d.hours !== null ? <>, <span>answers in</span> <span data-keep-words>{d.hours < 48 ? d.hours : Math.round(d.hours / 24)}</span> <span>{d.hours < 48 ? 'h' : 'days'}</span></> : null}</span></span>{i === 0 && d.same ? <Chip tone="info">Fits best</Chip> : null}</button>)}</div>
+          {rest.length > 0 ? (all ? <select value={rest.some((d) => d.id === who) ? who : ''} onChange={(e) => setWho(e.target.value || best[0].id)} aria-label="Another doctor" className={field} data-keep-words><option value="">Another doctor</option>{rest.map((d) => <option key={d.id} value={d.id}>{plain(d.name)}{d.speciality ? `, ${d.speciality}` : ''}</option>)}</select> : <button type="button" onClick={() => setAll(true)} className={cx(btn('quiet'), 'w-full')}><span>Another doctor</span> ({rest.length})</button>) : null}
+          <Go>Give to this doctor</Go>{o.status === 'with_doctor' ? <div>{back}</div> : null}</Do>)
+      ) : part === 'write' && (o.mine || o.can) ? (
+        <Do what="opinion" id={o.id} onDone={onDone} className="mt-2.5 space-y-2.5"><input type="hidden" hidden name="step" value="opinion" /><input type="hidden" hidden name="to" value={advice} />
+          <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">{o.mine ? 'Your opinion, in words the patient understands' : 'What the doctor said'}</span><textarea name="text" required minLength={10} maxLength={4000} rows={5} className={cx(field, 'h-auto py-2 xl:h-auto')} /></label>
+          <div role="group" aria-label="What is advised?"><span className="mb-1 block text-xs font-medium text-slate-600">What is advised?</span><div className="space-y-1">{Object.entries(OPINION_ADVICE).map(([k, l]) => <button key={k} type="button" aria-pressed={advice === k} onClick={() => setAdvice(k)} className={cx(row, advice === k ? 'border-brand bg-brand font-semibold text-white' : 'border-slate-300 bg-white hover:border-brand')}>{l}</button>)}</div></div>
+          <Go>Save the opinion</Go>{o.can && !o.mine ? <div>{back}</div> : null}</Do>
+      ) : part === 'cancel' ? (
+        <Do what="opinion" id={o.id} onDone={onDone} className="mt-2.5 space-y-2"><input type="hidden" hidden name="step" value="cancel" /><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Why is it not needed?</span><input name="note" required maxLength={300} className={field} /></label><div className="grid grid-cols-2 gap-1.5"><Go>Cancel it</Go>{back}</div></Do>
+      ) : <div className="mt-2.5 space-y-1.5">{o.can || o.mine ? <button type="button" onClick={() => setPart('write')} className={cx(btn('main', 'md'), 'w-full max-lg:h-11')}>Write what the doctor said</button> : null}{o.can ? <button type="button" onClick={() => setPart('give')} className={cx(PLAIN, 'w-full')}>Give it to another doctor</button> : null}</div>}
+      {o.can && part !== 'cancel' ? <button type="button" onClick={() => setPart('cancel')} className={cx(btn('quiet'), 'mt-1.5 w-full')}>It is not needed</button> : null}
+      <More href={`/opinions/${o.id}`}>Open the request</More>
     </Box>
   );
 }

@@ -1,31 +1,25 @@
+import { notFound } from 'next/navigation';
+import { FindFirst } from '@/components/hq/FindFirst';
+import { SubHead } from '@/components/hq/Table';
+import { btn } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
 import { todayIST } from '@/lib/appointments';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { AddHomeCareForm } from '../HomeForms';
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const id = (v?: string) => (v && ID.test(v) ? v : null);
 
-/** Arrange home care for a patient (opened from their stay or patient page). */
+/** Asks for care at home. From a stay or a patient it goes straight to the plan. */
 export default async function NewHomeCarePage({ searchParams }: { searchParams: { person?: string; stay?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('discharge.work') || permissions.has('followup.work') || permissions.has('stay.plan') || permissions.has('admission.manage');
-  const personId = searchParams.person && uuid.test(searchParams.person) ? searchParams.person : null;
-  const stayId = searchParams.stay && uuid.test(searchParams.stay) ? searchParams.stay : '';
-  const { data } = can && personId ? await createClient().schema('crm').from('person').select('id, full_name, health1_id, area, city, pincode').eq('id', personId).is('deleted_at', null).maybeSingle() : { data: null };
-  const p = data as { id: string; full_name: string; health1_id: string; area: string | null; city: string | null; pincode: string | null } | null;
+  const { permissions } = await requireStaff(); if (!['discharge.work', 'followup.work', 'stay.plan', 'admission.manage'].some((k) => permissions.has(k))) notFound(); const person = id(searchParams.person); const stay = id(searchParams.stay) ?? '';
+  const p = person ? ((await createClient().schema('crm').from('person').select('id, full_name, health1_id, area, city, pincode').eq('id', person).is('deleted_at', null).maybeSingle()).data as { id: string; full_name: string; health1_id: string; area: string | null; city: string | null; pincode: string | null } | null) : null;
+  const back = stay ? { back: 'Hospital stay', backTo: `/inpatients/${stay}` } : { back: 'Home care', backTo: '/home-care' };
+  if (!p) return <div className="max-w-2xl"><SubHead {...back} title="Arrange care at home" note="For a patient who has gone home or goes home soon." /><div className="mt-3"><FindFirst to="/home-care/new" add={permissions.has('person.edit') && permissions.has('contact.view') ? '/people/new?next=homecare' : null} /></div></div>;
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={stayId ? `/inpatients/${stayId}` : p ? `/people/${p.id}` : '/home-care'} className="text-sm font-medium text-brand">‹ Back</Link>
-      <h1 className="mt-2 page-title">Arrange home care</h1>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot arrange home care.</p>
-        : !p ? <p className="mt-5 card p-4 text-sm text-slate-600">Open the patient first, then tap &quot;Arrange home care&quot;. <Link href="/people" className="font-medium text-brand">Find the patient</Link></p> : (
-        <section className="mt-4 card max-w-xl p-4">
-          <p className="mb-4 text-base">For <Link href={`/people/${p.id}`} className="font-semibold text-brand">{p.full_name}</Link> · {p.health1_id}</p>
-          <AddHomeCareForm personId={p.id} stayId={stayId} today={todayIST()} address={[p.area, p.city, p.pincode].filter(Boolean).join(', ')} mobile="" />
-        </section>
-      )}
-    </StaffShell>
+    <div className="max-w-5xl">
+      <SubHead {...back} title="Arrange care at home" note={<><span>for</span> <Link href={`/people/${p.id}`} className="font-semibold text-slate-900 hover:underline"><span data-keep-words>{p.full_name}</span></Link><span data-keep-words>, {p.health1_id}</span></>}>{stay ? null : <Link href="/home-care/new" className={btn()}>Another patient</Link>}</SubHead>
+      <div className="mt-3"><AddHomeCareForm personId={p.id} stayId={stay} today={todayIST()} address={[p.area, p.city, p.pincode].filter(Boolean).join(', ')} mobile="" /></div>
+    </div>
   );
 }

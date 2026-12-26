@@ -85,6 +85,12 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   seat: { rpc: 'daycare_seat', check: (f) => (f.get('chair') ? null : 'Pick the chair.'), args: (f) => ({ p_session: f.id, p_chair: f.get('chair') }) },
   check: { rpc: 'health_check_step', check: (f) => (f.get('step') === 'cancel' && !f.get('note') ? 'Write why the health check is cancelled.' : null), args: (f) => ({ p_check: f.id, p_step: f.get('step'), p_note: f.get('note') }) },
   check_move: { rpc: 'health_check_move', check: (f) => (day.test(f.get('on') ?? '') ? null : 'Pick the new day.'), args: (f) => ({ p_check: f.id, p_day: f.get('on'), p_time: hhmm.test(f.get('at') ?? '') ? f.get('at') : null }) },
+  /** A second opinion: to a doctor, written down, or not needed any more. */
+  opinion: { rpc: 'second_opinion_step', check: (f) => (f.get('step') === 'assign' && !f.get('chair') ? 'Pick the doctor.' : f.get('step') === 'opinion' && (f.get('text') ?? '').length < 10 ? 'Write the opinion in a sentence or more.' : f.get('step') === 'opinion' && !f.get('to') ? 'Pick what the doctor advises.' : f.get('step') === 'cancel' && !f.get('note') ? 'Write why it is not needed.' : null),
+    args: (f) => ({ p_id: f.id, p_step: f.get('step'), p_consultant: f.get('chair'), p_text: f.get('step') === 'opinion' ? f.get('text') : f.get('note'), p_advice: f.get('to'), p_how: null }) },
+  care: { rpc: 'home_care_step', check: (f) => (f.get('step') === 'cancel' && !f.get('note') ? 'Write why it is not needed.' : null), args: (f) => ({ p_request: f.id, p_step: f.get('step'), p_note: f.get('note') }) },
+  care_visit: { rpc: 'home_care_visit_save', check: (f) => (f.get('step') === 'missed' && !f.get('note') ? 'Write why the visit was missed.' : ['move', 'again'].includes(f.get('step') ?? '') && !day.test(f.get('on') ?? '') ? 'Pick the new day.' : null), args: (f) => ({ p_visit: f.id, p: { step: f.get('step'), note: f.get('note'), on: day.test(f.get('on') ?? '') ? f.get('on') : null } }) },
+  care_call: { rpc: 'home_care_call_save', check: (f) => (f.get('step') === 'problem' && !f.get('note') ? 'Write what the problem is.' : null), args: (f) => ({ p_request: f.id, p: { step: f.get('step'), note: f.get('note') } }) },
   insurance_new: { rpc: 'insurance_request_create', check: (f) => (!uuid.safeParse(f.get('payer')).success ? 'Pick the insurer or scheme.' : badAmount(f)), args: (f) => ({ p: { [f.get('at_stay') === 'yes' ? 'admission_id' : 'admission_case_id']: f.id, kind: f.get('kind') ?? 'preauth', payer_id: f.get('payer'), tpa_name: f.get('tpa'), requested_paise: paise(f), note: f.get('note') } }) },
   insurance_sent: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'sent', p: { requested_paise: paise(f), claim_ref: f.get('claim_ref') } }) },
   insurance_answered: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'answered', p: {} }) },
@@ -96,7 +102,7 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
 export async function stepHere(_prev: DoState, form: FormData): Promise<DoState> {
   const step = STEPS[String(form.get('do') ?? '')]; const id = uuid.safeParse(form.get('id'));
   if (!step || !id.success) return { error: 'Something went wrong. Open the list again.' };
-  const get = (k: string) => { const v = text(form.get(k)); if (!v) return null; if (k === 'bed' || k === 'chair') return uuid.safeParse(v).success ? v : null; if (k === 'step' || k === 'to') return word.test(v) ? v : null; return v.slice(0, 500); };
+  const get = (k: string) => { const v = text(form.get(k)); if (!v) return null; if (k === 'bed' || k === 'chair') return uuid.safeParse(v).success ? v : null; if (k === 'step' || k === 'to') return word.test(v) ? v : null; return v.slice(0, k === 'text' ? 4000 : 500); };
   const f = { id: id.data, get }; const wrong = step.check?.(f); if (wrong) return { error: wrong };
   const { error } = await createClient().schema('crm').rpc(step.rpc, step.args(f));
   return error ? { error: clean(error.code, error.message) } : { ok: Date.now() };

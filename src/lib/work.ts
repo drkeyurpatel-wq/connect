@@ -9,7 +9,7 @@ export type WorkAction = { verb: string; href: string; tick?: undefined } | { ve
 /** Calls to a patient. They open on one page with the number, what to say and large answers, one patient after another. */
 export const CALLS = [
   'LEAD_FIRST_CONTACT', 'LEAD_RETRY', 'LEAD_CALLBACK', 'MISSED_CALLBACK', 'APPT_CONFIRM', 'NO_SHOW_CALLBACK', 'VISIT_BOOK', 'TEST_CALL', 'TEST_TELL', 'CASE_FOLLOW_UP', 'ADMIT_MISSED', 'SURGERY_REDATE',
-  'INSURANCE_TELL', 'PREOP_CALL', 'DAYCARE_CONFIRM', 'DAYCARE_MISSED', 'HC_CONFIRM', 'HC_MISSED', 'HC_REPEAT', 'FOLLOWUP', 'FOLLOWUP_UNREACHED',
+  'INSURANCE_TELL', 'PREOP_CALL', 'DAYCARE_CONFIRM', 'DAYCARE_MISSED', 'HC_CONFIRM', 'HC_MISSED', 'HC_REPEAT', 'FOLLOWUP', 'FOLLOWUP_UNREACHED', 'SO_SHARE', 'SO_ASK',
 ] as const;
 const isCall = (code: string) => (CALLS as readonly string[]).includes(code);
 
@@ -30,7 +30,7 @@ const SCREENS: Record<string, [verb: string, href: string]> = {
   DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], DISCHARGE_LEAVE: ['Open', '/discharge/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}?tab=family#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],
   COMPLAINT_CLOSE: ['Open', '/complaints/{id}'], SERVICE_REQUEST: ['Open', '/requests/{id}'], SERVICE_RECOVERY: ['Open', '/surveys/recovery/{id}'], REVIEW_LOW: ['Reply', '/marketing/reviews/{id}'],
   GRIEVANCE_ACK: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_CRITICAL: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MAJOR: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MINOR: ['Open', '/grievances/{id}'], GRIEVANCE_REVIEW: ['Open', '/grievances/{id}'],
-  SO_ASSIGN: ['Open', '/opinions/{id}'], SO_OPINION: ['Open', '/opinions/{id}'], SO_SHARE: ['Open', '/opinions/{id}'],
+  SO_ASSIGN: ['Open', '/opinions/{id}'], SO_OPINION: ['Open', '/opinions/{id}'],
   HOMECARE_ACCEPT: ['Open', '/home-care/{id}'], HOMECARE_VISIT: ['Open', '/home-care'], HOMECARE_CALL: ['Open', '/home-care/{id}'],
   LOYALTY_RENEW: ['Open', '/loyalty/{id}'], CONTRACT_RENEW: ['Open', '/network/accounts/{id}'], LAUNCH_STEP: ['Open', '/launches/step/{id}'], WA_REPLY: ['Reply', '/inbox/{id}'],
   NO_OWNER: ['Open', '/people/{person}'], READMISSION_REVIEW: ['Open', '/do/{task}'],

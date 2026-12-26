@@ -1,67 +1,50 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Act, Field, field, Go } from '@/components/hq/step-parts';
 import { btn, cx } from '@/components/hq/ui';
-import { HOME_SERVICES } from '@/lib/homecare';
-import { addHomeCare, stepHomeCare, stepVisit, type HomeState } from './actions';
+import { dayMonth } from '@/lib/due';
+import { HOME_SERVICES, visitDays } from '@/lib/homecare';
+import { addHomeCare, stepVisit } from './actions';
 
-const field = 'mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base';
-function Go({ label, tone = 'main', name, value }: { label: string; tone?: 'main' | 'quiet' | 'danger'; name?: string; value?: string }) {
-  const { pending } = useFormStatus();
-  const cls = tone === 'main' ? 'bg-brand text-brand-fg' : tone === 'danger' ? 'border border-red-300 bg-white text-red-700' : 'border border-slate-300 bg-white';
-  return <button type="submit" name={name} value={value} disabled={pending} className={`min-h-11 rounded-lg px-4 text-base font-semibold disabled:opacity-60 ${cls}`}>{pending ? '…' : label}</button>;
-}
-function Msg({ s }: { s: HomeState }) {
-  if (s.error) return <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{s.error}</p>;
-  return s.saved ? <p role="status" className="mt-2 text-sm text-emerald-700">{s.saved}</p> : null;
-}
-
+/** Which care, where, and how often. The days of the visits are shown before anything is saved. */
 export function AddHomeCareForm({ personId, stayId, today, address, mobile }: { personId: string; stayId: string; today: string; address: string; mobile: string }) {
-  const [s, action] = useFormState<HomeState, FormData>(addHomeCare, {});
+  const [care, setCare] = useState<string[]>([]); const [start, setStart] = useState(today); const [visits, setVisits] = useState('5'); const [every, setEvery] = useState('1');
+  const n = Math.max(0, Math.min(60, Math.floor(Number(visits) || 0))); const e = Math.max(1, Math.min(14, Math.floor(Number(every) || 1))); const days = /^\d{4}-\d{2}-\d{2}$/.test(start) ? visitDays(start, n, e) : [];
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="person_id" value={personId} /><input type="hidden" hidden name="admission_id" value={stayId} />
-      <fieldset><legend className="text-sm font-medium">What care is needed at home?</legend>
-        <div className="mt-1 grid gap-1 sm:grid-cols-2">{HOME_SERVICES.map(([k, l]) => <label key={k} className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="services" value={k} className="h-5 w-5" /> {l}</label>)}</div>
-      </fieldset>
-      <label className="block text-sm font-medium">Home address<textarea name="address" required minLength={5} maxLength={300} rows={2} defaultValue={address} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base" /></label>
-      <label className="block text-sm font-medium">Mobile to call before the visit<input name="contact_mobile" inputMode="numeric" maxLength={14} defaultValue={mobile} className={field} /></label>
-      <div className="grid grid-cols-3 gap-3">
-        <label className="block text-sm font-medium">Start<input name="start_on" type="date" required min={today} defaultValue={today} className={field} /></label>
-        <label className="block text-sm font-medium">Visits<input name="visits_planned" type="number" required min={1} max={60} defaultValue={5} className={field} /></label>
-        <label className="block text-sm font-medium">Every (days)<input name="every_days" type="number" required min={1} max={14} defaultValue={1} className={field} /></label>
+    <Act action={addHomeCare} fields={{ person_id: personId, admission_id: stayId }} className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="space-y-4 rounded-lg border border-line bg-white p-3">
+        <fieldset><legend className="mb-1.5 text-grid font-semibold">Which care?</legend>{care.map((k) => <input key={k} type="hidden" hidden name="services" value={k} />)}
+          <div className="flex flex-wrap gap-1.5">{HOME_SERVICES.map(([k, l]) => <button key={k} type="button" aria-pressed={care.includes(k)} onClick={() => setCare((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]))} className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9', care.includes(k) && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></fieldset>
+        <Field label="Address where the care is given"><textarea name="address" required minLength={5} maxLength={300} rows={2} defaultValue={address} className={cx(field, 'h-auto py-2 xl:h-auto')} /></Field>
+        <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]"><Field label="Mobile to call before a visit"><input name="contact_mobile" inputMode="numeric" maxLength={14} defaultValue={mobile} className={cx(field, 'tabular-nums')} /></Field>
+          <Field label="Note for whoever goes there"><input name="note" maxLength={500} placeholder="For example: second floor, no lift" className={field} /></Field></div>
       </div>
-      <label className="block text-sm font-medium">Note for the home-care team (optional)<input name="note" maxLength={500} className={field} /></label>
-      <Go label="Send to the home-care team" /><Msg s={s} />
-    </form>
+      <div className="space-y-3 rounded-lg border border-line bg-white p-3">
+        <Field label="First visit"><input name="start_on" type="date" required min={today} value={start} onChange={(x) => setStart(x.target.value)} className={field} /></Field>
+        <div className="grid grid-cols-2 gap-3"><Field label="How many visits"><input name="visits_planned" type="number" required min={1} max={60} value={visits} onChange={(x) => setVisits(x.target.value)} className={cx(field, 'tabular-nums')} /></Field>
+          <Field label="Every how many days"><input name="every_days" type="number" required min={1} max={14} value={every} onChange={(x) => setEvery(x.target.value)} className={cx(field, 'tabular-nums')} /></Field></div>
+        {days.length > 0 ? <p className="text-xs text-slate-600"><span>Visits on</span> <span data-keep-words>{days.slice(0, 4).map((d) => dayMonth(d)).join(', ')}{days.length > 4 ? ` … ${dayMonth(days[days.length - 1])}` : ''}</span></p> : null}
+        <Go>Send to the home-care team</Go>
+      </div>
+    </Act>
   );
 }
 
-export function HomeStepForm({ id, step, label, needNote, noteLabel, tone }: { id: string; step: 'accept' | 'cancel' | 'call'; label: string; needNote?: boolean; noteLabel?: string; tone?: 'main' | 'danger' }) {
-  const [s, action] = useFormState<HomeState, FormData>(stepHomeCare, {});
-  return (
-    <form action={action} className="space-y-2">
-      <input type="hidden" hidden name="id" value={id} /><input type="hidden" hidden name="step" value={step} />
-      {needNote ? <label className="block text-sm font-medium">{noteLabel}<input name="note" required maxLength={300} className={field} /></label> : null}
-      <Go label={label} tone={tone ?? 'main'} /><Msg s={s} />
-    </form>
-  );
-}
-
-function VisitGo({ value, label }: { value: 'done' | 'missed'; label: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" name="step" value={value} disabled={pending} className={cx(btn(value === 'done' ? 'main' : 'plain'), 'h-11 md:h-8')}>{pending ? 'Saving' : label}</button>;
-}
-
-/** One visit at the patient's home: done, or missed with the reason. */
+/** One visit at the patient's home, in the list of today: done, or missed with the reason and the day it is made up for. */
 export function VisitButtons({ id }: { id: string }) {
-  const [s, action] = useFormState<HomeState, FormData>(stepVisit, {});
-  return (
-    <form action={action} className="flex flex-wrap items-center gap-1.5">
-      <input type="hidden" hidden name="id" value={id} />
-      <input name="note" maxLength={300} aria-label="Short note" placeholder="Note, needed if missed" className="h-11 min-w-0 flex-1 basis-40 rounded-md border border-slate-300 bg-white px-2 text-base md:h-8 md:text-grid" />
-      <VisitGo value="done" label="Visit done" /><VisitGo value="missed" label="Missed" />
-      {s.error ? <p role="alert" className="basis-full text-grid text-red-700">{s.error}</p> : s.saved ? <p role="status" className="basis-full text-grid text-emerald-700">{s.saved}</p> : null}
-    </form>
+  const router = useRouter(); const [missed, setMissed] = useState(false); const again = () => { setMissed(false); router.refresh(); window.dispatchEvent(new Event('h1:changed')); }; const low = 'h-11 w-auto min-w-0 md:h-8';
+  return missed ? (
+    <Act action={stepVisit} fields={{ id, step: 'missed' }} onDone={again} className="flex flex-wrap items-center gap-1.5">
+      <input name="note" required maxLength={300} aria-label="Why was it missed?" placeholder="Why was it missed?" className={cx(field, low, 'flex-1 basis-40 xl:h-8')} />
+      <label className="flex items-center gap-1.5 text-xs text-slate-600"><span>New day</span><input name="on" type="date" min={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })} className={cx(field, low, 'xl:h-8')} /></label>
+      <Go wide={false} small>Save</Go><button type="button" onClick={() => setMissed(false)} className={btn()}>Back</button>
+    </Act>
+  ) : (
+    <Act action={stepVisit} fields={{ id, step: 'done' }} onDone={again} className="flex flex-wrap items-center gap-1.5">
+      <input name="note" maxLength={300} aria-label="What was found" placeholder="What was found" className={cx(field, low, 'flex-1 basis-40 xl:h-8')} />
+      <Go wide={false} small>Visit done</Go><button type="button" onClick={() => setMissed(true)} className={btn()}>Missed</button>
+    </Act>
   );
 }

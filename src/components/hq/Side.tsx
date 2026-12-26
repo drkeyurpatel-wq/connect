@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
-import { ArrowRight, BrainCircuit, Check, ChevronRight, ClipboardList, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
+import { ArrowRight, BrainCircuit, Check, ClipboardList, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
 import { KbBody } from '@/components/staff/KbBody';
 import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
+import { OPINION_ADVICE } from '@/lib/opinion';
 import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
-import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type Here, type QueueRow } from '@/lib/line';
+import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, type Here, type QueueRow } from '@/lib/line';
 import { WATCH_AT } from '@/lib/watch';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
+import { AlsoOpen } from './AlsoOpen';
 import { WorkTitle } from './Grid';
 import { StateLine, Wish } from './Wish';
 import { HereBar, Wanted } from './Here';
@@ -37,14 +39,13 @@ export type SideData = {
   ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces; /** Another step of this person for the same patient, for after a save. */ go_on?: string | null;
 } & Facts;
 /** Work whose button is already in the box of the next step. */
-const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT', 'HC_REPORT']);
+const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT', 'HC_REPORT', 'HOMECARE_ACCEPT', 'HOMECARE_VISIT', 'HOMECARE_CALL', 'SO_ASSIGN', 'SO_OPINION']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['papers', 'Papers and consent'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 /** Rows that are about the place itself: there it is no news that the patient is in the house. */
 const IN_HOUSE = new Set(['opd', 'stay', 'home', 'theatre', 'chair', 'daycare', 'health_check']);
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
 /** The number for WhatsApp, without the plus sign. */
-const upFirst = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const wa = (m: string) => `https://wa.me/${m.replace(/\D/g, '')}`;
 
 /**
@@ -61,7 +62,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; /** Work that is about no patient: an action of the meeting, a contract, a bed to clean. */ const nobody = !name && (d ? !d.person && Boolean(d.task) : Boolean(row && !row.pid)); const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
-  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check));
+  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion));
   const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
   const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
@@ -114,7 +115,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
               {!call && !d.task && !over && !hasStep(d) && d.row && kindHref(d.row.kind, d.row.sid) ? <div className="border-b border-line p-3 last:border-0"><p className="mb-2 text-grid text-slate-600">Nothing is due yet. The desk gets it on its day.</p><Link href={kindHref(d.row.kind, d.row.sid) as string} className={cx(btn('plain', 'md'), 'w-full')}><span>Open</span><ArrowRight className="h-4 w-4" aria-hidden /></Link></div> : null}
               {d.ticks && !bare ? <div className="border-b border-line p-3"><p className="text-grid font-semibold"><span>Ready for the operation</span>, <span data-keep-words>{TICKS.filter(([k]) => d.ticks?.[k] === 'done' || d.ticks?.[k] === 'na').length}/{TICKS.length}</span></p>
                 <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-grid">{TICKS.map(([k, l]) => { const s = d.ticks?.[k] ?? 'open'; return <li key={k} className="flex min-w-0 items-center gap-1.5"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', s === 'done' ? 'border-brand bg-brand text-white' : s === 'na' ? 'border-slate-300 bg-slate-200' : s === 'doing' ? 'border-amber-500 bg-amber-100' : s === 'stop' ? 'border-red-600 bg-red-100' : 'border-slate-300')} aria-hidden>{s === 'done' ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className="truncate">{l}</span><span className="truncate text-xs text-slate-500">{TICK_WORD[s]}</span></li>; })}</ul></div> : null}
-              {d.others.length > 0 && !all && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><ul className="mt-1 space-y-1">{d.others.slice(0, 5).map((o) => { const href = kindHref(o.kind, o.sid) ?? `/people/${pe?.id}`; return <li key={o.kind + o.sid}><Link href={href} className="flex items-center gap-2 rounded px-1 py-1 text-grid hover:bg-slate-50"><span className={cx('h-5 w-1 shrink-0 rounded-full', o.late ? 'bg-red-600' : 'bg-slate-300')} aria-hidden /><span className="min-w-0 flex-1"><span className="font-medium">{stopOf(o.stop)?.label}</span><span className="block truncate text-xs text-slate-600"><span>{plain(o.what)}</span></span>{o.token || o.at || o.plan_on || o.doctor ? <span className="block text-xs text-slate-600" data-keep-words>{o.token ? <><b className="font-semibold text-slate-900"><span data-words>Token</span> {o.token}</b>{o.doctor && o.doctor !== o.what ? ', ' : ''}</> : o.at ? <><b className="font-medium text-slate-800"><span data-words>{upFirst(dayWord(o.at))}</span>, {clock(o.at)}</b>{o.doctor ? ', ' : ''}</> : o.plan_on ? <><b className="font-medium text-slate-800" data-words>{upFirst(dayWord(o.plan_on))}</b>{o.doctor ? ', ' : ''}</> : null}{o.doctor && !(o.token && o.doctor === o.what) ? plain(o.doctor) : null}</span> : null}</span><span className="shrink-0 text-right text-xs text-slate-600"><span className="block">{stageLabel(o.stop, o.stage)}</span>{o.desk ? <span className="block text-tiny text-slate-500">{o.desk}</span> : null}</span><ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></Link></li>; })}</ul></div> : null}
+              {d.others.length > 0 && !all && (!bare || over) ? <div className="border-b border-line p-3"><p className="text-grid font-semibold">{over ? 'What happens next' : 'Also open for this patient'}</p><AlsoOpen rows={d.others.slice(0, 5)} person={pe?.id} /></div> : null}
               {d.log.length > 0 && !bare ? <div className="p-3"><p className="text-grid font-semibold">What happened before</p><ul className="mt-1.5 space-y-1.5 text-xs text-slate-700">{d.log.map((l, i) => { const Icon = lookOf(l.kind).icon; return <li key={`${l.at}${l.kind}${i}`} className="flex gap-2"><span className="w-[52px] shrink-0 text-slate-500" data-keep-words>{daysFrom(l.at) === 0 ? clock(l.at) : dayMonth(l.at)}</span><Icon className={cx('mt-0.5 h-3 w-3 shrink-0', l.tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /><span className="min-w-0"><LogText l={l} />{l.by ? <span className="text-slate-500" data-keep-words> {plain(l.by)}</span> : null}</span></li>; })}</ul></div> : null}
             </div>)}
         </>)}
@@ -131,7 +132,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
   const [picked, setPicked] = useState<Answer | null>(null); const [state, action] = useFormState<DoState, FormData>(saveCallHere, {}); const done = useRef(onSaved); done.current = onSaved;
   useEffect(() => { if (state.ok) done.current(); }, [state.ok]);
   const answers = answersFor(card); const has = (f: string) => picked?.fields?.includes(f as never) ?? false; const f = card.followup; const t = card.task;
-  const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? null; const big = 'flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-left text-head font-semibold hover:border-brand hover:bg-teal-50 xl:min-h-9 xl:text-grid';
+  const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? card.opinion?.consultant_id ?? null; const big = 'flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-left text-head font-semibold hover:border-brand hover:bg-teal-50 xl:min-h-9 xl:text-grid';
   return (
     <div className="border-b border-line p-3">
       <div className="flex items-center gap-2"><p className="text-grid font-semibold">{t.type_name}</p>{t.attempts ? <Chip tone="warn"><span data-keep-words>{t.attempts}</span> <span>tried</span></Chip> : null}{run ? <button type="button" onClick={onSkip} className={cx(btn('quiet'), 'ml-auto h-7 px-1.5 text-xs')}><SkipForward className="h-3.5 w-3.5" aria-hidden /><span>Skip</span></button> : null}</div>
@@ -146,7 +147,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
           <input type="hidden" hidden name="task_id" value={t.id} /><input type="hidden" hidden name="answer" value={picked.key} />
           <div className="flex items-center justify-between gap-2 rounded-md border border-brand bg-teal-50 pl-3 pr-1"><span className="py-2 text-head font-semibold text-teal-900">{picked.label}</span><button type="button" onClick={() => setPicked(null)} className={cx(btn('quiet'), 'h-7')}>Change</button></div>
           {has('tests') ? <fieldset><input type="hidden" hidden name="needs_tests" value="yes" /><legend className="text-grid font-semibold">Which tests?</legend>{card.tests?.map((x) => <label key={x.id} className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="tests" value={x.id} defaultChecked className="h-4 w-4 accent-teal-700" /><span data-keep-words>{x.name}</span></label>)}</fieldset> : null}
-          {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} from={card.lead?.wants_on ?? (t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null)} /> : null}
+          {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? card.opinion?.speciality_id ?? null} from={card.lead?.wants_on ?? (t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null)} /> : null}
           {has('on') && picked.day ? <DayPick label={picked.day.label} from={picked.day.from} /> : null}{has('at') ? <WhenPick /> : null}{has('reason') ? <ReasonPick reasons={card.reasons} /> : null}
           {has('report') ? <label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="have_report" value="yes" className="h-4 w-4 accent-teal-700" /><span>We have the report already</span></label> : null}
           <Note label={picked.note} /><Problem error={state.error} /><Save wide>{run ? 'Save, next patient' : 'Save'}</Save><p className="text-xs text-slate-600">{picked.after}</p>
@@ -161,16 +162,22 @@ export function InsurerSaid({ q }: { q: NonNullable<Card['insurance']> }) {
   return <><span data-keep-words>{q.payer}</span>: <span>{word}</span>{q.given ? <>, <b className="font-semibold" data-keep-words>{formatRupees(q.given)}</b></> : null}{gap > 0 ? <> <span>of</span> <span data-keep-words>{formatRupees(q.asked as number)}</span>. <span>The patient pays</span> <b className="font-semibold" data-keep-words>{formatRupees(gap)}</b></> : null}</>;
 }
 
+/** What our doctor advises, to be read out to the patient as it stands. */
+export function OpinionSaid({ o }: { o: NonNullable<Card['opinion']> }) {
+  return (<span className="block">{o.told_at ? <span className="block text-slate-600"><span>Told</span> <Day on={o.told_at} />{o.said ? <span data-keep-words>: {o.said}</span> : null}</span> : null}
+    <span className="block"><b className="font-semibold">{OPINION_ADVICE[o.advice ?? ''] ?? 'Opinion'}</b>, <span data-keep-words>{plain(o.doctor)}</span></span>{o.text ? <span className="mt-1 block whitespace-pre-line rounded-md bg-slate-50 px-2.5 py-2" data-keep-words>{o.text}</span> : null}</span>);
+}
+
 /** Why we call, in one or two lines. */
 function CallFacts({ card }: { card: Card }) {
-  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, task: t } = card; const out: React.ReactNode[] = [];
+  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, task: t } = card; const out: React.ReactNode[] = [];
   if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
   if (l?.wants_on) out.push(<b className="font-semibold text-teal-900"><Wish on={l.wants_on} part={l.wants_part} /></b>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
   if (f?.home) out.push(<span className="text-slate-600"><span>Went home</span> <Day on={f.home.on} />{f.home.op_on ? <>, <span>operation</span> <Day on={f.home.op_on} /></> : null}</span>);
   if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
-  if (q) out.push(<InsurerSaid q={q} />);
+  if (q) out.push(<InsurerSaid q={q} />); if (so) out.push(<OpinionSaid o={so} />);
   if (tests?.length) out.push(<span data-keep-words>{tests.map((x) => x.name).join(', ')}</span>);
   return out.length > 0 ? <div className="mt-1 space-y-0.5 text-grid leading-snug">{out.map((x, i) => <p key={i}>{x}</p>)}</div> : null;
 }

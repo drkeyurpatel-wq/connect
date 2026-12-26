@@ -38,7 +38,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
   if (error || !d) return <Failed />;
   const goal = (code: string, usual: number) => d.today.find((g) => g.code === code)?.target ?? usual; const lim = { call: goal('FIRST_CALL', 10), opd: goal('OPD_WAIT', 25), beds: goal('BEDS_TAKEN', 90) / 100, lost: goal('LOST', 30), ot: goal('THEATRE_LATE', 2) }; const today = d.today.filter((g) => !LIMITS.has(g.code));
   const watch = grouped(d.watch); const now = Date.parse(d.at); const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  const stations = STOPS.map((s) => ({ key: s.key, label: s.label, n: d.stops[s.key]?.n ?? 0, late: d.stops[s.key]?.late ?? 0, href: wall ? undefined : s.key === 'opd' ? '/opd?list=1' : s.href, loss: d.lost[s.key] ?? undefined, allow: ALLOW[s.key] }));
+  const stations = STOPS.map((s) => ({ key: s.key, label: s.label, n: d.stops?.[s.key]?.n ?? 0, late: d.stops?.[s.key]?.late ?? 0, href: wall ? undefined : s.key === 'opd' ? '/opd?list=1' : s.href, loss: d.lost?.[s.key] ?? undefined, allow: ALLOW[s.key] }));
   const short = d.beds.find((b) => b.stays + b.planned + b.usual > b.cap); const one = d.hospitals.length === 1 ? d.hospitals[0] : null;
 
   return (

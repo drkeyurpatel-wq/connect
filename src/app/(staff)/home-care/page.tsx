@@ -1,9 +1,11 @@
+import { Plus } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { Bar, Facts, Find, ListHead, Pager } from '@/components/hq/List';
 import { Seg } from '@/components/hq/Seg';
 import { PatientCell, Table } from '@/components/hq/Table';
-import { Panel } from '@/components/hq/ui';
+import { DayWords } from '@/components/hq/Room';
+import { btn, Panel } from '@/components/hq/ui';
 import { Failed } from '@/components/line/Slip';
 import { todayIST } from '@/lib/appointments';
 import { dayMonth, dayWord } from '@/lib/due';
@@ -35,7 +37,7 @@ export default async function HomeCarePage({ searchParams }: { searchParams: { s
 
   return (
     <div>
-      <ListHead title="Home care" note={<span>Asked for from the page of the patient or of the hospital stay.</span>} />
+      <ListHead title="Home care" note="Nurse, physiotherapy and dressings at the patient's home, after going home.">{['discharge.work', 'followup.work', 'stay.plan', 'admission.manage'].some((k) => permissions.has(k)) ? <Link href="/home-care/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Arrange care at home</span></Link> : null}</ListHead>
       <Facts items={[
         { label: 'Visits due', value: n.visits.toLocaleString('en-IN'), note: n.late > 0 ? <span className="font-semibold text-red-700"><span data-keep-words>{n.late}</span> <span>late</span></span> : 'today', href: at({ show: 'visits' }), on: show === 'visits' },
         { label: 'To accept', value: n.requested.toLocaleString('en-IN'), note: 'nobody has taken them yet', tone: n.requested > 0 ? 'warn' : undefined, href: at({ show: 'requested' }), on: show === 'requested' },
@@ -51,7 +53,7 @@ export default async function HomeCarePage({ searchParams }: { searchParams: { s
             <li key={v.id} className="grid items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[13rem_minmax(0,1fr)_7rem_minmax(0,24rem)]">
               <Link href={`/home-care/${v.request_id}`} className="hover:text-teal-800"><PatientCell name={v.person?.full_name ?? 'Patient'} h1={v.person?.health1_id ?? ''} /></Link>
               <span className="min-w-0"><span className="block font-medium">{v.request ? serviceText(v.request.services) : ''}</span><span className="block break-words text-xs text-slate-600" data-keep-words>{v.request?.address}</span></span>
-              <span className={v.visit_on < today ? 'font-semibold text-red-700' : ''}><span data-keep-words>{dayWord(v.visit_on)}</span><span className="block text-xs font-normal text-slate-500"><span>Visit</span> <span data-keep-words>{v.visit_no} / {v.request?.visits_planned ?? '–'}</span></span></span>
+              <span className={v.visit_on < today ? 'font-semibold text-red-700' : ''}><DayWords day={v.visit_on} /><span className="block text-xs font-normal text-slate-500"><span>Visit</span> <span data-keep-words>{v.visit_no} / {v.request?.visits_planned ?? '–'}</span></span></span>
               {work ? <VisitButtons id={v.id} /> : <span />}
             </li>))}</ul></Panel>)
       ) : (

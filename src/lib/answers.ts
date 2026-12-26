@@ -17,6 +17,8 @@ export type Card = {
   followup?: { id: string; kind: string; step: string; title: string; due_on: string; note: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; from_doctor: string | null; /** The stay this call belongs to. */ home?: { on: string; op_on: string | null } | null };
   case?: { id: string; procedure: string | null; doctor: string | null; consultant_id: string | null; advised_at: string; planned_on: string | null; decision: string | null; estimate_shared: boolean; open: boolean; needs_theatre?: boolean };
   insurance?: { id: string; payer: string | null; status: string; note: string | null; /** In paise, for desks that may see amounts. */ asked?: number | null; given?: number | null };
+  /** A second opinion that has to be told, or was told and the patient is thinking. */
+  opinion?: { id: string; ref: string; question: string; text: string | null; advice: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; told_at: string | null; said: string | null };
   tests?: CardTest[]; doctors?: Doctor[];
   ask?: { id: string; question: string; answer: string | null; from_desk: string | null; from_name: string; at: string };
   report?: { id: string; test: string; reported_at: string | null; critical: boolean; place: string | null; in_bed: boolean; doctor: string | null };
@@ -129,6 +131,17 @@ export function answersFor(card: Card): Answer[] {
       { key: 'fine', label: 'All fine', after: 'The next follow-up comes on its own day.' },
       { key: 'concern', label: 'Has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },
     ];
+    case 'SO_SHARE': case 'SO_ASK': {
+      const first = code === 'SO_SHARE'; const op = ['surgery_advised', 'agree'].includes(card.opinion?.advice ?? '');
+      return [
+        ...(first && card.opinion?.advice === 'no_action' ? [{ key: 'told', label: 'Told the patient', after: 'This is finished.' }] : []),
+        { key: 'book', label: first ? 'Told, book the visit' : 'Book the visit', after: 'The front desk will expect the patient.', fields: ['slot'] },
+        ...(op ? [{ key: 'operation', label: first ? 'Told, wants the operation here' : 'Wants the operation here', after: 'The counsellor explains the cost and fixes the day.', note: 'Which operation?' }] : []),
+        { key: 'later', label: first ? 'Told, will come later' : 'Will come later', after: 'We call again just before that day.', fields: ['on'], day: { label: 'Around which day?', from: 'tomorrow' } },
+        { key: 'thinking', label: first ? 'Told, still thinking' : 'Still thinking', after: 'We call again in 3 days.' },
+        { key: 'declined', label: first ? 'Told, does not want it' : 'Does not want it', after: 'It is closed, with the reason.', fields: ['reason'] },
+      ];
+    }
     case 'FOLLOWUP_UNREACHED': return [
       { key: 'fine', label: 'Reached, all fine', after: 'This is finished.' },
       { key: 'concern', label: 'Reached, has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },

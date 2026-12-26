@@ -1,65 +1,32 @@
-import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
+import { notFound } from 'next/navigation';
+import { AlsoOpen } from '@/components/hq/AlsoOpen';
+import { FindFirst } from '@/components/hq/FindFirst';
+import { RoomBack, RoomHead } from '@/components/hq/Room';
+import { SubHead } from '@/components/hq/Table';
+import { Panel, PanelHead } from '@/components/hq/ui';
+import { patientAside } from '@/lib/aside';
+import { getFilters } from '@/lib/filters';
 import { requireStaff } from '@/lib/staff';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 import { NewOpinionForm } from '../OpinionForms';
 
-type P = { id: string; full_name: string; health1_id: string; centre_id: string };
-type Found = { id: string; health1_id: string; full_name: string; mobile_masked: string | null; city: string | null };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** New second-opinion request: find the patient, then write their question. */
-export default async function NewOpinionPage({ searchParams }: { searchParams: { person?: string; q?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('opinion.manage');
-  const crm = createClient().schema('crm');
-  const personId = searchParams.person && uuid.test(searchParams.person) ? searchParams.person : null;
-  const q = (searchParams.q ?? '').trim().slice(0, 80);
-  let person = null as P | null; let found: Found[] = []; let doctors: { id: string; name: string }[] = []; let specs: { id: string; name: string }[] = [];
-  if (can && personId) {
-    const { data } = await crm.from('person').select('id, full_name, health1_id, centre_id').eq('id', personId).is('deleted_at', null).maybeSingle();
-    person = (data as P | null) ?? null;
-    if (person) {
-      const centre = role?.centre_id ?? person.centre_id;
-      const [d, s] = await Promise.all([
-        crm.from('consultant').select('id, full_name').eq('centre_id', centre).eq('active', true).is('deleted_at', null).order('full_name'),
-        crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
-      ]);
-      doctors = ((d.data ?? []) as { id: string; full_name: string }[]).map((x) => ({ id: x.id, name: x.full_name }));
-      specs = (s.data ?? []) as { id: string; name: string }[];
-    }
-  } else if (can && q.length >= 2) {
-    const { data } = await crm.rpc('person_search', { p_query: q, p_centre: null, p_from: null, p_to: null, p_limit: 20 });
-    found = (data ?? []) as Found[];
-    if (found.length) await crm.rpc('log_read', { p_table: 'person', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-  }
+/** A new request for a second opinion: the patient first, then the question. */
+export default async function NewOpinionPage({ searchParams }: { searchParams: { person?: string } }) {
+  const { role, permissions } = await requireStaff(); if (!permissions.has('opinion.manage')) notFound(); const id = searchParams.person && ID.test(searchParams.person) ? searchParams.person : null;
+  if (!id) return <div className="max-w-2xl"><SubHead back="Second opinions" backTo="/opinions" title="New second opinion" note="Type the mobile number: a patient we know appears at once." /><div className="mt-3"><FindFirst to="/opinions/new" add={permissions.has('person.edit') && permissions.has('contact.view') ? '/people/new?next=opinion' : null} /></div></div>;
+  const crm = createClient().schema('crm'); const { data } = await crm.from('person').select('id, full_name, health1_id, centre_id').eq('id', id).is('deleted_at', null).maybeSingle(); const pe = data as { id: string; full_name: string; health1_id: string; centre_id: string } | null; if (!pe) notFound(); const centre = role?.centre_id ?? getFilters().centre ?? pe.centre_id;
+  const [d, s, aside] = await Promise.all([crm.from('consultant').select('id, full_name, speciality_id').eq('centre_id', centre).eq('active', true).is('deleted_at', null).order('full_name').limit(500), crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(200), patientAside(pe.id, centre)]);
+  const doctors = ((d.data ?? []) as { id: string; full_name: string; speciality_id: string | null }[]).map((x) => ({ id: x.id, name: x.full_name, speciality_id: x.speciality_id })); const p = aside?.person ?? null; const open = aside?.open ?? [];
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/opinions" className="text-sm font-medium text-brand">‹ Second opinions</Link>
-      <h1 className="mt-2 page-title">New second-opinion request</h1>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot take second-opinion requests.</p> : person ? (
-        <section className="mt-4 card max-w-xl p-4">
-          <p className="mb-4 text-base">For <Link href={`/people/${person.id}`} className="font-semibold text-brand">{person.full_name}</Link> · {person.health1_id}</p>
-          <NewOpinionForm personId={person.id} centreId={role?.centre_id ?? person.centre_id} doctors={doctors} specialities={specs} />
-        </section>
-      ) : (
-        <section className="mt-4 card max-w-xl p-4">
-          <form className="flex gap-2">
-            <input name="q" defaultValue={q} autoFocus placeholder="Name, Health1 ID or mobile number" className="h-12 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base" />
-            <button type="submit" className="h-12 rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Find</button>
-          </form>
-          {q.length >= 2 ? (found.length === 0 ? <p className="mt-3 text-sm text-slate-600">Nobody found. <Link href="/people/new" className="font-medium text-brand">Register the patient</Link> first.</p> : (
-            <ul className="mt-3 divide-y divide-slate-100">
-              {found.map((p) => (
-                <li key={p.id}><Link href={`/opinions/new?person=${p.id}`} className="flex min-h-12 flex-wrap items-center gap-x-2 py-2">
-                  <span className="text-base font-semibold text-brand">{p.full_name}</span>
-                  <span className="text-sm text-slate-600">{p.health1_id}{p.mobile_masked ? ` · ${p.mobile_masked}` : ''}{p.city ? ` · ${p.city}` : ''}</span>
-                </Link></li>
-              ))}
-            </ul>
-          )) : <p className="mt-3 text-sm text-slate-600">Find the patient first. Someone new is registered under Patients.</p>}
-        </section>
-      )}
-    </StaffShell>
+    <div>
+      <RoomBack href={`/people/${pe.id}`} label="Patient" />
+      <RoomHead who={{ id: pe.id, name: pe.full_name, h1: pe.health1_id, age: p?.age ?? null, sex: p?.sex ?? null, language: p?.lang ?? null, mobile: p?.phones[0] ?? null }} chart={permissions.has('person.view')} here={p?.here} what="New second opinion" under={[p?.city]} stats={null} />
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <Panel><PanelHead title="The question" /><NewOpinionForm personId={pe.id} centreId={centre} doctors={doctors} specialities={(s.data ?? []) as { id: string; name: string }[]} /></Panel>
+        {open.length > 0 ? <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2"><AlsoOpen rows={open} person={pe.id} /></div></Panel> : null}
+      </div>
+    </div>
   );
 }

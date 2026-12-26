@@ -38,7 +38,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
   return <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>{children}</label>;
 }
 /** An amount in rupees. The number is checked again on the server. */
-export const Rupees = ({ label, value, need }: { label: string; value?: number | null; need?: boolean }) => <Field label={label}><span className="relative block"><span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-grid text-slate-500" aria-hidden>₹</span><input name="amount" required={need} inputMode="decimal" autoComplete="off" defaultValue={value ? String(value / 100) : ''} className={cx(field, 'pl-6 tabular-nums')} /></span></Field>;
+export const Rupees = ({ label, value, need, name = 'amount' }: { label: string; /** In paise. */ value?: number | null; need?: boolean; name?: string }) => <Field label={label}><span className="relative block"><span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-grid text-slate-500" aria-hidden>₹</span><input name={name} required={need} inputMode="decimal" autoComplete="off" defaultValue={value ? String(value / 100) : ''} className={cx(field, 'pl-6 tabular-nums')} /></span></Field>;
 
 type Saved = { error?: string; saved?: unknown; stamp?: unknown };
 /** A form that saves through its own server action, shows what went wrong, and lets the page read itself again when it is saved. */

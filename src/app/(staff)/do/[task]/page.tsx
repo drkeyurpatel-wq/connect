@@ -1,4 +1,4 @@
-import { InsurerSaid } from '@/components/hq/Side';
+import { InsurerSaid, OpinionSaid } from '@/components/hq/Side';
 import { redirect } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { SeeReport } from '@/components/line/SeeReport';
@@ -37,7 +37,7 @@ export default async function DoPage({ params, searchParams }: { params: { task:
   if (t.code === 'SURGERY_REDATE' && t.subject_type === 'ot_booking' && t.subject_id && t.status === 'open') redirect(`/ot/${t.subject_id}`);
   const isCall = (CALLS as readonly string[]).includes(t.code);
   const answers = answersFor(card);
-  const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? null;
+  const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? card.opinion?.consultant_id ?? null;
 
   return (
     <div>
@@ -69,7 +69,7 @@ export default async function DoPage({ params, searchParams }: { params: { task:
             ) : null}
           </div>
           <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            {answers.length > 0 ? <CallForm task={t.id} centre={t.centre_id} answers={answers} reasons={card.reasons} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} tests={card.tests ?? []}
+            {answers.length > 0 ? <CallForm task={t.id} centre={t.centre_id} answers={answers} reasons={card.reasons} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? card.opinion?.speciality_id ?? null} tests={card.tests ?? []}
               from={t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null} next={Boolean(next)} />
               : t.code === 'DESK_ASK' ? <NoteForm task={t.id} answer="reply" label="Your answer" button="Send the answer" />
               : card.report ? <SeeReport id={card.report.id} inBed={card.report.in_bed} home />
@@ -116,6 +116,7 @@ function Facts({ card }: { card: Card }) {
   if (c) lines.push(<><span className="block text-lg font-semibold" data-keep-words>{c.procedure ?? 'Admission'}</span>{c.doctor ? <span className="block"><span>Advised by</span> <span data-keep-words>{c.doctor}, {dayWord(c.advised_at)}</span></span> : null}
     {c.planned_on ? <span className="block"><span>Admission date</span> <span data-keep-words>{dayWord(c.planned_on)}</span></span> : null}{c.open ? <span className={`block ${c.estimate_shared ? 'text-slate-600' : 'font-semibold text-amber-800'}`}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span> : null}{t.code === 'PREOP_CALL' && c.needs_theatre === false ? <span className="block font-medium text-amber-800">No operation is planned. An empty stomach only if the doctor asked for it.</span> : null}</>);
   if (q) lines.push(<><span className="block text-lg"><InsurerSaid q={q} /></span>{q.note ? <span className="block text-slate-600" data-keep-words>{q.note}</span> : null}</>);
+  if (card.opinion) lines.push(<OpinionSaid o={card.opinion} />);
   if (tests && tests.length > 0) lines.push(<ul className="space-y-2">{tests.map((x) => <li key={x.id}><span className="block text-lg font-semibold" data-keep-words>{x.name}</span><span className="block text-slate-600"><span>{x.next_step ? NEXT_STEP[x.next_step] : x.place === 'outside' ? 'Said they would do it somewhere else' : 'Advised'}</span>{x.next_step ? null : <span data-keep-words> {dayWord(x.advised_at)}</span>}{x.doctor ? <span data-keep-words>, {x.doctor}</span> : null}</span>{x.doctor_note ? <span className="block" data-keep-words>{x.doctor_note}</span> : null}{x.fasting && !x.next_step ? <span className="block font-medium text-amber-800">Come with an empty stomach</span> : null}</li>)}</ul>);
   if (lines.length === 0) lines.push(<span className="block text-lg font-semibold" data-keep-words>{t.detail ?? t.title}</span>);
   return (
