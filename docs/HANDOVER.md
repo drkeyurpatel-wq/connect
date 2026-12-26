@@ -34,6 +34,8 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 - **Letters of Gujarati and Hindi.** The live database sorts by ICU rules: there `[[:alpha:]]` does not contain the vowel signs, on a plain Postgres copy it does. For words in their own letters write `U&'[^[:alpha:]\0900-\0963\0971-\097F\0A81-\0AE5\0AF9-\0AFF]+'` after `normalize(text, nfc)`, in JavaScript `[^\p{L}\p{M}]+` after `.normalize('NFC')`. Try such a function on the live project too.
 - Word lists (`speciality_word`, `topic_word`, `ad_word`) are looked up by equality of one, two or three words, or by `position` of a few hundred words; never scan them for every row of a report.
 - A person who has died: a trigger refuses new visits and skips new follow-ups in silence. A job that writes for many people must go on when one of them is refused.
+- `0220` follows every file that writes `my_tasks`, `alerts`, `pulse`, `centres_with`, `my_centres`, `my_stops`, `own_consultant_id`, `own_patient_ids` or `my_session`. `put_in` skips a function that has its marker: when a draft of the same file was tried on a copy, put the old functions back first, or the copy keeps the draft.
+- **Speed.** A small helper that is asked often (rights, own patients, who is signed in) is PL/pgSQL, not plain SQL: a plain SQL function gets its plan anew at every call, ten times the cost. In a query over many rows write `(select crm_private.current_staff_id())` or a materialized `with`, never the bare call: it runs once for every row. What an open screen asks again by itself (`pulse`, boards, "My day") has to stay under 30 ms at network size.
 - Names of colleagues come from `crm_private.staff_name(id)` or `staffNames()`; most roles may not read the staff table.
 - `crm_private.event_loops()` is only called for the event names in the WHEN list of its trigger. A new name does nothing there until the trigger knows it.
 - `crm.opd_visit.video`: a visit by video is not in the house. Whatever counts, shows or calls people in the house leaves it out (`and not v.video`).
@@ -44,7 +46,7 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 ## 3. The live database
 
 - Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
-- Migrations up to **`0219`** are applied. Next number: **0220**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- Migrations up to **`0220`** are applied. Next number: **0221**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
 - **The deployed code on `main` uses the same database**, so every migration has to work with it too until the merge.
 - **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
 - Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.
@@ -57,6 +59,7 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 - Two tests must never change whole tables of the copy at the same time: with the shifted clock Postgres does not notice that they block each other. Give a test a hospital of its own, or change only its own patients.
 - `tests/model.live.test.ts` runs only with a key for the language model. It has not been run with a real one yet.
 - Before every push: `npm run typecheck`, `npm run lint`, `node scripts/check-client-calls.mjs`, `TZ=UTC TEST_DB=… npx vitest run`, the three files in `supabase/tests`, `npm run build`. A migration is applied twice on a clean copy and must change nothing the second time.
+- After a change to anything an open screen asks again by itself: `scripts/many-at-once.mjs` (how: `docs/LOCAL_TEST_COPY.md`, "Everybody at once"). At pace 4 the answers have to stay under half a second.
 - Then open every screen as every role on a production build, computers at 1440 and phones at 360 pixels, and do the saves of the changed pages in a browser.
 
 ## 5. Files nothing uses any more (deleting needs the owner's word)

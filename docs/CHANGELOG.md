@@ -119,6 +119,13 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 - A video visit is no person in the house: no token on the wall, no place, no waiting time. The history says "Video visit", so that nobody takes it later for one in which the patient was examined.
 - A patient with a second opinion in the house can be checked in at the desk; the board showed "On video" for them and offered nothing. Somebody who comes in person instead of by video gets a token like everybody.
 
+**Everybody at once** (`0220`)
+- Tested for the first time: all 212 colleagues of the six practice hospitals at work at the same moment, each taking a real step every minute and a half, 18 screens on the wall, patients sending enquiries, on a computer with two processors like that of the live database.
+- Before: half of that computer was busy, and at double pace the app jammed: answers took up to 10 seconds. The numbers beside the menu, which every open screen asks for every minute, did most of it: they looked up who is asking once for every open task of the hospital.
+- Now a quarter is busy, 95 of 100 answers come within 0.05 seconds, at four times the pace within 0.2. It jams at about six times. Nobody waits for the step of somebody else, no deadlock.
+- On the live database the numbers beside the menu now take 12 thousandths of a second instead of 45. Every answer and every right of every sign-in was compared before and after: identical.
+- The test stays in the project (`scripts/many-at-once.mjs`), to be run again after every larger change.
+
 **A loyalty card knows its family** (`0218`)
 - A husband, wife or child who was registered after the card was given could not be put on it, was not told that the family has one, and could be sold a second card. The family of a card is now always that of the holder's record.
 
@@ -135,7 +142,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Languages**: about 6,000 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 862 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 868 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks; all colleagues of six hospitals at work at the same moment. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 

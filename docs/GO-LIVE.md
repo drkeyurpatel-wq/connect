@@ -7,6 +7,7 @@ Written 26 Dec 2026. What has to happen before staff use Health1 Connect for rea
   - `SUPABASE_SERVICE_ROLE_KEY`: without it a patient cannot open a document from the link. Everything else works.
   - `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`: only for long questions and for wording. Without them the rules-based parts work.
 - Supabase → Authentication: sign-up by e-mail off, protection against known passwords on.
+- Supabase → Settings → Compute: the database runs on the smallest paid size (1 GB of memory, processors shared with other customers). That is enough for the first hospital. **Before all six hospitals work with it, take "Large"** (8 GB, two processors of its own, about 110 US dollars a month in December 2026; the change stops the database for about two minutes, so do it at night). Watch it at Supabase → Observability: when the processor is above 60 % during the day, it is time. A paid change, so the owner decides.
 
 ## 2. Clear the demo data (needs the owner's OK)
 - Shilaj holds demo patients, wards, beds, chairs, doctors marked "(demo)" and seven demo logins (mobiles 90000 00090 to 96).

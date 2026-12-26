@@ -43,6 +43,29 @@ Uploads and downloads need a store beside the database. For tests a small stand-
 
 Testing with thousands of patients hides what happens on the first morning. Take a copy that has only the migrations and the lists, move the practice logins to a hospital with no wards, no doctors and no patients, and open every screen as every desk. Then add wards, beds, theatres, doctors and OPD hours to a second hospital, still without a patient, and do it again. Two screens did not open in December 2026 that worked everywhere else.
 
+## Everybody at once
+
+`scripts/many-at-once.mjs` lets all colleagues of the six hospitals work at the same moment and says how fast the answers come, how busy the database is and who waits for whom. It saves thousands of made-up steps, so it runs only on a database of this machine with "load" in its name.
+
+1. Throwaway copy: `create database h1load template h1`, then `psql -d h1load -f scripts/many-at-once.sql` (a sign-in for every colleague, a colleague for every doctor).
+2. Postgres on two processors with the memory setting of the live project: start it with `taskset -c 0,1` and `-c shared_buffers=320MB`.
+3. PostgREST (pool of 12) and the sign-in server (pool of 10, `GOTRUE_DB_MAX_IDLE_POOL_SIZE=10`, or every check opens a new connection) on that database, on the other processors.
+4. `LOAD_DB=… LOAD_API=… LOAD_AUTH=… LOAD_SECRET=<the secret of that PostgREST> node scripts/many-at-once.mjs 1 45`, then with pace 2, 4 and 6.
+5. Throw the copy away.
+
+Measured on 26 Dec 2026 with `0220` (Intel Xeon, 2.1 GHz, two processors), 212 people:
+
+| Pace | Saved steps a minute | 95 of 100 answers within | Busy, of 2 processors |
+| --- | --- | --- | --- |
+| 1 (a step every 90 seconds for everybody) | 139 | 44 ms | 0.5 |
+| 2 | 299 | 54 ms | 0.9 |
+| 4 | 523 | 205 ms | 1.7 |
+| 6 | jams | 5.5 s | 2.0 |
+
+Before `0220`: 1.1 processors at pace 1, jammed at pace 2.
+
+What it does not show: the processors of the live project are shared with other customers and may be slower, its memory is 1 GB, and the way between Vercel and the database is not in it.
+
 After a walk through the screens also read the log of the database for `WARNING` and for `ERROR` lines from the app.
 
 The SQL tests roll back at the end. They use words the live project's tool refuses, so never run them there.

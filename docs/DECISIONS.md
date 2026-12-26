@@ -522,3 +522,9 @@ It was built on the April prototype: its tables stand in the website's part of t
 **The family of a loyalty card**
 
 - It is the household of the holder's record at the moment somebody looks, not the one of the day the card was given.
+
+**Everybody at once: how much the database has to carry**
+
+- The measure is one step every 90 seconds for all 212 colleagues of six hospitals, with every screen open. That is more than a real morning. The app has to stay quick at four times that, because the live computer is smaller than the one of the test and nobody should wait on the busiest day.
+- The larger database computer (`docs/GO-LIVE.md`, part 1) is a paid change and waits for the owner. The first hospital does not need it.
+- Screens go on asking every 20, 30 or 60 seconds instead of being told by the database (Realtime): it is simpler, it survives a bad network, and it costs little now.
