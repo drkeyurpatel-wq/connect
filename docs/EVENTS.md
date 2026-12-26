@@ -234,7 +234,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `survey.sent` | A survey leaves | `survey_id`, `response_id` |
 | `feedback.received` | A score arrives | `response_id`, `score`, `tag_codes[]` |
 | `service_recovery.opened` | A score of 6 or lower | `case_id`, `response_id` |
-| `service_recovery.closed` | Closed with a note | `case_id` |
+| `service_recovery.closed` | An unhappy patient was called and it is settled, or the matter goes into the grievance register | `case_id`, `outcome` (`settled`, `grievance`, `declined`, `not_reached`), `grievance_id` when it went there |
 | `review.requested` | The Google review link is sent | `centre_id`, `consultant_id?` |
 | `outcome.recorded` | A day 90, 180 or 365 outcome score | `outcome_score_id`, `instrument_code` |
 | `recall.due` | A recall rule picks the person | `recall_item_id`, `rule_id` |
@@ -265,9 +265,9 @@ Every event has these fields. The payload tables below list only what is specifi
 | `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
 | `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
-| `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
+| `health_check.booked`, `health_check.confirmed`, `health_check.arrived`, `health_check.tests_done`, `health_check.reviewed`, `health_check.done`, `health_check.no_show`, `health_check.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
 | `health_check.moved` | A health check gets another day or time | `health_check_id`, `from`, `to` |
-| `consultant.launch.started`, `.step_done`, `.step_reopened`, `.done`, `.stopped` | New consultant launch | `consultant_launch_id`, `consultant_id`, `joining_on`, `step`, `note` |
+| `consultant.launch.started`, `consultant.launch.step_done`, `consultant.launch.step_reopened`, `consultant.launch.done`, `consultant.launch.stopped` | New consultant launch | `consultant_launch_id`, `consultant_id`, `joining_on`, `step`, `note` |
 | `home_care.requested`, `.accepted`, `.cancelled`, `.visit.done`, `.visit.missed`, `.done`, `.call.done` | Home care after going home | `home_care_request_id`, `services`, `visit_no`, `note` |
 | `visitor.pass.issued`, `visitor.pass.stopped` | A visitor or attendant pass is given or stopped | `visitor_pass_id`, `kind` |
 | `education.sent` | Leaflets or videos sent to a patient | `education_link_id`, `items`, `language` |
@@ -358,8 +358,6 @@ No event in this group carries a fee, commission or payout.
 | `home_care.visit.moved` / `home_care.visit.again` | A visit at home gets another day, or a missed one a new day | `home_care_request_id`, `visit_no`, `to` (`from` and `note` when moved) |
 | `home_care.visit.done` / `home_care.visit.missed` / `home_care.accepted` / `home_care.cancelled` | A visit at home, or the request itself, moves on | `home_care_request_id`, `visit_no`, `note` |
 | `home_care.done` / `home_care.call.done` | All visits are over, and then the call that asks how it went | `home_care_request_id`, `note` |
-| `health_check.confirmed` / `health_check.no_show` | The day before is confirmed, or nobody came | `health_check_id`, `by_system` when the night job found it |
-| `consultant.launch.done` / `consultant.launch.stopped` | Every step of a new doctor's launch is done, or it is stopped early | `consultant_launch_id`, `note` |
 
 Tests have one path for in-patients and OPD patients. Beside the names above there are `order.advised` (the doctor asks for a test at an OPD visit), `order.planned` (`planned_on`, or `outside`: true), `order.declined` (`reason_code`), `order.seen` (`next_step`: `fine`, `come_back`, `surgery`, `call_now`), `order.patient_told` and `order.cancelled`. `subject_type` is `order`, `subject_id` the row in `crm.care_order`.
 

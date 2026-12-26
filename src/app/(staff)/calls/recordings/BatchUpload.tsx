@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { DropBox } from '@/components/hq/SheetBox';
-import { btn, Chip, cx, Panel, PanelHead, TWO } from '@/components/hq/ui';
+import { btn, Chip, cx, Of, Panel, PanelHead, TWO } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/browser';
 import { attachRecording, matchRecordings, recordingSlot } from '../actions';
@@ -41,7 +41,7 @@ export function BatchUpload() {
           <div className="space-y-3 p-3">
             <DropBox key={round} many accept="audio/*,.mp3,.wav,.m4a,.ogg,.gsm" note="Up to 200 audio files, each up to 50 MB." onFiles={(f) => { setFiles(f); setProblem(''); }} chosen={files.length > 0 ? <>{some(files.length)} <span>{files.length === 1 ? 'file' : 'files'}</span></> : undefined} />
             {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-grid font-medium text-red-800">{problem}</p> : null}
-            <div className="flex flex-wrap items-center gap-3"><p className="min-w-0 flex-1 text-grid text-slate-600" aria-live="polite">{busy ? <><span>Sending</span> {some(at)} <span>of</span> {some(files.length)}</> : results.length > 0 ? <>{some(added)} <span>of</span> {some(results.length)} <span>added.</span></> : null}</p><button type="button" onClick={() => void send()} disabled={busy || files.length === 0} className={cx(btn('main', 'md'), 'max-sm:w-full max-lg:h-12')}>{busy ? 'Sending' : 'Send the recordings'}</button></div>
+            <div className="flex flex-wrap items-center gap-3"><p className="min-w-0 flex-1 text-grid text-slate-600" aria-live="polite">{busy ? <><span>Sending</span> <Of a={at} b={files.length} /></> : results.length > 0 ? <><Of a={added} b={results.length} /> <span>added.</span></> : null}</p><button type="button" onClick={() => void send()} disabled={busy || files.length === 0} className={cx(btn('main', 'md'), 'max-sm:w-full max-lg:h-12')}>{busy ? 'Sending' : 'Send the recordings'}</button></div>
           </div>
           {results.length > 0 ? <ul className="divide-y divide-line border-t border-line text-grid">{results.map((r) => <li key={r.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5"><span className="min-w-0 flex-1 basis-48 break-all font-medium" data-keep-words>{r.name}</span>{r.ok && r.callId ? <><Chip tone="good">Added</Chip><Link href={`/calls/${r.callId}`} className="font-medium text-teal-800 underline-offset-4 hover:underline">Open the call</Link></> : <span className="text-amber-900">{r.why}</span>}</li>)}</ul> : null}
         </Panel>

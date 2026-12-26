@@ -6,7 +6,7 @@ import { lookable, onlyDigits, type FoundPatient, type Look } from '@/lib/caller
 import { sexAge } from '@/lib/line';
 import { KIND } from '@/lib/work';
 import { Field, field } from './step-parts';
-import { btn, Chip, cx, Face } from './ui';
+import { btn, Chip, cx, Face, Of } from './ui';
 
 const NONE: Look = { rows: [], total: 0 };
 /** Known patients while the desk is typing: a name with age or town, a whole number, its last four digits, or a Health1 ID. */
@@ -46,7 +46,7 @@ export function FinderBox({ typed, onType, onPick, onNew, label = 'Mobile number
             {typed ? <button type="button" onClick={() => { onType(''); box.current?.focus(); }} aria-label="Clear the search" className="grid h-8 w-8 place-items-center rounded hover:bg-slate-100"><X className="h-4 w-4 text-slate-500" aria-hidden /></button> : null}</label>
           {onNew ? <button type="button" onClick={onNew} className={cx(btn(none ? 'main' : 'plain', 'md'), 'max-xl:h-12 xl:h-[42px]')}><UserRoundPlus className="h-4 w-4" aria-hidden /><span>{add}</span></button> : null}{more}
         </div>
-        <p className="mt-1.5 text-xs text-slate-600" role="status">{failed ? <span className="font-medium text-red-700">The patients could not be looked up. Try again.</span> : busy ? <span>Looking</span> : none ? <span>Nobody on record fits.</span> : onlyDigits(typed) && digits.length > 4 && digits.length < 10 ? <span>Type all 10 digits, or only the last 4.</span> : look && look.total > rows.length ? <><span data-keep-words>{rows.length}</span> <span>of</span> <span data-keep-words>{look.total.toLocaleString('en-IN')}</span>. <span>Add the age or the town to a name.</span></> : <span className="max-md:hidden">A name with the age or the town finds one faster. Enter takes the first one.</span>}</p>
+        <p className="mt-1.5 text-xs text-slate-600" role="status">{failed ? <span className="font-medium text-red-700">The patients could not be looked up. Try again.</span> : busy ? <span>Looking</span> : none ? <span>Nobody on record fits.</span> : onlyDigits(typed) && digits.length > 4 && digits.length < 10 ? <span>Type all 10 digits, or only the last 4.</span> : look && look.total > rows.length ? <><Of a={rows.length} b={look.total.toLocaleString('en-IN')} />. <span>Add the age or the town to a name.</span></> : <span className="max-md:hidden">A name with the age or the town finds one faster. Enter takes the first one.</span>}</p>
       </div>
       {rows.length > 0 ? <ul className="max-h-[22rem] divide-y divide-line overflow-y-auto border-t border-line">{rows.map((o, i) => <li key={o.person_id}><FoundRow o={o} on={mark === i} onPick={() => onPick(o)} /></li>)}</ul> : null}
     </div>

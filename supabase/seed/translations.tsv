@@ -388,13 +388,13 @@ nav.packages	Package prices	પેકેજ ભાવ	पैकेज दाम
 	Bill or receipt	બિલ અથવા રસીદ	बिल या रसीद
 	Letter or certificate	પત્ર અથવા પ્રમાણપત્ર	पत्र या प्रमाणपत्र
 	Stop the link	લિંક બંધ કરો	लिंक बंद करें
-nav.loyalty	Loyalty cards	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
-	Loyalty cards	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
-	Loyalty card	લૉયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+nav.loyalty	Loyalty cards	લોયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+	Loyalty cards	લોયલ્ટી કાર્ડ	लॉयल्टी कार्ड
+	Loyalty card	લોયલ્ટી કાર્ડ	लॉयल्टी कार्ड
 	Issue a card	કાર્ડ આપો	कार्ड जारी करें
-	Issue a loyalty card	લૉયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड जारी करें
+	Issue a loyalty card	લોયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड जारी करें
 	Issue the card	કાર્ડ આપો	कार्ड जारी करें
-	Give a loyalty card	લૉયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड दें
+	Give a loyalty card	લોયલ્ટી કાર્ડ આપો	लॉयल्टी कार्ड दें
 	Bill at the desk	કાઉન્ટર પર બિલ	काउंटर पर बिल
 	Bill for	બિલ શેના માટે	बिल किसके लिए
 	Work out what they pay	કેટલું ચૂકવવાનું તે ગણો	कितना देना है, गिनें
@@ -3755,7 +3755,7 @@ nav.opinions	Second opinions	બીજો અભિપ્રાય	दूसर�
 	This discharge has already started	રજાની પ્રક્રિયા પહેલેથી શરૂ થઈ છે	छुट्टी की प्रक्रिया पहले ही शुरू हो चुकी है
 	This discharge is not in progress	રજાની પ્રક્રિયા ચાલુ નથી	छुट्टी की प्रक्रिया चालू नहीं है
 	This escalation is not on your list	આ તમારી યાદીમાં નથી	यह आपकी सूची में नहीं है
-	This family already has a loyalty card. Renew or change it instead.	આ પરિવાર પાસે લૉયલ્ટી કાર્ડ છે જ. તેને રિન્યૂ કરો કે બદલો.	इस परिवार के पास लॉयल्टी कार्ड पहले से है। उसे रिन्यू करें या बदलें।
+	This family already has a loyalty card. Renew or change it instead.	આ પરિવાર પાસે લોયલ્ટી કાર્ડ છે જ. તેને રિન્યૂ કરો કે બદલો.	इस परिवार के पास लॉयल्टी कार्ड पहले से है। उसे रिन्यू करें या बदलें।
 	This follow-up has no outcome questions	આ ફોલો-અપમાં તબિયતના પ્રશ્નો નથી	इस फॉलो-अप में सेहत के सवाल नहीं हैं
 	This follow-up is already closed	આ ફોલો-અપ પહેલેથી બંધ છે	यह फॉलो-अप पहले से बंद है
 	This grievance is already resolved	આ ફરિયાદ પહેલેથી ઉકેલાઈ ગઈ છે	यह शिकायत पहले ही सुलझ चुकी है
@@ -4070,3 +4070,1696 @@ nav.opinions	Second opinions	બીજો અભિપ્રાય	दूसर�
 	Rheumatology	રૂમેટોલોજી (સાંધા)	रूमेटोलॉजी (जोड़)
 	# off consults	કન્સલ્ટમાં # છૂટ	कंसल्ट पर # छूट
 	* bed asked for, here for *	* બેડ માગ્યો, * થી અહીં છે	* बेड माँगा, * से यहाँ हैं
+	Nothing is picked.	કંઈ પસંદ કર્યું નથી.	कुछ चुना नहीं है।
+	Pick a hospital first.	પહેલાં હોસ્પિટલ પસંદ કરો.	पहले अस्पताल चुनें।
+	Booked. Tell the patient:	બુક થઈ ગયું. દર્દીને કહો:	बुक हो गया। मरीज़ को बताएँ:
+	Moved. Tell the patient:	સમય બદલાયો. દર્દીને કહો:	समय बदल गया। मरीज़ को बताएँ:
+	Cancelled.	રદ કર્યું.	रद्द किया गया।
+	Marked as did not come. The call centre calls the patient.	“આવ્યા નહીં” નોંધાયું. કૉલ સેન્ટર દર્દીને કૉલ કરશે.	“नहीं आए” लिखा गया। कॉल सेंटर मरीज़ को कॉल करेगा।
+	The way of this visit	આ મુલાકાતનો રસ્તો	इस विज़िट का रास्ता
+	Pick the doctor, the day and the time.	ડૉક્ટર, દિવસ અને સમય પસંદ કરો.	डॉक्टर, दिन और समय चुनें।
+	Open this screen from a lead or a patient.	આ સ્ક્રીન પૂછપરછ કે દર્દીમાંથી ખોલો.	यह स्क्रीन पूछताछ या मरीज़ से खोलें।
+	Pick the new day and time.	નવો દિવસ અને સમય પસંદ કરો.	नया दिन और समय चुनें।
+	Pick why it is cancelled.	કેમ રદ થયું તે પસંદ કરો.	क्यों रद्द हुआ, चुनें।
+	Appointment not found.	એપોઇન્ટમેન્ટ મળી નથી.	अपॉइंटमेंट नहीं मिला।
+	Kept for a patient	એક દર્દી માટે રાખેલો	एक मरीज़ के लिए रखा है
+	Pick what to do with the bed.	બેડનું શું કરવું તે પસંદ કરો.	बेड का क्या करना है, चुनें।
+	Patient not found.	દર્દી મળ્યા નથી.	मरीज़ नहीं मिले।
+	Pick the bed to move to.	જે બેડ પર ખસેડવાના છે તે પસંદ કરો.	जिस बेड पर ले जाना है, चुनें।
+	Pick the hospital first.	પહેલાં હોસ્પિટલ પસંદ કરો.	पहले अस्पताल चुनें।
+	Check the age.	ઉંમર તપાસો.	उम्र जाँचें।
+	Pick man or woman. The ward needs it.	પુરુષ કે સ્ત્રી પસંદ કરો. વોર્ડને તેની જરૂર છે.	पुरुष या महिला चुनें। वार्ड को इसकी ज़रूरत है।
+	Write the name of the patient.	દર્દીનું નામ લખો.	मरीज़ का नाम लिखें।
+	That mobile number does not look right. Enter all 10 digits.	આ મોબાઇલ નંબર બરાબર લાગતો નથી. પૂરા 10 આંકડા લખો.	यह मोबाइल नंबर सही नहीं लगता। पूरे 10 अंक लिखें।
+	Pick the day.	દિવસ પસંદ કરો.	दिन चुनें।
+	Day for going home, *	ઘરે જવાનો દિવસ, *	घर जाने का दिन, *
+	Want the same room	એ જ રૂમ જોઈએ છે	वही कमरा चाहते हैं
+	Have a bed kept	બેડ રાખેલો છે	बेड रखा है
+	Speed	ઝડપ	गति
+	Call not found.	કૉલ મળ્યો નથી.	कॉल नहीं मिला।
+	Camp not found.	કેમ્પ મળ્યો નથી.	कैंप नहीं मिला।
+	Write the person’s name.	વ્યક્તિનું નામ લખો.	व्यक्ति का नाम लिखें।
+	Readings must be numbers.	માપ આંકડામાં લખો.	माप अंकों में लिखें।
+	Fix the admission date	દાખલ થવાની તારીખ નક્કી કરો	भर्ती की तारीख तय करें
+	Only write down what was said	ફક્ત શું કહ્યું તે લખો	सिर्फ़ जो कहा गया वह लिखें
+	Every desk then gets its part of the papers.	પછી દરેક ડેસ્કને તેના ભાગના કાગળ મળે છે.	फिर हर डेस्क को उसके हिस्से के काग़ज़ मिलते हैं।
+	We keep calling.	આપણે કૉલ કરતા રહીશું.	हम कॉल करते रहेंगे।
+	We stop calling. The reason goes to the report.	આપણે કૉલ બંધ કરીશું. કારણ રિપોર્ટમાં જશે.	हम कॉल बंद करेंगे। कारण रिपोर्ट में जाएगा।
+	Say what was advised and how urgent it is.	શું સલાહ આપી અને કેટલું તાત્કાલિક છે તે લખો.	क्या सलाह दी गई और कितना ज़रूरी है, लिखें।
+	Line #: give a name and an amount in rupees.	લાઇન #: નામ અને રૂપિયામાં રકમ લખો.	लाइन #: नाम और रुपये में रक़म लिखें।
+	Add at least one line to the estimate.	અંદાજમાં ઓછામાં ઓછી એક લાઇન ઉમેરો.	अनुमान में कम से कम एक लाइन जोड़ें।
+	Pick a staff member.	સ્ટાફમાંથી કોઈને પસંદ કરો.	स्टाफ़ में से किसी को चुनें।
+	Give the discount in rupees.	ડિસ્કાઉન્ટ રૂપિયામાં લખો.	छूट रुपये में लिखें।
+	Write why the discount is asked for.	ડિસ્કાઉન્ટ કેમ માંગ્યું છે તે લખો.	छूट क्यों माँगी गई है, लिखें।
+	Request not found.	વિનંતી મળી નથી.	अनुरोध नहीं मिला।
+	The approved amount must be in rupees.	મંજૂર રકમ રૂપિયામાં લખો.	मंज़ूर रक़म रुपये में लिखें।
+	Pick what the patient or family said.	દર્દી કે પરિવારે શું કહ્યું તે પસંદ કરો.	मरीज़ या परिवार ने क्या कहा, चुनें।
+	Pick the admission date.	દાખલ થવાની તારીખ પસંદ કરો.	भर्ती की तारीख चुनें।
+	Pick why they are not going ahead.	તેઓ કેમ આગળ વધતા નથી તે પસંદ કરો.	वे आगे क्यों नहीं बढ़ रहे, चुनें।
+	Write what was said.	શું કહ્યું તે લખો.	क्या कहा गया, लिखें।
+	Pick what happened with this item.	આ કામમાં શું થયું તે પસંદ કરો.	इस काम में क्या हुआ, चुनें।
+	This tick was not complete.	આ ટિક પૂરી ન હતી.	यह टिक पूरा नहीं था।
+	A reason is needed.	કારણ જરૂરી છે.	कारण ज़रूरी है।
+	Sign in to send the ticks saved on this phone.	આ ફોનમાં સાચવેલી ટિક મોકલવા સાઇન ઇન કરો.	इस फ़ोन में सहेजे टिक भेजने के लिए साइन इन करें।
+	This tick was made by someone else on this phone. It will be sent when they sign in.	આ ટિક આ ફોન પર બીજા કોઈએ કરી હતી. તેઓ સાઇન ઇન કરશે ત્યારે મોકલાશે.	यह टिक इस फ़ोन पर किसी और ने किया था। उनके साइन इन करने पर भेजा जाएगा।
+	The server could not be reached.	સર્વર સુધી પહોંચી શકાયું નહીં.	सर्वर तक नहीं पहुँच सके।
+	Someone changed this item after you did, so their change stands.	તમારા પછી બીજા કોઈએ આ બદલ્યું, તેથી તેમનો ફેરફાર રહેશે.	आपके बाद किसी और ने इसे बदला, इसलिए उनका बदलाव रहेगा।
+	Take line # away	લાઇન # કાઢી નાખો	लाइन # हटाएँ
+	Not done	થયું નથી	नहीं हुआ
+	Pick the insurer or scheme and the kind of request.	વીમા કંપની કે યોજના અને વિનંતીનો પ્રકાર પસંદ કરો.	बीमा कंपनी या योजना और अनुरोध का प्रकार चुनें।
+	Open the request again and retry.	વિનંતી ફરી ખોલો અને ફરી પ્રયત્ન કરો.	अनुरोध फिर से खोलें और दोबारा कोशिश करें।
+	Told to staff	સ્ટાફને કહ્યું	स्टाफ़ को बताया
+	From a patient request	દર્દીની વિનંતીમાંથી	मरीज़ के अनुरोध से
+	Session #	સેશન #	सेशन #
+	The course	આ કોર્સ	यह कोर्स
+	Write what is given, and pick the chair and the time.	શું અપાય છે તે લખો, અને ખુરશી અને સમય પસંદ કરો.	क्या दिया जा रहा है लिखें, और कुर्सी और समय चुनें।
+	Say how many days apart the sessions are.	સેશન કેટલા દિવસના અંતરે છે તે લખો.	सेशन कितने दिन के अंतर पर हैं, लिखें।
+	Pick the chair and the time.	ખુરશી અને સમય પસંદ કરો.	कुर्सी और समय चुनें।
+	Something was missing. Refresh and try again.	કંઈક ખૂટતું હતું. પેજ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	कुछ छूट गया था। पेज फिर से खोलें और दोबारा कोशिश करें।
+	Pick the kind of test, write which one, and pick how soon.	તપાસનો પ્રકાર પસંદ કરો, કઈ તપાસ તે લખો અને કેટલી જલ્દી તે પસંદ કરો.	जाँच का प्रकार चुनें, कौन सी जाँच लिखें और कितनी जल्दी, चुनें।
+	Test not found.	તપાસ મળી નથી.	जाँच नहीं मिली।
+	Pick what the patient will do about the test.	દર્દી તપાસનું શું કરશે તે પસંદ કરો.	मरीज़ जाँच का क्या करेगा, चुनें।
+	The doctor spoke to the patient	ડૉક્ટરે દર્દી સાથે વાત કરી	डॉक्टर ने मरीज़ से बात की
+	Comes back to the doctor	ડૉક્ટર પાસે ફરી આવશે	डॉक्टर के पास फिर आएँगे
+	Pick the kind of discharge.	રજાનો પ્રકાર પસંદ કરો.	छुट्टी का प्रकार चुनें।
+	Step not found.	પગલું મળ્યું નથી.	कदम नहीं मिला।
+	Write why this step is not needed.	આ પગલાની જરૂર કેમ નથી તે લખો.	इस कदम की ज़रूरत क्यों नहीं, लिखें।
+	Discharge not found.	રજા મળી નથી.	छुट्टी नहीं मिली।
+	Tick the tests you spoke about.	જે તપાસ વિશે વાત થઈ તે ટિક કરો.	जिन जाँचों पर बात हुई, उन्हें टिक करें।
+	Pick what is next for the patient.	દર્દી માટે હવે શું તે પસંદ કરો.	मरीज़ के लिए अब क्या, चुनें।
+	The plan after going home	ઘરે ગયા પછીનો પ્લાન	घर जाने के बाद का प्लान
+	Pick what happened.	શું થયું તે પસંદ કરો.	क्या हुआ, चुनें।
+	Follow-up not found.	ફોલો-અપ મળ્યું નથી.	फॉलो-अप नहीं मिला।
+	Open the follow-up again and retry.	ફોલો-અપ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	फॉलो-अप फिर से खोलें और दोबारा कोशिश करें।
+	Open the grievance again and retry.	ફરિયાદ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	शिकायत फिर से खोलें और दोबारा कोशिश करें।
+	Acknowledged.	નોંધ લીધી.	ध्यान में ली।
+	Given to them.	તેમને સોંપ્યું.	उन्हें सौंपा गया।
+	Resolved.	ઉકેલાઈ ગઈ.	सुलझ गई।
+	Closed.	બંધ થઈ.	बंद हुई।
+	Opened again.	ફરી ખોલી.	फिर से खोली गई।
+	Who complains? Find the patient, or write the name.	કોણ ફરિયાદ કરે છે? દર્દી શોધો, અથવા નામ લખો.	कौन शिकायत कर रहा है? मरीज़ खोजें, या नाम लिखें।
+	Write the name of the person who complains.	ફરિયાદ કરનારનું નામ લખો.	शिकायत करने वाले का नाम लिखें।
+	Not a patient	દર્દી નથી	मरीज़ नहीं हैं
+	Family of a patient	દર્દીના પરિવારમાંથી	मरीज़ के परिवार से
+	How far the health check is	હેલ્થ ચેક-અપ ક્યાં સુધી પહોંચ્યું	हेल्थ चेक-अप कहाँ तक पहुँचा
+	Pick the plan, the day and the time.	પ્લાન, દિવસ અને સમય પસંદ કરો.	प्लान, दिन और समय चुनें।
+	Refresh and try again.	પેજ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	पेज फिर से खोलें और दोबारा कोशिश करें।
+	Write the address (at least 5 letters), the start day and the number of visits.	સરનામું (ઓછામાં ઓછા 5 અક્ષર), શરૂ થવાનો દિવસ અને મુલાકાતોની સંખ્યા લખો.	पता (कम से कम 5 अक्षर), शुरू होने का दिन और विज़िट की संख्या लिखें।
+	Pick at least one kind of care.	ઓછામાં ઓછી એક પ્રકારની સંભાળ પસંદ કરો.	कम से कम एक तरह की देखभाल चुनें।
+	Somebody	કોઈક	कोई
+	Type a message first.	પહેલાં મેસેજ લખો.	पहले मैसेज लिखें।
+	Pick a template from the list.	યાદીમાંથી ટેમ્પ્લેટ પસંદ કરો.	सूची से टेम्पलेट चुनें।
+	Chat not found.	ચેટ મળી નથી.	चैट नहीं मिली।
+	Enter a name, a mobile number and the message.	નામ, મોબાઇલ નંબર અને મેસેજ લખો.	नाम, मोबाइल नंबर और मैसेज लिखें।
+	Practice message received. Open WhatsApp in the menu to see it.	પ્રેક્ટિસ મેસેજ મળ્યો. જોવા માટે મેનૂમાં WhatsApp ખોલો.	अभ्यास का मैसेज मिला। देखने के लिए मेनू में WhatsApp खोलें।
+	It is in WhatsApp now.	હવે તે WhatsApp માં છે.	अब वह WhatsApp में है।
+	Write the plan for today and enter the expected discharge date.	આજનો પ્લાન લખો અને રજાની અંદાજિત તારીખ નાખો.	आज का प्लान लिखें और छुट्टी की अनुमानित तारीख डालें।
+	Pick a flag.	શું જણાવવું તે પસંદ કરો.	क्या बताना है, चुनें।
+	Pick what is needed.	શું જોઈએ છે તે પસંદ કરો.	क्या चाहिए, चुनें।
+	Give all five ratings.	પાંચેય રેટિંગ આપો.	पाँचों रेटिंग दें।
+	Pick what the complaint is about and write what it is.	ફરિયાદ શેની છે તે પસંદ કરો અને લખો.	शिकायत किस बारे में है, चुनें और लिखें।
+	Write what was done before closing the complaint.	ફરિયાદ બંધ કરતાં પહેલાં શું કર્યું તે લખો.	शिकायत बंद करने से पहले लिखें कि क्या किया गया।
+	Pick the speciality and write why the opinion is needed.	સ્પેશિયાલિટી પસંદ કરો અને અભિપ્રાય કેમ જોઈએ છે તે લખો.	स्पेशियलिटी चुनें और राय क्यों चाहिए, लिखें।
+	Write the opinion, or why it is no longer needed.	અભિપ્રાય લખો, અથવા હવે તેની જરૂર કેમ નથી તે લખો.	राय लिखें, या लिखें कि अब उसकी ज़रूरत क्यों नहीं।
+	Open the patient again and retry.	દર્દીને ફરી ખોલો અને ફરી પ્રયત્ન કરો.	मरीज़ को फिर से खोलें और दोबारा कोशिश करें।
+	This round was not complete.	આ રાઉન્ડ પૂરો ન હતો.	यह राउंड पूरा नहीं था।
+	Sign in to send the rounds saved on this phone.	આ ફોનમાં સાચવેલા રાઉન્ડ મોકલવા સાઇન ઇન કરો.	इस फ़ोन में सहेजे राउंड भेजने के लिए साइन इन करें।
+	This round was taken by someone else on this phone. It will be sent when they sign in.	આ રાઉન્ડ આ ફોન પર બીજા કોઈએ લીધો હતો. તેઓ સાઇન ઇન કરશે ત્યારે મોકલાશે.	यह राउंड इस फ़ोन पर किसी और ने लिया था। उनके साइन इन करने पर भेजा जाएगा।
+	Write the name, how they are related and a 10-digit mobile number.	નામ, દર્દી સાથેનો સંબંધ અને 10 આંકડાનો મોબાઇલ નંબર લખો.	नाम, मरीज़ से रिश्ता और 10 अंकों का मोबाइल नंबर लिखें।
+	* will get the updates.	* ને અપડેટ મળશે.	* को अपडेट मिलेंगे।
+	Stopped.	બંધ કર્યું.	बंद किया गया।
+	Pick the kind of update and write it in a sentence.	અપડેટનો પ્રકાર પસંદ કરો અને એક વાક્યમાં લખો.	अपडेट का प्रकार चुनें और एक वाक्य में लिखें।
+	Day # of #	#2 માંથી દિવસ #1	#2 में से दिन #1
+	Day #	દિવસ #	दिन #
+	The way of this enquiry	આ પૂછપરછનો રસ્તો	इस पूछताछ का रास्ता
+	Pick the doctor and the time of the visit.	ડૉક્ટર અને મુલાકાતનો સમય પસંદ કરો.	डॉक्टर और विज़िट का समय चुनें।
+	Pick when to call again.	ફરી ક્યારે કૉલ કરવો તે પસંદ કરો.	दोबारा कब कॉल करना है, चुनें।
+	Pick why the patient does not want to come.	દર્દી કેમ આવવા નથી માંગતા તે પસંદ કરો.	मरीज़ क्यों नहीं आना चाहते, चुनें।
+	Say in how many minutes the patient will be here.	દર્દી કેટલી મિનિટમાં અહીં પહોંચશે તે લખો.	मरीज़ कितने मिनट में यहाँ पहुँचेंगे, लिखें।
+	Pick how the patient reached us.	દર્દી આપણા સુધી કેવી રીતે પહોંચ્યા તે પસંદ કરો.	मरीज़ हम तक कैसे पहुँचे, चुनें।
+	Pick what to do with the enquiry.	પૂછપરછનું શું કરવું તે પસંદ કરો.	पूछताछ का क्या करना है, चुनें।
+	Pick why.	કારણ પસંદ કરો.	कारण चुनें।
+	Pick who takes the enquiry.	પૂછપરછ કોણ સંભાળશે તે પસંદ કરો.	पूछताछ कौन सँभालेगा, चुनें।
+	Pick who should own this lead.	આ પૂછપરછ કોની રહેશે તે પસંદ કરો.	यह पूछताछ किसकी रहेगी, चुनें।
+	Owner changed.	હવે બીજા સાથી સંભાળશે.	अब दूसरे साथी सँभालेंगे।
+	Pick a tier.	કાર્ડનો પ્રકાર પસંદ કરો.	कार्ड का प्रकार चुनें।
+	Enter the fee in rupees, for example 2,999.	ફી રૂપિયામાં લખો, જેમ કે 2,999.	फ़ीस रुपये में लिखें, जैसे 2,999।
+	Card not found.	કાર્ડ મળ્યું નથી.	कार्ड नहीं मिला।
+	Enter the bill amount in rupees.	બિલની રકમ રૂપિયામાં લખો.	बिल की रक़म रुपये में लिखें।
+	Points must be a whole number.	પોઇન્ટ પૂરા આંકડામાં લખો.	पॉइंट पूरी संख्या में लिखें।
+	Enter the amount in rupees, for example 2,999.	રકમ રૂપિયામાં લખો, જેમ કે 2,999.	रक़म रुपये में लिखें, जैसे 2,999।
+	Pick the family member.	પરિવારના સભ્ય પસંદ કરો.	परिवार के सदस्य चुनें।
+	Enter whole points, with a minus sign to take away.	પૂરા પોઇન્ટ લખો, ઘટાડવા માટે આગળ માઇનસ મૂકો.	पूरे पॉइंट लिखें, घटाने के लिए आगे माइनस लगाएँ।
+	Unknown step.	આ પગલું ઓળખાયું નથી.	यह कदम पहचाना नहीं गया।
+	Saved. The patient pays # and earns # points.	સાચવ્યું. દર્દી #1 ચૂકવશે અને #2 પોઇન્ટ મેળવશે.	सहेजा गया। मरीज़ #1 चुकाएँगे और #2 पॉइंट पाएँगे।
+	Saved. The patient pays # and earns # points. The card has moved up to *.	સાચવ્યું. દર્દી #1 ચૂકવશે અને #2 પોઇન્ટ મેળવશે. કાર્ડ હવે * થઈ ગયું છે.	सहेजा गया। मरीज़ #1 चुकाएँगे और #2 पॉइंट पाएँगे। कार्ड अब * हो गया है।
+	# on the card	કાર્ડમાં #	कार्ड में #
+	Visit not found.	મુલાકાત મળી નથી.	विज़िट नहीं मिली।
+	Something is not filled in. Check the parts you ticked.	કંઈક ભરવાનું રહી ગયું છે. તમે ટિક કરેલા ભાગ તપાસો.	कुछ भरना रह गया है। आपने जो हिस्से टिक किए हैं, उन्हें देखें।
+	Pick what the patient will do about the visit.	દર્દી મુલાકાતનું શું કરશે તે પસંદ કરો.	मरीज़ विज़िट का क्या करेगा, चुनें।
+	Write the patient’s question in a sentence or two.	દર્દીનો પ્રશ્ન એક-બે વાક્યમાં લખો.	मरीज़ का सवाल एक-दो वाक्यों में लिखें।
+	Pick the theatre, the day, the start time and how long it takes.	થિયેટર, દિવસ, શરૂ થવાનો સમય અને કેટલો સમય લાગશે તે પસંદ કરો.	थिएटर, दिन, शुरू होने का समय और कितना समय लगेगा, चुनें।
+	Operation not found.	ઓપરેશન મળ્યું નથી.	ऑपरेशन नहीं मिला।
+	Pick why the case is cancelled.	ઓપરેશન કેમ રદ થયું તે પસંદ કરો.	ऑपरेशन क्यों रद्द हुआ, चुनें।
+	The document could not be opened	કાગળ ખૂલી શક્યો નહીં	काग़ज़ नहीं खुल सका
+	Take it off	કાઢી નાખો	हटाएँ
+	Save the changes	ફેરફાર સાચવો	बदलाव सहेजें
+	Done.	થઈ ગયું.	हो गया।
+	Date of birth cannot be in the future.	જન્મ તારીખ ભવિષ્યની ન હોઈ શકે.	जन्म तारीख भविष्य की नहीं हो सकती।
+	Write a short reason for the merge.	રેકોર્ડ ભેગા કરવાનું ટૂંકું કારણ લખો.	रिकॉर्ड जोड़ने का छोटा कारण लिखें।
+	Something went wrong. Refresh the page and try again.	કંઈક ખોટું થયું. પેજ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	कुछ गड़बड़ हुई। पेज फिर से खोलें और दोबारा कोशिश करें।
+	Enter the patient’s name.	દર્દીનું નામ લખો.	मरीज़ का नाम लिखें।
+	Pick the date of birth from the calendar.	કૅલેન્ડરમાંથી જન્મ તારીખ પસંદ કરો.	कैलेंडर से जन्म तारीख चुनें।
+	Enter a 10-digit mobile number.	10 આંકડાનો મોબાઇલ નંબર લખો.	10 अंकों का मोबाइल नंबर लिखें।
+	Mobile number changed.	મોબાઇલ નંબર બદલાયો.	मोबाइल नंबर बदल गया।
+	Pick yes or no.	હા કે ના પસંદ કરો.	हाँ या नहीं चुनें।
+	The two records are apart again.	બંને રેકોર્ડ ફરી અલગ થઈ ગયા.	दोनों रिकॉर्ड फिर अलग हो गए।
+	Pick the desk and write what you want to know.	ડેસ્ક પસંદ કરો અને શું જાણવું છે તે લખો.	डेस्क चुनें और क्या जानना है, लिखें।
+	Enter all 10 digits of the mobile number.	મોબાઇલ નંબરના પૂરા 10 આંકડા લખો.	मोबाइल नंबर के पूरे 10 अंक लिखें।
+	This document cannot be added. Your role may not allow it at this centre.	આ કાગળ ઉમેરી શકાતો નથી. આ સેન્ટર પર તમારી ભૂમિકામાં આ કામ ન હોઈ શકે.	यह काग़ज़ नहीं जोड़ा जा सकता। हो सकता है इस सेंटर पर आपकी भूमिका में यह काम न हो।
+	Open the page again and try once more.	પેજ ફરી ખોલો અને ફરી પ્રયત્ન કરો.	पेज फिर से खोलें और दोबारा कोशिश करें।
+	Tick at least one leaflet or video.	ઓછામાં ઓછી એક પત્રિકા કે વીડિયો ટિક કરો.	कम से कम एक पर्चा या वीडियो टिक करें।
+	Up to 10 at a time.	એક વખતે વધુમાં વધુ 10.	एक बार में ज़्यादा से ज़्यादा 10।
+	Pick a person.	વ્યક્તિ પસંદ કરો.	व्यक्ति चुनें।
+	Something went wrong. Open the list again.	કંઈક ખોટું થયું. યાદી ફરી ખોલો.	कुछ गड़बड़ हुई। सूची फिर से खोलें।
+	Kept on this phone.	આ ફોનમાં રાખ્યું છે.	इस फ़ोन में रखा है।
+	No ward	વોર્ડ નથી	वार्ड नहीं
+	Pick a score from 0 to 10.	0 થી 10 માં સ્કોર પસંદ કરો.	0 से 10 में स्कोर चुनें।
+	What does the patient think of us?	દર્દીને આપણા વિશે શું લાગે છે?	मरीज़ हमारे बारे में क्या सोचते हैं?
+	After 30 days	30 દિવસ પછી	30 दिन बाद
+	unhappy patients	નાખુશ દર્દી	नाख़ुश मरीज़
+	Write the visitor’s name.	મુલાકાતીનું નામ લખો.	मिलने वाले का नाम लिखें।
+	The steps could not be loaded. Try again.	પગલાં ખૂલ્યાં નહીં. ફરી પ્રયત્ન કરો.	कदम नहीं खुले। दोबारा कोशिश करें।
+	# done	# થયાં	# हो गए
+	# done, # could not be done: *	#1 થયાં, #2 થઈ શક્યાં નહીં: *	#1 हो गए, #2 नहीं हो सके: *
+	Pick one hospital at the top first. An agent is switched on or off for a hospital.	પહેલાં ઉપર એક હોસ્પિટલ પસંદ કરો. એજન્ટ દરેક હોસ્પિટલ માટે અલગ ચાલુ કે બંધ થાય છે.	पहले ऊपर एक अस्पताल चुनें। एजेंट हर अस्पताल के लिए अलग चालू या बंद होता है।
+	coming in	આવશે	आने वाले
+	going home	ઘરે જશે	घर जाने वाले
+	# in bed now stay, # booked, about # come on top as usual	હાલના # રહેશે, # બુક છે, આશરે # બીજા આવે છે	अभी के # रहेंगे, # बुक हैं, क़रीब # और आते हैं
+	The day could not be loaded. Try again.	આ દિવસ ખૂલ્યો નહીં. ફરી પ્રયત્ન કરો.	यह दिन नहीं खुला। दोबारा कोशिश करें।
+	This and the # after it	આ અને તેના પછીનાં #	यह और इसके बाद के #
+	For women	સ્ત્રીઓ માટે	महिलाओं के लिए
+	For men	પુરુષો માટે	पुरुषों के लिए
+	The theatre day could not be loaded. Try again.	થિયેટરનો આ દિવસ ખૂલ્યો નહીં. ફરી પ્રયત્ન કરો.	थिएटर का यह दिन नहीं खुला। दोबारा कोशिश करें।
+	Has a date, no theatre yet	તારીખ છે, થિયેટર હજુ નથી	तारीख है, थिएटर अभी नहीं
+	In a bed	બેડ પર છે	बेड पर हैं
+	Save, call again	સાચવો, ફરી કૉલ કરો	सहेजें, फिर कॉल करें
+	Save and close	સાચવો અને બંધ કરો	सहेजें और बंद करें
+	Save, to the call list	સાચવો, કૉલ યાદીમાં મૂકો	सहेजें, कॉल सूची में डालें
+	Will be called again	ફરી કૉલ થશે	फिर कॉल होगा
+	On the call list	કૉલ યાદીમાં છે	कॉल सूची में है
+	The hospital expects the patient	હોસ્પિટલ દર્દીની રાહ જુએ છે	अस्पताल मरीज़ का इंतज़ार कर रहा है
+	Who is calling? Find the patient or add a new one.	કોણ કૉલ કરે છે? દર્દી શોધો અથવા નવા ઉમેરો.	कौन कॉल कर रहा है? मरीज़ खोजें या नया जोड़ें।
+	Pick a doctor and a time, or pick another answer.	ડૉક્ટર અને સમય પસંદ કરો, અથવા બીજો જવાબ પસંદ કરો.	डॉक्टर और समय चुनें, या दूसरा जवाब चुनें।
+	Write what the patient needs. The doctor and the next desk read it.	દર્દીને શું જોઈએ છે તે લખો. ડૉક્ટર અને પછીનું ડેસ્ક તે વાંચે છે.	मरीज़ को क्या चाहिए, लिखें। डॉक्टर और अगला डेस्क इसे पढ़ते हैं।
+	The way of this operation	આ ઓપરેશનનો રસ્તો	इस ऑपरेशन का रास्ता
+	comparing with another hospital	બીજી હોસ્પિટલ સાથે સરખાવે છે	दूसरे अस्पताल से तुलना कर रहे हैं
+	agreed to a date	તારીખ માટે હા પાડી	तारीख के लिए हाँ कही
+	not here yet	હજુ આવ્યા નથી	अभी नहीं आए
+	Waiting to go out	મોકલવાના બાકી	भेजने बाकी
+	Delivered	પહોંચ્યો	पहुँचा
+	Read	વાંચ્યો	पढ़ा
+	Not delivered	પહોંચ્યો નહીં	नहीं पहुँचा
+	Planned admissions	નક્કી થયેલા દાખલા	तय भर्तियाँ
+	# enquiries open	# પૂછપરછ ચાલુ	# पूछताछ चालू
+	# patients in OPD	ઓપીડીમાં # દર્દી	ओपीडी में # मरीज़
+	# being cleaned	# ની સફાઈ ચાલુ	# की सफ़ाई चालू
+	of # beds	# બેડમાંથી	# बेड में से
+	of # calls	# કૉલમાંથી	# कॉल में से
+	Operations	ઓપરેશન	ऑपरेशन
+	Last stay	છેલ્લું રોકાણ	पिछली भर्ती
+	This patient could not be loaded.	આ દર્દીની વિગત ખૂલી નહીં.	इस मरीज़ का ब्योरा नहीं खुला।
+	Done: *	થઈ ગયું: *	हो गया: *
+	Something else: *	બીજું કંઈ: *	कुछ और: *
+	Unknown man	અજાણ્યા પુરુષ	अज्ञात पुरुष
+	Unknown woman	અજાણ્યાં સ્ત્રી	अज्ञात महिला
+	Unknown patient	અજાણ્યા દર્દી	अज्ञात मरीज़
+	Bed * was just taken. Pick another one.	બેડ * હમણાં જ ભરાઈ ગયો. બીજો પસંદ કરો.	बेड * अभी-अभी भर गया। दूसरा चुनें।
+	Who is it? Find the patient, add a new one, or say that nobody knows.	આ કોણ છે? દર્દી શોધો, નવા ઉમેરો, અથવા કોઈ જાણતું નથી તે પસંદ કરો.	यह कौन है? मरीज़ खोजें, नया जोड़ें, या चुनें कि कोई नहीं जानता।
+	Pick a free bed.	ખાલી બેડ પસંદ કરો.	खाली बेड चुनें।
+	number ends with *	નંબરના છેલ્લા આંકડા *	नंबर के आख़िरी अंक *
+	The language model gave no answer.	AI એ જવાબ આપ્યો નહીં.	AI ने जवाब नहीं दिया।
+	wait for the report	રિપોર્ટની રાહ જુએ છે	रिपोर्ट का इंतज़ार कर रहे हैं
+	reports not given yet	રિપોર્ટ હજુ આપ્યા નથી	रिपोर्ट अभी नहीं दी गईं
+	due again this year	આ વર્ષે ફરી કરવાનું છે	इस साल फिर करवाना है
+	has seen	જોઈ લીધા:	देख चुके हैं:
+	Rules	નિયમો	नियम
+	How to	કેવી રીતે કરવું	कैसे करें
+	The language model gave no answer. Your text is as it was.	AI એ જવાબ આપ્યો નહીં. તમારું લખાણ જેમ હતું તેમ જ છે.	AI ने जवाब नहीं दिया। आपका लिखा जैसा था वैसा ही है।
+	No connection. Your text is as it was.	કનેક્શન નથી. તમારું લખાણ જેમ હતું તેમ જ છે.	कनेक्शन नहीं है। आपका लिखा जैसा था वैसा ही है।
+	This step is no longer open.	આ પગલું હવે ચાલુ નથી.	यह कदम अब चालू नहीं है।
+	The list could not be loaded.	યાદી ખૂલી નહીં.	सूची नहीं खुली।
+	Planned for today	આજ માટે નક્કી	आज के लिए तय
+	Planned for tomorrow	આવતી કાલ માટે નક્કી	आने वाले कल के लिए तय
+	Date has passed	તારીખ વીતી ગઈ	तारीख निकल गई
+	Under way	ચાલુ છે	चल रहा है
+	What we have	આપણી પાસે શું છે	हमारे पास क्या है
+	Read the question	પ્રશ્ન વાંચો	सवाल पढ़ें
+	Open the requests	વિનંતીઓ ખોલો	अनुरोध खोलें
+	Tell the family	પરિવારને જણાવો	परिवार को बताएँ
+	The way of this stay	આ રોકાણનો રસ્તો	इस भर्ती का रास्ता
+	How it stands	હાલ શું સ્થિતિ છે	अभी क्या स्थिति है
+	Other number	બીજો નંબર	दूसरा नंबर
+	Papers #	કાગળ #	काग़ज़ #
+	, ready to come	, આવવા તૈયાર	, आने को तैयार
+	, something has to change	, કંઈક બદલવાનું છે	, कुछ बदलना है
+	, not reached	, વાત થઈ નથી	, बात नहीं हुई
+	* risk of losing this patient	આ દર્દી ગુમાવવાનું જોખમ: *	इस मरीज़ को खोने का ख़तरा: *
+	Seen before	પહેલાં બતાવ્યું છે	पहले दिखा चुके हैं
+	On the day asked for	માંગેલા દિવસે	माँगे गए दिन
+	Free first	સૌથી પહેલાં ખાલી	सबसे पहले खाली
+	Wants to come on	આ દિવસે આવવા માંગે છે:	इस दिन आना चाहते हैं:
+	Speak to the patient today	આજે દર્દી સાથે વાત કરો	आज मरीज़ से बात करें
+	The call centre calls the patient and books the visit.	કૉલ સેન્ટર દર્દીને કૉલ કરીને મુલાકાત બુક કરશે.	कॉल सेंटर मरीज़ को कॉल करके विज़िट बुक करेगा।
+	The ward sees that you have seen it.	વોર્ડને દેખાશે કે તમે જોયું છે.	वार्ड को दिखेगा कि आपने देख लिया है।
+	Payer	કોણ ચૂકવે છે	कौन चुकाता है
+	Critical report not seen	ગંભીર રિપોર્ટ જોવાયો નથી	गंभीर रिपोर्ट नहीं देखी गई
+	Moved to intensive care	ICU માં ખસેડ્યા	ICU में ले जाया गया
+	Left against advice	ડૉક્ટરની સલાહ વિરુદ્ધ ગયા	डॉक्टर की सलाह के ख़िलाफ़ गए
+	Sent to another hospital	બીજી હોસ્પિટલમાં મોકલ્યા	दूसरे अस्पताल भेजा गया
+	Operation did not happen	ઓપરેશન થયું નહીં	ऑपरेशन नहीं हुआ
+	No reason written	કારણ લખ્યું નથી	कारण नहीं लिखा
+	Nothing is open: ask the doctor	કંઈ બાકી નથી: ડૉક્ટરને પૂછો	कुछ बाकी नहीं: डॉक्टर से पूछें
+	No day to go home written	ઘરે જવાનો દિવસ લખ્યો નથી	घर जाने का दिन नहीं लिखा
+	The insurer has not answered	વીમા કંપનીએ જવાબ આપ્યો નથી	बीमा कंपनी ने जवाब नहीं दिया
+	The insurer has a question	વીમા કંપનીનો પ્રશ્ન છે	बीमा कंपनी का सवाल है
+	Approval not asked yet	મંજૂરી હજુ માંગી નથી	मंज़ूरी अभी नहीं माँगी
+	Report: *	રિપોર્ટ: *	रिपोर्ट: *
+	Report awaited: *	રિપોર્ટ બાકી: *	रिपोर्ट बाकी: *
+	Not done yet: *	હજુ થયું નથી: *	अभी नहीं हुआ: *
+	Opinion awaited: *	અભિપ્રાય બાકી: *	राय बाकी: *
+	Opinion awaited	અભિપ્રાય બાકી	राय बाकी
+	Waits for the operation	ઓપરેશનની રાહ જુએ છે	ऑपरेशन का इंतज़ार कर रहे हैं
+	Not started	શરૂ થયું નથી	शुरू नहीं हुआ
+	the family has not agreed yet	પરિવારે હજુ હા નથી પાડી	परिवार ने अभी हाँ नहीं कही
+	waiting for the answer	જવાબની રાહ	जवाब का इंतज़ार
+	no request yet	હજુ વિનંતી નથી	अभी अनुरोध नहीं
+	the request is not sent yet	વિનંતી હજુ મોકલી નથી	अनुरोध अभी नहीं भेजा
+	no answer for	જવાબ મળ્યો નથી,	जवाब नहीं मिला,
+	The implant is not here yet	ઇમ્પ્લાન્ટ હજુ આવ્યું નથી	इम्प्लांट अभी नहीं आया
+	No anaesthetist yet	એનેસ્થેટિસ્ટ હજુ નક્કી નથી	एनेस्थेटिस्ट अभी तय नहीं
+	no bed kept yet	બેડ હજુ રાખ્યો નથી	बेड अभी नहीं रखा
+	the patient knows everything	દર્દી બધું જાણે છે	मरीज़ को सब पता है
+	Document	કાગળ	काग़ज़
+	# off tests	તપાસમાં # છૂટ	जाँच पर # छूट
+	# off hospital stays	દાખલ થવામાં # છૂટ	भर्ती पर # छूट
+	# off medicines	દવામાં # છૂટ	दवा पर # छूट
+	Ticked when the family agrees to the cost	પરિવાર ખર્ચ માટે હા પાડે ત્યારે ટિક થાય છે	परिवार ख़र्च के लिए हाँ कहे तब टिक होता है
+	Open the cost	ખર્ચ ખોલો	ख़र्च खोलें
+	Ticked when the insurer is picked	વીમા કંપની પસંદ થાય ત્યારે ટિક થાય છે	बीमा कंपनी चुनने पर टिक होता है
+	Pick the insurer	વીમા કંપની પસંદ કરો	बीमा कंपनी चुनें
+	Ticked when the insurer approves	વીમા કંપની મંજૂર કરે ત્યારે ટિક થાય છે	बीमा कंपनी मंज़ूर करे तब टिक होता है
+	# open	# ચાલુ	# चालू
+	expected at	પહોંચવાનો સમય	पहुँचने का समय
+	was to go home	ઘરે જવાના હતા:	घर जाने वाले थे:
+	booked for	બુક થયું છે:	बुक हुआ है:
+	and is not agreed yet	અને હજુ હા નથી પાડી	और अभी हाँ नहीं कही
+	The insurer	વીમા કંપનીએ	बीमा कंपनी ने
+	has not answered for	જવાબ આપ્યો નથી,	जवाब नहीं दिया,
+	has approved	મંજૂરી આપી	मंज़ूरी दी
+	Gave us # of # and waits for a call	આપણને #2 માંથી #1 આપ્યા અને કૉલની રાહ જુએ છે	हमें #2 में से #1 दिए और कॉल का इंतज़ार कर रहे हैं
+	Last month	ગયો મહિનો	पिछला महीना
+	not yet	હજુ નહીં	अभी नहीं
+	still open	હજુ બાકી	अभी बाकी
+	agreed to the cost	ખર્ચ માટે હા પાડી	ख़र्च के लिए हाँ कही
+	has not decided	નક્કી કર્યું નથી	तय नहीं किया
+	days in hospital	દિવસ હોસ્પિટલમાં	दिन अस्पताल में
+	no day yet	હજુ દિવસ નક્કી નથી	अभी दिन तय नहीं
+	not written	લખ્યું નથી	नहीं लिखा
+	follow-ups done	ફોલો-અપ થયાં	फॉलो-अप हो गए
+	needs a bed	બેડ જોઈએ છે	बेड चाहिए
+	the doctor has not seen it	ડૉક્ટરે હજુ જોયું નથી	डॉक्टर ने अभी नहीं देखा
+	To be done	કરવાનું બાકી	करना बाकी
+	not happy with	આનાથી ખુશ નથી	इससे ख़ुश नहीं
+	happy with everything	બધાથી ખુશ	हर चीज़ से ख़ुश
+	pass for the gate	ગેટ પાસ	गेट पास
+	passes for the gate	ગેટ પાસ	गेट पास
+	not told anything today	આજે કંઈ જણાવ્યું નથી	आज कुछ नहीं बताया
+	any time	ગમે ત્યારે	कभी भी
+	Send	મોકલો	भेजें
+	planned	નક્કી	तय
+	Not needed any more	હવે જરૂર નથી	अब ज़रूरत नहीं
+	Not done after all	ખરેખર થયું નથી	असल में नहीं हुआ
+	You are not allowed to update orders at this centre	તમારી ભૂમિકા આ સેન્ટર પર તપાસની નોંધ બદલી શકતી નથી	आपकी भूमिका इस सेंटर पर जाँच की जानकारी नहीं बदल सकती
+	You are not allowed to plan tests at this centre	તમારી ભૂમિકા આ સેન્ટર પર તપાસ ગોઠવી શકતી નથી	आपकी भूमिका इस सेंटर पर जाँच तय नहीं कर सकती
+	A visit is booked for this patient. Open the visit to move or cancel it.	આ દર્દીની મુલાકાત બુક છે. બદલવા કે રદ કરવા મુલાકાત ખોલો.	इस मरीज़ की विज़िट बुक है। बदलने या रद्द करने के लिए विज़िट खोलें।
+	Both are in the hospital right now, so they are two people. Check the names.	બંને અત્યારે હોસ્પિટલમાં છે, એટલે તે બે અલગ વ્યક્તિ છે. નામ તપાસો.	दोनों अभी अस्पताल में हैं, यानी ये दो अलग लोग हैं। नाम जाँचें।
+	Check the day	તારીખ તપાસો	तारीख जाँचें
+	Each has a loyalty card. End one of the two cards first.	બંને પાસે લોયલ્ટી કાર્ડ છે. પહેલાં બેમાંથી એક કાર્ડ બંધ કરો.	दोनों के पास लॉयल्टी कार्ड है। पहले दोनों में से एक कार्ड बंद करें।
+	Enter all 10 digits of the mobile number	મોબાઇલ નંબરના બધા 10 આંકડા લખો	मोबाइल नंबर के पूरे 10 अंक लिखें
+	No operation is advised in this opinion	આ અભિપ્રાયમાં ઓપરેશનની સલાહ નથી	इस राय में ऑपरेशन की सलाह नहीं है
+	Nothing to correct here	અહીં સુધારવા જેવું કંઈ નથી	यहाँ सुधारने जैसा कुछ नहीं है
+	Only a check that is still booked can be moved	જે ચેક-અપ હજુ બુક છે તે જ બીજા દિવસે ખસેડી શકાય	जो चेक-अप अभी बुक है, उसी का दिन बदला जा सकता है
+	Only a manager can correct this	આ ફક્ત મેનેજર સુધારી શકે	इसे सिर्फ़ मैनेजर ठीक कर सकते हैं
+	Only a patient who is booked for today can be put in a chair	જે દર્દી આજ માટે બુક છે તેમને જ ખુરશી આપી શકાય	जो मरीज़ आज के लिए बुक हैं, उन्हें ही कुर्सी दी जा सकती है
+	Only a session that is still booked can be moved	જે સેશન હજુ બુક છે તે જ બીજા દિવસે ખસેડી શકાય	जो सेशन अभी बुक है, उसी का दिन बदला जा सकता है
+	Pick a day from today on	આજનો કે પછીનો દિવસ પસંદ કરો	आज या उसके बाद का दिन चुनें
+	Pick around which day the patient will come	દર્દી કયા દિવસની આસપાસ આવશે તે પસંદ કરો	मरीज़ किस दिन के आसपास आएँगे, चुनें
+	Pick how the patient comes	દર્દી કેવી રીતે આવે છે તે પસંદ કરો	मरीज़ कैसे आ रहे हैं, चुनें
+	Pick the day	દિવસ પસંદ કરો	दिन चुनें
+	Pick the hospital	હોસ્પિટલ પસંદ કરો	अस्पताल चुनें
+	Pick what the patient said	દર્દીએ શું કહ્યું તે પસંદ કરો	मरीज़ ने क्या कहा, चुनें
+	Pick what was agreed	શું નક્કી થયું તે પસંદ કરો	क्या तय हुआ, चुनें
+	Pick why the patient does not want it	દર્દી કેમ ના પાડે છે તે પસંદ કરો	मरीज़ क्यों मना कर रहे हैं, चुनें
+	Say in how many minutes the patient will be here	દર્દી કેટલી મિનિટમાં પહોંચશે તે લખો	मरीज़ कितने मिनट में पहुँचेंगे, लिखें
+	That day is before the session before it or after the next one. Move the rest of the course too, or pick another day.	આ દિવસ આગલા સેશન પહેલાં કે પછીના સેશન પછી આવે છે. બાકીનો કોર્સ પણ ખસેડો, અથવા બીજો દિવસ પસંદ કરો.	यह दिन पिछले सेशन से पहले या अगले सेशन के बाद आता है। बाकी कोर्स का दिन भी बदलें, या दूसरा दिन चुनें।
+	That patient is in the hospital already, so this must be somebody else	તે દર્દી પહેલેથી હોસ્પિટલમાં છે, એટલે આ કોઈ બીજા હોવા જોઈએ	वह मरीज़ पहले से अस्पताल में हैं, इसलिए ये कोई और होने चाहिए
+	That patient is recorded as died. Ask the unit head.	તે દર્દીનું અવસાન નોંધાયેલું છે. યુનિટ હેડને પૂછો.	उस मरीज़ का निधन दर्ज है। यूनिट हेड से पूछें।
+	That session is not one that was missed or cancelled	આ સેશન ચૂકી ગયેલું કે રદ થયેલું નથી	यह सेशन न छूटा है, न रद्द हुआ है
+	The course has only # sessions	કોર્સમાં ફક્ત # સેશન છે	कोर्स में सिर्फ़ # सेशन हैं
+	The doctor has already seen this patient	ડૉક્ટરે આ દર્દીને જોઈ લીધા છે	डॉक्टर इस मरीज़ को देख चुके हैं
+	The name of this patient is known already	આ દર્દીનું નામ પહેલેથી નોંધાયેલું છે	इस मरीज़ का नाम पहले से दर्ज है
+	This chair is still taken by another patient. Press Done for that patient first, or pick another chair.	આ ખુરશી પર હજુ બીજા દર્દી છે. પહેલાં તે દર્દી માટે "થઈ ગયું" દબાવો, અથવા બીજી ખુરશી પસંદ કરો.	इस कुर्सी पर अभी दूसरे मरीज़ हैं। पहले उस मरीज़ के लिए "हो गया" दबाएँ, या दूसरी कुर्सी चुनें।
+	This home care is cancelled	ઘરે સંભાળની આ વિનંતી રદ થઈ છે	घर पर देखभाल का यह अनुरोध रद्द हो चुका है
+	This patient is in a bed. The ward writes it down with the last step of the stay.	આ દર્દી બેડ પર છે. વોર્ડ રોકાણના છેલ્લા પગલામાં આ નોંધશે.	यह मरीज़ बेड पर हैं। वार्ड इसे भर्ती के आख़िरी कदम में दर्ज करेगा।
+	This patient is in the hospital already	આ દર્દી પહેલેથી હોસ્પિટલમાં છે	यह मरीज़ पहले से अस्पताल में हैं
+	This patient is recorded as died. Ask the unit head.	આ દર્દીનું અવસાન નોંધાયેલું છે. યુનિટ હેડને પૂછો.	इस मरीज़ का निधन दर्ज है। यूनिट हेड से पूछें।
+	This patient is written down as having died. A manager can correct it on the patient's page.	આ દર્દીનું અવસાન નોંધાયેલું છે. મેનેજર દર્દીના પેજ પર સુધારી શકે છે.	इस मरीज़ का निधन दर्ज है। मैनेजर इसे मरीज़ के पेज पर ठीक कर सकते हैं।
+	This person does not answer chats at that hospital. Pick somebody else.	આ વ્યક્તિ તે હોસ્પિટલની ચેટના જવાબ આપતી નથી. બીજા કોઈને પસંદ કરો.	यह व्यक्ति उस अस्पताल की चैट के जवाब नहीं देते। किसी और को चुनें।
+	This session is booked again already	આ સેશન ફરી બુક થઈ ગયું છે	यह सेशन फिर से बुक हो चुका है
+	This visit has another day already	આ મુલાકાતનો બીજો દિવસ પહેલેથી નક્કી છે	इस विज़िट का दूसरा दिन पहले से तय है
+	Try three times before you give up on the patient	દર્દીને છોડી દેતાં પહેલાં ત્રણ વાર પ્રયત્ન કરો	मरीज़ को छोड़ने से पहले तीन बार कोशिश करें
+	Write what happened	શું થયું તે લખો	क्या हुआ, लिखें
+	Write what has to be put right	શું સુધારવાનું છે તે લખો	क्या ठीक करना है, लिखें
+	Write what was done for the patient	દર્દી માટે શું કર્યું તે લખો	मरीज़ के लिए क्या किया गया, लिखें
+	Write what you tried	તમે શું પ્રયત્ન કર્યો તે લખો	आपने क्या कोशिश की, लिखें
+	Write which operation	કયું ઓપરેશન તે લખો	कौन-सा ऑपरेशन, लिखें
+	Your role does not include beds	તમારી ભૂમિકામાં બેડ નથી	आपकी भूमिका में बेड शामिल नहीं
+	Your role does not include downloads	તમારી ભૂમિકામાં ડાઉનલોડ નથી	आपकी भूमिका में डाउनलोड शामिल नहीं
+	Enter both BP numbers, for example 130 and 85	BPના બંને આંકડા લખો, જેમ કે 130 અને 85	BP के दोनों नंबर लिखें, जैसे 130 और 85
+	The first BP number is the higher one	BPનો પહેલો આંકડો મોટો હોય છે	BP का पहला नंबर बड़ा होता है
+	This is more than # above the last estimate. Write a note on what was explained to the family.	આ છેલ્લા અંદાજ કરતાં #થી વધુ છે. પરિવારને શું સમજાવ્યું તેની નોંધ લખો.	यह पिछले अनुमान से # से ज़्यादा है। परिवार को क्या समझाया, इसका नोट लिखें।
+	Pick at least one leaflet or video	ઓછામાં ઓછી એક પત્રિકા કે વીડિયો પસંદ કરો	कम से कम एक पर्चा या वीडियो चुनें
+	Someone else must score your own call	તમારા પોતાના કૉલને બીજા કોઈ સ્કોર આપે	आपकी अपनी कॉल को कोई और स्कोर दे
+	Only a call that was answered can be scored	જેનો જવાબ મળ્યો હોય તે કૉલને જ સ્કોર અપાય	जिस कॉल का जवाब मिला हो, उसी को स्कोर दिया जा सकता है
+	Mark every line Yes, Partly or No	દરેક લાઇન પર હા, થોડું કે ના પસંદ કરો	हर लाइन पर हाँ, कुछ हद तक या नहीं चुनें
+	Advised but not done: *	સલાહ આપી પણ થયું નથી: *	सलाह दी, पर हुआ नहीं: *
+	Ask for the report of the test done outside: *	બહાર કરાવેલી તપાસનો રિપોર્ટ માગો: *	बाहर कराई जाँच की रिपोर्ट माँगें: *
+	Blood sample	લોહીનો નમૂનો	ख़ून का सैंपल
+	Equipment	સાધનો	उपकरण
+	Critical result (*): tell the doctor now	ગંભીર રિપોર્ટ (*): ડૉક્ટરને હમણાં જ જણાવો	गंभीर रिपोर्ट (*): डॉक्टर को अभी बताएँ
+	Critical result (*), bed *: tell the doctor now	ગંભીર રિપોર્ટ (*), બેડ *: ડૉક્ટરને હમણાં જ જણાવો	गंभीर रिपोर्ट (*), बेड *: डॉक्टर को अभी बताएँ
+	Did not come as an emergency: *	ઇમરજન્સી દર્દી આવ્યા નહીં: *	इमरजेंसी मरीज़ नहीं आए: *
+	Did not come as an emergency on	ઇમરજન્સી દર્દી આવ્યા નહીં,	इमरजेंसी मरीज़ नहीं आए,
+	Emergency on the way: *	ઇમરજન્સી રસ્તામાં છે: *	इमरजेंसी रास्ते में है: *
+	Emergency on the way, expected	ઇમરજન્સી રસ્તામાં છે, પહોંચવાનો સમય	इमरजेंसी रास्ते में है, पहुँचने का समय
+	Everything is done: the family can leave	બધું પૂરું થયું: પરિવાર જઈ શકે છે	सब पूरा हुआ: परिवार जा सकता है
+	Everything is done: the patient can leave	બધું પૂરું થયું: દર્દી જઈ શકે છે	सब पूरा हुआ: मरीज़ जा सकते हैं
+	Everything is planned, the patient can go	બધું ગોઠવાઈ ગયું, દર્દી જઈ શકે છે	सब तय हो गया, मरीज़ जा सकते हैं
+	Find out who this is: *	આ કોણ છે તે જાણો: *	पता करें ये कौन हैं: *
+	Session cancelled, fix another day: *	સેશન રદ થયું, બીજો દિવસ નક્કી કરો: *	सेशन रद्द हुआ, दूसरा दिन तय करें: *
+	Session cancelled, was on	સેશન રદ થયું, તારીખ હતી	सेशन रद्द हुआ, तारीख थी
+	Problem after care at home: *	ઘરે સંભાળ પછી તકલીફ: *	घर पर देखभाल के बाद परेशानी: *
+	Unhappy patient (score # of #): call and put it right	નારાજ દર્દી (સ્કોર #/#): કૉલ કરો અને ઉકેલ લાવો	नाराज़ मरीज़ (स्कोर #/#): कॉल करें और बात सुलझाएँ
+	Payer confirmed and deposit or approval started	ખર્ચ કોણ આપશે તે નક્કી, અને ડિપોઝિટ કે મંજૂરી શરૂ	ख़र्च कौन देगा यह तय, और जमा राशि या मंज़ूरी शुरू
+	Photo ID collected	ફોટો ID લીધું	फ़ोटो ID लिया
+	Bed given	બેડ આપ્યો	बेड दिया
+	Home care going on	ઘરે સંભાળ ચાલુ છે	घर पर देखभाल चल रही है
+	Home care asked for, to be accepted	ઘરે સંભાળની વિનંતી, સ્વીકારવાની બાકી	घर पर देखभाल का अनुरोध, मंज़ूर करना बाकी
+	Home care is over, ask how it went	ઘરે સંભાળ પૂરી થઈ, કેવું રહ્યું તે પૂછો	घर पर देखभाल पूरी हुई, कैसा रहा पूछें
+	Report ready, give it to the patient	રિપોર્ટ તૈયાર, દર્દીને આપો	रिपोर्ट तैयार, मरीज़ को दें
+	Missed the day-care on	ડે-કેરમાં ન આવ્યા,	डे-केयर में नहीं आए,
+	Missed the health check on	હેલ્થ ચેક-અપમાં ન આવ્યા,	हेल्थ चेक-अप में नहीं आए,
+	Visit not finished, from	મુલાકાત પૂરી થઈ નથી, તારીખ	विज़िट पूरी नहीं हुई, तारीख
+	Unhappy, to be called	નારાજ, કૉલ કરવાનો છે	नाराज़, कॉल करना है
+	Told the opinion, still thinking	અભિપ્રાય જણાવ્યો, હજુ વિચારે છે	राय बता दी, अभी सोच रहे हैं
+	Waiting for the doctor's opinion	ડૉક્ટરના અભિપ્રાયની રાહ	डॉक्टर की राय का इंतज़ार
+	Not booked, due	બુક નથી, કરવાની તારીખ	बुक नहीं, करने की तारीख
+	Tests going on	તપાસ ચાલુ છે	जाँच चल रही है
+	Moved to another day	બીજા દિવસે ખસેડ્યું	दूसरे दिन के लिए बदला
+	Moved to another hospital	બીજી હોસ્પિટલમાં ખસેડ્યા	दूसरे अस्पताल भेजे गए
+	Name and number are known	નામ અને નંબર મળી ગયા	नाम और नंबर मिल गए
+	No desk	કોઈ ડેસ્ક નહીં	कोई डेस्क नहीं
+	Nobody said whether the patient came	દર્દી આવ્યા કે નહીં તે કોઈએ જણાવ્યું નથી	मरीज़ आए या नहीं, किसी ने नहीं बताया
+	Not set	નક્કી નથી	तय नहीं
+	The check-in was taken back	ચેક-ઇન પાછું લીધું	चेक-इन वापस लिया गया
+	The patient has died	દર્દીનું મૃત્યુ થયું છે	मरीज़ की मृत्यु हो गई है
+	The patient has left	દર્દી ગયા	मरीज़ चले गए
+	The patient is here	દર્દી આવી ગયા	मरीज़ आ गए
+	Unknown	ખબર નથી	पता नहीं
+	Comes to us as an emergency	ઇમરજન્સીમાં આપણે ત્યાં આવે છે	इमरजेंसी में हमारे यहाँ आ रहे हैं
+	Was told to come at once, and is not here	તરત આવવા કહ્યું હતું, હજુ આવ્યા નથી	तुरंत आने को कहा था, अभी तक नहीं आए
+	Tell the doctor, and keep a bed free.	ડૉક્ટરને જણાવો અને એક બેડ ખાલી રાખો.	डॉक्टर को बताएँ और एक बेड खाली रखें।
+	Call now. If nobody answers, try again in # minutes.	હમણાં કૉલ કરો. કોઈ જવાબ ન આપે તો # મિનિટ પછી ફરી કરો.	अभी कॉल करें। कोई जवाब न दे तो # मिनट बाद फिर करें।
+	Has a problem: *	તકલીફ છે: *	परेशानी है: *
+	Reached, has a problem: *	વાત થઈ, તકલીફ છે: *	बात हुई, परेशानी है: *
+	Rang us with a problem: *	તકલીફ માટે કૉલ આવ્યો: *	परेशानी के लिए कॉल आई: *
+	Not coming: *	નહીં આવે: *	नहीं आएँगे: *
+	Not coming again: *	ફરી નહીં આવે: *	दोबारा नहीं आएँगे: *
+	Could not be found: *	સંપર્ક ન થઈ શક્યો: *	संपर्क नहीं हो सका: *
+	Low rating at the bedside round: # out of #	બેડ પાસે પૂછતાં ઓછો સ્કોર: #/#	बेड पर पूछने पर कम स्कोर: #/#
+	Basic health check	બેઝિક હેલ્થ ચેક-અપ	बेसिक हेल्थ चेक-अप
+	Heart check	હૃદયનું ચેક-અપ	दिल का चेक-अप
+	Executive health check	એક્ઝિક્યુટિવ હેલ્થ ચેક-અપ	एग्ज़ीक्यूटिव हेल्थ चेक-अप
+	Women's health check	મહિલાઓ માટે હેલ્થ ચેક-અપ	महिलाओं के लिए हेल्थ चेक-अप
+	Senior citizen health check	સિનિયર સિટિઝન હેલ્થ ચેક-અપ	सीनियर सिटीज़न हेल्थ चेक-अप
+	Moved	સમય બદલ્યો	समय बदला
+	About this visit	આ મુલાકાત વિશે	इस विज़िट के बारे में
+	Type the mobile number: a patient we know appears at once.	મોબાઇલ નંબર લખો: દર્દી આપણા રેકોર્ડમાં હશે તો તરત દેખાશે.	मोबाइल नंबर लिखें: मरीज़ हमारे रिकॉर्ड में होंगे तो तुरंत दिखेंगे।
+	The doctor’s call link (Google Meet, Zoom, WhatsApp video)	ડૉક્ટરની કૉલ લિંક (Google Meet, Zoom, WhatsApp વીડિયો)	डॉक्टर का कॉल लिंक (Google Meet, Zoom, WhatsApp वीडियो)
+	Change the link	લિંક બદલો	लिंक बदलें
+	With a new one, the patient’s link from before stops working.	નવી લિંક બનાવશો તો દર્દીની જૂની લિંક બંધ થઈ જશે.	नया लिंक बनाने पर मरीज़ का पुराना लिंक बंद हो जाएगा।
+	Send it to the patient now. It is shown only once and opens the call from 15 minutes before the time.	આ હમણાં જ દર્દીને મોકલો. તે એક જ વાર દેખાય છે, અને તેનાથી કૉલ નક્કી સમયની 15 મિનિટ પહેલાંથી ખૂલશે.	इसे अभी मरीज़ को भेजें। यह सिर्फ़ एक बार दिखता है, और इससे कॉल तय समय के 15 मिनट पहले से खुलेगा।
+	Cleaning since	સફાઈ ક્યારથી	सफ़ाई कब से
+	Who is in it	આ બેડ પર કોણ છે	इस बेड पर कौन है
+	without a bed	દર્દી બેડ વગર	मरीज़ बिना बेड के
+	Every patient with an admission date has a bed.	દાખલ થવાની તારીખવાળા દરેક દર્દી માટે બેડ રાખ્યો છે.	भर्ती की तारीख वाले हर मरीज़ के लिए बेड रखा है।
+	The patient could not be admitted.	દર્દીને દાખલ કરી શકાયા નહીં.	मरीज़ को भर्ती नहीं किया जा सका।
+	Beds in the next 7 days	આવતા 7 દિવસના બેડ	अगले 7 दिन के बेड
+	All papers ready	બધા કાગળ તૈયાર	सभी काग़ज़ तैयार
+	Papers still open	કાગળ હજુ બાકી	काग़ज़ अभी बाकी
+	New day	નવો દિવસ	नया दिन
+	The day for going home has passed	ઘરે જવાનો દિવસ વીતી ગયો	घर जाने का दिन निकल गया
+	No day for going home yet	ઘરે જવાનો દિવસ હજુ નક્કી નથી	घर जाने का दिन अभी तय नहीं
+	Short of beds	બેડ ઓછા પડશે	बेड कम पड़ेंगे
+	Enough beds. The fullest day is	બેડ પૂરતા છે. સૌથી વધુ ભરાશે:	बेड काफ़ी हैं। सबसे ज़्यादा भरेंगे:
+	+ comes in, − goes home:	+ દાખલ થશે, − ઘરે જશે:	+ भर्ती होंगे, − घर जाएँगे:
+	tap a number to see the patients. The share is how many beds are taken at the end of the day: patients in bed who stay, admissions booked, and the patients who usually come on top, emergencies too (last four weeks). A patient without a day for going home is counted for two more days.	દર્દીઓ જોવા આંકડા પર ટેપ કરો. ટકા એટલે દિવસના અંતે કેટલા બેડ ભરાયેલા હશે: બેડ પર રહેનારા દર્દી, બુક થયેલા દાખલા, અને એ સિવાય સામાન્ય રીતે આવતા દર્દી, ઇમરજન્સી પણ (છેલ્લા ચાર અઠવાડિયા પ્રમાણે). જેમનો ઘરે જવાનો દિવસ નક્કી નથી તે દર્દી બીજા બે દિવસ ગણાય છે.	मरीज़ देखने के लिए संख्या पर टैप करें। प्रतिशत यानी दिन के अंत में कितने बेड भरे होंगे: बेड पर रुकने वाले मरीज़, बुक हुई भर्तियाँ, और इनके अलावा आमतौर पर आने वाले मरीज़, इमरजेंसी भी (पिछले चार हफ़्तों के हिसाब से)। जिनका घर जाने का दिन तय नहीं, वे मरीज़ दो दिन और गिने जाते हैं।
+	The lists show only your own patients.	યાદીમાં ફક્ત તમારા પોતાના દર્દી દેખાય છે.	सूची में सिर्फ़ आपके अपने मरीज़ दिखते हैं।
+	Patients behind the numbers	આ આંકડામાં ગણાયેલા દર્દી	इन संख्याओं में गिने गए मरीज़
+	Day has passed	દિવસ વીતી ગયો	दिन निकल गया
+	Every patient in bed has a day for going home.	બેડ પરના દરેક દર્દીનો ઘરે જવાનો દિવસ નક્કી છે.	बेड पर हर मरीज़ का घर जाने का दिन तय है।
+	No day has passed.	કોઈનો ઘરે જવાનો દિવસ વીત્યો નથી.	किसी का घर जाने का दिन नहीं निकला।
+	Nobody is booked for this day.	આ દિવસે દાખલ થવા કોઈનું બુકિંગ નથી.	इस दिन भर्ती के लिए किसी की बुकिंग नहीं है।
+	Nobody is to go home on this day.	આ દિવસે કોઈને ઘરે જવાનું નથી.	इस दिन किसी को घर नहीं जाना है।
+	The room the family asked for	પરિવારે માગેલો રૂમ	परिवार ने जो कमरा माँगा
+	Other rooms	બીજા રૂમ	दूसरे कमरे
+	No bed is free now. The list beside shows who goes home before that day.	હમણાં કોઈ બેડ ખાલી નથી. તે દિવસ પહેલાં કોણ ઘરે જશે તે બાજુની યાદીમાં જુઓ.	अभी कोई बेड खाली नहीं। उस दिन से पहले कौन घर जाएगा, यह बगल की सूची में देखें।
+	No free bed of this kind	આ પ્રકારનો બેડ ખાલી નથી	इस तरह का बेड खाली नहीं
+	Pick a bed	બેડ પસંદ કરો	बेड चुनें
+	Not said	કહ્યું નથી	नहीं बताया
+	Stays	રોકાણ	ठहराव
+	Also coming in that day	તે દિવસે આવનારા બીજા દર્દી	उस दिन आने वाले दूसरे मरीज़
+	Free before then	ત્યાં સુધીમાં ખાલી થનારા બેડ	तब तक खाली होने वाले बेड
+	No other patient goes home before that day.	તે દિવસ પહેલાં બીજા કોઈ દર્દી ઘરે જવાના નથી.	उस दिन से पहले कोई और मरीज़ घर नहीं जाएगा।
+	fits	યોગ્ય બેડ	सही बेड
+	going now	હમણાં જાય છે	अभी जा रहे हैं
+	A bed can be kept as soon as it is clean and free.	બેડ સાફ અને ખાલી થતાં જ રાખી શકાય છે.	बेड साफ़ और खाली होते ही रखा जा सकता है।
+	Incoming call	આવેલો કૉલ	आया हुआ कॉल
+	Outgoing call	કરેલો કૉલ	किया गया कॉल
+	Waits for a call back	પાછો કૉલ બાકી	वापस कॉल बाकी
+	Called back	પાછો કૉલ કર્યો	वापस कॉल किया
+	Written down by hand	હાથે નોંધેલો	हाथ से दर्ज
+	Critical mistake	ગંભીર ભૂલ	गंभीर ग़लती
+	None	નથી	नहीं है
+	At the phone	ફોન પર કોણ	फ़ोन पर कौन
+	Not matched	ઓળખ થઈ નથી	पहचान नहीं हुई
+	Whoever listens is written down, with the time.	જે સાંભળે તેમનું નામ અને સમય નોંધાય છે.	जो सुनते हैं, उनका नाम और समय दर्ज होता है।
+	No recording was added to this call.	આ કૉલનું રેકોર્ડિંગ ઉમેરાયું નથી.	इस कॉल की रिकॉर्डिंग नहीं जोड़ी गई।
+	Changed by	બદલનાર:	बदलने वाले:
+	Listen and score again	સાંભળીને ફરી સ્કોર આપો	सुनकर फिर स्कोर दें
+	Earlier scores	પહેલાંના સ્કોર	पहले के स्कोर
+	Score this call	આ કૉલને સ્કોર આપો	इस कॉल को स्कोर दें
+	Mark every line while you listen	સાંભળતા જાઓ અને દરેક લાઇન ભરો	सुनते जाएँ और हर लाइन भरें
+	This is your own call. Somebody else scores it.	આ તમારો પોતાનો કૉલ છે. સ્કોર બીજા કોઈ આપશે.	यह आपका अपना कॉल है। स्कोर कोई और देगा।
+	Nobody has scored this call yet.	આ કૉલને હજુ કોઈએ સ્કોર આપ્યો નથી.	इस कॉल को अभी किसी ने स्कोर नहीं दिया।
+	Your calls	તમારા કૉલ	आपके कॉल
+	This person	આ વ્યક્તિ	यह व्यक्ति
+	last 30 days	છેલ્લા 30 દિવસ	पिछले 30 दिन
+	Scored	સ્કોર અપાયા	स्कोर दिए गए
+	Average	સરેરાશ	औसत
+	Critical mistakes	ગંભીર ભૂલો	गंभीर ग़लतियाँ
+	Loses most points on	સૌથી વધુ પોઇન્ટ શેમાં કપાયા	सबसे ज़्यादा पॉइंट किसमें कटे
+	Listen to this one next	હવે પછી આ કૉલ સાંભળો	इसके बाद यह कॉल सुनें
+	calls scored in 30 days	કૉલને 30 દિવસમાં સ્કોર અપાયા	कॉल को 30 दिन में स्कोर दिए गए
+	no recording	રેકોર્ડિંગ નથી	रिकॉर्डिंग नहीं
+	Open this call	આ કૉલ ખોલો	यह कॉल खोलें
+	No call fits.	આવો કોઈ કૉલ નથી.	ऐसा कोई कॉल नहीं।
+	Campaign, QR code and spend	કેમ્પેઇન, QR કોડ અને ખર્ચ	कैंपेन, QR कोड और ख़र्च
+	High BP	બીપી વધારે	बीपी ज़्यादा
+	High sugar	સુગર વધારે	शुगर ज़्यादा
+	Name or Health1 ID	નામ કે Health1 ID	नाम या Health1 ID
+	Nobody was screened yet.	હજુ કોઈની તપાસ થઈ નથી.	अभी किसी की जाँच नहीं हुई।
+	Sugar	સુગર	शुगर
+	Oxygen	ઓક્સિજન	ऑक्सीजन
+	Found	શું જણાયું	क्या पाया गया
+	Should see	બતાવવાનું	दिखाना है
+	Nothing unusual	બધું સામાન્ય	सब सामान्य
+	Since then	ત્યાર પછી	उसके बाद
+	With the call centre	કૉલ સેન્ટર પાસે	कॉल सेंटर के पास
+	Open the camp you are at to screen people.	લોકોની તપાસ માટે તમારો કેમ્પ ખોલો.	लोगों की जाँच के लिए अपना कैंप खोलें।
+	Add a camp	કેમ્પ ઉમેરો	कैंप जोड़ें
+	No camps yet. The marketing team adds them.	હજુ કોઈ કેમ્પ નથી. કેમ્પ માર્કેટિંગ ટીમ ઉમેરે છે.	अभी कोई कैंप नहीं। कैंप मार्केटिंग टीम जोड़ती है।
+	Save, next person	સાચવો, આગળની વ્યક્તિ	सहेजें, अगला व्यक्ति
+	The readings are in the normal range.	રીડિંગ સામાન્ય છે.	रीडिंग सामान्य है।
+	Advise a visit to the doctor. The call centre will call.	ડૉક્ટરને બતાવવાની સલાહ આપો. કૉલ સેન્ટર તેમને કૉલ કરશે.	डॉक्टर को दिखाने की सलाह दें। कॉल सेंटर उन्हें कॉल करेगा।
+	Nothing more to do.	હવે કંઈ કરવાનું નથી.	अब कुछ करना नहीं है।
+	Readings	રીડિંગ	रीडिंग
+	BP, upper	ઉપરનું બીપી	ऊपर का बीपी
+	BP, lower	નીચેનું બીપી	नीचे का बीपी
+	What troubles the person?	શું તકલીફ છે?	क्या तकलीफ़ है?
+	Should see a doctor of	કયા વિભાગના ડૉક્ટરને બતાવવું	किस विभाग के डॉक्टर को दिखाना है
+	The page of the operation	ઓપરેશનનું પાનું	ऑपरेशन का पेज
+	Not kept	રાખ્યો નથી	नहीं रखा
+	Who has the rest	બાકીનું કોની પાસે છે	बाकी किसके पास है
+	No desk has anything left.	કોઈ ડેસ્ક પાસે કંઈ બાકી નથી.	किसी डेस्क के पास कुछ बाकी नहीं।
+	Implant or special items, if any	ઇમ્પ્લાન્ટ કે ખાસ વસ્તુઓ, હોય તો	इम्प्लांट या विशेष सामान, अगर हो
+	Package prices of	કયા ઓપરેશનના પેકેજ ભાવ	किस ऑपरेशन की पैकेज कीमतें
+	Choose the operation	ઓપરેશન પસંદ કરો	ऑपरेशन चुनें
+	No package price for this payer. These are the prices of others:	આ ચૂકવનાર માટે પેકેજ ભાવ નથી. આ બીજાના ભાવ છે:	इस भुगतान करने वाले के लिए पैकेज कीमत नहीं है। ये दूसरों की कीमतें हैं:
+	Package prices, tap one to take it	પેકેજ ભાવ, લેવા માટે એક પર ટેપ કરો	पैकेज कीमतें, लेने के लिए एक पर टैप करें
+	No package price for this operation. Write the cost line by line.	આ ઓપરેશનનો પેકેજ ભાવ નથી. દરેક ખર્ચ અલગ લાઇનમાં લખો.	इस ऑपरेशन की पैकेज कीमत नहीं है। हर ख़र्च अलग लाइन में लिखें।
+	Note (needed when it is over 10% more than before)	નોંધ (પહેલાં કરતાં 10% થી વધુ હોય તો જરૂરી)	नोट (पहले से 10% से ज़्यादा हो तो ज़रूरी)
+	Another amount	બીજી રકમ	दूसरी रक़म
+	Approve, in rupees	મંજૂર રકમ, રૂપિયામાં	मंज़ूर रक़म, रुपये में
+	Approve this amount	આ રકમ મંજૂર કરો	यह रक़म मंज़ूर करें
+	Refuse the discount	ડિસ્કાઉન્ટ આપવાની ના પાડો	छूट देने से मना करें
+	The network is slow. Carry on: everything is kept on this phone.	નેટવર્ક ધીમું છે. કામ ચાલુ રાખો: બધું આ ફોનમાં સચવાય છે.	नेटवर्क धीमा है। काम जारी रखें: सब कुछ इस फ़ोन में सहेजा जा रहा है।
+	Ticked by the app	એપે ટિક કર્યું	ऐप ने टिक किया
+	kept on this phone	આ ફોનમાં સચવાયું	इस फ़ोन में सहेजा गया
+	No answer fits.	આવો કોઈ જવાબ નથી.	ऐसा कोई जवाब नहीं।
+	session	સેશન	सेशन
+	Course	કોર્સ	कोर्स
+	This session	આ સેશન	यह सेशन
+	Open the new day	નવો દિવસ ખોલો	नया दिन खोलें
+	Skip to the next call	આગળના કૉલ પર જાઓ	अगले कॉल पर जाएँ
+	Why we call	કૉલ શેના માટે	कॉल किसलिए
+	What it is about	શેના વિશે છે	किस बारे में है
+	Answer the other desk	બીજા ડેસ્કને જવાબ આપો	दूसरे डेस्क को जवाब दें
+	What the doctor decides	ડૉક્ટરનો નિર્ણય	डॉक्टर का फ़ैसला
+	Finish it	આ પૂરું કરો	इसे पूरा करें
+	Tried	પ્રયાસ	कोशिशें
+	no answer so far	હજુ સુધી જવાબ નથી	अभी तक जवाब नहीं
+	Questions on how the patient is doing	દર્દીની તબિયતના પ્રશ્નો	मरीज़ की तबियत के सवाल
+	What came out	પરિણામ	नतीजा
+	Day before	આગલો દિવસ	पिछला दिन
+	Day after	પછીનો દિવસ	अगला दिन
+	Patient or doctor	દર્દી કે ડૉક્ટર	मरीज़ या डॉक्टर
+	No follow-up was closed on this day.	આ દિવસે કોઈ ફોલો-અપ બંધ થયું નથી.	इस दिन कोई फॉलो-अप बंद नहीं हुआ।
+	When the patient has answered, this follow-up closes by itself.	દર્દી જવાબ આપે ત્યારે આ ફોલો-અપ આપોઆપ બંધ થાય છે.	मरीज़ के जवाब देने पर यह फॉलो-अप अपने आप बंद हो जाता है।
+	It is shown only now: send it, or let the patient scan it.	આ ફક્ત હમણાં જ દેખાય છે: મોકલો, અથવા દર્દીને સ્કેન કરવા દો.	यह सिर्फ़ अभी दिखता है: भेजें, या मरीज़ को स्कैन करने दें।
+	With a new one, the link from before stops working.	નવી લિંક બનાવશો તો જૂની લિંક બંધ થઈ જશે.	नया लिंक बनाने पर पुराना लिंक बंद हो जाएगा।
+	Your desk cannot do this for that hospital.	તમારું ડેસ્ક એ હોસ્પિટલ માટે આ કરી શકતું નથી.	आपका डेस्क उस अस्पताल के लिए यह नहीं कर सकता।
+	Pick what it is about.	શેના વિશે છે તે પસંદ કરો.	किस बारे में है, यह चुनें।
+	Write what happened, in their words.	શું થયું તે તેમના શબ્દોમાં લખો.	क्या हुआ, यह उनके शब्दों में लिखें।
+	Health1 ID	Health1 ID	Health1 ID
+	Listen first. Say sorry for the trouble. Write it in their words.	પહેલાં સાંભળો. તકલીફ માટે માફી માગો. તેમના શબ્દોમાં લખો.	पहले सुनें। परेशानी के लिए माफ़ी माँगें। उनके शब्दों में लिखें।
+	Saved	સચવાયું	सहेज लिया
+	Tell them who looks into it, within	ફરિયાદ કોણ જોશે તે તેમને જણાવો, આટલા સમયમાં:	शिकायत कौन देखेगा, यह उन्हें बताएँ, इतने समय में:
+	To be resolved by	ઉકેલવાની તારીખ:	सुलझाने की तारीख:
+	Who complains?	કોણ ફરિયાદ કરે છે?	कौन शिकायत कर रहा है?
+	Not a patient of ours	આપણા દર્દી નથી	हमारे मरीज़ नहीं हैं
+	Who speaks for the patient?	દર્દી તરફથી કોણ વાત કરે છે?	मरीज़ की तरफ़ से कौन बात कर रहा है?
+	Their name	તેમનું નામ	उनका नाम
+	Their number, to call back	તેમનો નંબર, પાછો કૉલ કરવા	उनका नंबर, वापस कॉल करने के लिए
+	In their words: waited two hours for the final bill, nobody told us why	તેમના શબ્દોમાં: ફાઇનલ બિલ માટે બે કલાક રાહ જોઈ, કોઈએ કારણ કહ્યું નહીં	उनके शब्दों में: फ़ाइनल बिल के लिए दो घंटे इंतज़ार किया, किसी ने कारण नहीं बताया
+	Resolved within	ઉકેલવાનો સમય:	सुलझाने का समय:
+	How did it reach us?	ફરિયાદ આપણા સુધી કેવી રીતે પહોંચી?	शिकायत हम तक कैसे पहुँची?
+	When was it said?	ફરિયાદ ક્યારે કરી?	शिकायत कब की?
+	It is about this stay	આ રોકાણ વિશે છે	इस भर्ती के बारे में है
+	Pick what it is about	શેના વિશે છે તે પસંદ કરો	किस बारे में है, यह चुनें
+	resolve by	ઉકેલવાની તારીખ:	सुलझाने की तारीख:
+	Save, they know who has it	સાચવો, તેમને જણાવી દીધું છે	सहेजें, उन्हें बता दिया है
+	Who looks into it?	ફરિયાદ કોણ જોશે?	शिकायत कौन देखेगा?
+	I have told them who looks into it, and by when	ફરિયાદ કોણ અને ક્યાં સુધીમાં જોશે તે મેં તેમને જણાવ્યું છે	शिकायत कौन और कब तक देखेगा, यह मैंने उन्हें बता दिया है
+	Otherwise the patient coordinator tells them, within	નહીં તો પેશન્ટ કોઓર્ડિનેટર તેમને જણાવશે, આટલા સમયમાં:	नहीं तो पेशेंट कोऑर्डिनेटर उन्हें बताएँगे, इतने समय में:
+	Said before	પહેલાં શું કહ્યું હતું	पहले क्या कहा था
+	When they speak about a patient of ours, look for the patient instead and pick Family. Then the ward and the doctor see it as well.	તેઓ આપણા કોઈ દર્દી વિશે વાત કરતા હોય તો તે દર્દીને શોધો અને “પરિવાર” પસંદ કરો. પછી વોર્ડ અને ડૉક્ટરને પણ ફરિયાદ દેખાશે.	वे हमारे किसी मरीज़ के बारे में बात कर रहे हों तो उस मरीज़ को खोजें और “परिवार” चुनें। फिर वार्ड और डॉक्टर को भी शिकायत दिखेगी।
+	Written down by	નોંધનાર:	दर्ज करने वाले:
+	during this stay	આ રોકાણ દરમિયાન	इस भर्ती के दौरान
+	What we found, and what was done	શું જણાયું, અને શું કર્યું	क्या पाया गया, और क्या किया गया
+	The cause and what was done are needed	કારણ અને શું કર્યું તે લખવું જરૂરી છે	कारण और क्या किया, यह लिखना ज़रूरी है
+	Why did it happen?	આવું કેમ થયું?	ऐसा क्यों हुआ?
+	The cause, not the person	કારણ લખો, વ્યક્તિનું નામ નહીં	कारण लिखें, व्यक्ति का नाम नहीं
+	What was done for them?	તેમના માટે શું કર્યું?	उनके लिए क्या किया?
+	What stops it from happening again?	ફરી આવું ન થાય તે માટે શું કર્યું?	ऐसा फिर न हो, इसके लिए क्या किया?
+	How was it resolved?	ફરિયાદ કેવી રીતે ઉકેલાઈ?	शिकायत कैसे सुलझी?
+	Were they told the outcome?	તેમને પરિણામ જણાવ્યું?	क्या उन्हें नतीजा बताया?
+	Are they satisfied?	તેમને સંતોષ છે?	क्या वे संतुष्ट हैं?
+	Save for now	હમણાં પૂરતું સાચવો	अभी के लिए सहेजें
+	The unit head or the Medical Director reviews it and closes it.	યુનિટ હેડ કે મેડિકલ ડિરેક્ટર તપાસીને બંધ કરે છે.	यूनिट हेड या मेडिकल डायरेक्टर समीक्षा करके इसे बंद करते हैं।
+	It is closed with that.	ઉકેલાતાં જ ફરિયાદ બંધ થાય છે.	सुलझते ही शिकायत बंद हो जाती है।
+	Why it happened	આવું કેમ થયું	ऐसा क्यों हुआ
+	What was done for them	તેમના માટે શું કર્યું	उनके लिए क्या किया
+	What stops it from happening again	ફરી આવું ન થાય તે માટે શું કર્યું	ऐसा फिर न हो, इसके लिए क्या किया
+	Tell them who looks into it	ફરિયાદ કોણ જોશે તે તેમને જણાવો	शिकायत कौन देखेगा, यह उन्हें बताएँ
+	Call or meet them, say sorry for the trouble, and say by when they hear from us.	તેમને કૉલ કરો કે મળો, તકલીફ માટે માફી માગો, અને કહો કે આપણે ક્યાં સુધીમાં જવાબ આપીશું.	उन्हें कॉल करें या उनसे मिलें, परेशानी के लिए माफ़ी माँगें, और बताएँ कि हम कब तक जवाब देंगे।
+	They know who has it	તેમને જણાવી દીધું કે કોણ જોશે	उन्हें बता दिया कि कौन देखेगा
+	It is closed on the patient’s stay, and then here by itself.	આ ફરિયાદ દર્દીના પાના પર બંધ થાય છે, પછી અહીં આપોઆપ બંધ થઈ જાય છે.	यह शिकायत मरीज़ के पेज पर बंद होती है, फिर यहाँ अपने आप बंद हो जाती है।
+	Review	તપાસ	समीक्षा
+	Is the cause right, does the plan stop it, and were they told?	શું કારણ સાચું છે, પ્લાનથી ફરી આવું નહીં થાય, અને તેમને જણાવ્યું છે?	क्या कारण सही है, क्या प्लान से ऐसा फिर नहीं होगा, और क्या उन्हें बताया गया?
+	To open it again, write why.	ફરી ખોલવા માટે કારણ લખો.	फिर से खोलने के लिए कारण लिखें।
+	Waits for the review	તપાસ બાકી છે	समीक्षा बाकी है
+	To whom?	કોને આપવું?	किसे देना है?
+	The same kind at this hospital	આ હોસ્પિટલમાં આવી જ ફરિયાદો	इस अस्पताल में ऐसी ही शिकायतें
+	in the last 90 days	છેલ્લા 90 દિવસમાં	पिछले 90 दिन में
+	more open now	બીજી હમણાં ચાલુ	और अभी चालू
+	What was found the last times	પહેલાં શું જણાયું હતું	पहले क्या पाया गया था
+	acknowledged	ફરિયાદની નોંધ લીધી	शिकायतें ध्यान में लीं
+	Name, number or words	નામ, નંબર કે શબ્દો	नाम, नंबर या शब्द
+	No grievance fits.	આવી કોઈ ફરિયાદ નથી.	ऐसी कोई शिकायत नहीं।
+	Doctor has seen it	ડૉક્ટરે જોઈ લીધું	डॉक्टर ने देख लिया
+	the patient pays	દર્દી પોતે ચૂકવશે	मरीज़ खुद देंगे
+	Takes about	આશરે કેટલો સમય	लगभग कितना समय
+	Other health checks of this patient	આ દર્દીના બીજા હેલ્થ ચેક-અપ	इस मरीज़ के दूसरे हेल्थ चेक-अप
+	No other health check with us.	આપણે ત્યાં બીજું કોઈ હેલ્થ ચેક-અપ નથી.	हमारे यहाँ कोई और हेल्थ चेक-अप नहीं।
+	Book it again	ફરી બુક કરો	फिर बुक करें
+	Visits late	મોડી મુલાકાતો	देर वाली विज़िट
+	How often	કેટલી વાર	कितनी बार
+	Once	એક વાર	एक बार
+	Every day	દરરોજ	हर दिन
+	Every	દર	हर
+	The visits are planned when the request is accepted.	વિનંતી સ્વીકાર્યા પછી મુલાકાતો ગોઠવાય છે.	अनुरोध स्वीकार होने पर विज़िट तय होती हैं।
+	No visit was planned.	કોઈ મુલાકાત ગોઠવી નથી.	कोई विज़िट तय नहीं की गई।
+	What was found, or why it was missed	શું જણાયું, અથવા મુલાકાત કેમ રહી ગઈ	क्या पाया गया, या विज़िट क्यों छूटी
+	Made up for on another day	તેના બદલે બીજા દિવસે મુલાકાત	इसके बदले दूसरे दिन विज़िट
+	Makes up for a missed visit	રહી ગયેલી મુલાકાતના બદલે	छूटी विज़िट के बदले
+	The request	વિનંતી	अनुरोध
+	Why cancelled	રદ થવાનું કારણ	रद्द होने का कारण
+	Hospital stay	હોસ્પિટલનું રોકાણ	अस्पताल की भर्ती
+	Which care?	કઈ સંભાળ?	कौन सी देखभाल?
+	Address where the care is given	જ્યાં સંભાળ આપવાની છે તે સરનામું	जहाँ देखभाल करनी है, वहाँ का पता
+	Mobile to call before a visit	મુલાકાત પહેલાં કૉલ કરવાનો મોબાઇલ નંબર	विज़िट से पहले कॉल करने का मोबाइल नंबर
+	Note for whoever goes there	ત્યાં જનાર માટે નોંધ	वहाँ जाने वाले के लिए नोट
+	For example: second floor, no lift	જેમ કે: બીજો માળ, લિફ્ટ નથી	जैसे: दूसरी मंज़िल, लिफ़्ट नहीं
+	How many visits	કેટલી મુલાકાત	कितनी विज़िट
+	Every how many days	દર કેટલા દિવસે	हर कितने दिन पर
+	Visits on	મુલાકાતની તારીખો:	विज़िट की तारीखें:
+	What was found	શું જણાયું	क्या पाया गया
+	For a patient who has gone home or goes home soon.	જે દર્દી ઘરે ગયા છે કે જલ્દી ઘરે જશે તેમના માટે.	जो मरीज़ घर जा चुके हैं या जल्द घर जाएँगे, उनके लिए।
+	Nurse, physiotherapy and dressings at the patient’s home, after going home.	ઘરે ગયા પછી, દર્દીના ઘરે નર્સ, ફિઝિયોથેરાપી અને ડ્રેસિંગ.	घर जाने के बाद, मरीज़ के घर पर नर्स, फिज़ियोथेरेपी और ड्रेसिंग।
+	Visits due	બાકી મુલાકાતો	बाकी विज़िट
+	nobody has taken them yet	હજુ કોઈએ લીધી નથી	अभी किसी ने नहीं लिए
+	patients at home	દર્દી ઘરે	मरीज़ घर पर
+	Patient or address	દર્દી કે સરનામું	मरीज़ या पता
+	No visit is due.	કોઈ મુલાકાત બાકી નથી.	कोई विज़िट बाकी नहीं।
+	Every request is accepted.	બધી વિનંતી સ્વીકારાઈ ગઈ છે.	सभी अनुरोध स्वीकार हो चुके हैं।
+	No care is going on.	હમણાં કોઈની સંભાળ ચાલુ નથી.	अभी किसी की देखभाल नहीं चल रही।
+	No care is finished yet.	હજુ કોઈની સંભાળ પૂરી થઈ નથી.	अभी किसी की देखभाल पूरी नहीं हुई।
+	This chat is closed	આ ચેટ બંધ છે	यह चैट बंद है
+	Waits for our answer	આપણા જવાબની રાહ:	हमारे जवाब का इंतज़ार:
+	No promotional messages: replied STOP	જાહેરાતના મેસેજ નહીં: STOP લખ્યું છે	विज्ञापन वाले मैसेज नहीं: STOP लिखा है
+	Free answer until	જવાબ ક્યાં સુધી લખી શકાય	जवाब कब तक लिख सकते हैं
+	Over	સમય પૂરો	समय ख़त्म
+	only approved messages	ફક્ત મંજૂર મેસેજ	सिर्फ़ मंज़ूर मैसेज
+	This chat	આ ચેટ	यह चैट
+	Mobile (not of a real patient)	મોબાઇલ (સાચા દર્દીનો નહીં)	मोबाइल (असली मरीज़ का नहीं)
+	Send it in	મોકલો	भेजें
+	chats wait for a reply	ચેટ જવાબની રાહ જુએ છે	चैट जवाब के इंतज़ार में
+	Chats	ચેટ	चैट
+	Name, Health1 ID or words	નામ, Health1 ID કે શબ્દો	नाम, Health1 ID या शब्द
+	No chat fits.	આવી કોઈ ચેટ નથી.	ऐसी कोई चैट नहीं।
+	You have no open chats. Look under “Nobody has it”.	તમારી કોઈ ચાલુ ચેટ નથી. “કોઈની પાસે નથી” માં જુઓ.	आपकी कोई चालू चैट नहीं। “किसी के पास नहीं” में देखें।
+	Last message	છેલ્લો મેસેજ	आख़िरी मैसेज
+	No promotional messages	જાહેરાતના મેસેજ નહીં	विज्ञापन वाले मैसेज नहीं
+	The patient has answered both times.	દર્દીએ બંને વખત જવાબ આપ્યો છે.	मरीज़ दोनों बार जवाब दे चुके हैं।
+	Let the patient scan it, or send it now. It is shown only once.	દર્દીને સ્કેન કરવા દો, અથવા હમણાં મોકલો. તે એક જ વાર દેખાય છે.	मरीज़ को स्कैन करने दें, या अभी भेजें। यह सिर्फ़ एक बार दिखता है।
+	Make a new one	નવું બનાવો	नया बनाएँ
+	The one before then stops working.	પછી પહેલાંનું બંધ થઈ જશે.	फिर पहले वाला बंद हो जाएगा।
+	Working	ચાલુ	चालू
+	made	બનાવ્યું	बनाया
+	not opened yet	હજુ ખોલ્યું નથી	अभी नहीं खोला
+	None is working	કોઈ ચાલુ નથી	कोई चालू नहीं
+	The stay	દર્દીનું પાનું	मरीज़ का पेज
+	Was in bed	કયા બેડ પર હતા	किस बेड पर थे
+	Asked from the bed	બેડ પરથી આવેલી વિનંતી	बेड से आए अनुरोध
+	Code beside the bed	બેડ પાસેનો કોડ	बेड के पास का कोड
+	Make the code	કોડ બનાવો	कोड बनाएँ
+	Feedback page	પ્રતિભાવનું પાનું	फीडबैक का पेज
+	Make the page	પાનું બનાવો	पेज बनाएँ
+	Stopped	બંધ	बंद
+	Nothing is waiting	કંઈ બાકી નથી	कुछ बाकी नहीं
+	Critical report	ગંભીર રિપોર્ટ	गंभीर रिपोर्ट
+	Report for the doctor	ડૉક્ટર માટે રિપોર્ટ	डॉक्टर के लिए रिपोर्ट
+	Test still to come	તપાસ હજુ બાકી	जाँच अभी बाकी
+	Read each patient out when the shift changes	શિફ્ટ બદલાય ત્યારે દરેક દર્દી વિશે વાંચી સંભળાવો	शिफ्ट बदलते समय हर मरीज़ के बारे में पढ़कर सुनाएँ
+	wards	વોર્ડ	वार्ड
+	the doctor’s plan is missing	ડૉક્ટરનો પ્લાન બાકી	डॉक्टर का प्लान बाकी
+	Late work	મોડું કામ	देर वाला काम
+	over its target time	નક્કી સમય કરતાં મોડું	तय समय से देर
+	Operation ahead	ઓપરેશન થવાનું છે	ऑपरेशन होना है
+	booked or in theatre	બુક થયેલા કે થિયેટરમાં	बुक हुए या थिएटर में
+	No patient fits.	આવા કોઈ દર્દી નથી.	ऐसा कोई मरीज़ नहीं।
+	Stay	રોકાણ	ठहराव
+	Waiting, and with whom	શું બાકી છે, અને કોની પાસે	क्या बाकी है, और किसके पास
+	Came as an emergency	ઇમરજન્સીમાં આવ્યા	इमरजेंसी में आए
+	Going home now	હમણાં ઘરે જાય છે	अभी घर जा रहे हैं
+	No day for going home	ઘરે જવાનો દિવસ નક્કી નથી	घर जाने का दिन तय नहीं
+	No plan, a flag, a critical report, late work, or no day for going home.	પ્લાન નથી, ફ્લેગ છે, ગંભીર રિપોર્ટ છે, મોડું કામ છે, અથવા ઘરે જવાનો દિવસ નક્કી નથી.	प्लान नहीं है, फ्लैग है, गंभीर रिपोर्ट है, देर वाला काम है, या घर जाने का दिन तय नहीं है।
+	Came to the doctor	ડૉક્ટર પાસે આવ્યા	डॉक्टर के पास आए
+	Nobody has asked yet what it is about	શેના વિશે છે તે હજુ કોઈએ પૂછ્યું નથી	किस बारे में है, यह अभी किसी ने नहीं पूछा
+	after the enquiry	પૂછપરછ પછી	पूछताछ के बाद
+	What the patient wants	દર્દીને શું જોઈએ છે	मरीज़ को क्या चाहिए
+	What happened outside the list	કૉલ યાદી સિવાય શું થયું	कॉल सूची के अलावा क्या हुआ
+	The call could not be saved.	કૉલ સાચવી શકાયો નહીં.	कॉल सहेजा नहीं जा सका।
+	Ended: renew it to use it again	મુદત પૂરી: ફરી વાપરવા રિન્યૂ કરો	अवधि पूरी: फिर इस्तेमाल के लिए रिन्यू करें
+	Ends in	પૂરું થવામાં	ख़त्म होने में
+	In use	વપરાશમાં	उपयोग में
+	Moved up from	પહેલાંનો પ્રકાર:	पहले का प्रकार:
+	Valid until	ક્યાં સુધી ચાલશે	कब तक चलेगा
+	Ended on	પૂરું થયાની તારીખ	ख़त्म होने की तारीख
+	Points	પોઇન્ટ	पॉइंट
+	Saved so far	અત્યાર સુધી બચત	अब तक बचत
+	The card is issued. Make the link for the family, so that they have it on their phone.	કાર્ડ બની ગયું. પરિવાર માટે લિંક બનાવો, જેથી કાર્ડ તેમના ફોનમાં રહે.	कार्ड बन गया। परिवार के लिए लिंक बनाएँ, ताकि कार्ड उनके फ़ोन में रहे।
+	Every use of the card	કાર્ડ ક્યારે ક્યારે વપરાયું	कार्ड कब-कब इस्तेमाल हुआ
+	The card has not been used yet.	કાર્ડ હજુ વપરાયું નથી.	कार्ड अभी इस्तेमाल नहीं हुआ।
+	Points corrected	પોઇન્ટ સુધાર્યા	पॉइंट सुधारे
+	Taken off	ડિસ્કાઉન્ટ	छूट
+	Paid	ચૂકવ્યા	चुकाए
+	Left this year	આ વર્ષે બાકી	इस साल बाकी
+	Free consults	મફત કન્સલ્ટ	मुफ़्त कंसल्ट
+	Free health checks	મફત હેલ્થ ચેક-અપ	मुफ़्त हेल्थ चेक-अप
+	On the way to	આગળનો પ્રકાર:	अगला प्रकार:
+	spent in 12 months	ખર્ચ્યા, 12 મહિનામાં	ख़र्च किए, 12 महीने में
+	to go	બાકી	बाकी
+	Holder	કાર્ડધારક	कार्डधारक
+	Put on the card	કાર્ડમાં ઉમેરો	कार्ड में जोड़ें
+	Family on the same record	એ જ રેકોર્ડનો પરિવાર	उसी रिकॉर्ड का परिवार
+	The card is full.	કાર્ડ ભરાઈ ગયું છે.	कार्ड भर गया है।
+	Everybody on this record is on the card. Family joins the record by sharing the mobile number.	આ રેકોર્ડ પરના બધા લોકો કાર્ડમાં છે. મોબાઇલ નંબર એક જ હોય તો પરિવાર રેકોર્ડમાં જોડાય છે.	इस रिकॉर्ड के सभी लोग कार्ड में हैं। मोबाइल नंबर एक ही हो तो परिवार रिकॉर्ड में जुड़ जाता है।
+	Link for the family’s phone	પરિવારના ફોન માટે લિંક	परिवार के फ़ोन के लिए लिंक
+	Move to another card	કાર્ડનો પ્રકાર બદલો	कार्ड का प्रकार बदलें
+	Correct the points	પોઇન્ટ સુધારો	पॉइंट सुधारें
+	It can be renewed from 60 days before it ends.	પૂરું થવાના 60 દિવસ પહેલાંથી રિન્યૂ થઈ શકે છે.	ख़त्म होने से 60 दिन पहले से रिन्यू हो सकता है।
+	Open for the holder	કાર્ડધારકનાં ચાલુ કામ	कार्डधारक के चालू काम
+	The cards side by side	બધાં કાર્ડની સરખામણી	सभी कार्ड की तुलना
+	Which card?	કયું કાર્ડ?	कौन सा कार्ड?
+	Fee paid	ચૂકવેલી ફી	दी गई फ़ीस
+	Receipt number from the billing counter	બિલિંગ કાઉન્ટરની રસીદનો નંબર	बिलिंग काउंटर की रसीद का नंबर
+	Put the family on this record on the card too	આ રેકોર્ડના પરિવારને પણ કાર્ડમાં ઉમેરો	इस रिकॉर्ड के परिवार को भी कार्ड में जोड़ें
+	No family is on this record yet. Whoever shares the mobile number joins the record, and can be put on the card later.	આ રેકોર્ડમાં હજુ પરિવાર જોડાયો નથી. એક જ મોબાઇલ નંબર હોય તો પરિવાર રેકોર્ડમાં જોડાય છે, અને પછી કાર્ડમાં ઉમેરી શકાય છે.	इस रिकॉर्ड में अभी परिवार नहीं जुड़ा। एक ही मोबाइल नंबर हो तो परिवार रिकॉर्ड में जुड़ जाता है, और बाद में कार्ड में जोड़ सकते हैं।
+	Bill before the discount (₹)	ડિસ્કાઉન્ટ પહેલાંનું બિલ (₹)	छूट से पहले का बिल (₹)
+	Bill number	બિલ નંબર	बिल नंबर
+	Points to spend	વાપરવાના પોઇન્ટ	इस्तेमाल के पॉइंट
+	Use a free consult	મફત કન્સલ્ટ વાપરો	मुफ़्त कंसल्ट इस्तेमाल करें
+	Use a free health check	મફત હેલ્થ ચેક-અપ વાપરો	मुफ़्त हेल्थ चेक-अप इस्तेमाल करें
+	Points spent	વાપરેલા પોઇન્ટ	इस्तेमाल किए पॉइंट
+	Working it out	ગણતરી ચાલુ છે	हिसाब हो रहा है
+	What does the patient pay?	દર્દીએ કેટલું ચૂકવવાનું છે?	मरीज़ को कितना देना है?
+	Card	કાર્ડ	कार्ड
+	Paid for the change, if anything	કાર્ડ બદલવા ચૂકવેલી રકમ, જો હોય	कार्ड बदलने के लिए दी गई रक़म, अगर हो
+	For example: the family asked, money given back	જેમ કે: પરિવારે કહ્યું, પૈસા પાછા આપ્યા	जैसे: परिवार ने कहा, पैसे लौटाए
+	Points, with a minus to take away	પોઇન્ટ, ઓછા કરવા માઇનસ લગાવો	पॉइंट, घटाने के लिए माइनस लगाएँ
+	50 or -20	50 અથવા -20	50 या -20
+	The family has a link. A new one stops the old one.	પરિવાર પાસે લિંક છે. નવી બનાવશો તો જૂની બંધ થઈ જશે.	परिवार के पास लिंक है। नया बनाने पर पुराना बंद हो जाएगा।
+	Make the link for the family	પરિવાર માટે લિંક બનાવો	परिवार के लिए लिंक बनाएँ
+	It is shown only now. Let the family scan the code, or send them the link.	આ ફક્ત હમણાં જ દેખાય છે. પરિવારને કોડ સ્કેન કરવા દો, અથવા લિંક મોકલો.	यह सिर्फ़ अभी दिखता है। परिवार को कोड स्कैन करने दें, या लिंक भेजें।
+	The patient who is chosen here holds the card. The family on the same record can join it.	અહીં પસંદ કરેલા દર્દીના નામે કાર્ડ રહેશે. એ જ રેકોર્ડનો પરિવાર તેમાં જોડાઈ શકે છે.	यहाँ चुने गए मरीज़ के नाम पर कार्ड होगा। उसी रिकॉर्ड का परिवार इसमें जुड़ सकता है।
+	This family has a card already. It can be renewed, moved to another card or given more people.	આ પરિવાર પાસે પહેલેથી કાર્ડ છે. તેને રિન્યૂ કરી શકાય, તેનો પ્રકાર બદલી શકાય કે તેમાં વધુ લોકો ઉમેરી શકાય.	इस परिवार के पास पहले से कार्ड है। उसे रिन्यू कर सकते हैं, उसका प्रकार बदल सकते हैं या उसमें और लोग जोड़ सकते हैं।
+	No card is set up yet. An admin adds them in Settings, under Loyalty card tiers.	હજુ કોઈ કાર્ડ ઉમેર્યું નથી. એડમિન સેટિંગ્સ → લોયલ્ટી કાર્ડના પ્રકારમાં ઉમેરે છે.	अभी कोई कार्ड नहीं जोड़ा गया। एडमिन सेटिंग्स → लॉयल्टी कार्ड के प्रकार में जोड़ता है।
+	people on the cards in use	લોકો ચાલુ કાર્ડમાં	लोग चालू कार्ड में
+	Cards	કાર્ડ	कार्ड
+	No card fits.	આવું કોઈ કાર્ડ નથી.	ऐसा कोई कार्ड नहीं।
+	No loyalty cards yet. Open a patient and choose “Give a loyalty card”.	હજુ કોઈ લોયલ્ટી કાર્ડ નથી. દર્દી ખોલો અને “લોયલ્ટી કાર્ડ આપો” પસંદ કરો.	अभी कोई लॉयल्टी कार्ड नहीं। मरीज़ खोलें और “लॉयल्टी कार्ड दें” चुनें।
+	All screens · Health1 Connect	બધી સ્ક્રીન · Health1 Connect	सभी स्क्रीन · Health1 Connect
+	Everything else you can open, and what it is for.	તમે ખોલી શકો તે બીજી બધી સ્ક્રીન, અને તે શેના માટે છે.	बाकी सभी स्क्रीन जो आप खोल सकते हैं, और वे किसलिए हैं।
+	From your menu	તમારા મેનુમાંથી	आपके मेनू से
+	Save, call token	સાચવો અને બોલાવો, ટોકન	सहेजें और बुलाएँ, टोकन
+	The patient is waiting for the doctor	દર્દી ડૉક્ટરની રાહ જુએ છે	मरीज़ डॉक्टर के इंतज़ार में हैं
+	No advice yet	હજુ સલાહ નથી	अभी सलाह नहीं
+	to plan	પ્લાન બાકી	प्लान बाकी
+	Everything is planned	બધાનો પ્લાન થઈ ગયો	सबका प्लान हो गया
+	Plan each one with the patient. Whatever has no plan is lost.	દરેક માટે દર્દી સાથે નક્કી કરો. જેનો પ્લાન નથી તે રહી જાય છે.	हर एक के लिए मरीज़ के साथ तय करें। जिसका प्लान नहीं, वह छूट जाता है।
+	About this patient	આ દર્દી વિશે	इस मरीज़ के बारे में
+	Answered after	જવાબમાં લાગ્યો સમય	जवाब में लगा समय
+	What they were told elsewhere	બીજે તેમને શું કહ્યું	दूसरी जगह उन्हें क्या बताया
+	No report has been added yet. The doctor needs them.	હજુ કોઈ રિપોર્ટ ઉમેર્યો નથી. ડૉક્ટરને રિપોર્ટની જરૂર છે.	अभी कोई रिपोर्ट नहीं जोड़ी गई। डॉक्टर को रिपोर्ट चाहिए।
+	Add the reports	રિપોર્ટ ઉમેરો	रिपोर्ट जोड़ें
+	No opinion was written.	અભિપ્રાય લખાયો નથી.	राय नहीं लिखी गई।
+	Not written yet.	હજુ લખ્યું નથી.	अभी नहीं लिखा।
+	The visit that was booked	બુક કરેલી મુલાકાત	बुक की गई विज़िट
+	New second opinion	બીજા અભિપ્રાયની નવી વિનંતી	दूसरी राय का नया अनुरोध
+	For example: another hospital advised a knee replacement. Is an operation needed now?	જેમ કે: બીજી હોસ્પિટલે ઘૂંટણ બદલવાનું કહ્યું છે. શું હમણાં ઓપરેશન જરૂરી છે?	जैसे: दूसरे अस्पताल ने घुटना बदलने को कहा है। क्या अभी ऑपरेशन ज़रूरी है?
+	What they were told elsewhere, if they know	બીજે તેમને શું કહ્યું, ખબર હોય તો	दूसरी जगह उन्हें क्या बताया, पता हो तो
+	The coordinator chooses	કોઓર્ડિનેટર પસંદ કરશે	कोऑर्डिनेटर चुनेंगे
+	How did it come in?	વિનંતી કેવી રીતે આવી?	अनुरोध कैसे आया?
+	Next: add the patient’s reports, so the doctor can read them.	આગળ: દર્દીના રિપોર્ટ ઉમેરો, જેથી ડૉક્ટર વાંચી શકે.	आगे: मरीज़ की रिपोर्ट जोड़ें, ताकि डॉक्टर पढ़ सकें।
+	Comes to us	આપણી પાસે આવશે	हमारे पास आएँगे
+	Only told	ફક્ત જણાવ્યું	सिर्फ़ बताया
+	Patient, doctor or words	દર્દી, ડૉક્ટર કે શબ્દો	मरीज़, डॉक्टर या शब्द
+	No request fits.	આવી કોઈ વિનંતી નથી.	ऐसा कोई अनुरोध नहीं।
+	No request is open.	કોઈ વિનંતી ચાલુ નથી.	कोई अनुरोध चालू नहीं।
+	Nothing here yet.	અહીં હજુ કંઈ નથી.	यहाँ अभी कुछ नहीं।
+	Told, still thinking	જણાવ્યું, હજુ વિચારે છે	बताया, अभी सोच रहे हैं
+	Pick the patient.	દર્દી પસંદ કરો.	मरीज़ चुनें।
+	Write the operation.	કયું ઓપરેશન છે તે લખો.	कौन सा ऑपरेशन है, लिखें।
+	usual stay	સામાન્ય રોકાણ	सामान्य ठहराव
+	PDF or photo, up to 20 MB.	PDF કે ફોટો, 20 MB સુધી.	PDF या फ़ोटो, 20 MB तक।
+	What is it?	આ શું છે?	यह क्या है?
+	The link is stopped. The patient cannot open it any more.	લિંક બંધ કરી. દર્દી હવે તે ખોલી શકશે નહીં.	लिंक बंद कर दिया। मरीज़ अब इसे नहीं खोल सकेंगे।
+	Ready for 30 days. It is shown only now: let the patient scan it, or send it.	30 દિવસ માટે તૈયાર. આ ફક્ત હમણાં જ દેખાય છે: દર્દીને સ્કેન કરવા દો, અથવા મોકલો.	30 दिन के लिए तैयार। यह सिर्फ़ अभी दिखता है: मरीज़ को स्कैन करने दें, या भेजें।
+	Make the patient’s link	દર્દીની લિંક બનાવો	मरीज़ का लिंक बनाएँ
+	Only staff	ફક્ત સ્ટાફ માટે	सिर्फ़ स्टाफ के लिए
+	Hide it	છુપાવો	छिपाएँ
+	Show it	બતાવો	दिखाएँ
+	The document leaves the record, for staff and for the patient.	કાગળ રેકોર્ડમાંથી હટી જશે, સ્ટાફ અને દર્દી બંને માટે.	काग़ज़ रिकॉर्ड से हट जाएगा, स्टाफ और मरीज़ दोनों के लिए।
+	Take off	હટાવો	हटाएँ
+	On the patient’s phone	દર્દીના ફોન પર	मरीज़ के फ़ोन पर
+	A link works until	લિંકની છેલ્લી તારીખ	लिंक की आख़िरी तारीख
+	The patient opened it	દર્દીએ લિંક ખોલી	मरीज़ ने लिंक खोला
+	The patient has not opened it yet.	દર્દીએ હજુ લિંક ખોલી નથી.	मरीज़ ने अभी लिंक नहीं खोला।
+	The patient opens the documents they may see from a link, without signing in.	દર્દી જે કાગળ જોઈ શકે તે લિંકથી ખૂલે છે, સાઇન-ઇન વગર.	मरीज़ जो काग़ज़ देख सकते हैं, वे लिंक से खुलते हैं, बिना साइन-इन के।
+	The Health1 ID never changes.	Health1 ID ક્યારેય બદલાતું નથી.	Health1 ID कभी नहीं बदलती।
+	none on record	રેકોર્ડમાં નથી	रिकॉर्ड में नहीं
+	The number from before stays on the record as a second one.	જૂનો નંબર બીજા નંબર તરીકે રેકોર્ડમાં રહે છે.	पुराना नंबर दूसरे नंबर के रूप में रिकॉर्ड में रहता है।
+	Nobody calls or books for this patient any more.	હવે આ દર્દી માટે કૉલ કે બુકિંગ નહીં થાય.	अब इस मरीज़ के लिए कॉल या बुकिंग नहीं होगी।
+	Leaflets sent before	પહેલાં મોકલેલી પત્રિકાઓ	पहले भेजे गए पर्चे
+	Not checked by a doctor yet	ડૉક્ટરે હજુ તપાસ્યું નથી	डॉक्टर ने अभी जाँचा नहीं
+	Fits this patient now	હમણાં આ દર્દી માટે યોગ્ય	अभी इस मरीज़ के लिए सही
+	Others in the library	લાઇબ્રેરીમાં બીજું	लाइब्रेरी में और भी
+	In the library	લાઇબ્રેરીમાં	लाइब्रेरी में
+	It works for six months and is shown only now: let the patient scan it, or send it.	આ છ મહિના ચાલશે અને ફક્ત હમણાં જ દેખાય છે: દર્દીને સ્કેન કરવા દો, અથવા મોકલો.	यह छह महीने चलेगा और सिर्फ़ अभी दिखता है: मरीज़ को स्कैन करने दें, या भेजें।
+	Make a link with this one	આની લિંક બનાવો	इसका लिंक बनाएँ
+	Make a link with these	આ બધાની લિંક બનાવો	इन सबका लिंक बनाएँ
+	Tick what the patient should read or watch.	દર્દીએ જે વાંચવું કે જોવું જોઈએ તેના પર ટિક કરો.	मरीज़ को जो पढ़ना या देखना चाहिए, उस पर टिक करें।
+	Give a card	કાર્ડ આપો	कार्ड दें
+	Has ended	પૂરું થયું	ख़त्म हुआ
+	First in the OPD	ઓપીડીમાં પહેલો વારો	ओपीडी में पहली बारी
+	Until	ક્યાં સુધી	कब तक
+	Free consults left	મફત કન્સલ્ટ બાકી	मुफ़्त कंसल्ट बाकी
+	This patient	આ દર્દી	यह मरीज़
+	Is on the card	કાર્ડમાં છે	कार्ड में हैं
+	Is not on the card yet	હજુ કાર્ડમાં નથી	अभी कार्ड में नहीं
+	born	જન્મ	जन्म
+	For example: the same patient was added twice	જેમ કે: એક જ દર્દીને બે વાર ઉમેર્યા	जैसे: एक ही मरीज़ को दो बार जोड़ा
+	Join it to this record	આ રેકોર્ડમાં ભેગું કરો	इस रिकॉर्ड में मिलाएँ
+	Start:	શરૂ કરો:	शुरू करें:
+	Joining moves everything from the other record into this one. It can be undone.	ભેગું કરવાથી બીજા રેકોર્ડનું બધું આ રેકોર્ડમાં આવે છે. પછી ફરી અલગ કરી શકાય.	मिलाने से दूसरे रिकॉर्ड का सब कुछ इस रिकॉर्ड में आ जाता है। बाद में फिर से अलग कर सकते हैं।
+	Who it is	દર્દી કોણ છે	मरीज़ कौन हैं
+	Where the patient lives	દર્દી ક્યાં રહે છે	मरीज़ कहाँ रहते हैं
+	Area	વિસ્તાર	इलाक़ा
+	Pincode	પિનકોડ	पिनकोड
+	Calls and messages use the language picked here.	કૉલ અને મેસેજ અહીં પસંદ કરેલી ભાષામાં થશે.	कॉल और मैसेज यहाँ चुनी गई भाषा में होंगे।
+	New main number	નવો મુખ્ય નંબર	नया मुख्य नंबर
+	Change the number	નંબર બદલો	नंबर बदलें
+	Take them apart again	ફરી અલગ કરો	फिर से अलग करें
+	Take them apart	અલગ કરો	अलग करें
+	This could not be saved.	આ સાચવી શકાયું નહીં.	यह सहेजा नहीं जा सका।
+	Only the age is known	ફક્ત ઉંમર ખબર છે	सिर्फ़ उम्र पता है
+	Date of birth is known	જન્મ તારીખ ખબર છે	जन्म तारीख पता है
+	Is the patient on record?	દર્દીનો રેકોર્ડ પહેલેથી છે?	क्या मरीज़ का रिकॉर्ड पहले से है?
+	Nobody is on record with this number.	આ નંબર પર કોઈ નોંધાયેલું નથી.	इस नंबर पर कोई दर्ज नहीं है।
+	Whoever is on record with this number or a like name appears here.	આ નંબર કે મળતા નામ પર નોંધાયેલા લોકો અહીં દેખાશે.	इस नंबर या मिलते-जुलते नाम पर दर्ज लोग यहाँ दिखेंगे।
+	With this number	આ નંબરવાળા	इस नंबर वाले
+	A family may share one number.	એક પરિવારનો એક જ નંબર હોઈ શકે.	एक परिवार का एक ही नंबर हो सकता है।
+	With a like name	મળતા નામવાળા	मिलते-जुलते नाम वाले
+	This one	આ જ છે	यही हैं
+	Mobile number and name are enough. The rest can follow.	મોબાઇલ નંબર અને નામ પૂરતાં છે. બાકીનું પછી ઉમેરી શકાય.	मोबाइल नंबर और नाम काफ़ी हैं। बाकी बाद में जोड़ सकते हैं।
+	The amount must be in rupees, for example 85000.	રકમ રૂપિયામાં લખો, જેમ કે 85000.	रक़म रुपये में लिखें, जैसे 85000।
+	Write who gives the anaesthesia.	એનેસ્થેસિયા કોણ આપશે તે લખો.	एनेस्थीसिया कौन देंगे, लिखें।
+	Write what happened.	શું થયું તે લખો.	क्या हुआ, लिखें।
+	Pick the hospital.	હોસ્પિટલ પસંદ કરો.	अस्पताल चुनें।
+	Write what was done for the patient.	દર્દી માટે શું કર્યું તે લખો.	मरीज़ के लिए क्या किया गया, लिखें।
+	Fill in the age, or man or woman.	ઉંમર ભરો, અથવા પુરુષ કે સ્ત્રી પસંદ કરો.	उम्र भरें, या पुरुष-महिला में से चुनें।
+	Write why the session is cancelled.	સેશન કેમ રદ થયું તે લખો.	सेशन क्यों रद्द हुआ, लिखें।
+	Pick the chair.	ખુરશી પસંદ કરો.	कुर्सी चुनें।
+	Write why the health check is cancelled.	હેલ્થ ચેક-અપ કેમ રદ થયું તે લખો.	हेल्थ चेक-अप क्यों रद्द हुआ, लिखें।
+	Pick the new day.	નવો દિવસ પસંદ કરો.	नया दिन चुनें।
+	Pick the doctor.	ડૉક્ટર પસંદ કરો.	डॉक्टर चुनें।
+	Write the opinion in a sentence or more.	અભિપ્રાય એક-બે વાક્યમાં લખો.	राय एक-दो वाक्य में लिखें।
+	Pick what the doctor advises.	ડૉક્ટરની સલાહ પસંદ કરો.	डॉक्टर की सलाह चुनें।
+	Write why it is not needed.	જરૂર કેમ નથી તે લખો.	ज़रूरत क्यों नहीं, लिखें।
+	Write why the visit was missed.	મુલાકાત કેમ ન થઈ તે લખો.	विज़िट क्यों नहीं हुई, लिखें।
+	Write what the problem is.	શું તકલીફ છે તે લખો.	क्या परेशानी है, लिखें।
+	Pick the insurer or scheme.	વીમા કંપની કે યોજના પસંદ કરો.	बीमा कंपनी या योजना चुनें।
+	Write why the request is taken back.	વિનંતી કેમ પાછી લીધી તે લખો.	अनुरोध क्यों वापस लिया, लिखें।
+	Being saved.	સચવાઈ રહ્યું છે.	सहेजा जा रहा है।
+	all asked today	આજે બધાને પૂછ્યું	आज सबसे पूछा
+	still to ask	હજુ પૂછવાના બાકી	से अभी पूछना है
+	Asked today	આજે પૂછ્યું	आज पूछा
+	Ask the patient or the family. 1 is poor, 5 is very good.	દર્દી કે પરિવારને પૂછો. 1 એટલે ખરાબ, 5 એટલે ખૂબ સારું.	मरीज़ या परिवार से पूछें। 1 यानी ख़राब, 5 यानी बहुत अच्छा।
+	Feedback saved	પ્રતિભાવ સાચવ્યો	फीडबैक सहेजा
+	Thank the patient.	દર્દીનો આભાર માનો.	मरीज़ को धन्यवाद कहें।
+	Gave	સ્કોર	स्कोर
+	Waits for a call	કૉલની રાહ જુએ છે	कॉल के इंतज़ार में
+	the same day	એ જ દિવસે	उसी दिन
+	not tried yet	હજુ પ્રયાસ કર્યો નથી	अभी कोशिश नहीं की
+	written down by	નોંધનાર:	दर्ज करने वाले:
+	on the phone link	ફોનની લિંક પર	फ़ोन के लिंक पर
+	No words were written down.	દર્દીએ શું કહ્યું તે લખ્યું નથી.	मरीज़ ने क्या कहा, लिखा नहीं गया।
+	Nothing late and no complaint was written down during this stay.	આ રોકાણમાં કંઈ મોડું થયું નથી અને કોઈ ફરિયાદ નોંધાઈ નથી.	इस भर्ती में कुछ देर से नहीं हुआ और कोई शिकायत दर्ज नहीं हुई।
+	unhappy patients at this hospital in 90 days	નાખુશ દર્દી આ હોસ્પિટલમાં, 90 દિવસમાં	नाख़ुश मरीज़ इस अस्पताल में, 90 दिन में
+	Going home, step by step	ઘરે જવાનાં પગલાં, એક પછી એક	घर जाने के कदम, एक के बाद एक
+	from the doctor’s yes	ડૉક્ટરે હા પાડ્યા પછી	डॉक्टर के हाँ कहने के बाद
+	Asked for from the bed	બેડ પરથી આવેલી વિનંતી	बेड से आए अनुरोध
+	Ask for a Google review	Google રિવ્યૂ માગો	Google रिव्यू माँगें
+	A happy patient is glad to help	ખુશ દર્દી ખુશીથી મદદ કરે છે	ख़ुश मरीज़ ख़ुशी से मदद करते हैं
+	Code that opens the review page	રિવ્યૂનું પાનું ખોલવાનો કોડ	रिव्यू का पेज खोलने का कोड
+	The patient waits for a call	દર્દી કૉલની રાહ જુએ છે	मरीज़ कॉल के इंतज़ार में हैं
+	The patient’s answer	દર્દીનો જવાબ	मरीज़ का जवाब
+	How to ask	કેવી રીતે પૂછવું	कैसे पूछें
+	Read the question as it is written, and wait for the number.	પ્રશ્ન જેમ લખ્યો છે તેમ જ વાંચો, અને દર્દી આંકડો કહે તેની રાહ જુઓ.	सवाल जैसा लिखा है वैसा ही पढ़ें, और मरीज़ के अंक बताने का इंतज़ार करें।
+	Do not explain or defend anything. Write down what the patient says.	કંઈ સમજાવશો નહીં કે બચાવ કરશો નહીં. દર્દી જે કહે તે લખો.	कुछ समझाएँ नहीं, सफ़ाई भी न दें। मरीज़ जो कहें, वह लिखें।
+	6 or less goes to the unit head the same day, who calls the patient.	6 કે ઓછો સ્કોર એ જ દિવસે યુનિટ હેડ પાસે જાય છે, અને તે દર્દીને કૉલ કરે છે.	6 या कम स्कोर उसी दिन यूनिट हेड के पास जाता है, और वे मरीज़ को कॉल करते हैं।
+	Still open for this patient	આ દર્દીનું હજુ બાકી કામ	इस मरीज़ का अभी बाकी काम
+	what patients said in the last 30 days	છેલ્લા 30 દિવસમાં દર્દીઓએ શું કહ્યું	पिछले 30 दिन में मरीज़ों ने क्या कहा
+	Waiting for a call	કૉલની રાહમાં	कॉल के इंतज़ार में
+	longer than a day	એક દિવસથી વધુ	एक दिन से ज़्यादा
+	out of 10	10માંથી	10 में से
+	Scored 9 or 10	9 કે 10 સ્કોર	9 या 10 स्कोर
+	in 30 days	30 દિવસમાં	30 दिन में
+	Happy	ખુશ	ख़ुश
+	Patient or words	દર્દી કે શબ્દો	मरीज़ या शब्द
+	Nobody waits for a call.	કોઈ કૉલની રાહ જોતું નથી.	कोई कॉल के इंतज़ार में नहीं।
+	No feedback in the last 30 days.	છેલ્લા 30 દિવસમાં કોઈ પ્રતિભાવ નથી.	पिछले 30 दिन में कोई फीडबैक नहीं।
+	What they said	તેમણે શું કહ્યું	उन्होंने क्या कहा
+	Waits for	રાહ જુએ છે	इंतज़ार में
+	Tick all that fit.	જે લાગુ પડે તે બધા પર ટિક કરો.	जो लागू हो उन सब पर टिक करें।
+	In the patient’s own words, if anything was said	દર્દીના પોતાના શબ્દોમાં, કંઈ કહ્યું હોય તો	मरीज़ के अपने शब्दों में, कुछ कहा हो तो
+	Visiting hours	મુલાકાતનો સમય	मिलने का समय
+	Hold the visitor’s code in front of the camera.	મુલાકાતીનો કોડ કેમેરા સામે રાખો.	मिलने वाले का कोड कैमरे के सामने रखें।
+	Starting the camera	કેમેરા શરૂ થાય છે	कैमरा शुरू हो रहा है
+	The camera is not available. Allow it for this site, or type the pass code.	કેમેરા ચાલુ નથી. આ સાઇટ માટે કેમેરાની મંજૂરી આપો, અથવા પાસ કોડ લખો.	कैमरा चालू नहीं है। इस साइट के लिए कैमरे की अनुमति दें, या पास कोड लिखें।
+	Or type the 8 letters of the pass	અથવા પાસના 8 અક્ષર લખો	या पास के 8 अक्षर लिखें
+	Let in today	આજે અંદર આવ્યા	आज अंदर आए
+	Turned back today	આજે પાછા મોકલ્યા	आज वापस भेजे
+	Name or pass code	નામ કે પાસ કોડ	नाम या पास कोड
+	Passes are given on the page of the patient in bed, under “Family”.	પાસ દાખલ દર્દીના પાના પર “પરિવાર” માં અપાય છે.	पास भर्ती मरीज़ के पेज पर “परिवार” में दिए जाते हैं।
+	Right for this	આ માટે યોગ્ય	इसके लिए सही
+	Another day for this session	આ સેશન માટે બીજો દિવસ	इस सेशन के लिए दूसरा दिन
+	Book this session again	આ સેશન ફરી બુક કરો	यह सेशन फिर बुक करें
+	sessions	સેશન	सेशन
+	Press an empty place to pick a time	સમય પસંદ કરવા ખાલી જગ્યા પર ટેપ કરો	समय चुनने के लिए खाली जगह पर टैप करें
+	No day-care chair is set up here yet. An admin adds them in Settings.	અહીં હજુ ડે-કેર ખુરશી ઉમેરી નથી. એડમિન સેટિંગ્સમાં ઉમેરે છે.	यहाँ अभी डे-केयर कुर्सी नहीं जोड़ी गई। एडमिन सेटिंग्स में जोड़ता है।
+	No session is booked on this day.	આ દિવસે કોઈ સેશન બુક નથી.	इस दिन कोई सेशन बुक नहीं।
+	Other patient	બીજા દર્દી	दूसरा मरीज़
+	The next session is on	પછીનું સેશન તા.	अगला सेशन ता.
+	What is moved?	કયા સેશનનો સમય બદલવો છે?	किस सेशन का समय बदलना है?
+	Only this session	ફક્ત આ સેશન	सिर्फ़ यह सेशन
+	What is given?	શું આપવાનું છે?	क्या देना है?
+	It usually takes	સામાન્ય રીતે લાગે છે	आमतौर पर लगते हैं
+	on a chair for	ખુરશી પર,	कुर्सी पर,
+	in the last year	છેલ્લા એક વર્ષમાં	पिछले एक साल में
+	Checking the other days of the course	કોર્સના બીજા દિવસો જોઈ રહ્યા છીએ	कोर्स के दूसरे दिन देख रहे हैं
+	Free on every day of the course	કોર્સના દરેક દિવસે ખાલી	कोर्स के हर दिन खाली
+	First free chairs	સૌથી વહેલી ખાલી ખુરશીઓ	सबसे पहले खाली कुर्सियाँ
+	No chair is free on every day of the course	કોર્સના દરેક દિવસે ખાલી હોય એવી કોઈ ખુરશી નથી	कोर्स के हर दिन खाली रहे, ऐसी कोई कुर्सी नहीं
+	No chair is free long enough on this day	આ દિવસે કોઈ ખુરશી પૂરતા સમય માટે ખાલી નથી	इस दिन कोई कुर्सी पूरे समय के लिए खाली नहीं
+	taken on	બુક છે, તા.	बुक है, ता.
+	Begin a day later	એક દિવસ પછી શરૂ કરો	एक दिन बाद शुरू करें
+	Look at the next day	પછીનો દિવસ જુઓ	अगला दिन देखें
+	Pick a time	સમય પસંદ કરો	समय चुनें
+	until	ક્યાં સુધી:	कब तक:
+	Takes	કેટલો સમય લાગશે	कितना समय लगेगा
+	The session before this one is on	આ પહેલાંનું સેશન તા.	इससे पहले वाला सेशन ता.
+	Pick a later day.	તે પછીનો દિવસ પસંદ કરો.	उसके बाद का दिन चुनें।
+	Move the ones after it too.	તે પછીનાં સેશનનો સમય પણ બદલો.	उसके बाद वाले सेशन का समय भी बदलें।
+	is taken	બુક છે	बुक है
+	is taken at that time on	તે સમયે બુક છે, તા.	उस समय बुक है, ता.
+	That time has passed.	તે સમય વીતી ગયો છે.	वह समय बीत चुका है।
+	This patient already has a session on this day	આ દર્દીનું આ દિવસે પહેલેથી સેશન છે	इस मरीज़ का इस दिन पहले से सेशन है
+	How many sessions?	કેટલાં સેશન?	कितने सेशन?
+	Days between them	કેટલા દિવસના અંતરે	कितने दिन के अंतर पर
+	The course, to tell the patient:	કોર્સ, દર્દીને કહેવા માટે:	कोर्स, मरीज़ को बताने के लिए:
+	Sunday	રવિવાર	रविवार
+	Checking the other days	બીજા દિવસો જોઈ રહ્યા છીએ	दूसरे दिन देख रहे हैं
+	Pick another day or time	બીજો દિવસ કે સમય પસંદ કરો	दूसरा दिन या समय चुनें
+	Move to	સમય બદલો:	समय बदलें:
+	Book this health check again	આ હેલ્થ ચેક-અપ ફરી બુક કરો	यह हेल्थ चेक-अप फिर बुक करें
+	Which plan?	કયો પ્લાન?	कौन सा प्लान?
+	Plans	પ્લાન	प्लान
+	suit this patient	આ દર્દી માટે યોગ્ય	इस मरीज़ के लिए सही
+	plans	પ્લાન	प्लान
+	No plan is set up here yet. An admin adds them in Settings.	અહીં હજુ કોઈ પ્લાન ઉમેર્યો નથી. એડમિન સેટિંગ્સમાં ઉમેરે છે.	यहाँ अभी कोई प्लान नहीं जोड़ा गया। एडमिन सेटिंग्स में जोड़ता है।
+	Not for everybody	બધા માટે નથી	सबके लिए नहीं
+	years	વર્ષ	साल
+	Empty stomach	ભૂખ્યા પેટે	खाली पेट
+	tests	તપાસ	जाँच
+	about	લગભગ	लगभग
+	Last health check	છેલ્લું હેલ્થ ચેક-અપ	पिछला हेल्थ चेक-अप
+	This patient already has a health check	આ દર્દીનું હેલ્થ ચેક-અપ પહેલેથી બુક છે	इस मरीज़ का हेल्थ चेक-अप पहले से बुक है
+	A quiet time to come:	ઓછી ભીડનો સમય:	कम भीड़ का समय:
+	The morning of this day is over. Pick the next day.	આ દિવસની સવાર વીતી ગઈ છે. પછીનો દિવસ પસંદ કરો.	इस दिन की सुबह बीत चुकी है। अगला दिन चुनें।
+	When does the patient come?	દર્દી ક્યારે આવશે?	मरीज़ कब आएँगे?
+	come	આવશે	आएँगे
+	nobody yet	હજુ કોઈ નથી	अभी कोई नहीं
+	Exact time	ચોક્કસ સમય	पक्का समय
+	Tell the patient: nothing to eat for 10 hours before, water is allowed.	દર્દીને કહો: આવતાં પહેલાં 10 કલાક કંઈ ન ખાવું, પાણી પી શકાય.	मरीज़ को बताएँ: आने से पहले 10 घंटे कुछ न खाएँ, पानी पी सकते हैं।
+	This plan is meant for patients from	આ પ્લાન આ ઉંમરથી મોટા દર્દી માટે છે:	यह प्लान इस उम्र से बड़े मरीज़ों के लिए है:
+	The patient	દર્દી	मरीज़
+	A company	કંપની	कंपनी
+	Which company?	કઈ કંપની?	कौन सी कंपनी?
+	This company has no contract on that day. Ask before you book.	તે દિવસે આ કંપની સાથે કરાર નથી. બુક કરતાં પહેલાં પૂછો.	उस दिन इस कंपनी के साथ करार नहीं है। बुक करने से पहले पूछें।
+	Pick a plan first	પહેલાં પ્લાન પસંદ કરો	पहले प्लान चुनें
+	It is here	આવી ગયું છે	आ गया है
+	Another time for this operation	આ ઓપરેશન માટે બીજો સમય	इस ऑपरेशन के लिए दूसरा समय
+	The patient is not in the hospital yet	દર્દી હજુ હોસ્પિટલમાં નથી	मरीज़ अभी अस्पताल में नहीं हैं
+	The surgeon	સર્જન	सर्जन
+	Nothing else on this day	આ દિવસે બીજું કંઈ નથી	इस दिन और कुछ नहीं
+	Usual for this	સામાન્ય રીતે અહીં	आमतौर पर यहीं
+	No admission date	દાખલ થવાની તારીખ નથી	भर्ती की तारीख नहीं
+	First free for the theatre and the surgeon	થિયેટર અને સર્જન બંને ખાલી, સૌથી વહેલો સમય	थिएटर और सर्जन दोनों खाली, सबसे पहला समय
+	usual for this	સામાન્ય રીતે અહીં	आमतौर पर यहीं
+	This surgeon usually takes	આ સર્જનને સામાન્ય રીતે લાગે છે	इस सर्जन को आमतौर पर लगते हैं
+	The patient comes in on	દર્દીની દાખલ થવાની તારીખ	मरीज़ की भर्ती की तारीख
+	Pick that day or later.	તે દિવસ કે તે પછીનો દિવસ પસંદ કરો.	वही दिन या उसके बाद का दिन चुनें।
+	The surgeon operates then in	તે સમયે સર્જનનું બીજું ઓપરેશન છે:	उस समय सर्जन का दूसरा ऑपरेशन है:
+	It ends after the theatre closes	થિયેટર બંધ થયા પછી પૂરું થશે	थिएटर बंद होने के बाद ख़त्म होगा
+	The surgeon has OPD patients then	તે સમયે સર્જનના ઓપીડી દર્દી છે	उस समय सर्जन के ओपीडी मरीज़ हैं
+	Emergency: even if the theatre or the surgeon is taken	ઇમરજન્સી: થિયેટર કે સર્જન વ્યસ્ત હોય તોપણ	इमरजेंसी: थिएटर या सर्जन व्यस्त हों तब भी
+	Which patient?	કયા દર્દી?	कौन सा मरीज़?
+	Name, operation, doctor or bed	નામ, ઓપરેશન, ડૉક્ટર કે બેડ	नाम, ऑपरेशन, डॉक्टर या बेड
+	Nobody fits this search.	આ શોધમાં કોઈ નથી.	इस खोज में कोई नहीं।
+	The appointment	એપોઇન્ટમેન્ટ	अपॉइंटमेंट
+	Note for the doctor or the front desk	ડૉક્ટર કે ફ્રન્ટ ડેસ્ક માટે નોંધ	डॉक्टर या फ्रंट डेस्क के लिए नोट
+	Book a visit	મુલાકાત બુક કરો	विज़िट बुक करें
+	Only a question	ફક્ત પ્રશ્ન	सिर्फ़ सवाल
+	Somebody calls back	કોઈ પાછો કૉલ કરશે	कोई वापस कॉल करेगा
+	Comes now, emergency	હમણાં આવે છે, ઇમરજન્સી	अभी आ रहे हैं, इमरजेंसी
+	Question answered	પ્રશ્નનો જવાબ આપ્યો	सवाल का जवाब दिया
+	A patient is calling	દર્દીનો કૉલ આવ્યો છે	मरीज़ का कॉल आया है
+	Any part can be filled first.	કોઈ પણ ભાગ પહેલાં ભરી શકાય.	कोई भी हिस्सा पहले भर सकते हैं।
+	All enquiries	બધી પૂછપરછ	सभी पूछताछ
+	Who is calling?	કોણ કૉલ કરે છે?	कौन कॉल कर रहा है?
+	Another patient	બીજા દર્દી	दूसरा मरीज़
+	New patient	નવા દર્દી	नया मरीज़
+	Back to the search	શોધ પર પાછા	खोज पर वापस
+	Only for practice, stays out of the reports	ફક્ત પ્રેક્ટિસ માટે, રિપોર્ટમાં નહીં ગણાય	सिर्फ़ अभ्यास के लिए, रिपोर्ट में नहीं गिना जाएगा
+	Your desk has this waiting for the patient	તમારા ડેસ્ક પર આ દર્દીનું આ કામ બાકી છે	आपके डेस्क पर इस मरीज़ का यह काम बाकी है
+	Open for this patient	આ દર્દીનું ચાલુ કામ	इस मरीज़ का चालू काम
+	Nothing is open for this patient.	આ દર્દીનું કોઈ કામ ચાલુ નથી.	इस मरीज़ का कोई काम चालू नहीं।
+	Is the call about one of these? Then no new enquiry is needed.	કૉલ આમાંના કોઈ કામ વિશે છે? તો નવી પૂછપરછની જરૂર નથી.	क्या कॉल इनमें से किसी काम के बारे में है? तो नई पूछताछ की ज़रूरत नहीं।
+	Taken by you	તમે લીધેલા કૉલ	आपने जो कॉल लिए
+	In the patient’s words: pain in the left knee for two months, wants to see a doctor	દર્દીના શબ્દોમાં: બે મહિનાથી ડાબા ઘૂંટણમાં દુખાવો, ડૉક્ટરને મળવું છે	मरीज़ के शब्दों में: दो महीने से बाएँ घुटने में दर्द, डॉक्टर से मिलना है
+	because of	કારણ:	कारण:
+	of 10 patients who said	દર્દી (10માંથી) જેમણે કહ્યું	मरीज़ (10 में से) जिन्होंने कहा
+	went there	અને ત્યાં ગયા	और वहाँ गए
+	No doctor of this speciality has OPD at this hospital. All doctors are shown.	આ હોસ્પિટલમાં આ સ્પેશિયાલિટીના કોઈ ડૉક્ટરની ઓપીડી નથી. બધા ડૉક્ટર બતાવ્યા છે.	इस अस्पताल में इस स्पेशलिटी के किसी डॉक्टर की ओपीडी नहीं है। सभी डॉक्टर दिखाए गए हैं।
+	Could this be an emergency?	શું આ ઇમરજન્સી હોઈ શકે?	क्या यह इमरजेंसी हो सकती है?
+	Ask: is the patient awake, breathing well and not bleeding? If not, the patient comes to the emergency now, or they call 108.	પૂછો: દર્દી ભાનમાં છે, શ્વાસ બરાબર લે છે અને લોહી તો નથી વહેતું ને? આમાંથી કંઈ પણ બરાબર ન હોય તો દર્દી હમણાં જ ઇમરજન્સીમાં આવે, અથવા તેઓ 108 પર કૉલ કરે.	पूछें: मरीज़ होश में हैं, साँस ठीक ले रहे हैं और ख़ून तो नहीं बह रहा? इनमें से कुछ भी ठीक न हो तो मरीज़ अभी इमरजेंसी में आएँ, या वे 108 पर कॉल करें।
+	Comes now	હમણાં આવે છે	अभी आ रहे हैं
+	What was agreed?	શું નક્કી થયું?	क्या तय हुआ?
+	The enquiry goes to the call list now, with what you wrote above.	તમે ઉપર લખ્યું છે તેની સાથે પૂછપરછ હવે કૉલની યાદીમાં જશે.	आपने ऊपर जो लिखा है, उसके साथ पूछताछ अब कॉल की सूची में जाएगी।
+	What was asked, and what did you answer?	શું પૂછ્યું, અને તમે શું જવાબ આપ્યો?	क्या पूछा गया, और आपने क्या जवाब दिया?
+	What else should the emergency know?	ઇમરજન્સીને બીજું શું જણાવવું જોઈએ?	इमरजेंसी को और क्या बताना चाहिए?
+	Now pick the time.	હવે સમય પસંદ કરો.	अब समय चुनें।
+	Pick a day beside a doctor, then the time.	ડૉક્ટરની સામેનો દિવસ પસંદ કરો, પછી સમય.	डॉक्टर के सामने वाला दिन चुनें, फिर समय।
+	What was planned for this patient stays as it is.	આ દર્દી માટે જે નક્કી હતું તે એમનું એમ રહેશે.	इस मरीज़ के लिए जो तय था, वह वैसा ही रहेगा।
+	This patient had an open enquiry already. The call was added to it.	આ દર્દીની પૂછપરછ પહેલેથી ચાલુ હતી. કૉલ તેમાં ઉમેરી દીધો.	इस मरीज़ की पूछताछ पहले से चालू थी। कॉल उसी में जोड़ दिया गया।
+	Open the appointment	એપોઇન્ટમેન્ટ ખોલો	अपॉइंटमेंट खोलें
+	Did the patient come after all?	દર્દી છેવટે આવ્યા હતા?	क्या मरीज़ आख़िर आ गए थे?
+	Yes, back to booked	હા, બુકિંગ ફરી ચાલુ કરો	हाँ, बुकिंग फिर चालू करें
+	From the enquiry to the bed	પૂછપરછથી બેડ સુધી	पूछताछ से बेड तक
+	How many got how far	કેટલા દર્દી ક્યાં સુધી પહોંચ્યા	कितने मरीज़ कहाँ तक पहुँचे
+	Of the step before	પહેલાંના પગલામાંથી	पिछले कदम में से
+	Enquiries by day	દિવસ પ્રમાણે પૂછપરછ	दिन के हिसाब से पूछताछ
+	The patient has come in	દર્દી દાખલ થઈ ગયા છે	मरीज़ भर्ती हो गए हैं
+	asks for	તરફથી માગણી:	ने माँगी
+	Your desk has papers here	તમારા ડેસ્કના કાગળ અહીં છે	आपके डेस्क के काग़ज़ यहाँ हैं
+	When the admission date is fixed	દાખલ થવાની તારીખ નક્કી થાય ત્યારે	भर्ती की तारीख तय होने पर
+	All desks, since the advice	બધાં ડેસ્ક, સલાહ આપી ત્યારથી	सभी डेस्क, सलाह दी गई तब से
+	What did the family decide?	પરિવારે શું નક્કી કર્યું?	परिवार ने क्या तय किया?
+	Last talk with the family	પરિવાર સાથે છેલ્લી વાત	परिवार से आख़िरी बात
+	Correct	સુધારો	सुधारें
+	Came in	આવ્યા	आए
+	did not come in	દાખલ થવા આવ્યા નહીં	भर्ती होने नहीं आए
+	No time yet	હજુ સમય નક્કી નથી	अभी समय तय नहीं
+	Not known yet	હજુ ખબર નથી	अभी पता नहीं
+	Works without a network, and prints	નેટવર્ક વગર પણ ચાલે છે, પ્રિન્ટ પણ થાય છે	नेटवर्क के बिना भी चलती है, प्रिंट भी होती है
+	Paper list	કાગળની યાદી	काग़ज़ों की सूची
+	The insurance desk starts the request.	વીમા ડેસ્ક વિનંતી શરૂ કરે છે.	बीमा डेस्क अनुरोध शुरू करता है।
+	On the day before, the admission desk calls the patient: when to stop eating, what to bring, when to come and where.	આગલા દિવસે દાખલા ડેસ્ક દર્દીને કૉલ કરે છે: ખાવાનું ક્યારે બંધ કરવું, શું લાવવું, ક્યારે અને ક્યાં આવવું.	एक दिन पहले भर्ती डेस्क मरीज़ को कॉल करता है: खाना कब बंद करना है, क्या लाना है, कब और कहाँ आना है।
+	The family agreed.	પરિવાર સંમત છે.	परिवार राज़ी है।
+	The family has not agreed yet.	પરિવાર હજુ સંમત નથી.	परिवार अभी राज़ी नहीं है।
+	Your role does not show amounts. The counsellor and the billing desk see them.	તમારી ભૂમિકામાં રકમ દેખાતી નથી. કાઉન્સેલર અને બિલિંગ ડેસ્કને તે દેખાય છે.	आपकी भूमिका में रक़म नहीं दिखती। काउंसलर और बिलिंग डेस्क को वह दिखती है।
+	Discount	ડિસ્કાઉન્ટ	छूट
+	The insurer gives	વીમા કંપની આપશે	बीमा कंपनी देगी
+	Left for the patient	બાકી રકમ દર્દી ચૂકવશે	बाकी रक़म मरीज़ देंगे
+	Change the cost	ખર્ચ બદલો	ख़र्च बदलें
+	need a new day	ને નવો દિવસ જોઈએ	को नया दिन चाहिए
+	Need a new day	નવો દિવસ જોઈએ	नया दिन चाहिए
+	missed a session or had it cancelled, and nothing is booked in its place	દર્દી સેશનમાં ન આવ્યા કે સેશન રદ થયું, અને તેની જગ્યાએ કંઈ બુક નથી	मरीज़ सेशन में नहीं आए या सेशन रद्द हुआ, और उसकी जगह कुछ बुक नहीं है
+	missed	ચૂકી ગયા:	छूट गया:
+	The longest waiting are shown first:	સૌથી લાંબા સમયથી રાહ જોનારા પહેલાં બતાવ્યા છે:	सबसे ज़्यादा इंतज़ार करने वाले पहले दिखाए गए हैं:
+	Papers and consent	કાગળ અને સંમતિ	काग़ज़ और सहमति
+	No messages yet.	હજુ કોઈ મેસેજ નથી.	अभी कोई मैसेज नहीं।
+	WhatsApp is not connected yet: an answer is kept here as “Waiting to go out” and does not reach the patient. Please call as well.	WhatsApp હજુ જોડાયેલું નથી: જવાબ અહીં “મોકલવાના બાકી” તરીકે રહે છે અને દર્દી સુધી પહોંચતા નથી. સાથે કૉલ પણ કરો.	WhatsApp अभी जुड़ा नहीं है: जवाब यहाँ “भेजने बाकी” के रूप में रहते हैं और मरीज़ तक नहीं पहुँचते। साथ में कॉल भी करें।
+	The patient wrote more than 24 hours ago. WhatsApp now allows only an approved message.	દર્દીએ 24 કલાકથી વધુ પહેલાં લખ્યું હતું. હવે WhatsApp ફક્ત મંજૂર થયેલો મેસેજ મોકલવા દે છે.	मरीज़ ने 24 घंटे से ज़्यादा पहले लिखा था। अब WhatsApp सिर्फ़ मंज़ूर किया हुआ मैसेज भेजने देता है।
+	Your answer, or a note for the team	તમારો જવાબ, અથવા ટીમ માટે નોંધ	आपका जवाब, या टीम के लिए नोट
+	Send the answer	જવાબ મોકલો	जवाब भेजें
+	Keep as a note for the team	ટીમ માટે નોંધ તરીકે રાખો	टीम के लिए नोट के रूप में रखें
+	Approved message	મંજૂર મેસેજ	मंज़ूर मैसेज
+	Send this message	આ મેસેજ મોકલો	यह मैसेज भेजें
+	No message is approved yet. An admin marks messages as approved in Settings, under Message templates.	હજુ કોઈ મેસેજ મંજૂર નથી. એડમિન સેટિંગ્સ → મેસેજ ટેમ્પ્લેટમાં તેને મંજૂર કરે છે.	अभी कोई मैसेज मंज़ूर नहीं है। एडमिन सेटिंग्स → मैसेज टेम्पलेट में उसे मंज़ूर करता है।
+	This chat is closed.	આ ચેટ બંધ છે.	यह चैट बंद है।
+	Open the chat again	ચેટ ફરી ખોલો	चैट फिर खोलें
+	Give it to (open chats)	કોને આપવી (ચાલુ ચેટ)	किसे दें (चालू चैट)
+	Pick a name	નામ પસંદ કરો	नाम चुनें
+	Put it back for anyone	બધા માટે પાછી મૂકો	सबके लिए वापस रखें
+	Close the chat	ચેટ બંધ કરો	चैट बंद करें
+	Show older messages	જૂના મેસેજ બતાવો	पुराने मैसेज दिखाएँ
+	booked and not here yet	બુક છે, હજુ આવ્યા નથી	बुक हैं, अभी नहीं आए
+	waiting for a doctor	ડૉક્ટરની રાહ જુએ છે	डॉक्टर का इंतज़ार कर रहे हैं
+	Mobile number, name or Health1 ID	મોબાઇલ નંબર, નામ કે Health1 ID	मोबाइल नंबर, नाम या Health1 ID
+	Looking	શોધાય છે	खोजा जा रहा है
+	Nobody on record fits. Add a new patient.	રેકોર્ડમાં આવું કોઈ નથી. નવા દર્દી ઉમેરો.	रिकॉर्ड में ऐसा कोई नहीं। नया मरीज़ जोड़ें।
+	Type all 10 digits, or only the last 4.	પૂરા 10 આંકડા લખો, અથવા ફક્ત છેલ્લા 4.	पूरे 10 अंक लिखें, या सिर्फ़ आख़िरी 4।
+	Start typing. Enter opens the first one.	લખવાનું શરૂ કરો. Enter દબાવવાથી પહેલું નામ ખૂલે છે.	लिखना शुरू करें। Enter दबाने से पहला नाम खुलता है।
+	On record	રેકોર્ડમાં છે	रिकॉर्ड में हैं
+	Has died	મૃત્યુ થયું છે	मृत्यु हो गई है
+	Booked for today	આજ માટે બુક	आज के लिए बुक
+	Nobody booked for today fits.	આજ માટે બુક થયેલામાં આવું કોઈ નથી.	आज के लिए बुक लोगों में ऐसा कोई नहीं।
+	Everybody who is booked for today is here.	આજ માટે બુક થયેલા બધા આવી ગયા છે.	आज के लिए बुक सभी लोग आ गए हैं।
+	On video	વીડિયો પર	वीडियो पर
+	Already here	પહેલેથી અહીં છે	पहले से यहाँ हैं
+	Missing on the record: ask and fill in	રેકોર્ડમાં ખૂટે છે: પૂછીને ભરો	रिकॉर्ड में नहीं है: पूछकर भरें
+	What is the problem? The doctor reads it before the patient comes in	શું તકલીફ છે? દર્દી અંદર આવે તે પહેલાં ડૉક્ટર આ વાંચે છે	क्या परेशानी है? मरीज़ के अंदर आने से पहले डॉक्टर इसे पढ़ते हैं
+	This patient already has a token for this doctor	આ દર્દી પાસે આ ડૉક્ટરનો ટોકન પહેલેથી છે	इस मरीज़ के पास इस डॉक्टर का टोकन पहले से है
+	Check in, give token	ચેક-ઇન કરીને ટોકન આપો	चेक-इन करके टोकन दें
+	Loading	લોડ થાય છે	लोड हो रहा है
+	Checked in by you	તમે ચેક-ઇન કરેલા	आपके चेक-इन किए हुए
+	Take back	પાછું લો	वापस लें
+	Nobody before	પહેલાં કોઈ નથી	पहले कोई नहीं
+	before	પહેલાં	पहले
+	min	મિનિટ	मिनट
+	Yes, this one	હા, આ જ	हाँ, यही
+	Doctors and their queue	ડૉક્ટર અને તેમની લાઇન	डॉक्टर और उनकी लाइन
+	Name or speciality	નામ કે સ્પેશિયાલિટી	नाम या स्पेशलिटी
+	No doctor has OPD times here yet. An admin adds them in Settings, under OPD timings.	અહીં હજુ કોઈ ડૉક્ટરનો ઓપીડી સમય ઉમેર્યો નથી. એડમિન સેટિંગ્સ → ઓપીડી સમયમાં ઉમેરે છે.	यहाँ अभी किसी डॉक्टर का ओपीडी समय नहीं जोड़ा गया है। एडमिन सेटिंग्स → ओपीडी समय में जोड़ता है।
+	Seen last	છેલ્લે આમને બતાવ્યું	पिछली बार इन्हें दिखाया
+	Free now	હમણાં ખાલી	अभी खाली
+	Done for today	આજનું પૂરું	आज का पूरा
+	Not today	આજે નથી	आज नहीं
+	Can go in now	હમણાં અંદર જઈ શકે છે	अभी अंदर जा सकते हैं
+	Print the token	ટોકન પ્રિન્ટ કરો	टोकन प्रिंट करें
+	Here in how many minutes?	કેટલી મિનિટમાં પહોંચશે?	कितने मिनट में पहुँचेंगे?
+	Not awake, cannot breathe well, or bleeding? Then they call	ભાનમાં નથી, શ્વાસ બરાબર લઈ શકતા નથી, કે લોહી વહે છે? તો તેઓ	होश में नहीं, साँस ठीक से नहीं ले पा रहे, या ख़ून बह रहा है? तो वे
+	now.	પર હમણાં જ કૉલ કરે.	पर अभी कॉल करें।
+	Which hospital is closest?	કઈ હોસ્પિટલ સૌથી નજીક છે?	कौन सा अस्पताल सबसे पास है?
+	How do they come?	તેઓ કેવી રીતે આવે છે?	वे कैसे आ रहे हैं?
+	Comes as an emergency	ઇમરજન્સીમાં આવે છે	इमरजेंसी में आ रहे हैं
+	The hospital expects the patient.	હોસ્પિટલ દર્દીની રાહ જુએ છે.	अस्पताल मरीज़ का इंतज़ार कर रहा है।
+	Tell the hospital now	હોસ્પિટલને હમણાં જણાવો	अस्पताल को अभी बताएँ
+	Emergency on the way	ઇમરજન્સી રસ્તામાં છે	इमरजेंसी रास्ते में है
+	Doctor and bed	ડૉક્ટર અને બેડ	डॉक्टर और बेड
+	What was done for the patient?	દર્દી માટે શું કર્યું?	मरीज़ के लिए क्या किया गया?
+	Comes later	પછી આવશે	बाद में आएँगे
+	Came, no bed needed	આવ્યા, બેડની જરૂર ન પડી	आए, बेड की ज़रूरत नहीं पड़ी
+	Did not come: call the patient	આવ્યા નહીં: દર્દીને કૉલ કરો	नहीं आए: मरीज़ को कॉल करें
+	The call centre rings the patient at once.	કૉલ સેન્ટર તરત દર્દીને કૉલ કરે છે.	कॉल सेंटर तुरंत मरीज़ को कॉल करता है।
+	Expected at	આવવાનો સમય	आने का समय
+	How they come	કેવી રીતે આવે છે	कैसे आ रहे हैं
+	Told us	કોણે જણાવ્યું	किसने बताया
+	Day by day	દિવસ પ્રમાણે	दिन के हिसाब से
+	Give to somebody	કોઈને સોંપો	किसी को सौंपें
+	In hand	કામ સોંપ્યું છે	काम सौंपा है
+	In hand at	અહીં કામ સોંપ્યું છે:	यहाँ काम सौंपा है:
+	New report	નવો રિપોર્ટ	नई रिपोर्ट
+	Comes for	આવવાનું કારણ	आने की वजह
+	Not written down	લખ્યું નથી	लिखा नहीं
+	Enquiry of	પૂછપરછ, તા.	पूछताछ, ता.
+	First visit to Health1	Health1 માં પહેલી મુલાકાત	Health1 में पहली विज़िट
+	visit before	મુલાકાત પહેલાં થઈ	विज़िट पहले हुई
+	visits before	મુલાકાત પહેલાં થઈ	विज़िट पहले हुईं
+	with this doctor	આ ડૉક્ટર સાથે	इस डॉक्टर के साथ
+	appointment missed this year	એપોઇન્ટમેન્ટમાં આ વર્ષે આવ્યા નહીં	अपॉइंटमेंट पर इस साल नहीं आए
+	appointments missed this year	એપોઇન્ટમેન્ટમાં આ વર્ષે આવ્યા નહીં	अपॉइंटमेंट पर इस साल नहीं आए
+	Asked to come back	ફરી બોલાવ્યા, તા.	फिर बुलाया, ता.
+	Worth asking today	આજે પૂછવા જેવું	आज पूछने लायक
+	A counsellor takes it from here	અહીંથી આગળ કાઉન્સેલર સંભાળશે	यहाँ से आगे काउंसलर सँभालेंगे
+	What you advised	તમે આપેલી સલાહ	आपकी दी हुई सलाह
+	Start the video call at the booked time. The advice is written there.	બુક કરેલા સમયે વીડિયો કૉલ શરૂ કરો. સલાહ ત્યાં જ લખાય છે.	बुक किए समय पर वीडियो कॉल शुरू करें। सलाह वहीं लिखी जाती है।
+	Not here yet. The advice opens when the front desk checks the patient in.	હજુ આવ્યા નથી. ફ્રન્ટ ડેસ્ક ચેક-ઇન કરે પછી સલાહ લખી શકાશે.	अभी नहीं आए। फ्रंट डेस्क के चेक-इन करने के बाद सलाह लिखी जा सकेगी।
+	Not finished on	પૂરું નથી થયું, તા.	पूरा नहीं हुआ, ता.
+	Each part goes to its own desk by itself.	દરેક ભાગ આપોઆપ તેના ડેસ્ક પર જાય છે.	हर हिस्सा अपने आप अपने डेस्क पर जाता है।
+	This visit is closed.	આ મુલાકાત બંધ છે.	यह विज़िट बंद है।
+	Also for your desk	તમારા ડેસ્ક માટે આ પણ	आपके डेस्क के लिए यह भी
+	Every call, visit, test and operation that is still planned stops. Nobody calls or writes to this patient any more.	આગળ નક્કી થયેલા બધા કૉલ, મુલાકાત, તપાસ અને ઓપરેશન બંધ થાય છે. હવે કોઈ આ દર્દીને કૉલ કે મેસેજ નહીં કરે.	आगे तय सभी कॉल, विज़िट, जाँच और ऑपरेशन बंद हो जाते हैं। अब कोई इस मरीज़ को कॉल या मैसेज नहीं करेगा।
+	On which day?	કયા દિવસે?	किस दिन?
+	Go back	પાછા જાઓ	वापस जाएँ
+	This is wrong	આ ખોટું છે	यह ग़लत है
+	Visits, tests and operations that were cancelled do not come back by themselves. Book them again.	રદ થયેલી મુલાકાત, તપાસ અને ઓપરેશન આપોઆપ પાછાં આવતાં નથી. તે ફરી બુક કરો.	रद्द हुई विज़िट, जाँच और ऑपरेशन अपने आप वापस नहीं आते। उन्हें फिर बुक करें।
+	The patient is alive	દર્દી હયાત છે	मरीज़ जीवित हैं
+	seen	જોયા	देखे
+	No connection. The list may be old.	કનેક્શન નથી. યાદી જૂની હોઈ શકે.	कनेक्शन नहीं। सूची पुरानी हो सकती है।
+	Nobody is waiting for you.	કોઈ તમારી રાહ જોતું નથી.	कोई आपका इंतज़ार नहीं कर रहा।
+	No advice written	સલાહ લખી નથી	सलाह नहीं लिखी
+	At the front desk	ફ્રન્ટ ડેસ્ક પર	फ्रंट डेस्क पर
+	Saved for	સાચવ્યું, દર્દી:	सहेजा, मरीज़:
+	Back to the patient in the OPD	ઓપીડીના દર્દી પર પાછા	ओपीडी के मरीज़ पर वापस
+	Nobody is waiting for you	કોઈ તમારી રાહ જોતું નથી	कोई आपका इंतज़ार नहीं कर रहा
+	Patients show here when the front desk checks them in.	ફ્રન્ટ ડેસ્ક ચેક-ઇન કરે ત્યારે દર્દી અહીં દેખાય છે.	फ्रंट डेस्क के चेक-इन करने पर मरीज़ यहाँ दिखते हैं।
+	No reports, papers or questions for you.	તમારા માટે કોઈ રિપોર્ટ, કાગળ કે પ્રશ્ન નથી.	आपके लिए कोई रिपोर्ट, काग़ज़ या सवाल नहीं।
+	No operation today.	આજે કોઈ ઓપરેશન નથી.	आज कोई ऑपरेशन नहीं।
+	without a plan today	આજના પ્લાન વગર	आज के प्लान के बिना
+	No patient of yours is in bed.	તમારા કોઈ દર્દી બેડ પર નથી.	आपका कोई मरीज़ बेड पर नहीं है।
+	home	ઘરે જશે	घर जाएँगे
+	patient has not had the operation you advised	દર્દીએ તમે કહેલું ઓપરેશન કરાવ્યું નથી	मरीज़ ने आपका बताया ऑपरेशन नहीं करवाया
+	patients have not had the operation you advised	દર્દીઓએ તમે કહેલું ઓપરેશન કરાવ્યું નથી	मरीज़ों ने आपका बताया ऑपरेशन नहीं करवाया
+	Comes again	ફરી બતાવવાનું છે	फिर दिखाना है
+	Last visit	છેલ્લી મુલાકાત	पिछली विज़िट
+	First visit	પહેલી મુલાકાત	पहली विज़िट
+	report ready	રિપોર્ટ તૈયાર	रिपोर्ट तैयार
+	reports ready	રિપોર્ટ તૈયાર	रिपोर्ट तैयार
+	Not saved yet	હજુ સાચવ્યું નથી	अभी सहेजा नहीं
+	more for this patient	વધુ, આ જ દર્દી માટે	और, इसी मरीज़ के लिए
+	implant not here	ઇમ્પ્લાન્ટ આવ્યું નથી	इम्प्लांट नहीं आया
+	in bed	બેડ પર	बेड पर
+	not admitted yet	હજુ દાખલ નથી	अभी भर्ती नहीं
+	The patient goes to the bed first. The papers follow.	પહેલાં દર્દી બેડ પર જાય છે. કાગળ પછી થાય છે.	पहले मरीज़ बेड पर जाते हैं। काग़ज़ बाद में होते हैं।
+	No connection. The beds may be old.	કનેક્શન નથી. બેડની માહિતી જૂની હોઈ શકે.	कनेक्शन नहीं। बेड की जानकारी पुरानी हो सकती है।
+	Papers now	હવે કાગળ કરો	अब काग़ज़ करें
+	Who is it?	કોણ છે?	कौन हैं?
+	Nobody knows	કોઈને ખબર નથી	किसी को पता नहीं
+	Nobody knows who it is	કોણ છે તે કોઈને ખબર નથી	कौन हैं, किसी को पता नहीं
+	Mobile number, of the patient or the family	મોબાઇલ નંબર, દર્દીનો કે પરિવારનો	मोबाइल नंबर, मरीज़ का या परिवार का
+	A name, if somebody said one	નામ, જો કોઈએ કહ્યું હોય	नाम, अगर किसी ने बताया हो
+	About how old?	અંદાજે કેટલી ઉંમર?	लगभग कितनी उम्र?
+	Your desk gets 4 hours to find out who it is. When the patient is on record already, both are joined.	કોણ છે તે શોધવા તમારા ડેસ્કને 4 કલાક મળે છે. દર્દી પહેલેથી રેકોર્ડમાં હોય તો બંને જોડી દેવાય છે.	कौन हैं, यह पता करने के लिए आपके डेस्क को 4 घंटे मिलते हैं। मरीज़ पहले से रिकॉर्ड में हों तो दोनों को जोड़ दिया जाता है।
+	Sent in by the doctor	ડૉક્ટરે મોકલ્યા	डॉक्टर ने भेजा
+	Chest pain for one hour, sweating	એક કલાકથી છાતીમાં દુખાવો, પરસેવો	एक घंटे से सीने में दर्द, पसीना
+	doctors stand first, because of	ના ડૉક્ટર પહેલાં બતાવ્યા છે, કારણ:	के डॉक्टर पहले दिखाए हैं, वजह:
+	How did the patient come?	દર્દી કેવી રીતે આવ્યા?	मरीज़ कैसे आए?
+	An operation or a procedure is needed. The theatre desk is told at once.	ઓપરેશન કે પ્રોસિજરની જરૂર છે. થિયેટર ડેસ્કને તરત જણાવાય છે.	ऑपरेशन या प्रोसीजर की ज़रूरत है। थिएटर डेस्क को तुरंत बताया जाता है।
+	No doctor fits.	આવા કોઈ ડૉક્ટર નથી.	ऐसे कोई डॉक्टर नहीं।
+	Free bed	ખાલી બેડ	खाली बेड
+	No bed is free.	કોઈ બેડ ખાલી નથી.	कोई बेड खाली नहीं है।
+	See below what is free soon, or ask the room coordinator.	નીચે જુઓ કયા બેડ જલ્દી ખાલી થશે, અથવા રૂમ કોઓર્ડિનેટરને પૂછો.	नीचे देखें कौन से बेड जल्द खाली होंगे, या रूम कोऑर्डिनेटर से पूछें।
+	Free soon, being cleaned since	જલ્દી ખાલી થશે, સફાઈ શરૂ થયાનો સમય	जल्द खाली होंगे, सफ़ाई शुरू होने का समय
+	This patient is in a bed already.	આ દર્દી પહેલેથી બેડ પર છે.	यह मरीज़ पहले से बेड पर हैं।
+	bed	બેડ	बेड
+	no bed yet	હજુ બેડ નથી	अभी बेड नहीं
+	Add the age or the town to a name.	નામ સાથે ઉંમર કે શહેર પણ લખો.	नाम के साथ उम्र या शहर भी लिखें।
+	A name with the age or the town finds one faster. Enter takes the first one.	નામ સાથે ઉંમર કે શહેર લખવાથી જલ્દી મળે છે. Enter દબાવવાથી પહેલું નામ પસંદ થાય છે.	नाम के साथ उम्र या शहर लिखने से जल्दी मिलता है। Enter दबाने से पहला नाम चुना जाता है।
+	If it is someone else in the family, carry on.	પરિવારમાંથી બીજું કોઈ હોય તો આગળ વધો.	परिवार में से कोई और हो तो आगे बढ़ें।
+	Add a new patient	નવા દર્દી ઉમેરો	नया मरीज़ जोड़ें
+	Nobody on record fits.	રેકોર્ડમાં આવું કોઈ નથી.	रिकॉर्ड में ऐसा कोई नहीं।
+	Type at least 3 letters or digits.	ઓછામાં ઓછા 3 અક્ષર કે આંકડા લખો.	कम से कम 3 अक्षर या अंक लिखें।
+	You find your own patients here.	અહીં તમને તમારા પોતાના દર્દી મળશે.	यहाँ आपको अपने ही मरीज़ मिलेंगे।
+	The patients could not be looked up. Try again.	દર્દી શોધી શકાયા નહીં. ફરી પ્રયાસ કરો.	मरीज़ खोजे नहीं जा सके। फिर कोशिश करें।
+	Nobody on record fits. Check the spelling, or try the mobile number.	રેકોર્ડમાં આવું કોઈ નથી. સ્પેલિંગ તપાસો, અથવા મોબાઇલ નંબરથી શોધો.	रिकॉर्ड में ऐसा कोई नहीं। स्पेलिंग जाँचें, या मोबाइल नंबर से खोजें।
+	Looked for	આ શોધ્યું	यह खोजा
+	A name can be narrowed with the age, the town or the last 4 digits of the number: ramesh patel 45 bopal	નામ સાથે ઉંમર, શહેર કે નંબરના છેલ્લા 4 આંકડા લખી શકાય: ramesh patel 45 bopal	नाम के साथ उम्र, शहर या नंबर के आख़िरी 4 अंक लिख सकते हैं: ramesh patel 45 bopal
+	patients. Add the age, the town or the last 4 digits.	દર્દી. ઉંમર, શહેર કે છેલ્લા 4 આંકડા ઉમેરો.	मरीज़। उम्र, शहर या आख़िरी 4 अंक जोड़ें।
+	Town	શહેર	शहर
+	Where the patient is now	દર્દી હમણાં ક્યાં છે	मरीज़ अभी कहाँ हैं
+	Died on	મૃત્યુ, તા.	मृत्यु, ता.
+	Is calling	કૉલ પર છે	कॉल पर हैं
+	This patient could not be loaded. Try again.	આ દર્દીની માહિતી ખૂલી નહીં. ફરી પ્રયાસ કરો.	इस मरीज़ की जानकारी नहीं खुली। फिर कोशिश करें।
+	A new patient is calling	નવા દર્દી કૉલ પર છે	नए मरीज़ कॉल पर हैं
+	more like this	આવા બીજા	ऐसे और
+	Patients to speak to who are in the hospital now	જેમની સાથે વાત કરવાની છે અને જે હમણાં હોસ્પિટલમાં છે તે દર્દી	जिन मरीज़ों से बात करनी है और जो अभी अस्पताल में हैं
+	in the hospital now	હમણાં હોસ્પિટલમાં	अभी अस्पताल में
+	Report given	રિપોર્ટ આપ્યો	रिपोर्ट दी
+	Give the report	રિપોર્ટ આપો	रिपोर्ट दें
+	Is here	આવી ગયા	आ गए
+	Tests done	તપાસ થઈ ગઈ	जाँच हो गई
+	Reports not given yet	રિપોર્ટ હજુ આપ્યા નથી	रिपोर्ट अभी नहीं दी
+	had their tests before today and wait for the report	દર્દીની તપાસ આજ પહેલાં થઈ ગઈ છે અને તેઓ રિપોર્ટની રાહ જુએ છે	मरीज़ों की जाँच आज से पहले हो चुकी है और वे रिपोर्ट का इंतज़ार कर रहे हैं
+	did not come and have nothing booked	દર્દી આવ્યા નહીં અને તેમનું કંઈ બુક નથી	मरीज़ नहीं आए और उनका कुछ बुक नहीं है
+	Yearly check is due	વાર્ષિક ચેક-અપનો સમય થયો	सालाना चेक-अप का समय हो गया
+	had a check eleven months ago	દર્દીએ અગિયાર મહિના પહેલાં ચેક-અપ કરાવ્યું હતું	मरीज़ों ने ग्यारह महीने पहले चेक-अप करवाया था
+	No health check is booked on this day.	આ દિવસે કોઈ હેલ્થ ચેક-અપ બુક નથી.	इस दिन कोई हेल्थ चेक-अप बुक नहीं।
+	How far	ક્યાં સુધી થયું	कहाँ तक हुआ
+	OPD, token	ઓપીડી, ટોકન	ओपीडी, टोकन
+	In the hospital now	હમણાં હોસ્પિટલમાં	अभी अस्पताल में
+	waiting for	આમની રાહ:	इनका इंतज़ार:
+	Speak to the patient there. No need to call.	દર્દી સાથે ત્યાં જ વાત કરો. કૉલ કરવાની જરૂર નથી.	मरीज़ से वहीं बात करें। कॉल करने की ज़रूरत नहीं।
+	Wants to speak to this patient today	આજે આ દર્દી સાથે વાત કરવા માગે છે	आज इस मरीज़ से बात करना चाहते हैं
+	Their number	વીમા કંપનીનો રેફરન્સ નંબર	बीमा कंपनी का रेफ़रेंस नंबर
+	Their number, if any	વીમા કંપનીનો રેફરન્સ નંબર, હોય તો	बीमा कंपनी का रेफ़रेंस नंबर, अगर हो
+	Note, if any	નોંધ, હોય તો	नोट, अगर हो
+	Answering it becomes the next step of your desk.	તેનો જવાબ આપવો એ તમારા ડેસ્કનું આગળનું પગલું બને છે.	इसका जवाब देना आपके डेस्क का अगला कदम बन जाता है।
+	The counsellor tells the patient and asks how to go on.	કાઉન્સેલર દર્દીને જણાવે છે અને પૂછે છે કે આગળ શું કરવું.	काउंसलर मरीज़ को बताते हैं और पूछते हैं कि आगे क्या करना है।
+	The counsellor tells the patient. The paper ticks itself.	કાઉન્સેલર દર્દીને જણાવે છે. કાગળ પર આપોઆપ ટિક થાય છે.	काउंसलर मरीज़ को बताते हैं। काग़ज़ पर अपने आप टिक लग जाता है।
+	Why is it taken back?	વિનંતી કેમ પાછી લો છો?	अनुरोध क्यों वापस ले रहे हैं?
+	Keep it	રહેવા દો	रहने दें
+	No bed is ready now.	હમણાં કોઈ બેડ તૈયાર નથી.	अभी कोई बेड तैयार नहीं है।
+	Ready now	હમણાં તૈયાર	अभी तैयार
+	No bed of this kind is ready	આ પ્રકારનો કોઈ બેડ તૈયાર નથી	इस प्रकार का कोई बेड तैयार नहीं
+	All beds that are ready	બધા તૈયાર બેડ	सभी तैयार बेड
+	For everyone	બધા માટે	सबके लिए
+	Other desks	બીજાં ડેસ્ક	दूसरे डेस्क
+	What to say on a call, answers for patients, hospital rules and how things are done in the app.	કૉલ પર શું કહેવું, દર્દીઓ માટેના જવાબ, હોસ્પિટલના નિયમો અને એપમાં કામ કેવી રીતે કરવું.	कॉल पर क्या कहें, मरीज़ों के लिए जवाब, अस्पताल के नियम और ऐप में काम कैसे करें।
+	Add or change	ઉમેરો કે બદલો	जोड़ें या बदलें
+	Fasting, cashless, upset patient, visiting hours	ભૂખ્યા પેટે, કેશલેસ, નારાજ દર્દી, મુલાકાતનો સમય	खाली पेट, कैशलेस, नाराज़ मरीज़, मिलने का समय
+	Kind	પ્રકાર	प्रकार
+	Nothing found. Try another word.	કંઈ મળ્યું નહીં. બીજો શબ્દ લખી જુઓ.	कुछ नहीं मिला। दूसरा शब्द लिखकर देखें।
+	Draft	કાચું	कच्चा
+	All scripts and rules	બધી સ્ક્રિપ્ટ અને નિયમો	सभी स्क्रिप्ट और नियम
+	Draft: not checked by the team lead yet.	કાચું: ટીમ લીડે હજુ તપાસ્યું નથી.	कच्चा: टीम लीड ने अभी जाँचा नहीं।
+	Shown in the panel for:	આ કામોની પેનલમાં દેખાય છે:	इन कामों के पैनल में दिखता है:
+	Pages	પાનાં	पेज
+	Nothing on this page.	આ પાના પર કંઈ નથી.	इस पेज पर कुछ नहीं।
+	First page	પહેલું પાનું	पहला पेज
+	. Another desk wants to speak to this patient	. બીજા ડેસ્કને આ દર્દી સાથે વાત કરવી છે	. दूसरे डेस्क को इस मरीज़ से बात करनी है
+	Another desk wants to speak to this patient	બીજા ડેસ્કને આ દર્દી સાથે વાત કરવી છે	दूसरे डेस्क को इस मरीज़ से बात करनी है
+	Check in a patient	દર્દીનું ચેક-ઇન કરો	मरीज़ का चेक-इन करें
+	Days	દિવસ	दिन
+	Other days	બીજા દિવસો	दूसरे दिन
+	Show these days	આ દિવસો બતાવો	ये दिन दिखाएँ
+	Speak to them here, no need to call.	તેમની સાથે અહીં જ વાત કરો, કૉલ કરવાની જરૂર નથી.	उनसे यहीं बात करें, कॉल करने की ज़रूरत नहीं।
+	Who is in the hospital now, the risk of losing the patient, how late the step is, and what is at stake	કોણ હમણાં હોસ્પિટલમાં છે, દર્દી ગુમાવવાનું જોખમ કેટલું, પગલું કેટલું મોડું, અને કેટલું નુકસાન થઈ શકે	कौन अभी अस्पताल में है, मरीज़ खोने का ख़तरा कितना, कदम में कितनी देर, और कितना नुकसान हो सकता है
+	Nothing else is waiting for you.	તમારા માટે બીજું કંઈ બાકી નથી.	आपके लिए और कुछ बाकी नहीं।
+	Help the desk	ડેસ્કને મદદ કરો	डेस्क की मदद करें
+	See what comes later	પછીનું કામ જુઓ	बाद का काम देखें
+	How serious is it?	કેટલું ગંભીર છે?	कितनी गंभीर है?
+	The whole journey	આખી સફર	पूरा सफ़र
+	Nothing else is written down here.	અહીં બીજું કંઈ લખ્યું નથી.	यहाँ और कुछ नहीं लिखा।
+	No connection. This may be old.	કનેક્શન નથી. આ માહિતી જૂની હોઈ શકે.	कनेक्शन नहीं। यह जानकारी पुरानी हो सकती है।
+	The way so far	અત્યાર સુધીની સફર	अब तक का सफ़र
+	Nothing open	કંઈ બાકી નથી	कुछ बाकी नहीं
+	Part	ભાગ	हिस्सा
+	Who has it, by when	કોની પાસે, ક્યાં સુધીમાં	किसके पास, कब तक
+	Your desk	તમારું ડેસ્ક	आपका डेस्क
+	Nothing for your desk now	હમણાં તમારા ડેસ્ક માટે કંઈ નથી	अभी आपके डेस्क के लिए कुछ नहीं
+	Your desk has nothing more to do for this patient	આ દર્દી માટે તમારા ડેસ્કને હવે કંઈ કરવાનું નથી	इस मरीज़ के लिए आपके डेस्क को अब कुछ नहीं करना है
+	Given by	કામ આપનાર:	काम देने वाले:
+	Open these patients	આ દર્દીઓની યાદી ખોલો	इन मरीज़ों की सूची खोलें
+	Write the cost	ખર્ચ લખો	ख़र्च लिखें
+	The patient pays	દર્દી ચૂકવશે	मरीज़ देंगे
+	operation	ઓપરેશન	ऑपरेशन
+	What the stay shows	રોકાણ દરમિયાન શું થયું	भर्ती के दौरान क्या हुआ
+	Inside	અંદર છે	अंदर हैं
+	Page opened	પાનું ખોલ્યું	पेज खोला
+	sent by the app	એપે મોકલ્યું	ऐप ने भेजा
+	Give a pass for the gate	ગેટ પાસ આપો	गेट पास दें
+	Mobile, only if needed	મોબાઇલ, જરૂર હોય તો જ	मोबाइल, ज़रूरत हो तभी
+	What for is not written	દાખલ થવાનું કારણ લખ્યું નથી	भर्ती की वजह नहीं लिखी
+	Was in	કયા બેડ પર હતા	किस बेड पर थे
+	No bed yet	હજુ બેડ નથી	अभी बेड नहीं
+	Was to go home	ઘરે જવાના હતા	घर जाना था
+	No day yet	હજુ દિવસ નક્કી નથી	अभी दिन तय नहीं
+	takes too long	વધુ સમય લાગે છે	ज़्यादा समय लग रहा है
+	the day has passed	દિવસ વીતી ગયો	दिन बीत गया
+	plan it	નક્કી કરો	तय करें
+	Open it	ખોલો	खोलें
+	The stay is over	રોકાણ પૂરું થયું	भर्ती पूरी हुई
+	thing is still open, see below	કામ હજુ બાકી છે, નીચે જુઓ	काम अभी बाकी है, नीचे देखें
+	things are still open, see below	કામ હજુ બાકી છે, નીચે જુઓ	काम अभी बाकी हैं, नीचे देखें
+	Your desk has work here	અહીં તમારા ડેસ્કનું કામ છે	यहाँ आपके डेस्क का काम है
+	What was done	શું કરવામાં આવ્યું	क्या किया गया
+	This stay	આ રોકાણ	यह भर्ती
+	Every desk, now	દરેક ડેસ્કનું કામ, હમણાં	हर डेस्क का काम, अभी
+	All desks, since the patient came in	બધા ડેસ્ક, દર્દી આવ્યા ત્યારથી	सभी डेस्क, मरीज़ के आने से अब तक
+	Still open	હજુ બાકી	अभी बाकी
+	Who looks after the patient	દર્દીની સંભાળ કોણ રાખે છે	मरीज़ की देखभाल कौन करता है
+	Family gets the news	પરિવારમાં ખબર કોને મળે છે	परिवार में ख़बर किसे मिलती है
+	from	શરૂ:	शुरू:
+	Page of the operation	ઓપરેશનનું પાનું	ऑपरेशन का पेज
+	The free beds are in the box of the next step.	ખાલી બેડ આગળના પગલાના બોક્સમાં છે.	खाली बेड अगले कदम के बॉक्स में हैं।
+	The admission desk gives the bed.	બેડ દાખલા ડેસ્ક આપે છે.	बेड भर्ती डेस्क देता है।
+	In bed since	બેડ પર ક્યારથી	बेड पर कब से
+	The doctor or the ward writes the plan after the round.	રાઉન્ડ પછી ડૉક્ટર કે વોર્ડ પ્લાન લખે છે.	राउंड के बाद डॉक्टर या वार्ड प्लान लिखते हैं।
+	The theatre time was given back. The counsellor has the patient again and asks about a new date.	થિયેટરનો સમય છોડી દીધો છે. દર્દી ફરી કાઉન્સેલર પાસે છે, તેઓ નવી તારીખ પૂછશે.	थिएटर का समय छोड़ दिया गया है। मरीज़ फिर काउंसलर के पास हैं, वे नई तारीख पूछेंगे।
+	The counsellor has closed the case.	કાઉન્સેલરે કેસ બંધ કર્યો છે.	काउंसलर ने केस बंद कर दिया है।
+	Open the new case	નવો કેસ ખોલો	नया केस खोलें
+	Papers that are missing	ખૂટતા કાગળ	जो काग़ज़ बाकी हैं
+	Tick the papers on the page of the operation	ઓપરેશનના પાના પર કાગળ ટિક કરો	ऑपरेशन के पेज पर काग़ज़ टिक करें
+	Ask for more, or for the final approval	વધુ મંજૂરી કે છેલ્લી મંજૂરી માગો	और मंज़ूरी या आख़िरी मंज़ूरी माँगें
+	The steps of going home were not used in this stay.	આ રોકાણમાં ઘરે જવાનાં પગલાં વાપર્યાં નથી.	इस भर्ती में घर जाने के कदम इस्तेमाल नहीं हुए।
+	Every call, visit, test and operation that is still planned for this patient stops, and the family gets no messages from the app. The desks get the last steps.	આ દર્દીના બાકી બધા કૉલ, મુલાકાત, તપાસ અને ઓપરેશન બંધ થશે, અને પરિવારને એપમાંથી કોઈ મેસેજ નહીં જાય. ડેસ્કને છેલ્લાં પગલાં મળશે.	इस मरीज़ के बाकी सभी कॉल, विज़िट, जाँच और ऑपरेशन बंद हो जाएँगे, और परिवार को ऐप से कोई मैसेज नहीं जाएगा। डेस्क को आख़िरी कदम मिलेंगे।
+	Write down the death	મૃત્યુ નોંધો	मृत्यु दर्ज करें
+	The doctor or the ward says when the patient is fit to go. Then every desk gets its step.	દર્દી ઘરે જવા ક્યારે ફિટ છે તે ડૉક્ટર કે વોર્ડ કહે છે. પછી દરેક ડેસ્કને તેનું કામ મળે છે.	मरीज़ घर जाने के लिए कब फ़िट हैं, यह डॉक्टर या वार्ड बताते हैं। फिर हर डेस्क को उसका काम मिलता है।
+	Written down	નોંધ્યું	दर्ज किया
+	Fit since	ફિટ થયા	फ़िट हुए
+	The family has left	પરિવાર હોસ્પિટલથી નીકળ્યો	परिवार अस्पताल से निकला
+	The implant is here	ઇમ્પ્લાન્ટ આવી ગયું	इम्प्लांट आ गया
+	Last steps	છેલ્લાં પગલાં	आख़िरी कदम
+	Hide	છુપાવો	छिपाएँ
+	The patient already comes to you on	દર્દી પહેલેથી તમારી પાસે આવવાના છે:	मरीज़ पहले से आपके पास आने वाले हैं:
+	See the patient earlier	દર્દીને વહેલા જુઓ	मरीज़ को इससे पहले देखें
+	That visit is used. The report to discuss is written on it.	એ જ મુલાકાત ચાલશે. જે રિપોર્ટ વિશે વાત કરવાની છે તે તેમાં લખાશે.	वही विज़िट चलेगी। जिस रिपोर्ट पर बात करनी है, वह उसमें लिखी जाएगी।
+	At what time?	કેટલા વાગ્યે?	कितने बजे?
+	Patient confirmed	દર્દીએ કન્ફર્મ કર્યું	मरीज़ ने कन्फर्म किया
+	Stop the course	કોર્સ બંધ કરો	कोर्स बंद करें
+	A cancelled session is given a new day by the front desk. A stopped course is over.	રદ થયેલા સેશન માટે ફ્રન્ટ ડેસ્ક નવો દિવસ આપે છે. બંધ કરેલો કોર્સ ત્યાં જ પૂરો થાય છે.	रद्द हुए सेशन के लिए फ्रंट डेस्क नया दिन देता है। बंद किया हुआ कोर्स वहीं पूरा हो जाता है।
+	Already in the chair	ખુરશી પર બેસી ગયા છે	कुर्सी पर बैठ चुके हैं
+	is still taken	હજુ ખાલી નથી	अभी खाली नहीं है
+	On which chair?	કઈ ખુરશી પર?	किस कुर्सी पर?
+	In the chair now	હવે ખુરશી પર છે	अब कुर्सी पर हैं
+	No chair is free now.	હમણાં કોઈ ખુરશી ખાલી નથી.	अभी कोई कुर्सी खाली नहीं है।
+	Not here after all	ખરેખર આવ્યા નથી	असल में नहीं आए
+	Done, goes home	પૂરું થયું, ઘરે જાય છે	पूरा हुआ, घर जा रहे हैं
+	The whole course	આખો કોર્સ	पूरा कोर्स
+	Open the session	સેશન ખોલો	सेशन खोलें
+	All tests are done	બધી તપાસ થઈ ગઈ	सभी जाँचें हो गईं
+	The doctor has seen the report	ડૉક્ટરે રિપોર્ટ જોઈ લીધો	डॉक्टर ने रिपोर्ट देख ली
+	The patient has the report	દર્દીને રિપોર્ટ મળી ગયો	मरीज़ को रिपोर्ट मिल गई
+	Comes at	આવવાનો સમય	आने का समय
+	Paid by	કોણ ચૂકવશે	कौन भुगतान करेगा
+	Cancel the check	ચેક-અપ રદ કરો	चेक-अप रद्द करें
+	What is checked	કઈ કઈ તપાસ થાય છે	कौन-कौन सी जाँच होती है
+	To accept	સ્વીકારવાનું બાકી	स्वीकार करना बाकी
+	Visit late	મુલાકાત મોડી	विज़िट में देर
+	Going on	ચાલુ	जारी
+	every	દર	हर
+	every day	દરરોજ	हर दिन
+	Visits done	થયેલી મુલાકાતો	हो चुकी विज़िट
+	It is not needed	તેની જરૂર નથી	इसकी ज़रूरत नहीं
+	The visit on	મુલાકાતનો દિવસ	विज़िट का दिन
+	was missed and has no new day.	હતો, પણ મુલાકાત થઈ નહીં અને નવો દિવસ નક્કી નથી.	था, पर विज़िट नहीं हुई और नया दिन तय नहीं है।
+	Give it another day	બીજો દિવસ આપો	दूसरा दिन दें
+	There is a problem	તકલીફ છે	परेशानी है
+	Why was it missed?	મુલાકાત કેમ ન થઈ?	विज़िट क्यों नहीं हुई?
+	On which day instead?	તેના બદલે કયા દિવસે?	उसके बदले किस दिन?
+	What the nurse or therapist found	નર્સ કે થેરાપિસ્ટને શું જણાયું	नर्स या थेरेपिस्ट ने क्या पाया
+	The visit is done	મુલાકાત થઈ ગઈ	विज़िट हो गई
+	It was missed	મુલાકાત ન થઈ	विज़िट नहीं हुई
+	All visits	બધી મુલાકાતો	सभी विज़िट
+	None yet	હજુ કંઈ નથી	अभी कुछ नहीं
+	to read	વાંચવાના	पढ़नी हैं
+	No doctor is set up at this hospital.	આ હોસ્પિટલમાં કોઈ ડૉક્ટર ઉમેર્યા નથી.	इस अस्पताल में कोई डॉक्टर नहीं जोड़ा गया है।
+	answers in	જવાબનો સમય	जवाब का समय
+	Fits best	સૌથી યોગ્ય	सबसे सही
+	Another doctor	બીજા ડૉક્ટર	दूसरे डॉक्टर
+	Your opinion, in words the patient understands	તમારો અભિપ્રાય, દર્દી સમજે એવા શબ્દોમાં	आपकी राय, ऐसे शब्दों में जो मरीज़ समझें
+	What the doctor said	ડૉક્ટરે શું કહ્યું	डॉक्टर ने क्या कहा
+	What is advised?	શું સલાહ છે?	क्या सलाह है?
+	Write what the doctor said	ડૉક્ટરે શું કહ્યું તે લખો	डॉक्टर ने क्या कहा, लिखें
+	Ask and fill in	પૂછો અને ભરો	पूछें और भरें
+	Missing on the record	રેકોર્ડમાં ખૂટે છે	रिकॉर्ड में नहीं है
+	Unhappy	નાખુશ	नाख़ुश
+	The theatre desk books the time.	સમય થિયેટર ડેસ્ક બુક કરે છે.	समय थिएटर डेस्क बुक करता है।
+	Not written yet	હજુ લખ્યું નથી	अभी नहीं लिखा
+	Team, implant, equipment	ટીમ, ઇમ્પ્લાન્ટ, સાધનો	टीम, इम्प्लांट, उपकरण
+	Another time or theatre	બીજો સમય કે થિયેટર	दूसरा समय या थिएटर
+	Told to come as an emergency	ઇમરજન્સીમાં આવવા કહ્યું	इमरजेंसी में आने को कहा
+	Did not come as an emergency	ઇમરજન્સીમાં આવ્યા નહીં	इमरजेंसी में नहीं आए
+	The family agreed to the cost	પરિવાર ખર્ચ માટે સંમત થયો	परिवार ख़र्च के लिए राज़ी हुआ
+	Admission date fixed for	દાખલ થવાની તારીખ નક્કી થઈ:	भर्ती की तारीख तय हुई:
+	Admission date changed to	દાખલ થવાની નવી તારીખ:	भर्ती की नई तारीख:
+	Theatre booked for	થિયેટર બુક થયું:	थिएटर बुक हुआ:
+	Operation moved to	ઓપરેશનનો નવો સમય:	ऑपरेशन का नया समय:
+	Called the day before	આગલા દિવસે કૉલ કર્યો	एक दिन पहले कॉल किया
+	Died	મૃત્યુ	मृत्यु
+	Came to the hospital	હોસ્પિટલમાં આવ્યા	अस्पताल आए
+	Plan for the day	દિવસનો પ્લાન	दिन का प्लान
+	The doctor has seen	ડૉક્ટરે રિપોર્ટ જોયો:	डॉक्टर ने रिपोर्ट देखी:
+	Opinion of	અભિપ્રાય આપનાર:	राय देने वाले:
+	The patient asked for	દર્દીએ માગ્યું:	मरीज़ ने माँगा:
+	The family was told	પરિવારને જણાવ્યું	परिवार को बताया
+	Second opinion of	બીજો અભિપ્રાય આપનાર:	दूसरी राय देने वाले:
+	Visit at home	ઘરે મુલાકાત	घर पर विज़िट
+	Papers and steps	કાગળ અને પગલાં	काग़ज़ और कदम
+	to go home after the doctor said yes	ડૉક્ટરે હા પાડ્યા પછી ઘરે જવા માટે	डॉक्टर के हाँ कहने के बाद घर जाने के लिए
+	longer than planned	ધાર્યા કરતાં વધુ	तय से ज़्यादा
+	requests from the bed were answered late	બેડ પરથી કરેલી વિનંતીના જવાબ મોડા મળ્યા	बेड से किए अनुरोधों के जवाब देर से मिले
+	Complained on the ward	વોર્ડમાં ફરિયાદ કરી	वार्ड में शिकायत की
+	In the grievance register	ફરિયાદ રજિસ્ટરમાં	शिकायत रजिस्टर में
+	The operation was called off and moved	ઓપરેશન રદ થયું અને નવો સમય નક્કી થયો	ऑपरेशन रद्द हुआ और नया समय तय हुआ
+	The operation was moved	ઓપરેશનનો સમય બદલાયો	ऑपरेशन का समय बदला
+	The insurer took	વીમા કંપનીએ લીધા	बीमा कंपनी ने लगाए
+	to approve	મંજૂરી આપવામાં	मंज़ूरी देने में
+	Stayed	રોકાયા	रुके
+	day longer than planned	દિવસ ધાર્યા કરતાં વધુ	दिन तय से ज़्यादा
+	days longer than planned	દિવસ ધાર્યા કરતાં વધુ	दिन तय से ज़्यादा
+	Was moved between	બદલવા પડ્યા	बदलने पड़े
+	Gave a low mark on the daily round	રોજના રાઉન્ડમાં ઓછા માર્ક આપ્યા	रोज़ के राउंड में कम अंक दिए
+	of 5	5માંથી	5 में से
+	Next day	પછીનો દિવસ	अगला दिन
+	What fits best	સૌથી યોગ્ય વિકલ્પ	सबसे सही विकल्प
+	All specialities	બધી સ્પેશિયાલિટી	सभी स्पेशलिटी
+	Doctor’s name	ડૉક્ટરનું નામ	डॉक्टर का नाम
+	The free times could not be loaded. Try again.	ખાલી સમય દેખાયા નહીં. ફરી પ્રયાસ કરો.	खाली समय नहीं दिखे। फिर कोशिश करें।
+	Free times by doctor and day	ડૉક્ટર અને દિવસ પ્રમાણે ખાલી સમય	डॉक्टर और दिन के हिसाब से खाली समय
+	seen before	પહેલાં બતાવ્યું છે	पहले दिखा चुके हैं
+	No OPD on this day	આ દિવસે ઓપીડી નથી	इस दिन ओपीडी नहीं है
+	No OPD	ઓપીડી નથી	ओपीडी नहीं
+	Full	ફુલ	फुल
+	The numbers are free times. Tap one to see the times of that day.	આંકડો એટલે કેટલા સમય ખાલી છે. તે દિવસના સમય જોવા આંકડા પર ટેપ કરો.	संख्या यानी कितने समय खाली हैं। उस दिन के समय देखने के लिए संख्या पर टैप करें।
+	No time is left on this day. Pick another one.	આ દિવસે કોઈ સમય ખાલી નથી. બીજો દિવસ પસંદ કરો.	इस दिन कोई समय खाली नहीं है। दूसरा दिन चुनें।
+	is this patient on record:	એ રેકોર્ડમાં આ દર્દી છે:	रिकॉर्ड में यह मरीज़ हैं:
+	The stay, the tests and the papers move to this record. Only a manager can undo it.	રોકાણ, તપાસ અને કાગળ આ રેકોર્ડમાં આવશે. તેને ફક્ત મેનેજર પાછું લઈ શકે છે.	भर्ती, जाँच और काग़ज़ इस रिकॉर्ड में आ जाएँगे। इसे सिर्फ़ मैनेजर वापस ले सकते हैं।
+	Same person	એ જ વ્યક્તિ છે	वही व्यक्ति है
+	This looks like somebody who is on record already	લાગે છે કે આ વ્યક્તિ પહેલેથી રેકોર્ડમાં છે	लगता है, यह व्यक्ति पहले से रिकॉर्ड में है
+	On record with this number	આ નંબર પર નોંધાયેલા લોકો	इस नंबर पर दर्ज लोग
+	No, somebody else: save as new	ના, બીજી વ્યક્તિ છે: નવા દર્દી તરીકે સાચવો	नहीं, कोई और है: नए मरीज़ के रूप में सहेजें
+	Save the name	નામ સાચવો	नाम सहेजें
+	Name, number or Health1 ID	નામ, નંબર કે Health1 ID	नाम, नंबर या Health1 ID
+	On record already? Find the patient	પહેલેથી રેકોર્ડમાં છે? દર્દી શોધો	पहले से रिकॉर्ड में हैं? मरीज़ खोजें
+	Find out who the patient is	દર્દી કોણ છે તે જાણો	पता करें कि मरीज़ कौन हैं
+	No free time on the day the patient asked for	દર્દીએ માગેલા દિવસે કોઈ સમય ખાલી નથી	मरीज़ ने जो दिन माँगा, उस दिन कोई समय खाली नहीं
+	The next free day is open.	પછીનો ખાલી દિવસ ખોલ્યો છે.	अगला खाली दिन खोला है।
+	This counts as confirmed: the patient has just agreed.	આ કન્ફર્મ ગણાશે: દર્દી હમણાં જ સંમત થયા છે.	यह कन्फर्म माना जाएगा: मरीज़ अभी-अभी राज़ी हुए हैं।
+	The call to confirm comes up the day before.	કન્ફર્મ કરવા આગલા દિવસે કૉલ કરવાનો રહેશે.	कन्फर्म करने के लिए एक दिन पहले कॉल करना होगा।
+	Code to scan	સ્કેન કરવાનો કોડ	स्कैन करने का कोड
+	Stages	તબક્કા	चरण
+	The longest waiting are shown	સૌથી વધુ રાહ જોતા દર્દી બતાવ્યા છે	सबसे ज़्यादा इंतज़ार वाले मरीज़ दिखाए हैं
+	Save, then pick the chair	સાચવો, પછી ખુરશી પસંદ કરો	सहेजें, फिर कुर्सी चुनें
+	Save, then pick the plan	સાચવો, પછી પ્લાન પસંદ કરો	सहेजें, फिर प्लान चुनें
+	Save, then pick the card	સાચવો, પછી કાર્ડ પસંદ કરો	सहेजें, फिर कार्ड चुनें
+	Save, then write the question	સાચવો, પછી પ્રશ્ન લખો	सहेजें, फिर सवाल लिखें
+	Save, then plan the visits	સાચવો, પછી મુલાકાતો ગોઠવો	सहेजें, फिर विज़िट तय करें
+	Needs help now, comes to us	હમણાં મદદ જોઈએ છે, આપણી પાસે આવે છે	अभी मदद चाहिए, हमारे पास आ रहे हैं
+	The hospital sees it at once and gets ready. If nobody comes, we call again.	હોસ્પિટલને તરત દેખાશે અને તે તૈયારી કરશે. કોઈ ન આવે તો અમે ફરી કૉલ કરીશું.	अस्पताल को तुरंत दिखेगा और वह तैयारी करेगा। कोई न आए तो हम फिर कॉल करेंगे।
+	What did the patient need?	દર્દીને શું જોઈતું હતું?	मरीज़ को क्या चाहिए था?
+	The patient desk is told at once.	દર્દી ડેસ્કને તરત જણાવાશે.	मरीज़ डेस्क को तुरंत बताया जाएगा।
+	The doctor’s team is told at once. We call again tomorrow to book the visit.	ડૉક્ટરની ટીમને તરત જણાવાશે. મુલાકાત બુક કરવા અમે આવતી કાલે ફરી કૉલ કરીશું.	डॉक्टर की टीम को तुरंत बताया जाएगा। विज़िट बुक करने के लिए हम कल फिर कॉल करेंगे।
+	The patient desk is told at once. We call again tomorrow to book the visit.	દર્દી ડેસ્કને તરત જણાવાશે. મુલાકાત બુક કરવા અમે આવતી કાલે ફરી કૉલ કરીશું.	मरीज़ डेस्क को तुरंत बताया जाएगा। विज़िट बुक करने के लिए हम कल फिर कॉल करेंगे।
+	Is on the way now	હમણાં રસ્તામાં છે	अभी रास्ते में हैं
+	The hospital sees it at once and gets ready.	હોસ્પિટલને તરત દેખાશે અને તે તૈયારી કરશે.	अस्पताल को तुरंत दिखेगा और वह तैयारी करेगा।
+	Better, wants a visit	હવે સારું છે, મુલાકાત જોઈએ છે	अब बेहतर हैं, विज़िट चाहिए
+	Told, the date stays	જણાવ્યું, તારીખ એ જ રહેશે	बताया, तारीख वही रहेगी
+	Told, wants another day	જણાવ્યું, બીજો દિવસ જોઈએ છે	बताया, दूसरा दिन चाहिए
+	We call again the day before the new day.	નવા દિવસના આગલા દિવસે અમે ફરી કૉલ કરીશું.	नए दिन से एक दिन पहले हम फिर कॉल करेंगे।
+	Told, book the visit	જણાવ્યું, મુલાકાત બુક કરો	बताया, विज़िट बुक करें
+	Told, wants the operation here	જણાવ્યું, ઓપરેશન અહીં કરાવવું છે	बताया, ऑपरेशन यहीं कराना है
+	Wants the operation here	ઓપરેશન અહીં કરાવવું છે	ऑपरेशन यहीं कराना है
+	The counsellor explains the cost and fixes the day.	કાઉન્સેલર ખર્ચ સમજાવશે અને દિવસ નક્કી કરશે.	काउंसलर ख़र्च समझाएँगे और दिन तय करेंगे।
+	Which operation?	કયું ઓપરેશન?	कौन सा ऑपरेशन?
+	Told, will come later	જણાવ્યું, પછી આવશે	बताया, बाद में आएँगे
+	We call again in 3 days.	3 દિવસ પછી અમે ફરી કૉલ કરીશું.	3 दिन बाद हम फिर कॉल करेंगे।
+	Told, does not want it	જણાવ્યું, નથી કરાવવું	बताया, नहीं कराना
+	Spoke, it is put right	વાત થઈ, સમાધાન થઈ ગયું	बात हुई, मामला सुलझ गया
+	Still has to be put right	હજુ સમાધાન બાકી છે	अभी सुलझाना बाकी है
+	It goes on in the grievance register. You have it until you give it to somebody else.	તે ફરિયાદ રજિસ્ટરમાં આગળ ચાલશે. તમે બીજા કોઈને ન આપો ત્યાં સુધી તે તમારી પાસે રહેશે.	यह शिकायत रजिस्टर में आगे चलेगी। जब तक आप किसी और को न दें, यह आपके पास रहेगी।
+	What has to be put right?	શાનું સમાધાન કરવાનું છે?	क्या सुलझाना है?
+	Does not want to talk about it	તેના વિશે વાત કરવા નથી માગતા	इस बारे में बात नहीं करना चाहते
+	Morning	સવાર	सुबह
+	Afternoon	બપોર	दोपहर
+	Evening	સાંજ	शाम
+	Did not connect	કૉલ લાગ્યો નહીં	कॉल नहीं लगा
+	Missing	ખૂટે છે	कमी है
+	A discount of	ડિસ્કાઉન્ટ	छूट
+	Not known yet who pays	કોણ ચૂકવશે તે હજુ ખબર નથી	कौन भुगतान करेगा, अभी पता नहीं
+	The insurer waits for our answer	વીમા કંપની આપણા જવાબની રાહ જુએ છે	बीमा कंपनी हमारे जवाब का इंतज़ार कर रही है
+	Test not finished	તપાસ પૂરી થઈ નથી	जाँच पूरी नहीं हुई
+	Everything is there	બધું આવી ગયું છે	सब कुछ आ गया है
+	No theatre time yet	હજુ થિયેટરનો સમય નથી	अभी थिएटर का समय नहीं
+	Treatment without an operation	ઓપરેશન વગરની સારવાર	बिना ऑपरेशन का इलाज
+	This is before the patient comes in	આ સમય દર્દી દાખલ થાય તે પહેલાંનો છે	यह समय मरीज़ के भर्ती होने से पहले का है
+	Anaesthesia	એનેસ્થેસિયા	एनेस्थीसिया
+	A bed is kept	બેડ રાખ્યો છે	बेड रखा है
+	No bed kept yet	હજુ બેડ રાખ્યો નથી	अभी बेड नहीं रखा
+	The patient knows everything	દર્દીને બધી ખબર છે	मरीज़ को सब पता है
+	The call comes up	કૉલ કરવાનો છે	कॉल करना है
+	After the admission date is fixed	દાખલ થવાની તારીખ નક્કી થયા પછી	भर्ती की तारीख तय होने के बाद
+	Family agreed	પરિવાર સંમત	परिवार राज़ी
+	Home	ઘરે	घर
+	Own vehicle	પોતાનું વાહન	अपनी गाड़ी
+	Ambulance	એમ્બ્યુલન્સ	एम्बुलेंस
+	Sent by a doctor or hospital	ડૉક્ટર કે હોસ્પિટલે મોકલ્યા	डॉक्टर या अस्पताल ने भेजा
+	Told to come as an emergency, the hospital was told	ઇમરજન્સીમાં આવવા કહ્યું, હોસ્પિટલને જણાવ્યું	इमरजेंसी में आने को कहा, अस्पताल को बताया
+	Emergency on the way: closed	ઇમરજન્સી રસ્તામાં: બંધ કર્યું	इमरजेंसी रास्ते में: बंद किया
+	Return visit or referral asked for	ફરી મુલાકાત કે રેફરલ માટે કહ્યું	दोबारा विज़िट या रेफ़रल के लिए कहा
+	Day for the return visit planned	ફરી મુલાકાતનો દિવસ નક્કી કર્યો	दोबारा विज़िट का दिन तय किया
+	Return visit booked	ફરી મુલાકાત બુક થઈ	दोबारा विज़िट बुक हुई
+	Came for the return visit	ફરી મુલાકાત માટે આવ્યા	दोबारा विज़िट के लिए आए
+	Does not want the return visit	ફરી મુલાકાત નથી જોઈતી	दोबारा विज़िट नहीं चाहिए
+	Check-in taken back	ચેક-ઇન પાછું લીધું	चेक-इन वापस लिया
+	OPD step taken back	ઓપીડીનું પગલું પાછું લીધું	ओपीडी का कदम वापस लिया
+	Theatre team or implant changed	થિયેટર ટીમ કે ઇમ્પ્લાન્ટ બદલ્યું	थिएटर टीम या इम्प्लांट बदला
+	Recorded as died	મૃત્યુ નોંધ્યું	मृत्यु दर्ज की
+	Another desk was asked	બીજા ડેસ્કને પૂછ્યું	दूसरे डेस्क से पूछा
+	The desk answered	ડેસ્કે જવાબ આપ્યો	डेस्क ने जवाब दिया
+	Called, no answer	કૉલ કર્યો, જવાબ ન મળ્યો	कॉल किया, जवाब नहीं मिला
+	Prepared step approved	તૈયાર કરેલું પગલું મંજૂર કર્યું	तैयार किया हुआ कदम मंज़ूर किया
+	Action given in the daily huddle	રોજની મીટિંગમાં કામ સોંપ્યું	रोज़ की मीटिंग में काम सौंपा
+	Package prices loaded	પેકેજના ભાવ લોડ કર્યા	पैकेज की कीमतें लोड कीं
+	Day-care moved to another day	ડે-કેરનો દિવસ બદલ્યો	डे-केयर का दिन बदला
+	Home visit moved to another day	ઘરે મુલાકાતનો દિવસ બદલ્યો	घर पर विज़िट का दिन बदला
+	New day for a missed home visit	ઘરે મુલાકાત રહી ગઈ: નવો દિવસ	घर पर विज़िट छूट गई: नया दिन
+	Health check moved to another day	હેલ્થ ચેક-અપનો દિવસ બદલ્યો	हेल्थ चेक-अप का दिन बदला
+	Patient decided after the second opinion	બીજા અભિપ્રાય પછી દર્દીએ નિર્ણય લીધો	दूसरी राय के बाद मरीज़ ने फ़ैसला लिया
+	the patient came	દર્દી આવ્યા	मरीज़ आए
+	came, no bed needed	આવ્યા, બેડની જરૂર ન પડી	आए, बेड की ज़रूरत नहीं पड़ी
+	comes to us	આપણી પાસે આવશે	हमारे पास आएँगे
+	still thinking	હજુ વિચારે છે	अभी सोच रहे हैं
+	does not want it	નથી કરાવવું	नहीं कराना
+	When going home	ઘરે જતી વખતે	घर जाते समय
+	A month later	એક મહિના પછી	एक महीने बाद
+	Put right on the phone	ફોન પર સમાધાન થઈ ગયું	फ़ोन पर मामला सुलझ गया
+	Goes on in the grievance register	ફરિયાદ રજિસ્ટરમાં આગળ ચાલે છે	शिकायत रजिस्टर में आगे चल रही है
+	A lapse in service that is put right quickly	સેવામાં નાની ભૂલ, જે જલ્દી સુધારી લેવાય	सेवा में छोटी चूक, जो जल्दी ठीक हो जाए
+	Serious, or it happened before. Needs the root cause	ગંભીર, અથવા પહેલાં પણ થયું છે. મૂળ કારણ શોધવું જરૂરી	गंभीर, या पहले भी हुआ है। मूल कारण ढूँढना ज़रूरी
+	Harm, safety, legal or media risk. The unit head has it	નુકસાન, સલામતી, કાનૂની કે મીડિયાનું જોખમ. યુનિટ હેડ પાસે છે	नुकसान, सुरक्षा, क़ानूनी या मीडिया का ख़तरा। यूनिट हेड के पास है
+	Not satisfied	સંતોષ નથી	संतुष्ट नहीं
+	Looked into	તપાસ કરી	जाँच की
+	Everybody	બધા	सभी
+	Insurance request not sent yet	વીમાની વિનંતી હજુ મોકલી નથી	बीमा का अनुरोध अभी नहीं भेजा
+	Sent for, operation	ઓપરેશન માટે બોલાવ્યા	ऑपरेशन के लिए बुलाया
+	In theatre now	હમણાં થિયેટરમાં	अभी थिएटर में
+	Today 1 pm	આજે બપોરે 1 વાગ્યે	आज दोपहर 1 बजे
+	Today 6 pm	આજે સાંજે 6 વાગ્યે	आज शाम 6 बजे
+	Tomorrow 1 pm	આવતી કાલે બપોરે 1 વાગ્યે	कल दोपहर 1 बजे
+	In a week	એક અઠવાડિયામાં	एक हफ़्ते में
+	Emergency coming	ઇમરજન્સી આવી રહી છે	इमरजेंसी आ रही है
+	Off consults	કન્સલ્ટમાં છૂટ	कंसल्ट पर छूट
+	Off tests	તપાસમાં છૂટ	जाँच पर छूट
+	Off hospital stays	દાખલ થવામાં છૂટ	भर्ती पर छूट
+	Off medicines	દવામાં છૂટ	दवा पर छूट
+	Free consults a year	વર્ષે મફત કન્સલ્ટ	साल में मुफ़्त कंसल्ट
+	Free health checks a year	વર્ષે મફત હેલ્થ ચેક-અપ	साल में मुफ़्त हेल्थ चेक-अप
+	Points for every ₹100	દર ₹100 પર પોઇન્ટ	हर ₹100 पर पॉइंट
+	First in the OPD queue	ઓપીડીની લાઇનમાં પહેલાં	ओपीडी की लाइन में पहले
+	People on the card	કાર્ડ પર કેટલા લોકો	कार्ड पर कितने लोग
+	Find or add the patient, pick the doctor by the queue, give the token.	દર્દી શોધો કે ઉમેરો, લાઇન જોઈને ડૉક્ટર પસંદ કરો, ટોકન આપો.	मरीज़ खोजें या जोड़ें, लाइन देखकर डॉक्टर चुनें, टोकन दें।
+	Gave us	આપણને આપ્યા	हमें दिए
+	Request not sent yet	વિનંતી હજુ મોકલી નથી	अनुरोध अभी नहीं भेजा
+	to do now	હમણાં કરવાનું	अभी करना है
+	doctor to see	ડૉક્ટરે જોવાનું	डॉक्टर को देखना है
+	tell the patient	દર્દીને જણાવો	मरीज़ को बताएँ
+	seen by the doctor	ડૉક્ટરે જોઈ લીધું	डॉक्टर ने देख लिया
+	Agreed to a date	તારીખ માટે સંમત	तारीख के लिए राज़ी
+	Sent by	મોકલનાર	भेजने वाले
+	First contact	પહેલો સંપર્ક	पहला संपर्क
+	Called after	કેટલા સમયમાં કૉલ કર્યો	कितनी देर में कॉल किया
+	The doctor wrote	ડૉક્ટરે લખ્યું	डॉक्टर ने लिखा
+	All tests are settled	કોઈ તપાસ બાકી નથી	कोई जाँच बाकी नहीं
+	The family	પરિવાર	परिवार
+	Next follow-up	આગળનું ફોલો-અપ	अगला फॉलो-अप
+	Your reports and papers from Health1 are here:	Health1 માંથી તમારા રિપોર્ટ અને કાગળો અહીં છે:	Health1 से आपकी रिपोर्ट और काग़ज़ यहाँ हैं:
+	To read and watch, from Health1:	Health1 તરફથી વાંચવા અને જોવા માટે ઉપયોગી માહિતી:	Health1 की ओर से पढ़ने और देखने के लिए काम की जानकारी:
+	Your family’s Health1 card is here:	તમારા પરિવારનું Health1 કાર્ડ અહીં છે:	आपके परिवार का Health1 कार्ड यहाँ है:
+	Your video visit with the Health1 doctor opens here, from 15 minutes before the time:	Health1 ના ડૉક્ટર સાથેની તમારી વીડિયો મુલાકાત અહીં ખૂલશે, સમયથી 15 મિનિટ પહેલાંથી:	Health1 के डॉक्टर के साथ आपकी वीडियो मुलाक़ात यहाँ खुलेगी, समय से 15 मिनट पहले से:
+	A few questions about how you are since your treatment. It takes two minutes:	સારવાર પછી તમને કેવું છે તે વિશે થોડા પ્રશ્નો. બે મિનિટ લાગશે:	इलाज के बाद आप कैसे हैं, इस बारे में कुछ सवाल। दो मिनट लगेंगे:
+	Here since	અહીં આવ્યા	यहाँ आए
+	The ward has not received the patient yet	દર્દી હજુ વોર્ડમાં આવ્યા નથી	मरीज़ अभी वार्ड में नहीं आए
+	Before	પહેલાં	पहले
+	Went home before the operation	ઓપરેશન પહેલાં ઘરે ગયા	ऑपरेशन से पहले घर गए
+	New date	નવી તારીખ	नई तारीख
+	The counsellor asks about a new date	કાઉન્સેલર નવી તારીખ પૂછશે	काउंसलर नई तारीख पूछेंगे
+	The case is closed	કેસ બંધ છે	केस बंद है
+	No operation in this stay	આ રોકાણમાં ઓપરેશન નથી	इस भर्ती में ऑपरेशन नहीं
+	Went to	ક્યાં ગયા	कहाँ गए
+	It should have started	શરૂ થવું જોઈતું હતું	शुरू होना था
+	Every paper is there	બધા કાગળ આવી ગયા છે	सभी काग़ज़ आ गए हैं
+	No test ordered in this stay	આ રોકાણમાં કોઈ તપાસ કહી નથી	इस भर्ती में कोई जाँच नहीं कराई
+	The doctor has seen every report	ડૉક્ટરે બધા રિપોર્ટ જોઈ લીધા છે	डॉक्टर ने सभी रिपोर्ट देख ली हैं
+	Nobody was asked	કોઈને પૂછ્યું નથી	किसी से नहीं पूछा
+	No round done yet	હજુ કોઈ રાઉન્ડ થયો નથી	अभी कोई राउंड नहीं हुआ
+	Nobody from the family gets the news yet	પરિવારમાં હજુ કોઈને ખબર મળતી નથી	परिवार में अभी किसी को ख़बर नहीं मिलती
+	Was to go home on	ઘરે જવાના હતા, તા.	घर जाने वाले थे, ता.
+	The doctor has not said yet that the patient is fit	દર્દી ફિટ છે એમ ડૉક્ટરે હજુ કહ્યું નથી	डॉक्टर ने अभी नहीं कहा कि मरीज़ फ़िट हैं
+	In the ward	વોર્ડમાં	वार्ड में
+	Fit to travel	લઈ જવા ફિટ	ले जाने के लिए फ़िट
+	Leaves the hospital	હોસ્પિટલમાંથી જશે	अस्पताल से जाएँगे
+	Get ready	તૈયારી કરો	तैयारी करें
+	Write down	લખો	लिखें
+	From # years	# વર્ષથી	# साल से
+	# of # patients who said	#2 માંથી #1 દર્દીએ કહ્યું	#2 में से #1 मरीज़ों ने कहा
+	Leaving since	જવાની શરૂઆત:	जाने की शुरुआत:
+	Leaves against advice	સલાહ વિરુદ્ધ જાય છે	सलाह के ख़िलाफ़ जा रहे हैं
+	Leaves against the doctor’s advice	ડૉક્ટરની સલાહ વિરુદ્ધ જાય છે	डॉक्टर की सलाह के ख़िलाफ़ जा रहे हैं
+	Going home started	ઘરે જવાનું શરૂ થયું	घर जाना शुरू हुआ
+	Report to see: *	જોવાનો રિપોર્ટ: *	देखने की रिपोर्ट: *
+	# step(s) are still open. Finish them or mark them not needed first	# પગલાં હજુ બાકી છે. પહેલાં તે પૂરાં કરો અથવા “જરૂર નથી” પસંદ કરો	# कदम अभी बाकी हैं। पहले उन्हें पूरा करें या “ज़रूरत नहीं” चुनें
+	One of the patients was not found or is already merged	બેમાંથી એક દર્દી મળ્યા નથી અથવા પહેલેથી જોડાયેલા છે	दो में से एक मरीज़ नहीं मिले या पहले से जुड़े हुए हैं
+	Pick two different patients	બે અલગ દર્દી પસંદ કરો	दो अलग मरीज़ चुनें
+	Unknown step	આ પગલું ઓળખાયું નથી	यह कदम पहचाना नहीं गया
+	Not found	મળ્યું નથી	नहीं मिला
+	The person could not be recorded	વ્યક્તિની નોંધ થઈ શકી નહીં	व्यक्ति दर्ज नहीं हो सके
+	Write the person’s name	વ્યક્તિનું નામ લખો	व्यक्ति का नाम लिखें
+	Up to 10 at a time	એક વખતે વધુમાં વધુ 10	एक बार में ज़्यादा से ज़्यादा 10
+	That theatre already has a case at this time: *	આ સમયે આ થિયેટરમાં બીજું ઓપરેશન છે: *	इस समय इस थिएटर में दूसरा ऑपरेशन है: *
+	The surgeon already has a case at this time: *	આ સમયે સર્જનનું બીજું ઓપરેશન છે: *	इस समय सर्जन का दूसरा ऑपरेशन है: *
+	Ticked by hand, but no time in the theatre plan	હાથે ટિક કર્યું, પણ થિયેટરના પ્લાનમાં સમય નથી	हाथ से टिक किया, पर थिएटर के प्लान में समय नहीं
+	The patient is here already	દર્દી આવી ગયા છે	मरीज़ आ चुके हैं
+	Doctor asked for a test	ડૉક્ટરે તપાસ કરાવવા કહ્યું	डॉक्टर ने जाँच करवाने को कहा
+	Day for the test fixed	તપાસનો દિવસ નક્કી થયો	जाँच का दिन तय हुआ
+	The patient does not want the test	દર્દી તપાસ કરાવવા માંગતા નથી	मरीज़ जाँच नहीं करवाना चाहते
+	Doctor has seen the report	ડૉક્ટરે રિપોર્ટ જોઈ લીધો	डॉक्टर ने रिपोर्ट देख ली
+	Patient told the result	દર્દીને પરિણામ જણાવ્યું	मरीज़ को नतीजा बताया
+	Test taken back	તપાસ પાછી લીધી	जाँच वापस ली
+	This patient is not known at your hospital. Tell the hospital that treats the patient, or the CMD.	આ દર્દી તમારી હૉસ્પિટલમાં નોંધાયેલા નથી. જે હૉસ્પિટલ સારવાર કરે છે તેને અથવા CMDને જણાવો.	यह मरीज़ आपके अस्पताल में दर्ज नहीं हैं। जो अस्पताल इलाज कर रहा है उसे या CMD को बताएँ।

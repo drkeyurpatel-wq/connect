@@ -14,4 +14,4 @@ export const minutesTo = (at: string, now: number) => Math.round((Date.parse(at)
 /** Where the red line leads: an emergency to the page where a doctor and a bed are picked, everything else to the step in the list of the desk. */
 export const alertHref = (a: Pick<Alert, 'id' | 'code' | 'sid'>) => (a.code === 'EMERGENCY_COMING' && a.sid ? `/admissions/direct?coming=${a.sid}` : `/work?open=task:${a.id}`);
 /** "Emergency on the way: chest pain" is one line in the list; in the red line the words and the patient's words stand apart, so that the words can be translated. */
-export function alertWords(title: string): { head: string; rest: string | null } { const i = title.indexOf(': '); return i < 0 ? { head: title, rest: null } : { head: title.slice(0, i), rest: title.slice(i + 2) }; }
+export function alertWords(title: string): { head: string; rest: string | null } { const i = title.indexOf(': '); return i < 0 || title.startsWith('Critical result') ? { head: title, rest: null } : { head: title.slice(0, i), rest: title.slice(i + 2) }; }

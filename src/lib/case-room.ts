@@ -82,7 +82,7 @@ const SAY: Record<LaneKey, (r: CaseRoomData, left: RoomPaper[], now: number) => 
   },
   papers: (_r, left) => ({ say: left.length > 0 ? missing(left) : ['Everything is there'] }),
   theatre: (r, left) => {
-    const o = r.op; if (!o) return { say: r.case.needs_theatre ? ['No theatre time yet'] : ['Treatment without an operation'] };
+    const o = r.op; if (!o) return { say: !r.case.needs_theatre ? ['Treatment without an operation'] : r.ticks.theatre === 'done' ? ['Ticked by hand, but no time in the theatre plan'] : ['No theatre time yet'] };
     const time: Bit[] = [d(o.room), ', ', day(o.at), ', ', d(`${clock(o.at)} – ${clock(o.end)}`)];
     if (o.status !== 'booked') return { say: [...time, ', ', OT_STATUS[o.status] ?? o.status] };
     const gaps: Bit[] = [...(o.implant_needed && !o.implant_ready ? ['The implant is not here yet' as Bit] : []), ...(o.anaesthetist ? [] : ['No anaesthetist yet' as Bit])];
@@ -111,9 +111,11 @@ export function lanes(r: CaseRoomData, myRole: string | null, now = Date.now()):
     const papers = r.items.filter((p) => laneOf(p) === key); const left = papers.filter(isLeft).sort((a, b) => a.due_at.localeCompare(b.due_at)); const stuck = left.some((p) => p.status === 'blocked');
     const tick = TICK[key] ? r.ticks[TICK[key] as string] ?? 'open' : papers.length === 0 ? 'open' : left.length === 0 ? 'done' : left.length === papers.length ? 'open' : 'doing';
     const none = tick === 'na' && left.length === 0; const early = !started && !['cost', 'insurance'].includes(key) && !(key === 'theatre' && r.op);
-    const state: LaneState = none ? 'na' : early ? (key === 'theatre' && !c.needs_theatre ? 'na' : 'later') : tick === 'stop' || stuck ? 'stop' : (tick === 'done' || tick === 'na') && left.length === 0 ? 'done' : tick === 'open' && papers.length === left.length ? 'open' : 'doing';
+    // A tick by hand does not make a theatre time: the part stays open until the plan has one.
+    const byHand = key === 'theatre' && c.needs_theatre && !r.op && tick === 'done';
+    const state: LaneState = none ? 'na' : early ? (key === 'theatre' && !c.needs_theatre ? 'na' : 'later') : tick === 'stop' || stuck ? 'stop' : (tick === 'done' || tick === 'na') && left.length === 0 && !byHand ? 'done' : tick === 'open' && papers.length === left.length ? 'open' : 'doing';
     const t = r.tasks.filter((x) => TASK[x.code] === key).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9'))[0]; const p = left[0];
-    const first = state === 'done' || state === 'na' || state === 'later' ? null : t && (!p || (t.due_at ?? '9') <= p.due_at) ? { desk: t.desk, staff: t.staff, due: t.due_at } : p ? { desk: p.desk, staff: null, due: p.due_at } : null;
+    const first = state === 'done' || state === 'na' || state === 'later' ? null : t && (!p || (t.due_at ?? '9') <= p.due_at) ? { desk: t.desk, staff: t.staff, due: t.due_at } : p ? { desk: p.desk, staff: null, due: p.due_at } : byHand ? { desk: papers.find((x) => x.auto === 'THEATRE_BOOKED')?.desk ?? null, staff: null, due: null } : null;
     const block = left.find((x) => x.status === 'blocked');
     const told: Told = early ? { say: ['After the admission date is fixed'] } : block ? { say: ['Stuck', ': ', block.name], also: block.note ? { bits: [d(block.note)], bad: true } : null } : SAY[key](r, left, now);
     return { key, label, state, say: told.say, also: told.also ?? null, papers, left, ok: papers.length - left.length, desk: first?.desk ?? null, staff: first?.staff ?? null, due: first?.due ?? null, mine: c.open && !early && state !== 'done' && (left.some((x) => x.role_id === myRole) || r.tasks.some((x) => TASK[x.code] === key && x.mine && x.task_id === r.step?.id)) };

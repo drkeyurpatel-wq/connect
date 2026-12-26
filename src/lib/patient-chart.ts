@@ -86,7 +86,7 @@ export function summary(c: ChartData, now = Date.now()): Sentence[] {
   if (f.last_contact && (k?.open || c.open.some((o) => o.stop === 'enquiry')) && !f.inside) { const n = Math.floor((now - Date.parse(f.last_contact)) / 86_400_000); if (n >= 3) add(['Nobody has spoken to them for', d(`${n} days`)], true); }
   const said = c.log.find((l) => ['call', 'counselling', 'follow_up', 'consultant_callback', 'followup'].includes(l.kind) && l.note); if (said && now - Date.parse(said.at) < 30 * 86_400_000) add(['Last note', d(dayWord(said.at)), ': ', d(`“${said.note}”`)]);
   if (f.complaint) add(['Open complaint', ': ', G_CATEGORY[f.complaint.what] ?? f.complaint.what], true);
-  if (f.unhappy) add(['Gave us', d(f.unhappy.score), 'of 10 and waits for a call'], true);
+  if (f.unhappy) add([`Gave us ${f.unhappy.score} of 10 and waits for a call`], true);
   if (f.next_visit) add(['Next visit', d(dayWord(f.next_visit.at)), ...(f.next_visit.doctor ? (['with', d(plain(f.next_visit.doctor))] as Bit[]) : [])]);
   if (f.missed > 1) add(['Missed', d(f.missed), 'visits before']);
   if (out.length === 0) add([c.open.length > 0 ? 'Nothing unusual. The next step is below' : 'Nothing is open for this patient']);

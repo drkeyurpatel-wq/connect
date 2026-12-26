@@ -124,7 +124,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
 type EventRow = { id: string; name: string; occurred_at: string; payload: Record<string, unknown>; is_override: boolean; override_reason: string | null };
 
 /** What happened, newest first. Main steps only, with every small step one tap away. */
-export async function HistoryPart({ id, practice, open, steps }: PartProps & { steps: boolean }) {
+export async function HistoryPart({ id, practice, open, steps, has }: PartProps & { steps: boolean }) {
   const crm = createClient().schema('crm');
   const [{ data }, { data: journeyRows }, { data: practiceRows }] = await Promise.all([
     steps ? crm.rpc('timeline', { p_person: id, p_limit: 200 }) : crm.rpc('timeline_milestones', { p_person: id, p_limit: 100 }),
@@ -136,7 +136,7 @@ export async function HistoryPart({ id, practice, open, steps }: PartProps & { s
   const canStart = ((practiceRows ?? []) as { id: string; name: string }[]).filter((j) => !running.has(j.id));
   return (
     <div className="mt-3">
-      <Panel><PanelHead title={steps ? 'Every step, the small ones too' : 'The main steps, newest first'}><Link href={`/people/${id}?tab=history${steps ? '' : '&steps=all'}`} className={btn('quiet')}>{steps ? 'Show the main steps only' : 'Show every step'}</Link></PanelHead>
+      <Panel><PanelHead title={steps ? 'Every step, the small ones too' : 'The main steps, newest first'}>{has('audit.view') ? <Link href={`/settings/audit?patient=${id}&days=30`} className={btn('quiet')}>Who opened this record</Link> : null}<Link href={`/people/${id}?tab=history${steps ? '' : '&steps=all'}`} className={btn('quiet')}>{steps ? 'Show the main steps only' : 'Show every step'}</Link></PanelHead>
         {rows.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing has happened on this record yet.</p> : (
           <ol className="divide-y divide-line">
             {rows.map((e) => {

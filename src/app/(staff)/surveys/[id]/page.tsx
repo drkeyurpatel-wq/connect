@@ -6,7 +6,7 @@ import { RoomBack, RoomHead, Stat } from '@/components/hq/Room';
 import { CopyButton } from '@/components/hq/Side';
 import { StepAside } from '@/components/hq/StepAside';
 import { Troubles } from '@/components/hq/Troubles';
-import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
+import { btn, Chip, cx, Of, Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
 import { waLink } from '@/lib/ai';
 import { clock, dayMonth, daysFrom, dueOf, lasts } from '@/lib/due';
@@ -23,8 +23,8 @@ const nights = (from: string, to: string) => daysFrom(dayIn(to)) - daysFrom(dayI
 /** How long each thing took, beside how long it should take. Late ones stand out. */
 function Took({ rows }: { rows: { key: string; name: React.ReactNode; on?: string; took: number; target: number | null }[] }) {
   return (
-    <table className="w-full text-grid"><thead><tr className="border-b border-line bg-slate-50 text-left text-xs text-slate-600"><th className="px-3 py-1.5 font-medium">What</th>{rows.some((r) => r.on) ? <th className="px-2 font-medium">When</th> : null}<th className="px-2 text-right font-medium">Took</th><th className="px-3 text-right font-medium">Planned</th></tr></thead>
-      <tbody className="divide-y divide-line">{rows.map((r) => <tr key={r.key}><td className="px-3 py-1.5 font-medium">{r.name}</td>{r.on ? <td className="whitespace-nowrap px-2 text-slate-600" data-keep-words>{dayMonth(r.on)}, {clock(r.on)}</td> : null}<td className={cx('whitespace-nowrap px-2 text-right tabular-nums', r.target && r.took > r.target ? 'font-semibold text-red-700' : '')} data-keep-words>{lasts(r.took)}</td><td className="whitespace-nowrap px-3 text-right tabular-nums text-slate-600" data-keep-words>{r.target ? lasts(r.target) : '–'}</td></tr>)}</tbody></table>
+    <table className="w-full text-grid"><thead><tr className="border-b border-line bg-slate-50 text-left text-xs text-slate-600"><th className="px-3 py-1.5 font-medium">What</th>{rows.some((r) => r.on) ? <th className="px-2 font-medium max-sm:hidden">When</th> : null}<th className="px-2 text-right font-medium">Took</th><th className="px-3 text-right font-medium">Planned</th></tr></thead>
+      <tbody className="divide-y divide-line">{rows.map((r) => <tr key={r.key}><td className="px-3 py-1.5 font-medium">{r.name}{r.on ? <span className="block text-xs font-normal text-slate-600 sm:hidden" data-keep-words>{dayMonth(r.on)}, {clock(r.on)}</span> : null}</td>{r.on ? <td className="whitespace-nowrap px-2 text-slate-600 max-sm:hidden" data-keep-words>{dayMonth(r.on)}, {clock(r.on)}</td> : null}<td className={cx('whitespace-nowrap px-2 text-right tabular-nums', r.target && r.took > r.target ? 'font-semibold text-red-700' : '')} data-keep-words>{lasts(r.took)}</td><td className="whitespace-nowrap px-3 text-right tabular-nums text-slate-600" data-keep-words>{r.target ? lasts(r.target) : '–'}</td></tr>)}</tbody></table>
   );
 }
 
@@ -41,7 +41,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
   return (
     <div>
       <RoomBack href="/surveys" label="Feedback" />
-      <RoomHead who={{ id: p.id, name: p.name, h1: p.h1, age: p.age, sex: p.sex, language: p.language, mobile: p.phone, practice: p.practice }} chart={permissions.has('person.view')} here={p.here} what={<><span>Gave</span> <span className={low ? 'text-red-700' : ''}><span data-keep-words>{s.score}</span> <span>of 10</span></span></>} under={[stay?.procedure, place(s.centre), p.city]}
+      <RoomHead who={{ id: p.id, name: p.name, h1: p.h1, age: p.age, sex: p.sex, language: p.language, mobile: p.phone, practice: p.practice }} chart={permissions.has('person.view')} here={p.here} what={<><span>Gave</span> <Of a={s.score} b={10} className={low ? 'text-red-700' : ''} /></>} under={[stay?.procedure, place(s.centre), p.city]}
         chips={<>{r?.status === 'open' ? <Chip tone="bad">Waits for a call</Chip> : r?.outcome === 'grievance' ? <Chip tone="warn">In the grievance register</Chip> : r?.outcome === 'not_reached' ? <Chip tone="warn">Could not be reached</Chip> : r ? <Chip tone="good">Called</Chip> : null}{p.tier ? <Chip tone="info"><span data-keep-words>{p.tier}</span></Chip> : null}</>}
         stats={<><Stat label="Asked" value={<span data-keep-words>{dayMonth(s.at)}</span>} sub={<span>{MOMENT[s.moment] ?? s.moment}</span>} /><Stat label="Doctor" value={s.doctor ? <span data-keep-words>{plain(s.doctor)}</span> : '–'} />
           {stay?.from ? <Stat label="Stay" value={<span data-keep-words>{dayMonth(stay.from)}{stay.to ? ` – ${dayMonth(stay.to)}` : ''}</span>} sub={<>{stay.ward ? <span data-keep-words>{stay.ward}</span> : null}{stay.to ? <>{stay.ward ? ', ' : null}{nights(stay.from, stay.to) > 0 ? <><span data-keep-words>{nights(stay.from, stay.to)}</span> <span>{nights(stay.from, stay.to) === 1 ? 'night' : 'nights'}</span></> : <span>the same day</span>}</> : null}</>} /> : null}
@@ -56,7 +56,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
               {troubles.length > 0 ? <Troubles rows={troubles} most={8} /> : <p className="text-grid text-slate-700">Nothing late and no complaint was written down during this stay.</p>}
               {low && repeated.length > 0 ? <p className="mt-2.5 border-t border-ai-200 pt-2.5 text-grid">{repeated.map((t) => <span key={t.code} className="block"><b className="font-semibold">{t.name}</b>: <b className="font-semibold tabular-nums" data-keep-words>{t.low}</b> <span>unhappy patients at this hospital in 90 days</span></span>)}</p> : null}</section>) : null}
           {stay && ((stay.left?.steps.length ?? 0) > 0 || stay.requests.length > 0) ? (
-            <div className="grid items-start gap-3 xl:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
               {(stay.left?.steps.length ?? 0) > 0 ? <Panel><PanelHead title="Going home, step by step" note={stay.left?.fit_at && stay.left.left_at ? <><span>from the doctor’s yes</span>: <span data-keep-words>{lasts((Date.parse(stay.left.left_at) - Date.parse(stay.left.fit_at)) / 60_000)}</span></> : null} /><Took rows={stay.left!.steps.map((x, i) => ({ key: `${i}`, name: <span>{x.name}</span>, took: x.took, target: x.target }))} /></Panel> : null}
               {stay.requests.length > 0 ? <Panel><PanelHead title="Asked for from the bed" /><Took rows={stay.requests.map((x) => ({ key: x.id, name: <><span>{x.name}</span>{x.note ? <span className="block text-xs font-normal text-slate-600" data-keep-words>{x.note}</span> : null}</>, on: x.at, took: x.took, target: x.target }))} /></Panel> : null}
             </div>) : null}
@@ -71,7 +71,7 @@ export default async function SurveyPage({ params }: { params: { id: string } })
         </div>
         <div className="min-w-0 space-y-3">
           {r?.task && r.mine ? <StepAside id={`task:${r.task}`} /> : r?.status === 'open' ? <Panel className="p-3 text-grid"><p className="font-semibold">The patient waits for a call</p><p className="text-slate-600"><span>{r.desk}</span>{r.staff ? <span data-keep-words>, {plain(r.staff)}</span> : null}{due ? <span className={due.tone === 'late' ? 'font-semibold text-red-700' : ''}>, {due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></>}</span> : null}</p></Panel> : null}
-          {d.before.length > 0 ? <Panel><PanelHead title="Said before" /><ul className="divide-y divide-line">{d.before.map((b) => <li key={b.id}><Link href={b.kind === 'survey' ? `/surveys/${b.id}` : `/grievances/${b.id}`} className="block px-3 py-1.5 text-grid hover:bg-slate-50"><span className="flex justify-between gap-2"><b className="font-medium">{b.kind === 'survey' ? <><span>Gave</span> <span data-keep-words>{b.score}</span> <span>of 10</span></> : <><span>Grievance</span>: <span>{G_CATEGORY[b.what ?? ''] ?? b.what}</span></>}</b><span className="text-xs text-slate-600" data-keep-words>{dayMonth(b.at)}</span></span>{b.note ? <span className="line-clamp-2 text-xs text-slate-600" data-keep-words>{b.note}</span> : null}</Link></li>)}</ul></Panel> : null}
+          {d.before.length > 0 ? <Panel><PanelHead title="Said before" /><ul className="divide-y divide-line">{d.before.map((b) => <li key={b.id}><Link href={b.kind === 'survey' ? `/surveys/${b.id}` : `/grievances/${b.id}`} className="block px-3 py-1.5 text-grid hover:bg-slate-50"><span className="flex justify-between gap-2"><b className="font-medium">{b.kind === 'survey' ? <><span>Gave</span> <Of a={b.score ?? '–'} b={10} /></> : <><span>Grievance</span>: <span>{G_CATEGORY[b.what ?? ''] ?? b.what}</span></>}</b><span className="text-xs text-slate-600" data-keep-words>{dayMonth(b.at)}</span></span>{b.note ? <span className="line-clamp-2 text-xs text-slate-600" data-keep-words>{b.note}</span> : null}</Link></li>)}</ul></Panel> : null}
           <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2">{d.open.length > 0 ? <AlsoOpen rows={d.open} person={p.id} /> : <p className="px-1 py-3 text-grid text-slate-600">Nothing is open for this patient.</p>}</div></Panel>
           {stay ? <Link href={`/inpatients/${stay.id}`} className={cx(btn('plain', 'md'), 'w-full')}>Open the stay</Link> : null}
         </div>

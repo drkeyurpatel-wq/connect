@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { PracticeMessageForm } from '@/app/(staff)/inbox/ChatForms';
 import { SubHead, Table } from '@/components/hq/Table';
-import { Chip, Panel, PanelHead, TWO } from '@/components/hq/ui';
+import { Chip, Of, Panel, PanelHead, TWO } from '@/components/hq/ui';
 import { claude } from '@/connectors/claude';
 import { clock, dayMonth } from '@/lib/due';
 import { requireStaff } from '@/lib/staff';
@@ -17,7 +17,7 @@ export default async function ConnectionsPage() {
   const rows = (data ?? []) as Row[]; const live = (r: Row) => (r.connector === 'claude' ? model.ok : !r.is_stub);
   return (
     <>
-      <SubHead back="Settings" backTo="/settings" title="Connections" note={<><span data-keep-words>{rows.filter(live).length}</span> <span>of</span> <span data-keep-words>{rows.length}</span> <span>connected</span></>} />
+      <SubHead back="Settings" backTo="/settings" title="Connections" note={<><Of a={rows.filter(live).length} b={rows.length} /> <span>connected</span></>} />
       <div className={TWO}>
         <Table rows={rows} none="No connections are set up yet." cols={[
           { key: 'name', label: 'With', cell: (r) => <span className="block"><span className="block font-semibold">{r.name}</span>{r.connector === 'claude' && model.detail ? <span className="block text-xs text-slate-600">{model.detail}</span> : null}{r.last_error ? <span className="block text-xs text-red-800" data-keep-words>{r.last_error}</span> : null}</span> },

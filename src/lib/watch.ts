@@ -16,6 +16,7 @@ export function untilWhen(due: string | null, now: number): string {
 export const WATCH_AT: Record<string, string> = {
   CRITICAL_UNSEEN: '/diagnostics?stage=doctor', PROBLEM_AT_HOME: '/followups?stage=problem', ICU_FULL: '/beds', THEATRE_LATE: '/ot', HOME_STUCK: '/discharge?view=late', SURGERY_QUIET: '/cases?view=high', INSURER_SLOW: '/cashless?stage=sent&view=late', TEST_WAITING: '/diagnostics?view=late',
   OPD_WAITING: '/opd', FIRST_CALL_SLOW: '/leads?stage=new&view=late', BED_DIRTY: '/beds',
+  downloads: '/settings/audit?what=download&days=7',
 };
 
 /** Long waits are easier to grasp in hours. */

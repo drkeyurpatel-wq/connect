@@ -229,6 +229,19 @@ begin
     'api_webhook_lead', 'api_whatsapp_inbound', 'staff_set_pin', 'staff_sign_in'], array_to_string(v_open, ', ')) from (select array_agg(distinct p.proname::text order by p.proname::text) as v_open from pg_proc p where p.pronamespace = 'crm'::regnamespace and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')) x;
   perform pg_temp.ok('nobody runs the counting of the managers'' screens directly', not has_function_privilege('authenticated', 'crm_private.campaign_rows(uuid[], date, date, uuid)', 'execute') and not has_function_privilege('authenticated', 'crm_private.lead_intake(jsonb)', 'execute') and not has_function_privilege('anon', 'crm_private.word_in(text, text)', 'execute'));
 
+  -- What the independent review of 26 Dec 2026 found (0191, 0192).
+  reset role; select id into v_login from crm.staff where mobile = '+919000000094'; select auth_user_id into v_doc from crm.staff where mobile = '+919000000093';
+  perform pg_temp.act_as('93'); perform pg_temp.refused('unit head: moves the sign-in of the CMD to the own account', format('update crm.staff set auth_user_id = %L where id = %L', v_doc, v_login));
+  update crm.staff set active = false where id = v_login; get diagnostics n = row_count; perform pg_temp.ok('unit head: switches off somebody who works for all hospitals', n = 0, n || ' changed');
+  perform pg_temp.refused('unit head: PIN link for somebody who works for all hospitals', format('select crm.staff_issue_pin_link(%L)', v_login));
+  reset role; select e.person_id into v_person from crm.event e where e.centre_id = v_c and e.person_id is not null and e.name like 'opd.%' order by e.occurred_at desc limit 1;
+  perform pg_temp.act_as('74'); perform pg_temp.hidden('gate: history of a patient', format('select max(name) from crm.timeline(%L, null, null, 50)', v_person)); perform pg_temp.hidden('gate: main steps of a patient', format('select max(name) from crm.timeline_milestones(%L, 50)', v_person));
+  perform pg_temp.act_as('60'); perform pg_temp.refused('app admin: raw events', 'select payload::text from crm.event limit 1'); perform pg_temp.refused('app admin: raw log', 'select diff::text from crm.audit_log limit 1');
+  perform pg_temp.act_as('91'); perform pg_temp.refused('front desk: who looked at what', 'select crm.audit_look(''{}''::jsonb)'); perform pg_temp.act_as('93'); perform pg_temp.refused('unit head: who looked at what in another hospital', format('select crm.audit_look(jsonb_build_object(''centre'', %L::uuid))', v_other));
+  reset role; select x.id into v_person from crm.person x where x.centre_id = v_other and x.deleted_at is null and x.died_on is null and not crm_private.person_at(x.id, array[v_c]) limit 1;
+  if v_person is not null then perform pg_temp.act_as('91'); perform pg_temp.refused('front desk: death of a patient of another hospital', format('select crm.person_died(%L, crm_private.today_ist())', v_person)); end if;
+  perform pg_temp.act_as('61'); perform pg_temp.refused('billing: number for home care', 'select contact_mobile from crm.home_care_request limit 1'); perform pg_temp.hidden('billing: number for home care in the list', 'select max(contact_mobile) from crm.home_care_live'); perform pg_temp.hidden('billing: number of somebody who complains', 'select max(complainant_phone) from crm.grievance_live');
+
   -- Values that only keep the database busy.
   perform pg_temp.act_as('93'); t0 := clock_timestamp();
   perform pg_temp.refused('theatre day of the beginning of time', 'select crm.theatre_day(null, ''-infinity'')');

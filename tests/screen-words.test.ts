@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inWords } from '../src/lib/screen-words';
+import { inWords, TIME_WORD } from '../src/lib/screen-words';
 
 const gu = { 'My work': 'મારું કામ', '# days left': '# દિવસ બાકી', '# of #': '#2માંથી #1', 'Till #': '# સુધી', 'Doctor’s report': 'ડૉક્ટરનો રિપોર્ટ', '# h # min': '# કલાક # મિનિટ', 'Day-1 call': 'પહેલા દિવસનો ફોન' };
 describe('labels in another language', () => {
@@ -19,6 +19,10 @@ describe('labels in another language', () => {
     expect(inWords('Tushar has 41 open, 12 late. Dilip has 9', w)).toBe('Tushar પાસે 41 ચાલુ, 12 મોડાં. Dilip પાસે 9');
     expect(inWords('Counsellor · Ramesh Patel', w)).toBe('કાઉન્સેલર · Ramesh Patel'); expect(inWords('‹ Counsellor', w)).toBe('‹ કાઉન્સેલર'); expect(inWords('Ramesh · Patel', w)).toBeNull();
     expect(inWords('Tell the result: CRP and ESR', w)).toBe('પરિણામ જણાવો: CRP and ESR'); expect(inWords('Pain: left knee', w)).toBeNull();
+  });
+  it('knows day words and lengths of time, which are turned also beside names and notes', () => {
+    for (const t of ['today', 'Tomorrow', ' yesterday ', '18 h', '2 h 10 min', '1 day', '3 days', 'Wed 30 Dec']) expect(TIME_WORD.test(t), t).toBe(true);
+    for (const t of ['28 Dec', 'Today Patel', '2 h late', 'GW-12', '10:30 am', 'May', '3 days of fever']) expect(TIME_WORD.test(t), t).toBe(false);
   });
   it('does not trip over the words every object has', () => { expect(inWords('constructor', gu)).toBeNull(); expect(inWords('toString', gu)).toBeNull(); });
 });

@@ -23,7 +23,7 @@ import { Side } from './Side';
 import { Go } from './step-parts';
 import { TheatreTeam } from './TheatreTeam';
 import { Timeline } from './Timeline';
-import { btn, Chip, cx, Meter, Panel, PanelHead } from './ui';
+import { btn, Chip, cx, Meter, Of, Panel, PanelHead } from './ui';
 
 /** Which other screens this reader may open from here. */
 export type May = { chart: boolean; stay: boolean; bookOt: boolean; visit: boolean; tests: boolean; print: boolean; list: boolean };
@@ -109,7 +109,7 @@ function Head({ r, may }: { r: CaseRoomData; may: May }) {
 function Ready({ r, may }: { r: CaseRoomData; may: May }) {
   const n = counts(r);
   return (
-    <PanelHead title="What is ready" note={n.total > 0 ? <span className="inline-flex items-center gap-2"><Meter v={(n.ok / n.total) * 100} tone={n.late + n.stuck > 0 ? 'bad' : 'none'} className="hidden w-24 sm:block" /><span><span data-keep-words>{n.ok}</span> <span>of</span> <span data-keep-words>{n.total}</span> <span>papers</span></span></span> : null}>
+    <PanelHead title="What is ready" note={n.total > 0 ? <span className="inline-flex items-center gap-2"><Meter v={(n.ok / n.total) * 100} tone={n.late + n.stuck > 0 ? 'bad' : 'none'} className="hidden w-24 sm:block" /><span><Of a={n.ok} b={n.total} /> <span>papers</span></span></span> : null}>
       {n.total > 0 && may.list ? <Link href={`/cases/${r.case.id}/checklist`} className={cx(btn('quiet'), '-mr-1')} title="Works without a network, and prints"><ClipboardList className="h-4 w-4" aria-hidden /><span>Paper list</span></Link> : null}
     </PanelHead>
   );

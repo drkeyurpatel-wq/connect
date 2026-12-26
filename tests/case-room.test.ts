@@ -28,6 +28,7 @@ describe('the page of one operation', () => {
     const r = room({ case: { planned_on: day(3).slice(0, 10) }, ticks: { theatre: 'done' }, op, items: [paper({ group: 'theatre', auto: 'THEATRE_BOOKED', status: 'done', role: 'ot_coordinator' }), paper({ id: 'p2', group: 'theatre', auto: 'IMPLANT_READY', role: 'ot_coordinator', desk: 'OT' })] });
     const t = of(r, 'theatre'); expect(t.state).toBe('doing'); expect(t.ok).toBe(1); expect(words(t.say)).toContain('Theatre 2'); expect(words(t.also!.bits)).toBe('The implant is not here yet, No anaesthetist yet'); expect(t.desk).toBe('OT');
     r.items[1].status = 'done'; expect(of(r, 'theatre').state).toBe('done');
+    const byHand = of({ ...r, op: null }, 'theatre'); expect([byHand.state, byHand.desk, words(byHand.say)]).toEqual(['doing', 'Patient coordinator', 'Ticked by hand, but no time in the theatre plan']);
   });
   it('names the desk with the earliest part, from its work or from its papers', () => {
     const r = room({ case: { planned_on: day(3).slice(0, 10) }, items: [paper({ due_at: day(2) }), paper({ id: 'p2', due_at: day(1), desk: 'Consultant', role_id: 'doc', name: 'Medicines to stop' })], tasks: [{ task_id: 'k', code: 'CASE_ESTIMATE', name: 'Counsel', desk: 'Counsellor', staff: 'Parul', due_at: day(-1), mine: true }] });

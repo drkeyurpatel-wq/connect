@@ -1,6 +1,6 @@
 # Loyalty cards: staff guide
 
-For the front desk and billing. Menu: Growth → Loyalty cards.
+For the front desk and billing. Menu: All screens → **Loyalty cards**, or the card on a patient's chart.
 
 ## The three tiers
 

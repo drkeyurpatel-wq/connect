@@ -279,3 +279,47 @@ X-H1-Signature: sha256=<hex>
 | `POST /api/webhooks/meta-leads`, `google-leads`, `aisensy`, `hmis-event` | Replaced by the connector addresses in section 5, in the phase shown |
 | `/api/leads/*`, `/api/dashboard/*` | Internal to the prototype screens; removed with them in Phase 1 |
 | `GET /api/health` | Stays, and also answers at `/api/v1/health` |
+
+## 9. Inside the app: one function for one screen
+
+Not public. Staff screens ask the database through these functions, signed in as the person, so the same rules hold whoever asks. A module of the HMIS that is built later uses the same ones. All of them live in schema `crm`; each is a thin cover over a worker of the same name in `crm_private`, which checks the right at the hospital of the row, the own-patients rule of doctors and the rule for amounts, and writes the look into the audit log.
+
+**Lists and boards** (one `jsonb` in, one `jsonb` out; at most 200 rows a page)
+
+| Screen | Function | Input |
+| --- | --- | --- |
+| Command centre, morning brief | `command`, `brief` | `centre` |
+| Every work queue and its panel | `queue`, `side`, `beside`, `patient_aside` | `stop`, `stage`, `centre`, `doctor`, `payer`, `desk`, `person`, `q`, `sort`, `page` |
+| My work, not followed up, late by desk | `queue`, `slipping`, `late_by_desk`, `next_call` | `desk`, `staff` |
+| AI desk | `ai_desk`, `ai_approve`, `ai_dismiss`, `ai_sent_by_hand` | the step, the text |
+| Enquiry desk, a patient is calling | `enquiry_desk`, `enquiry_take`, `call_card`, `call_save` | number or name; what was agreed |
+| Booking | `booking_page`, `booking_week`, `slots_ahead`, `appointment_book`, `appointment_reschedule` | doctor, hospital, week |
+| Check-in desk, OPD now, doctor's day | `check_in_desk`, `check_in_person`, `check_in_undo`, `opd_flow`, `doctor_day`, `opd_page`, `opd_step`, `opd_advise` | |
+| Tests | `tests_board`, `order_place`, `order_plan`, `order_step`, `order_see`, `order_told` | |
+| Surgery patients | `surgery_board`, `case_page`, `papers_page`, `estimate_share`, `case_book_date` | |
+| Insurance | `insurance_ask_form`, `insurance_request_create`, `insurance_request_update`, `insurer_numbers` | |
+| Beds | `bed_board`, `bed_week`, `bed_keep_page`, `coming_page`, `direct_desk` | `way` (`in`, `out`, `past`, `none`), `day`, `at` |
+| Emergencies | `emergency_hospitals`, `emergency_announce`, `emergency_step`, `person_named` | |
+| Theatre | `theatre_day`, `ot_plan`, `ot_book`, `ot_move`, `ot_step`, `ot_details` | |
+| One stay, handover, links | `stay_page`, `stay_set_plan`, `stay_set_day`, `handover`, `stay_links_page`, `round_record` | |
+| Going home | `discharge_mark_fit`, `discharge_plan`, `discharge_step_set`, `discharge_complete` | |
+| After going home | `followup_log`, `survey_page`, `recovery_close`, `home_care_visit_save`, `home_care_call_save`, `outcome_record` | |
+| Second opinions | `second_opinion_add`, `second_opinion_step`, `second_opinion_answer` | `answer`: `comes`, `thinking`, `no` |
+| Day-care, health checks | `daycare_day`, `daycare_plan`, `daycare_busy`, `daycare_book`, `daycare_move`, `daycare_seat`, `daycare_step`, `health_day`, `check_plan`, `health_check_book`, `health_check_move`, `health_check_step` | |
+| Grievances | `grievance_desk`, `grievance_take`, `grievance_page`, `grievance_step`, `grievance_export` | |
+| Calls of the team | `call_page`, `call_team`, `call_score_save`, `call_import` | |
+| Chat | `chat_people`, `conversation_assign`, `whatsapp_reply` | |
+| The chart | `chart`, `timeline`, `person_find`, `person_find_matches`, `person_merge`, `person_unmerge`, `person_died`, `person_alive` | |
+| Where we lose patients, huddle, cockpit, reports | `leakage`, `huddle`, `action_give`, `cockpit`, `behind`, `report_*`, `scoreboard` | `from`, `to`, `by`; `behind` gives the patients of one number |
+| Campaigns | `campaigns`, `campaign_patients`, `marketing_return` | |
+| Referring doctors and companies | `network_like`, `network_numbers`, `network_owners`, `referrer_link_issue` | |
+
+**Without a sign-in** only functions that start with `api_` answer, and the two for signing in and for setting a PIN. Each takes a signed link, a key, or the address of a public page. `supabase/tests/rights.sql` holds the list: a new function that a stranger can call makes the test fail until it is added on purpose.
+
+**Rules for a new function**
+
+- `security definer`, `set search_path = ''`, execute taken from `public` and `anon`, given to `authenticated` and `service_role`.
+- Ask `crm_private.can('right', hospital)` with the hospital of the row; for doctors `can_for('right', hospital, patient)`.
+- A function that shows patients is volatile, because it writes the audit log: `log_list(screen, people, hospital)`.
+- Leave amounts out unless `financial.view` holds at that hospital. `supabase/tests/money.sql` asks every read function as each role without that right.
+

@@ -16,6 +16,7 @@ export default async function SettingsPage() {
       { href: '/settings/connections', title: 'Connections', intro: 'Whether each link to other software is working.' },
       { href: '/settings/api-keys', title: 'API keys', intro: 'Keys that let the website and other systems send enquiries in.' }] });
   }
+  if (permissions.has('audit.view')) parts.push({ name: 'Who did what', help: 'Every record that was opened, changed or downloaded', items: [{ href: '/settings/audit', title: 'Who looked at what', intro: 'Who opened, changed or downloaded which patient’s record, and who signed in.' }] });
   const shown = parts.filter((p) => p.items.length > 0); if (shown.length === 0) notFound();
   return (
     <>

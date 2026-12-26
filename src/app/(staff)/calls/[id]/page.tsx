@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { BrainCircuit } from 'lucide-react';
 import { AlsoOpen } from '@/components/hq/AlsoOpen';
 import { RoomBack, RoomHead, Stat } from '@/components/hq/Room';
-import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
+import { btn, Chip, cx, Of, Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
 import { CALL_STATUS, LEVEL, scoreTone, type CallPageData } from '@/lib/call-page';
 import { clock, dayMonth } from '@/lib/due';
@@ -50,7 +50,7 @@ export default async function CallPage({ params }: { params: { id: string } }) {
               {agent.critical > 0 || agent.weak ? <div className="space-y-1 border-t border-line px-3 py-2 text-grid">{agent.critical > 0 ? <p className="font-medium text-red-700"><span>Critical mistakes</span>: <span data-keep-words>{agent.critical}</span></p> : null}{agent.weak ? <p><span className="text-slate-600">Loses most points on</span> <b className="font-medium">{agent.weak}</b></p> : null}</div> : null}</Panel>) : null}
           {next ? (
             <section className="rounded-lg border border-ai-200 bg-ai-50 p-3 text-grid"><h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><span>Listen to this one next</span></h2>
-              <p className="mt-1"><b className="font-semibold" data-keep-words>{plain(next.staff)}</b>: <span data-keep-words>{next.heard}</span> <span>of</span> <span data-keep-words>{next.calls}</span> <span>calls scored in 30 days</span></p><p className="text-xs text-slate-600"><When v={next.at} />{next.seconds ? <span data-keep-words>, {formatDuration(next.seconds)}</span> : null}{next.recording ? null : <>, <span>no recording</span></>}</p>
+              <p className="mt-1"><b className="font-semibold" data-keep-words>{plain(next.staff)}</b>: <Of a={next.heard} b={next.calls} /> <span>calls scored in 30 days</span></p><p className="text-xs text-slate-600"><When v={next.at} />{next.seconds ? <span data-keep-words>, {formatDuration(next.seconds)}</span> : null}{next.recording ? null : <>, <span>no recording</span></>}</p>
               <Link href={`/calls/${next.id}`} className={cx(btn(), 'mt-2')}>Open this call</Link></section>) : null}
           {person ? <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2">{(d.aside?.open ?? []).length > 0 ? <AlsoOpen rows={d.aside!.open} person={person.id} /> : <p className="px-1 py-3 text-grid text-slate-600">Nothing is open for this patient.</p>}</div></Panel> : null}
           {c.lead_id ? <Link href={`/leads/${c.lead_id}`} className={cx(btn('plain', 'md'), 'w-full')}>Open the enquiry</Link> : null}

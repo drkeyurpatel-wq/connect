@@ -19,7 +19,7 @@ const W = {
     medicine: 'medicines', priority: 'Priority in the OPD queue', recent: 'Recent visits', saved: 'saved', earned: 'points', show: 'Show this card at the reception desk.',
     gone: 'This link is no longer in use. Please ask the hospital for a new one.', next: 'more spending in 12 months moves your card up to', help: 'Helpline',
     area: { opd: 'Consult', diagnostics: 'Tests', inpatient: 'Hospital stay', pharmacy: 'Medicines', health_check: 'Health check' } as Record<string, string> },
-  gu: { card: 'Health1 લૉયલ્ટી કાર્ડ', valid: 'માન્ય તારીખ', ended: 'આ કાર્ડની મુદત પૂરી થઈ છે. કૃપા કરીને હોસ્પિટલમાં રિન્યૂ કરાવો.', members: 'આ કાર્ડ પર', left: 'આ વર્ષે બાકી',
+  gu: { card: 'Health1 લોયલ્ટી કાર્ડ', valid: 'માન્ય તારીખ', ended: 'આ કાર્ડની મુદત પૂરી થઈ છે. કૃપા કરીને હોસ્પિટલમાં રિન્યૂ કરાવો.', members: 'આ કાર્ડ પર', left: 'આ વર્ષે બાકી',
     consults: 'મફત કન્સલ્ટ', checks: 'મફત હેલ્થ ચેક', points: 'પોઈન્ટ', worth: 'કિંમત', off: 'તમારું ડિસ્કાઉન્ટ', consult: 'કન્સલ્ટ', tests: 'લેબ અને રેડિયોલોજી', stay: 'હોસ્પિટલ રોકાણ',
     medicine: 'દવાઓ', priority: 'OPDમાં પ્રાથમિકતા', recent: 'તાજેતરની મુલાકાતો', saved: 'બચત', earned: 'પોઈન્ટ', show: 'રિસેપ્શન પર આ કાર્ડ બતાવો.',
     gone: 'આ લિંક હવે ઉપયોગમાં નથી. કૃપા કરીને હોસ્પિટલ પાસે નવી લિંક માંગો.', next: '12 મહિનામાં વધુ ખર્ચથી તમારું કાર્ડ આગળ વધશે:', help: 'હેલ્પલાઇન',

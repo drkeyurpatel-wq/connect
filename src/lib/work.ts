@@ -15,7 +15,7 @@ const isCall = (code: string) => (CALLS as readonly string[]).includes(code);
 
 /** Work that is finished with one tap: there is nothing to record except that it was done. */
 const TICKS: Record<string, { verb: string; tick: Tick }> = {
-  HUDDLE_ACTION: { verb: 'Done', tick: 'done' }, PRACTICE_CALL: { verb: 'Done', tick: 'done' }, PRACTICE_VISIT: { verb: 'Done', tick: 'done' },
+  HUDDLE_ACTION: { verb: 'Done', tick: 'done' }, DOWNLOADS_REVIEW: { verb: 'Looked through', tick: 'done' }, PRACTICE_CALL: { verb: 'Done', tick: 'done' }, PRACTICE_VISIT: { verb: 'Done', tick: 'done' },
   CRITICAL_RESULT: { verb: 'Doctor told', tick: 'done' }, FOLLOWUP_CONCERN: { verb: 'Doctor told', tick: 'done' }, DESK_ANSWER: { verb: 'Seen', tick: 'seen' },
   BED_CLEAN: { verb: 'Bed is ready', tick: 'bed' }, WARD_ACCEPT: { verb: 'Received', tick: 'ward' },
 };

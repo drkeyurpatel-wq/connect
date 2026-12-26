@@ -1,10 +1,12 @@
 # The daily huddle
 
-Open **Daily huddle** from the menu (under Numbers) before the 9 am meeting. If you work for the whole group, pick the centre first.
+Menu → **Daily huddle**, before the morning meeting. One page for one hospital. If you look after several, pick the hospital at the top first.
 
-1. **Yesterday** shows what happened the day before, each number with the change from the day before that.
-2. **Today, now** shows beds free, patients in hospital, who comes in and who goes home today, theatre cases and OPD appointments. Tap a number to see the patients.
-3. **Needs a decision** turns red when something is late or waiting: late work (and at which desk), work sent up the chain, complaints, long stays and low reviews. Decide who will act on each.
-4. **Actions**: for each thing the meeting agrees, write what needs to be done, pick who will do it and by when, and tap **Add action**. It goes straight into that person's **My work**. If it is late, the unit head is told.
+1. **Yesterday**: what happened, each number with the usual day beside it. Tap a number to see the patients behind it.
+2. **Today**: who comes in, who goes to theatre, who goes home, how many beds are free.
+3. **What needs a decision**: only what cannot wait. Late work stands by desk; tap a desk to see its list.
+4. **Agree an action**: write what has to be done, pick who does it and by when, press **Give it**. It is in that person's **My work** at once. If it is late, the unit head is told.
+5. **Agreed** shows the actions of the last days and which are done.
 
-To show the huddle on the meeting-room TV, tap **Show on the meeting-room TV**. It uses large numbers, updates every minute and never shows patient names.
+**Patients to talk about** opens the patients who are most likely to be lost, one after another.
+**Meeting-room screen** shows large numbers without any patient's name and renews itself.

@@ -1,5 +1,7 @@
 # Cockpit: staff guide
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 The cockpit shows where each centre and each doctor stands, today and for the days you choose. Every green, underlined number can be tapped to see the patients behind it.
 
 Who can open it: CMD, unit heads, team leads, the Medical Director and App admin see the cockpit for their centres. A doctor sees **My numbers**: their own numbers only.

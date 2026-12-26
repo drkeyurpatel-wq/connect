@@ -57,7 +57,7 @@ export function HealthBoard({ first, centre, open: openAt, plans }: { first: Che
         <div className="ml-auto flex flex-wrap gap-2">{plans ? <Link href="/settings/health-plans" className={btn('quiet')}>Plans and prices</Link> : null}{d.can ? <Link href="/health-checks/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Book a health check</span></Link> : null}</div></div>
       <DayStrip days={d.days} day={d.day} onGo={(x) => router.push(`/health-checks?date=${x}`)} />
       {rest.some((s) => d.found[s.key] > 0) ? <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-grid">{rest.filter((s) => d.found[s.key] > 0).map((s) => <a key={s.key} href={`#${s.key}`} className="font-medium text-teal-800 underline underline-offset-2"><span data-keep-words>{d.found[s.key]}</span> <span>{s.link}</span></a>)}</p> : null}
-      <div className={cx('mt-3 grid items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
         <Panel className="overflow-hidden">
           {day.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No health check is booked on this day.</p> : (
             <table className="block w-full border-collapse text-left text-grid md:table">

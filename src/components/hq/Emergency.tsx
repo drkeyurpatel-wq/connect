@@ -19,7 +19,7 @@ import { FinderBox, fromTyped, useFind } from './Finder';
 import { HereBar } from './Here';
 import { useLive } from './live';
 import { Field, field } from './step-parts';
-import { btn, Chip, cx, Face, Panel, PanelHead } from './ui';
+import { btn, Chip, cx, Face, Of, Panel, PanelHead } from './ui';
 
 type Who = { kind: 'known'; id: string; name: string } | { kind: 'new' } | { kind: 'unknown' } | null;
 type New = { name: string; mobile: string; age: string; sex: string; practice: boolean };
@@ -100,7 +100,7 @@ export function Emergency({ first, known, coming }: { first: DirectData; known: 
         <Panel className="min-w-0"><PanelHead title="Free bed" note={<span data-keep-words>{d.beds.length}</span>} />
           <div className="max-h-[28rem] overflow-y-auto xl:max-h-[calc(100dvh-16rem)]">
             {wards.length === 0 ? <p className="px-3 py-6 text-grid"><b className="font-semibold">No bed is free.</b> <span className="text-slate-600">See below what is free soon, or ask the room coordinator.</span></p> : wards.map((w) => (
-              <section key={w.ward} className="border-b border-line p-2.5 last:border-0"><h3 className="mb-1.5 flex items-baseline gap-2 text-grid"><b className="font-semibold" data-keep-words>{w.ward}</b><span className="text-xs text-slate-600"><span data-keep-words>{w.beds.length}</span> <span>of</span> <span data-keep-words>{d.full[w.ward]?.[1] ?? w.beds.length}</span> <span>free</span></span></h3>
+              <section key={w.ward} className="border-b border-line p-2.5 last:border-0"><h3 className="mb-1.5 flex items-baseline gap-2 text-grid"><b className="font-semibold" data-keep-words>{w.ward}</b><span className="text-xs text-slate-600"><Of a={w.beds.length} b={d.full[w.ward]?.[1] ?? w.beds.length} /> <span>free</span></span></h3>
                 <div className="flex flex-wrap gap-1">{w.beds.map((b) => <button key={b.id} type="button" aria-pressed={bed?.id === b.id} title={b.room ?? undefined} onClick={() => { setBed(b); setError(null); }} className={cx('h-11 min-w-[4.25rem] rounded-md border px-1.5 text-grid font-medium tabular-nums xl:h-8', bed?.id === b.id ? picked : 'border-slate-300 bg-white hover:border-brand hover:bg-teal-50')}><span data-keep-words>{b.code}</span></button>)}</div></section>))}
             {d.soon.length > 0 ? <section className="border-t border-line bg-slate-50 p-2.5"><h3 className="text-xs font-semibold text-slate-700">Free soon, being cleaned since</h3><p className="mt-0.5 text-xs text-slate-600" data-keep-words>{d.soon.slice(0, 12).map((s) => `${s.code}, ${clock(s.since)}`).join('; ')}</p></section> : null}</div>
         </Panel>

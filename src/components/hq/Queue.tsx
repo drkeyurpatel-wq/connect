@@ -131,7 +131,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-grid text-slate-600"><span data-keep-words>{data.total.toLocaleString('en-IN')}</span> <span>{list === 'mine' ? 'to do' : 'open'}</span>{data.late > 0 ? <>, <span className="font-medium text-red-700"><span data-keep-words>{data.late.toLocaleString('en-IN')}</span> <span>late</span></span></> : null}{data.value ? <>, <span>worth</span> <span data-keep-words>{formatRupeesShort(data.value)}</span></> : null}</p>
+        <p className="text-grid text-slate-600">{list !== 'mine' && data.people !== data.total ? <><span data-keep-words>{data.people.toLocaleString('en-IN')}</span> <span>patients</span>, </> : null}<span data-keep-words>{data.total.toLocaleString('en-IN')}</span> {list !== 'mine' && data.people !== data.total ? <><span>steps</span> </> : null}<span>{list === 'mine' ? 'to do' : 'open'}</span>{data.late > 0 ? <>, <span className="font-medium text-red-700"><span data-keep-words>{data.late.toLocaleString('en-IN')}</span> <span>late</span></span></> : null}{data.value ? <>, <span>worth</span> <span data-keep-words>{formatRupeesShort(data.value)}</span></> : null}</p>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {can.download ? <a href={`/api/queue/download?${base}${writeParams({ ...p, page: 0 }).replace('?', '&')}`} className={cx(btn(), 'hidden md:inline-flex')}><Download className="h-4 w-4" aria-hidden /><span>Excel</span></a> : null}
           {actions}
@@ -151,7 +151,7 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
             <span className="flex gap-2 text-xs text-slate-500">{z.late > 0 ? <span className="font-medium text-red-700"><span>{z.late}</span> <span>late</span></span> : <span>{z.n > 0 ? 'on time' : 'none'}</span>}{can.money && z.value ? <span className="ml-auto tabular-nums" data-keep-words>{formatRupeesShort(z.value)}</span> : z.days !== null && z.n > 0 && !cross ? <span className="ml-auto tabular-nums"><span data-keep-words>{z.days}</span> <span>days</span></span> : null}</span></button></li>;
         })}</ol>) : null}
 
-      <div className={cx('mt-3 grid items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
         <Panel>
           <div className="flex items-center gap-1 border-b border-line px-2 text-grid"><div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" role="tablist" aria-label="Views">
             {views.filter((v) => v.always || viewN(v.key) > 0 || p.view === v.key).map((v) => { const on = p.view === v.key; return <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => change({ view: v.key })} className={cx('flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2', on ? 'border-brand font-semibold text-teal-900' : 'border-transparent text-slate-600 hover:text-slate-900')}><span>{v.label}</span><span className={cx('rounded px-1 text-xs tabular-nums', v.key === 'late' && viewN('late') > 0 ? 'bg-red-50 font-semibold text-red-700' : v.key === 'here' ? 'bg-emerald-100 font-semibold text-emerald-900' : 'bg-slate-100 text-slate-600')}>{viewN(v.key).toLocaleString('en-IN')}</span></button>; })}</div>

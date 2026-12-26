@@ -30,7 +30,7 @@ import { DiedLine } from './Died';
 import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSteps';
 import { Basics, hasStep, StepBox, type Facts } from './StepBox';
 import { LogText, lookOf } from './Timeline';
-import { btn, Chip, cx, Face, Risk } from './ui';
+import { btn, Chip, cx, Face, Of, Risk } from './ui';
 import { WhoIsIt } from './WhoIsIt';
 
 import type { LogItem } from '@/lib/patient-chart';
@@ -110,7 +110,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
                 <div className="border-b border-line p-3">{nobody ? <p className="text-grid font-semibold">{d.task.type}</p> : <><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} /></p></>}
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
                   {d.task.by ? <p className="text-xs text-slate-600"><span>Given by</span> <span data-keep-words>{plain(d.task.by)}</span></p> : null}
-                  {d.task.about && WATCH_AT[d.task.about] ? <Link href={WATCH_AT[d.task.about]} className={cx(btn('plain', 'md'), 'mt-2 w-full')}><span>Open these patients</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
+                  {d.task.about && WATCH_AT[d.task.about] ? <Link href={WATCH_AT[d.task.about]} className={cx(btn('plain', 'md'), 'mt-2 w-full')}><span>{d.task.about === 'downloads' ? 'Open the list' : 'Open these patients'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
                   {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{d.task.code === 'CASE_ESTIMATE' ? 'Write the cost' : act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
               {naming && pe && !over ? <WhoIsIt key={pe.id} person={pe} onDone={save} /> : null}
@@ -167,7 +167,7 @@ export function CallBox({ card, run, known, onSaved, onSkip }: { card: Card; run
 /** What the insurer decided, and for desks that may see amounts, what is left for the patient. */
 export function InsurerSaid({ q }: { q: NonNullable<Card['insurance']> }) {
   const gap = q.asked && q.given ? q.asked - q.given : 0; const word = q.status === 'approved' ? 'Approved' : q.status === 'partly_approved' ? 'Approved a part' : q.status === 'refused' ? 'Said no' : 'Has answered';
-  return <><span data-keep-words>{q.payer}</span>: <span>{word}</span>{q.given ? <>, <b className="font-semibold" data-keep-words>{formatRupees(q.given)}</b></> : null}{gap > 0 ? <> <span>of</span> <span data-keep-words>{formatRupees(q.asked as number)}</span>. <span>The patient pays</span> <b className="font-semibold" data-keep-words>{formatRupees(gap)}</b></> : null}</>;
+  return <><span data-keep-words>{q.payer}</span>: <span>{word}</span>{q.given ? <>, {gap > 0 ? <Of a={formatRupees(q.given)} b={formatRupees(q.asked as number)} className="font-semibold" /> : <b className="font-semibold" data-keep-words>{formatRupees(q.given)}</b>}</> : null}{gap > 0 ? <>. <span>The patient pays</span> <b className="font-semibold" data-keep-words>{formatRupees(gap)}</b></> : null}</>;
 }
 
 /** What our doctor advises, to be read out to the patient as it stands. */
@@ -178,7 +178,7 @@ export function OpinionSaid({ o }: { o: NonNullable<Card['opinion']> }) {
 
 /** What an unhappy patient gave us, in their words, and what the stay itself shows. */
 export function UnhappyFacts({ f }: { f: NonNullable<Card['feedback']> }) {
-  return (<span className="block"><span className="block"><b className="font-semibold text-red-700"><span data-keep-words>{f.score}</span> <span>of 10</span></b>{f.tags.length > 0 ? <>, {f.tags.map((x, i) => <span key={x}>{i > 0 ? ', ' : null}<span>{x}</span></span>)}</> : null}<span className="text-slate-600">, <Day on={f.at} />{f.doctor ? <span data-keep-words>, {plain(f.doctor)}</span> : null}</span></span>
+  return (<span className="block"><span className="block"><Of a={f.score} b={10} className="font-semibold text-red-700" />{f.tags.length > 0 ? <>, {f.tags.map((x, i) => <span key={x}>{i > 0 ? ', ' : null}<span>{x}</span></span>)}</> : null}<span className="text-slate-600">, <Day on={f.at} />{f.doctor ? <span data-keep-words>, {plain(f.doctor)}</span> : null}</span></span>
     {f.comment ? <span className="mt-1 block break-words rounded-md bg-slate-50 px-2.5 py-2" data-keep-words>“{f.comment}”</span> : null}</span>);
 }
 

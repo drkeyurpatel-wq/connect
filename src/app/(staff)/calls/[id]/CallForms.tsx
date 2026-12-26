@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useFormState } from 'react-dom';
 import { Problem, Save } from '@/components/line/pick';
 import { Field, field } from '@/components/hq/step-parts';
-import { btn, cx, Meter } from '@/components/hq/ui';
+import { btn, cx, Meter, Of } from '@/components/hq/ui';
 import { LEVEL, pointsOf, scoreTone, type CardLine } from '@/lib/call-page';
 import { createClient } from '@/lib/supabase/browser';
 import { attachRecording, overrideScore, recordingSlot, scoreCall, type CallState } from '../actions';
@@ -26,7 +26,7 @@ export function ScoreForm({ callId, criteria, critical, again, next }: { callId:
       {critical.length > 0 ? <fieldset className="border-t border-line bg-red-50/60 px-3 py-2.5"><legend className="float-left w-full text-grid font-semibold text-red-900">One of these makes the score 0</legend><div className="clear-both flex flex-wrap gap-x-6 gap-y-1 pt-1">{critical.map((c) => <label key={c.code} className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name={`critical:${c.code}`} checked={bad.includes(c.code)} onChange={(e) => setBad(e.target.checked ? [...bad, c.code] : bad.filter((x) => x !== c.code))} className="h-4 w-4 accent-red-700" /><span>{c.label}</span></label>)}</div></fieldset> : null}
       <div className="border-t border-line p-3"><Field label="What should they do better? They read this."><textarea name="note" maxLength={1000} rows={2} className={cx(field, '!h-auto resize-y py-2 leading-snug')} /></Field></div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line p-3"><Problem error={open === 0 && state.error?.startsWith('Mark every line') ? undefined : state.error} />
-        <p className="min-w-[8rem] flex-1 text-grid" aria-live="polite"><span className={cx('text-num font-semibold tabular-nums', scoreTone(total) === 'bad' && open === 0 && 'text-red-700')} data-keep-words>{total}</span> <span className="text-slate-600"><span>of</span> <span data-keep-words>{all}</span></span>{open > 0 ? <span className="block text-xs text-slate-600"><span data-keep-words>{open}</span> <span>{open === 1 ? 'line still open' : 'lines still open'}</span></span> : null}</p>
+        <p className="min-w-[8rem] flex-1 text-grid" aria-live="polite"><Of a={total} b={all} className={cx('text-num font-semibold', scoreTone(total) === 'bad' && open === 0 && 'text-red-700')} />{open > 0 ? <span className="block text-xs text-slate-600"><span data-keep-words>{open}</span> <span>{open === 1 ? 'line still open' : 'lines still open'}</span></span> : null}</p>
         {next && !again ? <Save name="then" value="next">Save, next call</Save> : null}<Save name="then" value="stay" kind={next && !again ? 'plain' : 'main'}>{again ? 'Save the new score' : 'Save the score'}</Save></div>
     </form>
   );

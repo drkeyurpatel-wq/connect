@@ -13,7 +13,7 @@ import { Facts, Find, ListHead, Pager } from '@/components/hq/List';
 import { MonthPick } from '@/components/hq/MonthPick';
 import { Seg } from '@/components/hq/Seg';
 import { PatientCell, Table } from '@/components/hq/Table';
-import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
+import { btn, Chip, Of, Panel, PanelHead } from '@/components/hq/ui';
 
 const monthNow = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 7);
 const monthName = (m: string) => new Date(`${m}-01T12:00:00+05:30`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -49,7 +49,7 @@ export default async function GrievancesPage({ searchParams }: { searchParams: {
         { label: 'Open now', value: n.open.toLocaleString('en-IN'), note: <span className={n.late > 0 ? 'font-semibold text-red-700' : ''}><span data-keep-words>{n.late}</span> <span>late</span></span>, href: at({ show: 'now' }), on: show === 'now' },
         { label: 'Waiting for review', value: n.review.toLocaleString('en-IN'), note: 'major and critical', href: at({ show: 'review' }), on: show === 'review' },
         { label: 'Acknowledged in 24 hours', value: pct(n.acked_in_time, n.acked), note: <><span data-keep-words>{n.acked}</span> <span>acknowledged</span></>, href: at({ show: 'month' }) },
-        { label: 'Resolved in time', value: pct(n.resolved_in_time, n.resolved), note: <><span data-keep-words>{n.resolved}</span> <span>of</span> <span data-keep-words>{n.received}</span></>, href: at({ show: 'month' }) },
+        { label: 'Resolved in time', value: pct(n.resolved_in_time, n.resolved), note: <Of a={n.resolved} b={n.received} />, href: at({ show: 'month' }) },
         { label: 'Told the outcome', value: pct(n.told, n.resolved), note: 'of those resolved', href: at({ show: 'month' }) },
         { label: 'Satisfied', value: pct(n.satisfied, n.asked), note: <><span data-keep-words>{n.asked}</span> <span>asked</span></>, href: at({ show: 'month' }) },
       ]} />

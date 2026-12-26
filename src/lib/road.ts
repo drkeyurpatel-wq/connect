@@ -35,7 +35,7 @@ export function landmarks(c: ChartData): Partial<Record<StopKey, Mark>> {
   add('opd', f.in_opd ? ['In the OPD', ', ', 'token', d(f.in_opd.token)] : v?.what ? [v.what] : f.visits > 0 ? ['Seen by the doctor'] : [], [f.visits > 0 ? ['Visits', [d(f.visits)]] : null, v ? ['Last visit', [day(v.at)]] : null, v?.by ? ['Doctor', [d(plain(v.by))]] : null, v?.note ? ['The doctor wrote', [d(v.note)]] : null]);
 
   const tests = (c.tests ?? []).filter((t) => t.status !== 'cancelled' && Date.parse(t.advised) >= from); const todo = tests.filter((t) => !['closed', 'declined'].includes(t.status));
-  add('tests', tests.length === 0 ? [] : todo.length > 0 ? [d(todo.length), 'of', d(tests.length), 'still open'] : ['All tests are settled'], [...(todo.length > 0 ? todo : tests).slice(0, 4).map((t): [string, Bit[]] => [t.name, [TEST[t.status] ?? t.status]])]);
+  add('tests', tests.length === 0 ? [] : todo.length > 0 ? [`${todo.length} of ${tests.length}`, 'still open'] : ['All tests are settled'], [...(todo.length > 0 ? todo : tests).slice(0, 4).map((t): [string, Bit[]] => [t.name, [TEST[t.status] ?? t.status]])]);
 
   const k = f.case;
   add('surgery', k ? [d(k.what ?? '')].filter((x) => (x as { d: string }).d) : [], k ? [['Advised', [day(k.advised_at)]], ['Cost told', [k.told_at ? day(k.told_at) : 'not yet']], ['The family', [k.lost ? k.lost : k.agreed ? 'agreed to the cost' : DECISION[k.decision ?? ''] ?? 'has not decided']], k.planned_on ? ['Comes in', [day(k.planned_on)]] : null, k.papers && k.papers.total > 0 ? ['Papers', [d(`${k.papers.ok} / ${k.papers.total}`)]] : null, k.amount ? ['Cost', [d(formatRupeesShort(k.amount))]] : null] : []);

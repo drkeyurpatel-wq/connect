@@ -50,7 +50,7 @@ export function ChairBoard({ first, centre, open: openAt }: { first: ChairDay; c
           {d.again.n > 0 ? <>. <a href="#again" className="font-medium text-teal-800 underline underline-offset-2"><span data-keep-words>{d.again.n}</span> <span>need a new day</span></a></> : null}{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
         {d.can ? <Link href="/daycare/new" className={cx(btn('main'), 'ml-auto')}><Plus className="h-4 w-4" aria-hidden /><span>Book a session</span></Link> : null}</div>
       <DayStrip days={d.days} day={d.day} onGo={(day) => router.push(`/daycare?date=${day}`)} />
-      <div className={cx('mt-3 grid items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
         <Panel>
           <Legend items={[['Booked', 'border-slate-300 bg-white'], ...(d.day > d.today ? (calledFor(d.day, d.today) ? ([['Not confirmed', 'border-amber-500 bg-amber-50']] as const) : []) : ([['Here, waiting', 'border-teal-600 bg-teal-50'], ['In the chair', 'border-teal-800 bg-brand'], ['Not here yet', 'border-red-600 bg-red-50'], ['Over its time', 'border-red-800 bg-red-600'], ['Done', 'border-slate-300 bg-slate-100']] as const))]} />
           {d.chairs.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No day-care chair is set up here yet. An admin adds them in Settings.</p>

@@ -11,6 +11,20 @@
 
 Every number opens the patients behind it.
 
+## Where we lose patients
+
+Menu → **Where we lose patients**. For every step: how many patients were advised something, how many did it with us, how many can still be saved, how many are lost and why.
+
+- **What stands out** says in words what is unusual.
+- **Doctor by doctor** shows who advises and whose patients come back.
+- Every number opens the patients behind it, and from there you can give them to a desk.
+
+Look at it once a week: pick the biggest reason and decide in the huddle who changes it.
+
+## Beds in the next 7 days
+
+Beds → **Next 7 days**. Every hospital, every day: how full it will be, who comes in, who goes home. Red is the day when beds run short. The share is counted from patients in bed who stay, admissions booked, and the patients who usually come on top. It is only as good as the days for going home that the wards write down; the page lists the patients without one.
+
 ## The risk number
 
 0 to 98. It adds up reasons you can read: days of silence, unanswered calls, a cost nobody told, an insurer's no, a date moved twice. Settings → Risk of losing a patient changes the points. It is a rule, not a prediction learned from data.
@@ -22,6 +36,14 @@ In any list tick patients, then **Give to**. The AI desk also proposes to share 
 ## AI desk
 
 Shows what the five agents prepared, what was approved in the last seven days and how many of those patients moved on. You can switch off an agent for a hospital. If a language model is connected, its two uses (asking, wording) are switched off or on here too.
+
+## Who looked at what
+
+**Settings, "Who looked at what"** shows every patient record that was opened, changed or downloaded, and every sign-in. Choose what, the days, a person, or type the Health1 ID of a patient. A list opened by one person is one line with the number of patients.
+
+- On a patient's page the link **Who opened this record** shows only that patient. On a staff member's page **What this person opened and changed** shows only that person.
+- Every Monday **My work** has one line when lists were downloaded in the week before. Tap **Open the list**, look through it, then **Looked through**.
+- You see your own hospital; the CMD and the app admin see all of them.
 
 ## What to change in Settings
 

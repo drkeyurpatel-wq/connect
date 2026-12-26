@@ -53,7 +53,7 @@ function Alerts({ rows, at }: { rows: Alert[]; at: string }) {
   return (
     <div ref={box} role="alert" className="sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden">{rows.map((a, i) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
       <Link key={a.id} href={alertHref(a)} className={cx('min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9', i > 0 && !all ? 'hidden sm:flex' : 'flex')}>
-        <Siren className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{a.practice ? <><span>Practice</span>: </> : null}<span>{w.head}</span>{w.rest ? <span data-keep-words>: {w.rest}</span> : null}</b><span data-keep-words>, {plain(a.name)}{a.ticket ? `, ${a.ticket}` : ''}</span></span>
+        <Siren className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{a.practice ? <><span>Practice</span>: </> : null}<span>{w.head}</span>{w.rest ? <span data-keep-words>: {w.rest}</span> : null}</b><span data-keep-words>, {plain(a.name)}{a.ticket && !a.title.includes(a.ticket) ? `, ${a.ticket}` : ''}</span></span>
         <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{Math.abs(m) < 1 ? <span>now</span> : m > 0 ? <><span>in</span> <span data-keep-words>{span(m * 60_000)}</span></> : <><span data-keep-words>{span(-m * 60_000)}</span> <span>late</span></>}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>); })}
       {rows.length > 1 && !all ? <button type="button" onClick={() => setAll(true)} className="flex min-h-9 w-full items-center gap-1.5 px-3 text-xs font-semibold hover:bg-red-800 focus-visible:!outline-white sm:hidden"><ChevronDown className="h-3.5 w-3.5" aria-hidden /><span data-keep-words>{rows.length - 1}</span> <span>more like this</span></button> : null}</div>
   );
@@ -92,7 +92,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
     const tick = () => { if (document.visibilityState === 'visible') void beat(); }; const t = setInterval(tick, 60_000);
     window.addEventListener('h1:changed', tick); return () => { clearInterval(t); window.removeEventListener('h1:changed', tick); };
   }, [beat]);
-  useEffect(() => { setFind(false); setMenu(false); setMe(false); }, [path]);
+  useEffect(() => { setFind(false); setMenu(false); setMe(false); }, [path, role]);
   useEffect(() => { setSlow(false); if (!going) return; const t = setTimeout(() => setSlow(true), 180); return () => clearTimeout(t); }, [going]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setFind((v) => !v); } if (e.key === 'Escape') { setFind(false); setMenu(false); setMe(false); } };

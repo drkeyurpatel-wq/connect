@@ -3,7 +3,7 @@ import Link from '@/components/shared/Link';
 import { CameAfterAll } from '@/components/hq/CameAfterAll';
 import { DayWords, RoomBack, RoomHead, Stat } from '@/components/hq/Room';
 import { NothingNow, StepAside, StepLink, WhyAside } from '@/components/hq/StepAside';
-import { Chip, cx, Panel, PanelHead, type Tone } from '@/components/hq/ui';
+import { Chip, cx, Of, Panel, PanelHead, type Tone } from '@/components/hq/ui';
 import { beside } from '@/lib/beside';
 import { clock, dayMonth, daysFrom, lasts } from '@/lib/due';
 import { DAYCARE_STATUS } from '@/lib/daycare';
@@ -53,7 +53,7 @@ export default async function DaycareSessionPage({ params }: { params: { id: str
       <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           {s.note ? <Panel><PanelHead title="Note" /><p className="whitespace-pre-line break-words px-3 py-2.5 text-grid" data-keep-words>{s.note}</p></Panel> : null}
-          <Panel className="overflow-hidden"><PanelHead title={s.cycles_total > 1 ? 'The whole course' : 'This session'} note={s.cycles_total > 1 ? <><span data-keep-words>{done}</span> <span>of</span> <span data-keep-words>{s.cycles_total}</span> <span>done</span></> : undefined} />
+          <Panel className="overflow-hidden"><PanelHead title={s.cycles_total > 1 ? 'The whole course' : 'This session'} note={s.cycles_total > 1 ? <><Of a={done} b={s.cycles_total} /> <span>done</span></> : undefined} />
             <ul className="divide-y divide-line text-grid">{all.map((x) => { const real = x.started_at && x.ended_at ? Math.round((Date.parse(x.ended_at) - Date.parse(x.started_at)) / 60_000) : null; const row = (
               <><span className="w-6 shrink-0 text-right tabular-nums text-slate-600" data-keep-words>{x.cycle_no}</span><span className="w-[136px] shrink-0 font-medium tabular-nums" data-keep-words>{dayMonth(x.starts_at)}, {clock(x.starts_at)}</span><span className="hidden min-w-0 flex-1 truncate text-slate-700 sm:block" data-keep-words>{[x.chair_name, plain(x.consultant_name)].filter(Boolean).join(', ')}</span>
                 <span className="hidden w-36 shrink-0 text-slate-600 md:block">{real ? <><span>in the chair</span> <span>{lasts(real)}</span></> : null}</span><span className="ml-auto w-32 shrink-0 text-right"><Chip tone={toneOf(x)}><span>{word(x)}</span></Chip></span></>);

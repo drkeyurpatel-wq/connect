@@ -6,7 +6,7 @@ import { Bar, Facts, type Fact } from '@/components/hq/List';
 import { NumTable } from '@/components/hq/NumTable';
 import { PeriodBar } from '@/components/hq/PeriodBar';
 import { SubHead } from '@/components/hq/Table';
-import { btn, Chip, cx, Meter, Panel, PanelHead } from '@/components/hq/ui';
+import { btn, Chip, cx, Meter, Of, Panel, PanelHead } from '@/components/hq/ui';
 import { Failed } from '@/components/line/Slip';
 import Link from '@/components/shared/Link';
 import { todayIST } from '@/lib/appointments';
@@ -35,7 +35,7 @@ export default async function CallTeamPage({ searchParams: s }: { searchParams: 
   const p = d.people; const calls = sumBy(p, (x) => x.calls); const spoke = sumBy(p, (x) => x.spoke); const scored = sumBy(p, (x) => x.scored); const critical = sumBy(p, (x) => x.critical); const score = average(p); const before = sumBy(p, (x) => x.spoke_before);
   const facts: Fact[] = [
     { label: 'Spoke with', value: <span className="flex items-baseline gap-2"><span data-keep-words>{some(spoke)}</span><MoveMark m={{ kind: 'n', up: true }} now={spoke} before={before} /></span>, note: <><span>before:</span> <span data-keep-words>{some(before)}</span></> },
-    { label: 'Reached', value: <span data-keep-words>{partOf(spoke, calls) ?? '–'}{calls > 0 ? '%' : ''}</span>, note: <><span>of</span> <span data-keep-words>{some(calls)}</span> <span>calls</span></> },
+    { label: 'Reached', value: <span data-keep-words>{partOf(spoke, calls) ?? '–'}{calls > 0 ? '%' : ''}</span>, note: `of ${some(calls)} calls` },
     { label: 'Usual length', value: <span data-keep-words>{spoke > 0 ? formatDuration(Math.round(sumBy(p, (x) => x.seconds) / spoke)) : '–'}</span>, note: 'when somebody answered' },
     { label: 'Appointments booked', value: <span data-keep-words>{some(sumBy(p, (x) => x.booked))}</span>, note: d.all ? 'by the same people' : 'by you' },
     { label: 'Score', value: <span data-keep-words>{score ?? '–'}</span>, note: <><span data-keep-words>{some(scored)}</span> <span>calls scored</span></>, tone: score !== null && scoreTone(score) === 'bad' ? 'bad' : undefined },
@@ -64,7 +64,7 @@ export default async function CallTeamPage({ searchParams: s }: { searchParams: 
         <div className="min-w-0">
           {d.next ? (
             <section className="mt-3 rounded-lg border border-ai-200 bg-ai-50 p-3 text-grid"><h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><span>Listen to this one next</span></h2>
-              <p className="mt-1"><b className="font-semibold" data-keep-words>{plain(d.next.staff)}</b>: <span data-keep-words>{d.next.heard}</span> <span>of</span> <span data-keep-words>{d.next.calls}</span> <span>calls scored in 30 days</span></p><p className="text-xs text-slate-600"><span data-keep-words>{dayMonth(d.next.at)}, {clock(d.next.at)}{d.next.seconds ? `, ${formatDuration(d.next.seconds)}` : ''}</span>{d.next.recording ? null : <>, <span>no recording</span></>}</p>
+              <p className="mt-1"><b className="font-semibold" data-keep-words>{plain(d.next.staff)}</b>: <Of a={d.next.heard} b={d.next.calls} /> <span>calls scored in 30 days</span></p><p className="text-xs text-slate-600"><span data-keep-words>{dayMonth(d.next.at)}, {clock(d.next.at)}{d.next.seconds ? `, ${formatDuration(d.next.seconds)}` : ''}</span>{d.next.recording ? null : <>, <span>no recording</span></>}</p>
               <Link href={`/calls/${d.next.id}`} className={cx(btn(), 'mt-2')}>Open this call</Link></section>) : null}
           {d.lines.length > 0 ? (
             <Panel className="mt-3"><PanelHead title="Where points are lost" note="share of the points reached" /><ul className="space-y-2.5 p-3">{d.lines.map((l) => <li key={l.label} className="text-grid"><span className="flex items-baseline justify-between gap-3"><span className="min-w-0">{l.label}</span><b className={cx('shrink-0 font-semibold tabular-nums', scoreTone(l.pct) === 'bad' && 'text-red-700')} data-keep-words>{l.pct}%</b></span><Meter v={l.pct} tone={scoreTone(l.pct)} className="mt-1" /></li>)}</ul></Panel>) : null}

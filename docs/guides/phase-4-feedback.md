@@ -1,5 +1,7 @@
 # Feedback, unhappy patients and Google reviews
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For patient coordinators, the follow-up desk, nursing in-charges, unit heads and the Medical Director. Part of Phase 4.
 
 ## 1. When feedback is taken

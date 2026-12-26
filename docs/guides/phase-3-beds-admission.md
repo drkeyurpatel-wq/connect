@@ -1,5 +1,7 @@
 # Beds and admission
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For room coordinators, the admission desk, nursing in-charges and patient coordinators. This is the first part of Phase 3.
 
 ## 1. Beds

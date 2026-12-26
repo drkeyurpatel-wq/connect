@@ -15,7 +15,7 @@ export function Do({ what, id, children, onDone, className }: { what: string; id
   useEffect(() => { if (state.ok) done.current(); }, [state.ok]);
   return <form action={action} className={className}><input type="hidden" hidden name="do" value={what} /><input type="hidden" hidden name="id" value={id} />{children}{state.error ? <p role="alert" className="mt-1.5 rounded bg-red-50 px-2 py-1.5 text-grid text-red-800">{state.error}</p> : null}</form>;
 }
-export function Go({ children, name, value, kind = 'main', wide = true, small }: { children: React.ReactNode; name?: string; value?: string; kind?: 'main' | 'plain'; wide?: boolean; small?: boolean }) {
+export function Go({ children, name, value, kind = 'main', wide = true, small }: { children: React.ReactNode; name?: string; value?: string; kind?: 'main' | 'plain' | 'quiet'; wide?: boolean; small?: boolean }) {
   const { pending, data } = useFormStatus(); const me = pending && (!name || data?.get(name) === value);
   return <button type="submit" name={name} value={value} disabled={pending} className={cx(btn(kind, small ? 'sm' : 'md'), wide && 'w-full', !small && 'max-lg:h-11')}>{me ? 'Saving' : children}</button>;
 }

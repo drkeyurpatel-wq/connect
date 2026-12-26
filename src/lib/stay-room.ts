@@ -56,6 +56,8 @@ export const isOver = (r: StayRoomData) => r.stay.status === 'discharged' || r.h
 /** How the patient left, in the words that are right for it. */
 export const leftWord = (type: string | null | undefined): string => (type === 'death' ? 'Died' : type === 'referred_out' ? 'Went to another hospital' : 'Went home');
 export const DIED = 'death';
+/** A patient who leaves against the doctor's advice was never found fit to go. */
+export const fitWord = (type: string | null | undefined): string => (type === 'against_advice' ? 'Leaving since' : 'Fit since');
 /** The patient has died, or leaves today: nobody plans, asks or visits at the bedside any more. */
 const quietBed = (r: StayRoomData) => r.home?.status === 'in_progress';
 type Told = { state: PartState; say: Bit[]; also?: PartRow['also']; count?: string | null; desk?: string | null; staff?: string | null; due?: string | null; mine?: boolean };
@@ -135,7 +137,7 @@ const SAY: Record<StayPart, (r: StayRoomData, now: number) => Told | null> = {
       const left = h.steps.filter((x) => x.status === 'pending'); const now_ = left.filter((x) => x.started); const count = `${h.steps.length - left.length}/${h.steps.length}`; const over = h.fit_at && h.target ? now - Date.parse(h.fit_at) > h.target * 60_000 : false;
       if (left.length === 0) return { state: 'doing', say: [h.type === DIED ? 'Everything is done: the family can leave' : 'Everything is done: the patient can leave'], count, desk: 'Nursing in-charge', mine: r.can.home };
       const first = [...now_].sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))[0] ?? left[0];
-      return { state: over || (first.due && Date.parse(first.due) < now) ? 'stop' : 'doing', say: ['Waits for', ': ', first.name, ...(now_.length > 1 ? ['and' as Bit, d(now_.length - 1), 'more' as Bit] : [])], also: h.fit_at ? { bits: [h.type === DIED ? 'Started' : 'Fit since', d(span(now - Date.parse(h.fit_at))), ...(h.target ? ['of' as Bit, d(span(h.target * 60_000)), 'allowed' as Bit] : [])], bad: over } : null, count, desk: first.desk, due: first.due, mine: now_.some((x) => x.mine) };
+      return { state: over || (first.due && Date.parse(first.due) < now) ? 'stop' : 'doing', say: ['Waits for', ': ', first.name, ...(now_.length > 1 ? ['and' as Bit, d(now_.length - 1), 'more' as Bit] : [])], also: h.fit_at ? { bits: [h.type === DIED ? 'Started' : fitWord(h.type), d(span(now - Date.parse(h.fit_at))), ...(h.target ? ['of' as Bit, d(span(h.target * 60_000)), 'allowed' as Bit] : [])], bad: over } : null, count, desk: first.desk, due: first.due, mine: now_.some((x) => x.mine) };
     }
     if (r.stay.status === 'arrived') return null;
     if (!on) return { state: r.stay.day > 1 ? 'stop' : 'open', say: ['No day for going home yet'], desk: 'Nursing in-charge' };
@@ -167,7 +169,7 @@ export function stayLine(r: StayRoomData): LineStop[] {
     { key: 'came', label: s.kind === 'emergency' ? 'Emergency' : 'Came in', at: s.arrived_at ?? s.admitted_at, done: true, sub: s.arrived_at ?? s.admitted_at ? `${dayMonth((s.arrived_at ?? s.admitted_at) as string)}, ${clock((s.arrived_at ?? s.admitted_at) as string)}` : null },
     { key: 'ward', label: 'In the ward', at: s.accepted_at ?? (isOver(r) ? s.admitted_at : null), done: Boolean(s.accepted_at) || isOver(r), sub: s.bed },
     ...(o || s.needs_theatre ? [{ key: 'op', label: 'Operation', at: over ? o!.out_at ?? o!.at : null, done: over, sub: o ? `${dayMonth(o.at)}, ${clock(o.at)}` : null }] : []),
-    { key: 'fit', label: h?.type === DIED && fit ? 'Died' : h?.type === 'referred_out' && fit ? 'Fit to travel' : 'Fit to go home', at: fit, done: Boolean(fit) || Boolean(left), sub: fit ? `${dayMonth(fit)}, ${clock(fit)}` : null },
+    { key: 'fit', label: h?.type === DIED && fit ? 'Died' : h?.type === 'referred_out' && fit ? 'Fit to travel' : h?.type === 'against_advice' && fit ? 'Leaves against advice' : 'Fit to go home', at: fit, done: Boolean(fit) || Boolean(left), sub: fit ? `${dayMonth(fit)}, ${clock(fit)}` : null },
     { key: 'left', label: h?.type === DIED && fit ? (left ? 'Left the hospital' : 'Leaves the hospital') : h?.type === 'referred_out' && fit ? 'To another hospital' : left ? 'Went home' : 'Goes home', at: left, done: Boolean(left), sub: left ? `${dayMonth(left)}, ${clock(left)}` : goes ? dayMonth(goes) : null },
   ];
   return wayOf(raw, !isOver(r), Boolean(r.row?.late));

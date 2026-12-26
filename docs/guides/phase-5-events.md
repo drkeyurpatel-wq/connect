@@ -1,5 +1,7 @@
 # Events: staff guide
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 Events is the tab for conferences, CMEs, workshops, health talks and staff events. Each event holds all of its own data. RoboLapCon 2026 is the first one.
 
 Who can open it: any signed-in staff at the event's centre can look. Marketing head, unit head, CMD and App admin can add and change.

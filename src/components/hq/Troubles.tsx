@@ -3,6 +3,7 @@ import Link from '@/components/shared/Link';
 import { dayMonth, lasts } from '@/lib/due';
 import type { Trouble } from '@/lib/feedback';
 import { G_CATEGORY } from '@/lib/grievance';
+import { Of } from './ui';
 
 const N = ({ children }: { children: React.ReactNode }) => <b className="font-semibold" data-keep-words>{children}</b>;
 const LOOK: Record<Trouble['k'], LucideIcon> = { left_late: Clock, step_late: Clock, requests_late: Wrench, complaint: MessageSquareWarning, grievance: MessageSquareWarning, operation_moved: ShieldAlert, insurer: Banknote, longer: BedDouble, beds: BedDouble, round: Smile };
@@ -13,7 +14,7 @@ function Words({ t }: { t: Trouble }) {
   switch (t.k) {
     case 'left_late': return <><span>Waited</span> <N>{lasts(n)}</N> <span>to go home after the doctor said yes</span>{t.of ? <>, <span>planned</span> <span data-keep-words>{lasts(t.of)}</span></> : null}</>;
     case 'step_late': return <><span>{t.what}</span>: <N>{lasts(n)}</N> <span>longer than planned</span></>;
-    case 'requests_late': return <><N>{n}</N> <span>of</span> <span data-keep-words>{t.of}</span> <span>requests from the bed were answered late</span></>;
+    case 'requests_late': return <><Of a={n} b={t.of ?? n} className="font-semibold" /> <span>requests from the bed were answered late</span></>;
     case 'complaint': return <><span>Complained on the ward</span>: <span>{G_CATEGORY[t.what ?? ''] ?? t.what}</span></>;
     case 'grievance': return <>{t.id ? <Link href={`/grievances/${t.id}`} className="font-medium text-teal-800 hover:underline">In the grievance register</Link> : <span>In the grievance register</span>}: <span>{G_CATEGORY[t.what ?? ''] ?? t.what}</span></>;
     case 'operation_moved': return n === 1 ? <span>The operation was called off and moved</span> : <><span>The operation was moved</span> <N>{n}</N> <span>times</span></>;

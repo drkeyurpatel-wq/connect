@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { inWords } from '@/lib/screen-words';
+import { inWords, TIME_WORD } from '@/lib/screen-words';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
 const ATTRS = ['placeholder', 'aria-label', 'title'];
@@ -17,7 +17,7 @@ const taken = (el: Element | null) => el !== null && Object.keys(el).some((k) =>
 /**
  * Shows screen labels in Gujarati or Hindi. A label is swapped only when the whole of it is in the word list (numbers aside);
  * names, notes typed by staff and anything not in the list stay as they are.
- * Add data-keep-words to an element to leave everything inside it alone (patient names, for example). Inside such an element, data-words
+ * Add data-keep-words to an element to leave everything inside it alone (patient names, for example), except day words and lengths of time. Inside such an element, data-words
  * marks a part that is a label after all ("Pick one" at the top of a list of names).
  */
 export function ScreenWords({ lang, words }: { lang: 'en' | 'gu' | 'hi'; words: Record<string, string> }) {
@@ -33,8 +33,9 @@ export function ScreenWords({ lang, words }: { lang: 'en' | 'gu' | 'hi'; words: 
     };
 
     const textNode = (n: Node) => {
-      if (!n.nodeValue || kept(n.parentElement)) return;
+      if (!n.nodeValue) return;
       const was = texts.get(n); const english = was && was.to === n.nodeValue ? was.from : n.nodeValue;
+      if (kept(n.parentElement) && !(TIME_WORD.test(english) && !SKIP.has(n.parentElement?.tagName ?? ''))) return;
       const to = swap(english) ?? english;
       if (to === n.nodeValue || !ready(n, n.parentElement)) return;
       if (to === english) texts.delete(n); else texts.set(n, { from: english, to });

@@ -34,6 +34,8 @@ export function Chip({ tone = 'none', children, className }: { tone?: Tone; chil
 }
 
 /** A change against the period before. Whether up is good depends on what is counted. */
+/** "3 of 8" written as one text, because other languages put the second number first. */
+export const Of = ({ a, b, className }: { a: string | number; b: string | number; className?: string }) => <span className={cx('tabular-nums', className)}>{`${a} of ${b}`}</span>;
 export function Delta({ v, unit = '%', upIsGood = true }: { v: number; unit?: string; upIsGood?: boolean }) {
   const good = v === 0 ? null : v > 0 === upIsGood; const Icon = v === 0 ? Minus : v > 0 ? ArrowUpRight : ArrowDownRight;
   return <span className={cx('inline-flex items-center text-xs font-medium', good === null ? 'text-slate-500' : good ? 'text-emerald-700' : 'text-red-700')}><Icon className="h-3.5 w-3.5" aria-hidden />{Math.abs(v)}{unit}</span>;

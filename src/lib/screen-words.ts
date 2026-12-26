@@ -2,6 +2,8 @@ export type Words = Record<string, string>;
 
 /** A number, an amount, a time or a date inside a label. It stays as it is; the words around it are looked up with # in its place. */
 const NUMBER = /₹?\d+(?:[.,:]\d+)*(?:\s?(?:am|pm|L|Cr)\b|%)?(?:\s(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?:\s\d{4}\b)?)?/g;
+/** Day words and lengths of time, which are translated also where names and notes stay as they are: "today", "2 h 10 min", "Wed 30 Dec". */
+export const TIME_WORD = /^\s*(?:[Tt]oday|[Tt]omorrow|[Yy]esterday|\d+ (?:min|h|days?)(?: \d+ min)?|(?:Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?|Sun)(?:day)?,? \d{1,2} [A-Z][a-z]{2})\s*$/;
 const own = (words: Words, key: string): string | undefined => (Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined);
 const look = (words: Words, key: string): string | undefined => own(words, key) ?? own(words, key.replace(/'/g, '’')) ?? own(words, key.replace(/’/g, "'"));
 

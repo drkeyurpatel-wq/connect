@@ -12,7 +12,7 @@ import { cameBy } from '@/lib/coming';
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { OPEN } from '@/lib/insurance';
 import { PAYER, plain } from '@/lib/line';
-import { ABOUT, DIED, firstPart, IN_PART, isOver, leftWord, partOf, ROUND, stayLine, stayParts, type HomeStepRow, type StayPart, type StayRoomData, type StayTest } from '@/lib/stay-room';
+import { ABOUT, DIED, firstPart, fitWord, IN_PART, isOver, leftWord, partOf, ROUND, stayLine, stayParts, type HomeStepRow, type StayPart, type StayRoomData, type StayTest } from '@/lib/stay-room';
 import { shortTitle } from '@/lib/task-title';
 import { AskInsurer, Requests } from './InsuranceStep';
 import { useLive, useNow } from './live';
@@ -153,7 +153,7 @@ function Tests({ r, may, over, onDone }: Shared) {
     <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5"><span className="min-w-0 flex-1 basis-48"><span className="font-medium" data-keep-words>{t.name}</span><span className="block text-xs text-slate-600"><span data-keep-words>{dayMonth(t.at)}, {clock(t.at)}</span>{t.note ? <span data-keep-words>. {t.note}</span> : null}</span></span>
       {t.critical ? <Chip tone="bad"><span>Critical</span></Chip> : t.urgency !== 'routine' && t.status === 'ordered' ? <Chip tone="warn"><span>{t.urgency === 'stat' ? 'At once' : 'Urgent'}</span></Chip> : null}<Chip tone={tone}><span>{w}</span></Chip>
       {t.status === 'reported' && r.can.see ? <Do what="test_seen" id={t.id} onDone={onDone}><input type="hidden" hidden name="step" value="fine" /><Go small wide={false}>The doctor has seen it</Go></Do> : null}
-      {t.status === 'ordered' && r.can.orders ? <Act action={orderStep} fields={{ order_id: t.id, step: 'cancelled' }} onDone={onDone}><Go small wide={false} kind="plain">Cancel it</Go></Act> : null}
+      {t.status === 'ordered' && (r.can.orders || r.can.order) ? <Act action={orderStep} fields={{ order_id: t.id, step: 'cancelled' }} onDone={onDone}><Go small wide={false} kind="plain">Cancel it</Go></Act> : null}
       {may.tests ? <Link href={`/diagnostics?open=order:${t.id}`} className="text-xs font-medium text-teal-800 underline-offset-4 hover:underline">Open</Link> : null}</li>); };
   return (
     <div className="space-y-3">
@@ -230,7 +230,7 @@ function Home({ r, now, over, onDone }: Shared) {
       {skip === x.id ? <Act action={setStep} fields={{ step_id: x.id, status: 'skipped' }} onDone={() => { setSkip(null); onDone(); }} className="mt-1.5 flex gap-1.5 pl-8"><input name="note" required maxLength={300} placeholder="Why is it not needed?" aria-label="Why is it not needed?" className={cx(field, 'min-w-0 flex-1')} /><Go wide={false} kind="plain">Save</Go></Act> : null}</li>); };
   return (
     <div className="space-y-3">
-      <p className="text-grid text-slate-600">{h?.type && h.type !== 'routine' ? <><b className="font-semibold text-slate-900">{DISCHARGE_TYPE[h.type]}</b>. </> : null}{h?.fit_at ? <><span>{h.type === DIED ? 'Written down' : 'Fit since'}</span> <span data-keep-words>{dayMonth(h.fit_at)}, {clock(h.fit_at)}{h.by ? `, ${plain(h.by)}` : ''}</span></> : null}</p>
+      <p className="text-grid text-slate-600">{h?.type && h.type !== 'routine' ? <><b className="font-semibold text-slate-900">{DISCHARGE_TYPE[h.type]}</b>. </> : null}{h?.fit_at ? <><span>{h.type === DIED ? 'Written down' : fitWord(h.type)}</span> <span data-keep-words>{dayMonth(h.fit_at)}, {clock(h.fit_at)}{h.by ? `, ${plain(h.by)}` : ''}</span></> : null}</p>
       {steps.every((x) => x.status !== 'pending') && !over && h && r.can.home ? <Act action={patientLeft} fields={{ case_id: h.id }} onDone={onDone} className="rounded-md border border-brand bg-teal-50 p-3"><p className="mb-2 text-head font-semibold text-teal-900">Everything is done.</p><Go wide={false}>{h.type === DIED ? 'The family has left' : 'Patient has left'}</Go></Act> : null}
       <ul className="gap-x-10 text-grid lg:columns-2 [&>li]:break-inside-avoid">{steps.map(line)}</ul>
     </div>

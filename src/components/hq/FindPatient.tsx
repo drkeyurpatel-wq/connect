@@ -15,7 +15,7 @@ import { KIND } from '@/lib/work';
 import { AlsoOpen } from './AlsoOpen';
 import { useFind } from './Finder';
 import { HereBar } from './Here';
-import { btn, Chip, cx, Face, Panel, PanelHead } from './ui';
+import { btn, Chip, cx, Face, Of, Panel, PanelHead } from './ui';
 
 type May = { add: boolean; checkIn: boolean; book: boolean; enquiry: boolean; admit: boolean; /** A doctor finds only his own patients. */ own: boolean };
 const LANG: Record<string, string> = { gu: 'Gujarati', hi: 'Hindi', en: 'English' };
@@ -50,7 +50,7 @@ export function FindPatient({ first, start, centre, may }: { first: Look; start:
           </div>
           {none ? <Nobody typed={typed} may={may} /> : rows.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">Type a name or a number to begin</p> : (
             <>
-              <p className="border-b border-line bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">{blank ? <span>Opened lately</span> : shown.total > rows.length ? <><span data-keep-words>{rows.length}</span> <span>of</span> <span data-keep-words>{shown.total.toLocaleString('en-IN')}</span> <span>patients. Add the age, the town or the last 4 digits.</span></> : <><span data-keep-words>{rows.length}</span> <span>{rows.length === 1 ? 'patient' : 'patients'}</span></>}</p>
+              <p className="border-b border-line bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">{blank ? <span>Opened lately</span> : shown.total > rows.length ? <><Of a={rows.length} b={shown.total.toLocaleString('en-IN')} /> <span>patients. Add the age, the town or the last 4 digits.</span></> : <><span data-keep-words>{rows.length}</span> <span>{rows.length === 1 ? 'patient' : 'patients'}</span></>}</p>
               <div className="relative overflow-x-auto xl:max-h-[calc(100dvh-15.5rem)] xl:overflow-y-auto"><table className={cx('w-full text-grid lg:table-fixed', busy && 'opacity-60')}><colgroup className="max-lg:hidden"><col className="w-[25%]" /><col className="w-[13%]" /><col className="w-[12%]" /><col /><col className="w-[19%]" /></colgroup>
                 <thead className="sticky top-0 z-10 bg-white max-lg:sr-only"><tr className="border-b border-line text-left text-xs text-slate-600"><th scope="col" className="px-3 py-1.5 font-medium">Patient</th><th scope="col" className="px-2 py-1.5 font-medium">Mobile</th><th scope="col" className="px-2 py-1.5 font-medium">Town</th><th scope="col" className="px-2 py-1.5 font-medium">Where the patient is now</th><th scope="col" className="px-2 py-1.5 font-medium">With</th></tr></thead>
                 <tbody ref={list}>{rows.map((o, i) => <Row key={o.person_id} o={o} on={at?.person_id === o.person_id} onMark={() => setMark(i)} />)}</tbody></table></div>

@@ -54,7 +54,7 @@ export function TheatreBoard({ first, centre, open: openAt }: { first: TheatreDa
         <p className="text-grid text-slate-600"><span data-keep-words>{d.numbers.total}</span> <span>operations</span>, <span data-keep-words>{d.numbers.done}</span> <span>done</span>, <span data-keep-words>{d.numbers.running}</span> <span>under way</span>{d.numbers.late ? <>, <span className="font-medium text-red-700"><span data-keep-words>{d.numbers.late}</span> <span>late</span></span></> : null}{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
         <div className="ml-auto flex flex-wrap gap-2"><Link href="/ot?list=1" className={btn('quiet')}>As a list</Link>{d.can ? <Link href="/ot/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Book an operation</span></Link> : null}</div></div>
       <DayStrip days={d.days} day={d.day} onGo={go} />
-      <div className={cx('mt-3 grid items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>
         <Panel>
           <Legend items={[['Booked', 'border-slate-300 bg-white'], ['Sent for', 'border-teal-600 bg-teal-50'], ['In theatre', 'border-teal-800 bg-brand'], ['Something is missing', 'border-amber-500 bg-amber-50'], ['Late', 'border-red-600 bg-red-50'], ['Over its time', 'border-red-800 bg-red-600'], ['Done', 'border-slate-300 bg-slate-100']]} />
           {d.rooms.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No theatre is set up here yet. An admin adds them in Settings.</p>
