@@ -20,9 +20,15 @@ const task = (code: string, subject: string) => `t := crm_private.new_task('${co
 const CHAIR = `insert into crm.daycare_chair (centre_id, code, name) values ('${SHILAJ}', 'TT1', 'Test chair') returning id into c; insert into crm.daycare_session (centre_id, chair_id, person_id, series_id, purpose, starts_at, ends_at) values ('${SHILAJ}', c, p, gen_random_uuid(), 'infusion', now() + interval '20 hours', now() + interval '22 hours') returning id into x;`;
 const CHECK = `insert into crm.health_check (centre_id, person_id, plan_id, plan_name, price_paise, booked_for) select '${SHILAJ}', p, id, name, price_paise, crm_private.today_ist() + 1 from crm.health_plan where deleted_at is null limit 1 returning id into x;`;
 const pick = (from: string) => `select z.id, z.person_id into x, p from (${from}) z limit 1;`;
-/** Kinds of call that a day of practice data may lack. */
+const LEAD = pick(`select id, person_id from crm.lead where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null and person_id is not null`);
+const CASE = pick(`select id, person_id from crm.admission_case where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null and planned_admission_on > crm_private.today_ist()`);
+/** Kinds of call that may be missing at this hour of the practice day: the test makes one of its own, so that it never depends on the day. */
 const MAKE: Record<string, string[]> = {
   MISSED_CALLBACK: [`x := p; ${task('MISSED_CALLBACK', 'person')}`, `${pick(`select id, person_id from crm.lead where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null`)} ${task('MISSED_CALLBACK', 'lead')}`],
+  LEAD_FIRST_CONTACT: [`${LEAD} ${task('LEAD_FIRST_CONTACT', 'lead')}`], LEAD_RETRY: [`${LEAD} ${task('LEAD_RETRY', 'lead')}`], LEAD_CALLBACK: [`${LEAD} ${task('LEAD_CALLBACK', 'lead')}`],
+  APPT_CONFIRM: [`${pick(`select id, person_id from crm.appointment where centre_id = '${SHILAJ}' and status = 'booked' and slot_start > now() and deleted_at is null`)} ${task('APPT_CONFIRM', 'appointment')}`],
+  NO_SHOW_CALLBACK: [`${pick(`select id, person_id from crm.appointment where centre_id = '${SHILAJ}' and status = 'no_show' and deleted_at is null`)} ${task('NO_SHOW_CALLBACK', 'appointment')}`],
+  PREOP_CALL: [`${CASE} ${task('PREOP_CALL', 'admission_case')}`], ADMIT_MISSED: [`${CASE} ${task('ADMIT_MISSED', 'admission_case')}`], CASE_FOLLOW_UP: [`${CASE} ${task('CASE_FOLLOW_UP', 'admission_case')}`],
   VISIT_BOOK: [`${pick(`select id, person_id from crm.followup_task where kind = 'visit' and status = 'due' and deleted_at is null and centre_id = '${SHILAJ}' and consultant_id is not null`)} ${task('VISIT_BOOK', 'followup')}`],
   SURGERY_REDATE: [`${pick(`select b.id, b.person_id from crm.ot_booking b join crm.admission_case a on a.id = b.admission_case_id where b.status = 'booked' and b.centre_id = '${SHILAJ}' and a.closed_at is null`)} ${task('SURGERY_REDATE', 'ot_booking')}`,
     `${pick(`select id, person_id from crm.admission_case where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null and planned_admission_on is not null`)} ${task('SURGERY_REDATE', 'admission_case')}`],

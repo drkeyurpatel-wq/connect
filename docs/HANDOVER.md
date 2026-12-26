@@ -1,6 +1,6 @@
 # Health1 Connect: handover for the next build session
 
-Written 26 Dec 2026, branch `claude/serene-newton-4pjmc3`, draft pull request `drkeyurpatel-wq/connect#8`. `main` holds the version before the revamp (merge of number 7).
+Written 26 Dec 2026. The revamp was merged into `main` on 27 Dec 2026 at the owner's word (`drkeyurpatel-wq/connect#8`): `main`, the live site and the live database belong together. The version before it is the merge of number 7 (`c669a94`).
 
 Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the specification. Then `docs/STATUS.md` (what works, what waits), `docs/superpowers/specs/2026-12-25-enterprise-platform-design.md` (the design) and the last part of `docs/DECISIONS.md` (the rules behind the screens).
 
@@ -46,8 +46,8 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 ## 3. The live database
 
 - Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
-- Migrations up to **`0220`** are applied. Next number: **0221**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
-- **The deployed code on `main` uses the same database**, so every migration has to work with it too until the merge.
+- Migrations up to **`0220`** are applied. Next number: **0221**. Nothing calls `crm.journey_map` any more since the merge: take its execute right away with the next migration, when nobody wants to go back to the version before. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- **The deployed code on `main` uses the same database**, so every migration has to work with the code that is live, until the new code is.
 - **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
 - Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.
 - After a change: security advisor, and the same function read back and compared with the copy.
@@ -60,6 +60,7 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 - `tests/model.live.test.ts` runs only with a key for the language model. It has not been run with a real one yet.
 - Before every push: `npm run typecheck`, `npm run lint`, `node scripts/check-client-calls.mjs`, `TZ=UTC TEST_DB=… npx vitest run`, the three files in `supabase/tests`, `npm run build`. A migration is applied twice on a clean copy and must change nothing the second time.
 - After a change to anything an open screen asks again by itself: `scripts/many-at-once.mjs` (how: `docs/LOCAL_TEST_COPY.md`, "Everybody at once"). At pace 4 the answers have to stay under half a second.
+- **The deployed preview can be opened from the build machine**: Vercel's `get_access_to_vercel_url` gives a link that lets a browser in, then `scripts/open-every-page.mjs` signs in and opens every page of the menu. It uses the live database, so only look, with a demo login. Do it before every merge.
 - Then open every screen as every role on a production build, computers at 1440 and phones at 360 pixels, and do the saves of the changed pages in a browser.
 
 ## 5. Files nothing uses any more (deleting needs the owner's word)

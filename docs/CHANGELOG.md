@@ -144,7 +144,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 868 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks; all colleagues of six hospitals at work at the same moment. The version that was live before was opened against the changed database too, and works.
 
-Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
+Not tested: real WhatsApp sending, the language model with a real key. The deployed preview was opened with a real browser, signed in as the demo CMD on the live database: all 23 pages of the menu without a fault, half of them within 0.9 seconds, measured from another continent.
 
 ## 25 Dec 2026 — Simpler and faster: call centre and front desk first
 
