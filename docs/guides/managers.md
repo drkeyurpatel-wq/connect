@@ -45,6 +45,23 @@ Shows what the five agents prepared, what was approved in the last seven days an
 - Every Monday **My work** has one line when lists were downloaded in the week before. Tap **Open the list**, look through it, then **Looked through**.
 - You see your own hospital; the CMD and the app admin see all of them.
 
+## Your staff
+
+**Settings → Staff** lists everybody who signs in, with what is missing: no role yet, no PIN yet, a doctor who is not joined to the sign-in.
+
+1. **Add a person**: name, mobile number, role. For a doctor choose which doctor it is; without that the doctor sees no patients.
+2. **Make a PIN link**, then **Send on WhatsApp**. The person opens it on the own phone and chooses a PIN. The link works once, for 48 hours.
+3. Somebody forgot the PIN, lost the phone or is locked out: make a new link. The new PIN ends every open sign-in of that person within the hour.
+4. Somebody leaves: open the person, take the tick off **In use** and save. Open work goes back to the desk by itself.
+
+One person can have several roles, and changes between them in the menu at the top right. Accounts of people who also work at another hospital are changed by the app admin or the CMD.
+
+**Who looked at what → Signed in** shows from which kind of phone or computer somebody signed in, and marks the first time on a device. Ask the person when you do not know it.
+
+## A new hospital
+
+**Settings → Is the hospital ready?** shows what is still missing before the first patient, in the best order, and what is good to have. Two things are easily forgotten: OPD hours of each doctor (without them nobody can be booked) and somebody at every desk (work for an empty desk is seen by nobody).
+
 ## What to change in Settings
 
 Targets, warnings, risk points, AI rules and their texts, working hours of the desks, papers before an admission, steps of going home. Settings that count for all hospitals can be changed only by the CMD and the app admin.

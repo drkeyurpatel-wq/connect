@@ -1,4 +1,4 @@
-import { BrainCircuit, ChevronRight, MonitorPlay, Sun, Target, TrendingDown } from 'lucide-react';
+import { BrainCircuit, ChevronRight, ClipboardList, MonitorPlay, Sun, Target, TrendingDown } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
 import { Failed } from '@/components/line/Slip';
@@ -6,6 +6,7 @@ import { AGENTS } from '@/lib/ai';
 import { clock, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
+import { neededSteps, notReady, type Ready } from '@/lib/ready';
 import { createClient } from '@/lib/supabase/server';
 import { grouped, untilWhen, WATCH_AT, type Warning, type Watch } from '@/lib/watch';
 import { HospitalRow } from './HospitalRow';
@@ -33,8 +34,8 @@ const mins = (v: number) => (v < 90 ? `${v} min` : `${(v / 60).toFixed(1).replac
 const goalText = (g: Goal, v: number | null) => (v === null ? '–' : g.unit === 'minutes' ? mins(v) : g.unit === 'percent' ? `${v}%` : v.toLocaleString('en-IN'));
 
 /** Everything the network has open, what is late, who is about to be lost, and whether tomorrow has enough beds. One screen, every number opens its patients. */
-export async function Command({ centre, name, wall, money }: { centre: string | null; name: string; wall?: boolean; money: boolean }) {
-  const { data, error } = await createClient().schema('crm').rpc('command', { p_centre: centre }); const d = data as CommandData | null;
+export async function Command({ centre, name, wall, money, setup, ways }: { centre: string | null; name: string; wall?: boolean; money: boolean; /** May set up a hospital: is told what is still missing. */ setup?: boolean; /** How the first patients can come in. */ ways?: { href: string; label: string }[] }) {
+  const crm = createClient().schema('crm'); const [{ data, error }, state] = await Promise.all([crm.rpc('command', { p_centre: centre }), setup && !wall ? crm.rpc('hospital_ready', { p_centre: centre }) : Promise.resolve({ data: null })]); const d = data as CommandData | null; const states = (state.data ?? []) as Ready[]; const unready = states.filter(notReady); const first = states.length === 1 && unready.length === 0 && !states[0].patients ? states[0] : null;
   if (error || !d) return <Failed />;
   const goal = (code: string, usual: number) => d.today.find((g) => g.code === code)?.target ?? usual; const lim = { call: goal('FIRST_CALL', 10), opd: goal('OPD_WAIT', 25), beds: goal('BEDS_TAKEN', 90) / 100, lost: goal('LOST', 30), ot: goal('THEATRE_LATE', 2) }; const today = d.today.filter((g) => !LIMITS.has(g.code));
   const watch = grouped(d.watch); const now = Date.parse(d.at); const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
@@ -48,6 +49,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
         <h1 className="text-xl font-semibold tracking-tight">Command centre</h1><p className="text-grid text-slate-600" data-keep-words suppressHydrationWarning>{name}, {date}, {clock(now)}</p>
         {wall ? null : <div className="ml-auto flex items-center gap-2"><Link href="/cockpit/digest" className={btn()}><Sun className="h-4 w-4" aria-hidden /><span>Morning brief</span></Link><a href="/road?wall=1" target="_blank" rel="noreferrer" className={cx(btn(), 'hidden md:inline-flex')}><MonitorPlay className="h-4 w-4" aria-hidden /><span>Wall screen</span></a></div>}
       </div>
+      {unready.length > 0 ? <NotSetUp all={states} missing={unready} /> : first ? <NoPatientYet ways={ways ?? []} /> : null}
 
       <section className="mt-3 overflow-hidden rounded-lg bg-ink-900 px-4 pb-1 pt-3 text-white">
         <div className="flex flex-wrap items-baseline gap-x-7 gap-y-1">
@@ -115,6 +117,29 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
           <p className="border-t border-line px-3 py-1.5 text-tiny text-slate-500">The arrow compares with the same time on usual days.</p>
         </Panel>
       </div>
+    </div>
+  );
+}
+
+/** For those who set hospitals up: which of them cannot take a patient yet, and the way to what is missing. */
+function NotSetUp({ all, missing }: { all: Ready[]; missing: Ready[] }) {
+  const one = all.length === 1 ? all[0] : null; const s = one ? neededSteps(one) : [];
+  return (
+    <div role="note" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-grid text-amber-950">
+      <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{one ? <><b className="font-semibold">This hospital is not set up yet.</b> <span>{`${s.filter((x) => x.state === 'done').length} of ${s.length} steps are done.`}</span></> : <><b className="font-semibold">{missing.length === 1 ? 'One hospital is not set up yet:' : `${missing.length} hospitals are not set up yet:`}</b> <span data-keep-words>{missing.map((h) => place(h.name)).join(', ')}</span></>}</span>
+      <Link href={one ? `/settings/ready?hospital=${one.id}` : '/settings/ready?hospital=all'} className={cx(btn('plain'), 'max-lg:h-11')}>See what is missing</Link>
+    </div>
+  );
+}
+
+/** The first day of a hospital: everything is there, and nobody has been entered yet. */
+function NoPatientYet({ ways }: { ways: { href: string; label: string }[] }) {
+  return (
+    <div role="note" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-grid text-teal-950">
+      <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1"><b className="font-semibold">This hospital is ready and has no patient yet.</b> <span>The line fills by itself from the first enquiry or check-in.</span></span>
+      {ways.map((w) => <Link key={w.href} href={w.href} className={cx(btn('plain'), 'max-lg:h-11')}>{w.label}</Link>)}
     </div>
   );
 }

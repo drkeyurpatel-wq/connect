@@ -39,19 +39,27 @@ The owner's word: "Epic, eClinicalWorks, Athena level software with AI layers th
 - Questions in plain words in the search box.
 - A language model for long questions and for wording, off until a key is set. Names, numbers and dates never leave the server.
 
-**Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`)
+**Setting up a hospital, and its first day** (`0193`, `0195`, `0196`)
+- **Settings, "Is the hospital ready?"**: what a hospital still needs before its first patient (number patients call, doctors, their OPD hours, staff with a PIN, somebody at every desk that work is sent to, beds, theatres), what is good to have, and whether practice data is still in. The command centre of somebody who sets hospitals up says so as well.
+- **Settings, Staff**: a colleague is added on one page with role, second role and hospital, and a doctor is joined to the own sign-in there. Until now that took three lists, and joining a doctor was possible on no screen. The PIN link goes out in one tap on WhatsApp, in the language of the person.
+- **Each hospital has a number that patients call** and one for emergencies. They stand on every page a patient opens from a link, and in the call scripts.
+- Every screen was opened as every desk in a hospital without patients. Two faults came out: the command centre did not open for a hospital without beds or without an operation that day (`0193`), and the list of home care did not open since `0191`. A new test asks the database for every query in the code, so that such a screen cannot go out again.
+- A desk whose list is empty sees what it can begin with; every empty list says how a patient comes onto it.
+
+**Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.
 - A link is offered only to whoever may open the page. `tests/page-doors.test.ts` compares the door of every page with that list.
 - A button says why when the database refuses it; a step that cannot be taken back asks once.
 - An independent security review of everything new (`0191`): nine findings, all closed, six of them older than this version. **Settings, "Who looked at what"** (`0192`): every record opened, changed or downloaded, by person, patient and day; every Monday the unit head gets one line when lists were downloaded.
 - A death recorded by mistake can be corrected, and what it had cancelled comes back as work for each desk.
+- Every sign-in is written down with its address and device, and marked when it is the first one on that device (`0194`). A new PIN ends every open sign-in of that person.
 
 **Faults found on the way that were also in the version before**: joining two patient records failed for everybody; adding a patient by hand was refused for every desk; a critical report stayed open after the doctor had seen it and hid a second one; the page of the call centre's agents was empty for its head; ticks and rounds kept on a phone were only sent from the page they were made on; the OPD list did not open at network size; a referring doctor's page never found the link it had; the bed forecast of a doctor counted only the doctor's own patients as in bed; reports and cockpit counted "went home" in two ways; a unit head could take over the sign-in of somebody else; the gate could read the history of a patient; the family was told "fit to go home" when a patient left against advice.
 
 **Languages**: about 5,700 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; 570 automatic tests; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 624 automatic tests; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 

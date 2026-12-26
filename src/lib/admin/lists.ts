@@ -2,7 +2,7 @@
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
 /** time, date and datetime are typed and shown in India time. */
-export type FieldType = 'text' | 'code' | 'mobile' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
+export type FieldType = 'text' | 'code' | 'mobile' | 'phone' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
 
 export type Field = {
   name: string;
@@ -59,11 +59,12 @@ export const LISTS: ListDef[] = [
   {
     key: 'centres', title: 'Centres', group: 'Hospital and beds', table: 'centre', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Hospitals and wellness clinics.',
-    columns: ['name', 'code', 'city', 'name_gu', 'name_hi', 'active'],
+    columns: ['name', 'code', 'city', 'phone', 'name_gu', 'name_hi', 'active'],
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true },
       { name: 'code', label: 'Short code', type: 'code', required: true, help: 'Capital letters, for example SHILAJ.' },
       { name: 'city', label: 'City', type: 'text', required: true },
+      { name: 'phone', label: 'Number patients call', type: 'phone', help: 'With the area code, for example 079 6190 0000. It stands on every page a patient opens from a link, and in the call scripts.' }, { name: 'emergency_phone', label: 'Number for emergencies', type: 'phone', help: 'Only when it is a different number.' },
       { name: 'name_gu', label: 'Place in Gujarati', type: 'text', help: 'For patients: શીલજ. The pages write Health1 in front.' }, { name: 'name_hi', label: 'Place in Hindi', type: 'text', help: 'For patients: शीलज.' },
       { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'hospital', label: 'Hospital' }, { value: 'wellness_clinic', label: 'Wellness clinic' }] },
       order, active,
@@ -113,7 +114,7 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'staff', title: 'Staff', group: 'Doctors and staff', table: 'staff', permission: 'staff.manage', orderBy: 'full_name',
-    intro: 'Everyone who signs in. After adding a person, give them a role, then send them a PIN link.',
+    intro: 'Everyone who signs in: the role, the doctor and the PIN link of a person on one page.',
     columns: ['full_name', 'centre_id', 'mobile', 'active'],
     fields: [
       { name: 'full_name', label: 'Full name', type: 'text', required: true },
@@ -154,6 +155,7 @@ export const LISTS: ListDef[] = [
       { name: 'full_name', label: 'Full name', type: 'text', required: true },
       { name: 'speciality_id', label: 'Speciality', type: 'lookup', required: true, lookup: { table: 'speciality', label: 'name' } },
       { ...centre(), label: 'Main centre' },
+      { name: 'staff_id', label: 'Signs in as', type: 'lookup', lookup: { table: 'staff', label: 'full_name' }, emptyLabel: 'Nobody yet', help: 'The person on the staff list who is this doctor. Without it the doctor signs in to an empty day.' },
       { name: 'registration_no', label: 'Medical council registration number', type: 'text' },
       { name: 'is_visiting', label: 'Visiting consultant', type: 'boolean' },
       order, active,

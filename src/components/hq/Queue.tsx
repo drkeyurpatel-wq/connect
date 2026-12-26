@@ -6,7 +6,10 @@ import { clock, dayMonth, daysFrom, dayWord, dueOf, plannedDay, span } from '@/l
 import { formatRupeesShort } from '@/lib/format';
 import { firstSort, HINT, NO_FILTER, PAYER, place, placeOnLine, plain, sexAge, SORT_OF, stageLabel, stopOf, STOPS, writeParams, type ColKey, type Facet, type ListKey, type QueueData, type QueueParams, type QueueRow } from '@/lib/line';
 import { poll } from '@/lib/presence';
+import type { Start } from '@/lib/start';
 import { giveTasks, staffFor } from '@/app/(staff)/queue-actions';
+import Link from '@/components/shared/Link';
+import { ICONS } from '@/components/staff/icons';
 import { DueHere } from './Coming';
 import { Grid, Two, WorkTitle, type Col } from './Grid';
 import { HereChip, HereWord } from './Here';
@@ -59,16 +62,27 @@ function columns(keys: ColKey[], list: ListKey, network: boolean, whenLabel: str
   return keys.map((k) => all[k]);
 }
 
+/** On a quiet day, and on the first day of a hospital, the list is empty: what the desk can begin with. */
+function Starts({ of }: { of: Start[] }) {
+  return (
+    <>
+      <p className="mt-1 text-grid text-slate-600">New work comes here by itself. You can start with:</p>
+      <ul className="mx-auto mt-4 grid max-w-3xl grid-cols-1 gap-2 text-left sm:flex sm:flex-wrap sm:justify-center">{of.map((s) => { const Icon = ICONS[s.icon] ?? ICONS.work; return (
+        <li key={s.key} className="sm:w-60"><Link href={s.href} className="flex h-full items-start gap-3 rounded-lg border border-line px-3 py-3 hover:border-brand hover:bg-teal-50"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden /><span className="min-w-0"><span className="block text-grid font-semibold text-slate-900">{s.label}</span><span className="mt-0.5 block text-xs text-slate-600">{s.help}</span></span></Link></li>); })}</ul>
+    </>
+  );
+}
+
 export type QueueProps = {
   list: ListKey; title: string; none: string; centre: string | null; network: boolean; role: string | null; /** The desk a manager is looking at, kept in the address. */ desk?: string | null; first: QueueData; params: QueueParams; open: string | null;
-  can: { give: boolean; download: boolean; money: boolean }; actions?: React.ReactNode; above?: React.ReactNode;
+  can: { give: boolean; download: boolean; money: boolean }; actions?: React.ReactNode; above?: React.ReactNode; /** What the desk can begin with when nothing is waiting. */ start?: Start[];
 };
 
 /**
  * The work queue every department uses. The database sorts, filters and pages; the screen keeps the list, the chosen patient and the
  * call side by side, so nobody has to leave the list to do the next step.
  */
-export function Queue({ list, title, none, centre, network, role, desk, first, params, open: openAt, can, actions, above }: QueueProps) {
+export function Queue({ list, title, none, centre, network, role, desk, first, params, open: openAt, can, actions, above, start }: QueueProps) {
   const [data, setData] = useState(first); const [p, setP] = useState(params); const [open, setOpen] = useState<string | null>(openAt); const [picked, setPicked] = useState(new Set<string>());
   const [busy, setBusy] = useState(false); const [problem, setProblem] = useState<string | null>(null); const [text, setText] = useState(params.q); const [run, setRun] = useState(false); const [rev, setRev] = useState(0); const [given, setGiven] = useState<{ n: number; who: string } | null>(null);
   const facets = useRef(first.facets); const asked = useRef(0); const now = useRef({ p, open }); now.current = { p, open }; const who = useRef<string | null>(null);
@@ -171,12 +185,12 @@ export function Queue({ list, title, none, centre, network, role, desk, first, p
           {problem ? <p role="alert" className="border-b border-line bg-red-50 px-3 py-2 text-grid text-red-800">{problem}</p> : null}
           {given && picked.size === 0 ? <p role="status" className="flex items-center gap-1.5 border-b border-line bg-teal-50 px-3 py-1.5 text-grid text-teal-900"><b className="font-semibold" data-keep-words>{given.n}</b> <span>{given.n === 1 ? 'patient given to' : 'patients given to'}</span> <span data-keep-words>{given.who}</span><button type="button" onClick={() => setGiven(null)} aria-label="Close" className="ml-auto grid h-7 w-7 place-items-center rounded hover:bg-teal-100"><X className="h-3.5 w-3.5" aria-hidden /></button></p> : null}
           {picked.size > 0 ? <Bulk rows={data.rows.filter((r) => picked.has(r.id))} onDone={(n, who) => { setPicked(new Set()); setGiven({ n, who }); window.dispatchEvent(new Event('h1:changed')); void load(p, true); }} onClear={() => setPicked(new Set())} /> : null}
-          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : data.here?.length ? 'Nothing else is waiting for you.' : none}</p>{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : (
+          {data.rows.length === 0 ? <div className="px-4 py-12 text-center"><p className="text-head font-semibold">{filters || p.view ? 'Nobody fits these filters.' : data.here?.length ? 'Nothing else is waiting for you.' : none}</p>{!filters && !p.view && stop ? <p className="mt-1 text-grid text-slate-600">{stop.from}</p> : null}{filters || p.view ? <button type="button" onClick={() => { setText(''); change({ ...NO_FILTER }); }} className={cx(btn(), 'mt-3')}>Show everyone</button> : (
             /* An empty list of one's own is a chance to help the desk, not the end of the road. */
             list === 'mine' && (viewN('desk') > 0 || viewN('later') > 0) ? <div className="mt-3 flex flex-wrap justify-center gap-2">
               {viewN('desk') > 0 ? <button type="button" onClick={() => change({ view: 'desk' })} className={btn('main', 'md')}><span>Help the desk</span> <span data-keep-words>({viewN('desk')})</span></button> : null}
               {viewN('later') > 0 ? <button type="button" onClick={() => change({ view: 'later' })} className={btn('plain', 'md')}><span>See what comes later</span> <span data-keep-words>({viewN('later')})</span></button> : null}
-            </div> : null)}</div> : (
+            </div> : start?.length ? <Starts of={start} /> : null)}</div> : (
             <div className={cx('transition-opacity', busy && 'opacity-60')}>
               <div className="hidden md:block"><Grid cols={open ? cols.filter((c) => (list === 'arrivals' ? c.key !== 'payer' : cross || cols.length < 7 || c.key !== 'where')) : cols} rows={data.rows} open={current?.id ?? null} onOpen={(id) => show(id === current?.id ? null : id)} picked={can.give ? picked : undefined} onPick={(ids, on) => setPicked((x) => { const n = new Set(x); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n; })} sort={sortCol ? { key: sortCol, up: sort ? sort.up : s0.up } : undefined} onSort={(k) => { const o = SORT_OF[k as ColKey]; if (o) change({ sort: o.key, up: sort?.key === o.key ? !sort.up : o.up }); }} late={(r) => r.late} /></div>
               <ul className="divide-y divide-line md:hidden">{data.rows.map((r, i) => <Card key={`${r.id}.${r.task ?? i}`} r={r} now={time} work={cross} network={network} on={current?.id === r.id} onOpen={() => show(r.id)} />)}</ul>

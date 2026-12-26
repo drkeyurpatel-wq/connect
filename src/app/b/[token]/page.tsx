@@ -16,7 +16,7 @@ export default async function BedsidePage({ params }: { params: { token: string 
   const b = data as Bedside | null;
   const w = patientWords(b?.language);
   return (
-    <PublicFrame lang={b?.language ?? 'en'}>
+    <PublicFrame lang={b?.language ?? 'en'} centre={b?.centre}>
       {!b ? <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-lg text-amber-900">{w.gone}</p>
         : b.ended ? <p className="mt-6 card p-4 text-lg">{w.ended}</p> : (
           <>

@@ -34,7 +34,7 @@ export default async function OutcomeQuestionsPage({ params }: { params: { token
   const lang = (p?.language as keyof typeof W) in W ? (p!.language as keyof typeof W) : 'en';
   const w = W[lang];
   return (
-    <PublicFrame lang={lang}>
+    <PublicFrame lang={lang} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : p.answered ? <p className="mt-6 card p-4 text-lg">{w.done}</p> : (
         <>
           <h1 className="page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>

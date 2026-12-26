@@ -27,7 +27,7 @@ const NEEDS: Record<string, Need[]> = {
   '/camps': ['camp.screen', 'marketing.view'], '/launches': ['marketing.view', 'cockpit.view', 'network.view'], '/launches/new': ['marketing.manage', 'cockpit.view'],
   '/events/new': RUN_EVENT, '/events/*/edit': RUN_EVENT, '/events/*/scan': RUN_EVENT, '/events/*/row': RUN_EVENT, '/events/*/delegates/new': RUN_EVENT, '/events/*/badges': RUN_EVENT,
   '/cockpit': ['cockpit.view'], '/cockpit/list': [ANYONE], '/cockpit/consultants': ['cockpit.view'], '/cockpit/consultants/*': [ANYONE], '/huddle': ['cockpit.view'], '/reports': ['cockpit.view'], '/board': ['journey.manage'],
-  '/settings': ['masters.manage', 'staff.manage', 'journey.manage', 'call.scorecard'], '/settings/*': ['masters.manage'], '/settings/audit': ['audit.view'], '/settings/scorecard': ['call.scorecard'],
+  '/settings': ['masters.manage', 'staff.manage', 'journey.manage', 'call.scorecard'], '/settings/*': ['masters.manage'], '/settings/audit': ['audit.view'], '/settings/scorecard': ['call.scorecard'], '/settings/ready': ['masters.manage', 'staff.manage'],
   // The lists in Settings that ask for another right than the rest. A test compares them with the lists themselves.
   ...Object.fromEntries(['staff', 'staff-roles'].map((k) => [`/settings/${k}`, ['staff.manage']])),
   ...Object.fromEntries(['target-times', 'escalation-levels', 'task-types', 'journeys', 'stages', 'stage-rules', 'automation-rules', 'checklists', 'checklist-items'].map((k) => [`/settings/${k}`, ['journey.manage']])),

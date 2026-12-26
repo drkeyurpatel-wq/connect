@@ -23,7 +23,7 @@ export default async function VisitorPassPage({ params }: { params: { token: str
   if (!p) return <PublicFrame><p className="mt-6 card p-4 text-base">{w.unknown}</p></PublicFrame>;
   const qr = await QRCode.toString(`${siteOrigin()}/g/${token}`, { type: 'svg', margin: 1, width: 220, errorCorrectionLevel: 'M' });
   return (
-    <PublicFrame lang={lang}>
+    <PublicFrame lang={lang} centre={p.centre}>
       <section className="card mt-4 p-5 text-center">
         <p className="text-sm text-slate-600">{p.centre}</p>
         <h1 className="mt-1 text-2xl font-semibold">{p.kind === 'attendant' ? w.attendant : w.visitor}</h1>

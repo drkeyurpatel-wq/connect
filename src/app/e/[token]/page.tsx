@@ -18,7 +18,7 @@ export default async function EducationPage({ params }: { params: { token: strin
   const p = data as P | null;
   const w = W[p && p.language in W ? p.language : 'en'];
   return (
-    <PublicFrame lang={p?.language ?? 'en'}>
+    <PublicFrame lang={p?.language ?? 'en'} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : (
         <>
           <h1 className="page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>

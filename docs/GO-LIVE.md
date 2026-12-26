@@ -14,14 +14,16 @@ Written 26 Dec 2026. What has to happen before staff use Health1 Connect for rea
 - The demo PIN stands in old saved versions of the project: switch the demo logins off even if the demo data is kept for training.
 
 ## 3. Set up the hospital (unit head or app admin, in this order)
+**Settings → Is the hospital ready?** shows at any time what is still missing, in the best order, with the way to each piece.
+
 **The short way**: fill in `docs/setup/Health1-Connect-setup-sheet.xlsx` (hospitals, wards and beds, theatres, doctors, OPD timings, staff, prices) and have it loaded in one go. By hand it goes like this:
 
 1. **Places**: wards, beds, theatres, day-care chairs.
 2. **Doctors**: speciality, OPD days and times, length of a visit. Without OPD times nobody can be booked.
-3. **Staff**: Settings → Staff, one person at a time (name, mobile, role), then **Send PIN link**. They open the link on their own phone and choose a 6-digit PIN.
+3. **Staff**: Settings → Staff → **Add a person** (name, mobile, role; for a doctor also which doctor it is), then **Make a PIN link** and **Send on WhatsApp**. They open the link on their own phone and choose a 6-digit PIN. Every desk needs somebody: work for a desk where nobody sits is seen by nobody. One person can have several roles.
 4. **Working hours of the desks** and **time limits**.
 5. **Prices**: packages, health checks, loyalty tiers (all starting values today).
-6. **The number patients should call** and the Google review link of the hospital.
+6. **The number patients should call** and the one for emergencies (Settings → Centres), and the Google review link of the hospital.
 7. **Visiting hours**, papers before an admission, steps of going home.
 
 ## 4. Have it checked

@@ -22,7 +22,7 @@ export default async function PatientDocumentsPage({ params }: { params: { token
   const page = data as Page | null;
   const w = WORDS[(page?.language as keyof typeof WORDS) ?? 'en'] ?? WORDS.en;
   return (
-    <PublicFrame lang={page?.language ?? 'en'}>
+    <PublicFrame lang={page?.language ?? 'en'} centre={page?.centre}>
       {!page ? (
         <p className="mt-6 card p-4 text-lg">{WORDS.en.gone}</p>
       ) : (

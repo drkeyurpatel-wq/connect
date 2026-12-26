@@ -99,6 +99,13 @@ What came after the second review: migrations `0142` to `0189`, the pages of sin
 - **The word list that proposes a speciality** never stores a patient's words. It is changed by whoever may change settings for all hospitals.
 - **An upload** is read on the computer first. A recording or document goes into a private store under an address the database gives out; it is opened through a link that lasts two minutes, and every opening is written down.
 
+## Sign-ins (26 December 2026, `0194`)
+
+- **Where somebody signed in was not written down.** The log had columns for it that stayed empty. Now the app passes on the address and the browser, and gives each computer or phone a random number in a cookie of its own, so that "first time on this device" can be shown. The address the app names can be made up by whoever calls the database directly; the address that really asked is kept beside it, and a sign-in that did not come from the app's page is marked.
+- **A changed PIN left the old sign-ins open.** A new PIN now ends them: the server gives no fresh key any more, and a key that was already given runs out within the hour.
+- **A PIN link and a new PIN are in the log**, with whose account it was. Address and device are shown only to those who may change that account.
+- **Not done, for the owner to decide**: a PIN that works only on devices somebody has approved, or a second step for people who see all hospitals.
+
 # Third review, 26 December 2026: everything since the second
 
 A reviewer who had not worked on the app read the database functions of migrations 0142 to 0189, every API route, every server action, the public pages, uploads and links, and tried what was found on the test copy: 183 writing functions asked as a unit head, a CMD and the front desk of another hospital, and as a doctor about a colleague's patient. Eight findings; a ninth turned up while the first was being fixed. All are closed in `0191_only_what_your_desk_may.sql`; findings 1, 2, 3, 5, 7 and 9 were older than the new screens, so the change protects the site that is live today as well.

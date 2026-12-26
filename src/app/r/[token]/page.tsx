@@ -28,7 +28,7 @@ export default async function ReferrerLinkPage({ params }: { params: { token: st
   const { data } = ok ? await createAnonClient().schema('crm').rpc('api_referrer_page', { p_token: params.token }) : { data: null };
   const page = data as Page | null;
   return (
-    <PublicFrame>
+    <PublicFrame centre={page?.centre}>
       {!page ? (
         <p className="mt-6 card p-4 text-lg">This link is no longer in use. Please call the hospital, or ask our team for a new link.</p>
       ) : (

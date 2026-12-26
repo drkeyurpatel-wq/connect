@@ -22,7 +22,7 @@ export default async function FamilyPage({ params }: { params: { token: string }
   const lang = p && p.language in W ? p.language : 'en';
   const w = W[lang];
   return (
-    <PublicFrame lang={lang}>
+    <PublicFrame lang={lang} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : (
         <>
           <h1 className="page-title">{w.title} {p.name}</h1>

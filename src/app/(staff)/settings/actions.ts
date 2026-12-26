@@ -29,6 +29,8 @@ function read(field: Field, raw: string): { value: unknown } | { error: string }
       const m = normaliseMobile(v);
       return m ? { value: m } : { error: 'That mobile number does not look right. Enter all 10 digits.' };
     }
+    case 'phone':
+      return /^\+?[0-9][0-9 -]{2,17}$/.test(v) ? { value: v.replace(/\s+/g, ' ') } : { error: `${field.label}: only digits, with a space or a line between them.` };
     case 'number': {
       const n = Number(v);
       if (field.decimals ? !Number.isInteger(Math.round(n * 1e6) / 1e4) : !Number.isInteger(n)) return { error: field.decimals ? `${field.label}: a number with at most two decimals.` : `${field.label} must be a whole number.` };

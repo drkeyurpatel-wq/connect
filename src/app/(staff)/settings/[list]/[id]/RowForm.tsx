@@ -7,6 +7,7 @@ import { Problem } from '@/components/line/pick';
 import { ShowOnce } from '@/components/line/ShowOnce';
 import Link from '@/components/shared/Link';
 import { isShortCode, type Field } from '@/lib/admin/lists';
+import { pinMessage } from '@/lib/staff-admin';
 import { makePinLink, saveRow, type PinLinkState, type SaveState } from '../../actions';
 
 type Choices = Record<string, { value: string; label: string }[]>;
@@ -30,7 +31,7 @@ function Box({ f, value, choices }: { f: Field; value: string; choices: { value:
         </select>
       ) : f.type === 'longtext' ? <textarea name={f.name} defaultValue={value} required={f.required} rows={value.length > 400 ? 14 : 5} maxLength={2000} className={cx(field, '!h-auto py-2 leading-relaxed')} /> : (
         <input name={f.name} defaultValue={value} required={f.required} autoComplete="off" min={f.min} max={f.max} step={f.decimals ? 'any' : undefined} className={field}
-          type={f.type === 'number' ? 'number' : f.type === 'mobile' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
+          type={f.type === 'number' ? 'number' : f.type === 'mobile' || f.type === 'phone' ? 'tel' : f.type === 'time' ? 'time' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
           inputMode={f.decimals ? 'decimal' : f.type === 'number' || f.type === 'mobile' ? 'numeric' : undefined} />
       )}
       {f.help ? <span className="mt-1 block text-xs text-slate-600">{f.help}</span> : null}
@@ -39,7 +40,7 @@ function Box({ f, value, choices }: { f: Field; value: string; choices: { value:
 }
 
 /** One row of a settings list. The short code is made from the name, and the order in lists is out of the way. */
-export function RowForm({ listKey, id, fields, options, initial, locked = false }: { listKey: string; id: string | null; fields: Field[]; options: Choices; initial: Record<string, string>; /** Only to read. */ locked?: boolean }) {
+export function RowForm({ listKey, id, fields, options, initial, locked = false, className = 'mt-3' }: { listKey: string; id: string | null; fields: Field[]; options: Choices; initial: Record<string, string>; /** Only to read. */ locked?: boolean; className?: string }) {
   const [state, action] = useFormState<SaveState, FormData>(saveRow, {});
   const v = state.values ?? initial;
   const code = fields.find(isShortCode); const hasCode = Boolean(id && code && initial[code.name]);
@@ -47,7 +48,7 @@ export function RowForm({ listKey, id, fields, options, initial, locked = false 
   const more = fields.filter((f) => f.name === 'display_order' || (isShortCode(f) && !hasCode) || (!id && f.name === 'active'));
   const box = (f: Field) => <Box key={f.name} f={isShortCode(f) ? { ...f, required: false, help: 'Leave empty: it is made from the name.' } : f} value={v[f.name] ?? ''} choices={f.type === 'select' ? f.options ?? [] : f.type === 'lookup' ? options[f.name] ?? [] : null} />;
   return (
-    <Panel className="mt-3">
+    <Panel className={className}>
       <form action={action} key={JSON.stringify(v)}>
         <input type="hidden" hidden name="_list" value={listKey} /><input type="hidden" hidden name="_id" value={id ?? ''} />{hasCode ? <input type="hidden" hidden name="_has_code" value="yes" /> : null}
         <fieldset disabled={locked} className="p-3 md:p-4">
@@ -67,14 +68,14 @@ export function RowForm({ listKey, id, fields, options, initial, locked = false 
 }
 
 /** Shown on a staff member's page: makes the one-time link they use to set their PIN. */
-export function PinLinkForm({ staffId }: { staffId: string }) {
+export function PinLinkForm({ staffId, name, mobile, language, until, since }: { staffId: string; name: string; mobile: string | null; language: string; /** A link that was made and not used yet works until then. */ until: string | null; since: string | null }) {
   const [state, action] = useFormState<PinLinkState, FormData>(makePinLink, {});
   return (
-    <Panel className="mt-3">
-      <PanelHead title="PIN link" />
-      <div className="p-3 md:p-4"><p className="text-grid text-slate-700">Make a link and send it to this person on WhatsApp. They open it and choose their own PIN. It works once, for 48 hours. A new link cancels the old one.</p>
+    <Panel>
+      <PanelHead title="PIN link" note={since ? <><span>Has a PIN since</span> <span data-keep-words>{since}</span></> : 'No PIN yet'} />
+      <div className="p-3 md:p-4"><p className="text-grid text-slate-700">Make a link and send it to this person on WhatsApp. They open it and choose their own PIN. It works once, for 48 hours. A new link cancels the old one, and a new PIN ends every open sign-in of this person.</p>{until && !state.link ? <p className="mt-1.5 text-grid font-medium text-amber-800"><span>A link was made and not used yet. It works until</span> <span data-keep-words>{until}</span>.</p> : null}
         <form action={action} className="mt-3 space-y-3"><input type="hidden" hidden name="staff_id" value={staffId} /><Problem error={state.error} /><Go kind="plain" wide={false}>Make a PIN link</Go></form>
-        {state.link ? <div className="mt-3"><ShowOnce url={state.link}>Copy this link now. It is not shown again.</ShowOnce></div> : null}</div>
+        {state.link ? <div className="mt-3"><ShowOnce url={state.link} send={{ phone: mobile, text: pinMessage(language, name, state.link) }}>Send this link now. It is not shown again.</ShowOnce></div> : null}</div>
     </Panel>
   );
 }

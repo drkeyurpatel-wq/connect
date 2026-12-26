@@ -11,7 +11,7 @@ export type CardTest = { id: string; name: string; place: string | null; planned
 export type Card = {
   task: { id: string; code: string; type_name: string; title: string; detail: string | null; status: string; due_at: string | null; attempts: number | null; note: string | null; subject_type: string | null; subject_id: string | null; centre_id: string; done_by: string | null };
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; language: string | null; ticket: string | null } | null;
-  phones: string[]; phone_masked: string | null; script: { title: string; body: string; /** Who is calling, and from which hospital. */ me?: string | null; hospital?: string | null } | null; reasons: Reason[];
+  phones: string[]; phone_masked: string | null; script: { title: string; body: string; /** Who is calling, and from which hospital. */ me?: string | null; hospital?: string | null; /** The number that patients call. */ number?: string | null } | null; reasons: Reason[];
   last: { at: string; what: string | null; note: string | null; by: string | null }[];
   appointment?: { id: string; at: string; status: string; consultant_id: string; doctor: string | null; type: string | null };
   lead?: { id: string; concern: string | null; speciality: string | null; source: string | null; campaign: string | null; attempts: number; since: string; city: string | null; /** When the patient would like to come, as said on the public page. */ wants_on?: string | null; wants_part?: string | null };

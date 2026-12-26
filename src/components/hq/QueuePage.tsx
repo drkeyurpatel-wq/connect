@@ -3,6 +3,7 @@ import { Failed } from '@/components/line/Slip';
 import { getFilters } from '@/lib/filters';
 import { firstSort, readParams, stopOf, type ListKey, type QueueData } from '@/lib/line';
 import { requireStaff } from '@/lib/staff';
+import { startsFor } from '@/lib/start';
 import { createClient } from '@/lib/supabase/server';
 import Link from '@/components/shared/Link';
 import { Queue } from './Queue';
@@ -25,6 +26,6 @@ export async function QueuePage({ list, params, actions, above }: { list: ListKe
   if (error?.code === '42501') notFound();
   if (error || !data) return <Failed />;
   const stop = stopOf(list); const [title, none] = stop ? [stop.title, stop.none] : TITLES[list as 'mine' | 'late' | 'risk'];
-  return <Queue key={`${list}|${centre}|${role?.staff_role_id}|${code ?? ''}`} list={list} title={desk ? desk.name : title} none={desk ? 'Nothing is waiting at this desk.' : none} centre={centre} network={!centre} role={as} desk={desk ? code : null} first={data as QueueData} params={p} open={open && /^[a-z_]{2,20}:[0-9a-f-]{36}$/i.test(open) ? open : null}
+  return <Queue key={`${list}|${centre}|${role?.staff_role_id}|${code ?? ''}`} list={list} title={desk ? desk.name : title} none={desk ? 'Nothing is waiting at this desk.' : none} centre={centre} network={!centre} role={as} desk={desk ? code : null} first={data as QueueData} params={p} start={list === 'mine' && !desk ? startsFor(role?.role_code ?? null, has) : undefined} open={open && /^[a-z_]{2,20}:[0-9a-f-]{36}$/i.test(open) ? open : null}
     can={{ give: has('journey.manage') || has('lead.assign') || list === 'mine', download: has('export.bulk'), money: has('financial.view') }} actions={actions?.(has)} above={desk ? <p className="mt-1 text-grid text-slate-600"><span>You are looking at the work of this desk.</span> <Link href="/work" className="font-medium text-teal-800 underline underline-offset-2">Back to my own work</Link></p> : above} />;
 }

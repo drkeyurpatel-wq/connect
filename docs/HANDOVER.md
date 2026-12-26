@@ -35,7 +35,7 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 ## 3. The live database
 
 - Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
-- Migrations up to **`0192`** are applied. Next number: **0193**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- Migrations up to **`0196`** are applied. Next number: **0197**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
 - **The deployed code on `main` uses the same database**, so every migration has to work with it too until the merge.
 - **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
 - Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.

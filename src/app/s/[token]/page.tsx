@@ -15,7 +15,7 @@ export default async function SurveyPage({ params }: { params: { token: string }
   const s = data as Survey | null;
   const w = patientWords(s?.language);
   return (
-    <PublicFrame lang={s?.language ?? 'en'}>
+    <PublicFrame lang={s?.language ?? 'en'} centre={s?.centre}>
       {!s ? <p className="mt-6 card p-4 text-lg">{w.surveyGone}</p>
         : s.answered ? <p className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-lg text-emerald-900">{w.surveyDone}</p> : (
           <>

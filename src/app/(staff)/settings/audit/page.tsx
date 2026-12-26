@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { Seg } from '@/components/hq/Seg';
 import { SubHead, Table } from '@/components/hq/Table';
-import { btn, cx, field, Panel } from '@/components/hq/ui';
+import { btn, Chip, cx, field, Panel } from '@/components/hq/ui';
+import { deviceWords } from '@/lib/device';
 import { clock, dayMonth, todayHere } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
 import { getActiveRole, requireStaff } from '@/lib/staff';
@@ -11,6 +12,20 @@ import { addressOf, textOf } from '@/lib/paged';
 import { changeWord, LOOKED, type LogPage, type LogRow, VERB, whatWord } from '@/lib/who-looked';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const DAYS = [['1', 'One day'], ['7', '7 days'], ['30', '30 days']] as const; const BASE = '/settings/audit';
+
+/** What is behind one line: whose account, what was changed, or from where somebody signed in. */
+function Details({ r }: { r: LogRow }) {
+  const where = [deviceWords(r.agent), r.from].filter(Boolean).join(', ');
+  return (
+    <span className="block max-w-full break-words text-xs text-slate-700">
+      {r.about ? <span data-keep-words className="font-medium">{r.about}{r.changes?.length || where ? ': ' : ''}</span> : null}
+      {r.changes?.length ? <span data-keep-words>{r.changes.map(changeWord).join('; ')}</span> : null}
+      {where ? <span data-keep-words>{where}</span> : null}
+      {r.first ? <> <Chip tone="warn">First time on this device</Chip></> : null}
+      {r.past ? <> <Chip tone="warn">Not from the sign-in page of this version</Chip></> : null}
+    </span>
+  );
+}
 
 /** Who opened, changed or downloaded what, and who signed in. For those who hold the right to see the log. */
 export default async function WhoLookedPage({ searchParams }: { searchParams: Record<string, string | undefined> }) {
@@ -49,7 +64,7 @@ export default async function WhoLookedPage({ searchParams }: { searchParams: Re
           { key: 'what', label: 'Did what', w: 270, cell: (r) => (r.locked ? <span className="font-medium text-red-700">Locked out for {r.locked} minutes: wrong PIN</span> : <span><span className={cx('font-medium', r.action === 'export' && 'text-amber-800')}>{VERB[r.action]}</span>{r.action === 'sign_in' ? null : <> <span className="text-slate-700">{whatWord(r.what)}</span></>}</span>) },
           { key: 'person', label: 'Patient', w: 230, cell: (r) => (r.person ? <Link href={at({ patient: r.person.id })} className="hover:underline"><span data-keep-words><b className="font-semibold">{r.person.name}</b> <span className="whitespace-nowrap text-xs text-slate-500">{r.person.h1}</span></span></Link> : r.people ? <span className="tabular-nums text-slate-700">{r.people === 1 ? '1 patient' : `${r.people} patients`}</span> : null) },
           ...(many ? [{ key: 'centre', label: 'Hospital', w: 110, cell: (r: LogRow) => (r.centre ? <span className="text-slate-700">{r.centre}</span> : null) }] : []),
-          { key: 'changes', label: 'Details', cell: (r) => (r.changes?.length ? <span className="block max-w-full break-words text-xs text-slate-700" data-keep-words>{r.changes.map(changeWord).join('; ')}</span> : null) },
+          { key: 'changes', label: 'Details', cell: (r) => <Details r={r} /> },
         ]} />
       )}
       {page?.before ? <p className="mt-3 text-center"><Link href={at({ before: page.before })} className={btn('plain', 'md')}>Earlier</Link></p> : null}

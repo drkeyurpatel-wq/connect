@@ -30,7 +30,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 | Income on any screen, interim bills | Bills: a daily upload by billing, later the HMIS |
 | **Patients opening a document file from their link** | `SUPABASE_SERVICE_ROLE_KEY` in Vercel (Production and Preview) |
 | **Long questions in plain words, better wording** | `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` in Vercel |
-| The number patients should call, Google review links | One entry for each hospital in Settings |
+| The number patients should call, Google review links | One entry for each hospital in Settings, Centres and Review links. Settings, "Is the hospital ready?" shows what each hospital still needs |
 | Real use | Real wards, beds, theatres, doctors, prices and staff of each hospital |
 | Gujarati and Hindi | A native speaker |
 | Words that point to a speciality or an emergency, call scripts, leaflets, outcome questions | The Medical Director |
@@ -49,7 +49,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 | --- | --- |
 | Screens of every role opened, saves done in the browser | Done on a computer; some office pages still to be done on a phone |
 | Security review | Done, everything found is closed |
-| A hospital without any patient yet | To do |
+| A hospital without any patient yet | Done: every screen opened as every desk, two faults found and fixed |
 | Keyboard only, 200 % zoom, screen reader names on the newest pages | To do |
 | Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | To do, still describes the old screens |
 | Practice data at network size | Built and tested on the copy; loading it needs the owner's word |
@@ -71,7 +71,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 
 - Whether the practice data at network size (about 8,000 made-up patients in six hospitals) may be loaded into the live database for demonstrations, and whether the demo CMD login may see all six hospitals.
 - WhatsApp provider, DialShree, speech-to-text engine, access to Meta and Google.
-- Longer PINs or a second step for people who see all hospitals.
+- Longer PINs, a second step, or a PIN that works only on approved devices, for people who see all hospitals.
 - In Supabase: switch off sign-up by e-mail, switch on the protection against known passwords.
 - Deleting old files that nothing uses any more (list in `docs/HANDOVER.md`), and two practice recordings in the store.
 - Making the repository private, and the tag `prototype-v0` on commit `e094916`.

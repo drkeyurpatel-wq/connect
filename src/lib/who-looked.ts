@@ -2,7 +2,9 @@ import { formatRupees } from './format';
 
 /** The log in plain words: who opened, changed or downloaded what. Kept free of server code, so that it can be tested. */
 export type Change = { f: string; from?: string; to?: string; hidden?: boolean };
-export type LogRow = { at: string; who?: string; who_id?: string; by_link?: boolean; action: 'read' | 'create' | 'update' | 'export' | 'sign_in'; what: string; people?: number; centre?: string; person?: { id: string; name: string; h1: string }; changes?: Change[]; locked?: string };
+export type LogRow = { at: string; who?: string; who_id?: string; by_link?: boolean; action: 'read' | 'create' | 'update' | 'export' | 'sign_in'; what: string; people?: number; centre?: string; person?: { id: string; name: string; h1: string }; changes?: Change[]; locked?: string;
+  /** Whose account was changed; and for a sign-in: the address, the browser, the first time on this device, and a sign-in that did not come from the sign-in page. */
+  about?: string; from?: string; agent?: string; first?: boolean; past?: boolean };
 export type LogPage = { at: string; from: string; to: string; before: string | null; person: { id: string; name: string; h1: string } | null; rows: LogRow[] };
 
 export const LOOKED = [['all', 'Everything'], ['read', 'Opened'], ['change', 'Changed'], ['download', 'Downloaded'], ['sign_in', 'Signed in']] as const;
@@ -17,7 +19,7 @@ const WHAT: Record<string, string> = {
   coming_visit: 'visit that is coming', conversation: 'WhatsApp chat', whatsapp_message: 'WhatsApp message', estimate_version: 'estimate', estimate: 'estimate', insurance_request: 'insurance request', insurance_ask: 'insurance request', papers: 'papers', checklist_instance: 'papers', checklist_item: 'paper',
   patient_document: 'document', document_link: 'link to documents', grievance: 'grievance', complaint: 'complaint', survey_response: 'feedback', service_recovery: 'unhappy patient', second_opinion: 'second opinion', camp_screening: 'camp screening', campaign_patients: 'patients of a campaign',
   programme_registration: 'event registration', programme_attendance: 'event attendance', programme_session: 'event session', programme_certificate: 'certificate', loyalty_card: 'loyalty card', handover: 'shift handover', visitor_pass: 'visitor pass', visitor_scan: 'visitor at the gate',
-  round_entry: 'bedside round', daily_plan: 'plan of the day', flag: 'flag', bed: 'bed', bed_assignment: 'bed of a patient', case_contact: 'talk with the family', staff: 'colleague', staff_role: 'role of a colleague', staff_lock: 'sign-in', referral: 'referral', teleconsult: 'video visit', emergency_coming: 'emergency on the way',
+  round_entry: 'bedside round', daily_plan: 'plan of the day', flag: 'flag', bed: 'bed', bed_assignment: 'bed of a patient', case_contact: 'talk with the family', staff: 'colleague', staff_role: 'role of a colleague', staff_lock: 'sign-in', staff_pin: 'PIN', staff_pin_link: 'PIN link for a colleague', referral: 'referral', teleconsult: 'video visit', emergency_coming: 'emergency on the way',
   tariff_package: 'package price', message_template: 'message text', kb_article: 'article', person_merge_log: 'two records joined', where_we_lose: 'where we lose patients', not_followed_up: 'patients nobody follows', hospital_now: 'the hospital now', ai_desk: 'AI desk', queue_mine: 'my work', queue_late: 'late work', queue_risk: 'patients at risk',
 };
 /** What was opened or changed. A word that is not on the list is shown as it is stored, without the lines between its parts. */

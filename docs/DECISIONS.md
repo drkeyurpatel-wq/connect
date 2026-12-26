@@ -448,6 +448,16 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - A death is recorded only where the patient is known. When it was a mistake, the case, the enquiry, tests, follow-ups and home care open again; appointments, sessions and the theatre are not taken back by themselves, each desk gets the call to book them again.
 - The log is read on the screen only, never raw. Amounts, notes and phone numbers in it are left out for whoever may not see them elsewhere; the line itself stays.
 - What the app writes by itself after a step (work items, messages, journey) is not shown there; the step is.
+- A colleague is added with a role from the start: without one nobody can do anything, and a doctor without a doctor record sees no patient. The app says so on the first screen of such a person.
+- Nobody takes away the own role. The app admin or the CMD does it for a unit head.
+- A new PIN ends the older sign-ins of that person at the latest within the hour, when the browser asks for a fresh key.
+- The address and device of a sign-in are shown only to somebody who may change that account. There is no limit by address: many staff of one hospital share one address, and the lock for each person after five wrong PINs is the stronger rule.
+
+**A new hospital**
+
+- Ready means: a patient can be booked, seen, admitted and called back. Prices, working hours, visiting hours, chairs and the review link are good to have, not needed.
+- A desk nobody sits at is named, because its work would be seen by nobody. One person can have several roles, and a role for all hospitals counts for each.
+- The numbers of a hospital are public and may be read by the pages of patients without a sign-in; nothing else of the hospital is given out there.
 
 **Testing**
 

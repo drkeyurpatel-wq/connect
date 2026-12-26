@@ -20,7 +20,7 @@ export default async function TeleconsultPatientPage({ params }: { params: { tok
   const p = data as P | null;
   const w = W[(p?.language as keyof typeof W) in W ? (p!.language as keyof typeof W) : 'en'];
   return (
-    <PublicFrame lang={p?.language ?? 'en'}>
+    <PublicFrame lang={p?.language ?? 'en'} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : (
         <section className="mt-6 card space-y-3 p-5">
           <h1 className="page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>

@@ -36,7 +36,7 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
   }
   const to = (j: string | undefined, w: boolean) => `/board?${[j ? `journey=${j}` : '', w ? 'wall=1' : ''].filter(Boolean).join('&')}`;
   return (
-    <>
+    <div className={wall ? 'p-3 md:p-5' : undefined}>
       <AutoRefresh seconds={30} />
       <ListHead title="Journey board" note={current ? <><span data-keep-words>{total.toLocaleString('en-IN')}</span> <span>open</span>{wall ? <>, <span>names are hidden</span></> : null}</> : null}>
         {current ? <Link href={to(current.id, !wall)} className={btn()}><MonitorPlay className="h-4 w-4" aria-hidden /><span>{wall ? 'Leave the wall view' : 'Wall screen'}</span></Link> : null}
@@ -44,6 +44,6 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
       {!current ? <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">No journeys are set up yet. An app admin adds them in Settings.</p></Panel> : <>
         {!wall && journeys.length > 1 ? <div className="mt-3"><Seg label="Journeys" current={current.id} items={journeys.map((j) => ({ key: j.id, label: j.name, href: to(j.id, false) }))} /></div> : null}
         <div className="mt-3"><Board columns={columns} empty="Nobody here" /></div></>}
-    </>
+    </div>
   );
 }

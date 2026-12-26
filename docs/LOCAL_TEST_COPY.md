@@ -33,10 +33,15 @@ Uploads and downloads need a store beside the database. For tests a small stand-
 | Test | What it proves |
 | --- | --- |
 | `supabase/tests/functions.sql` | Reads all functions without running them and lists faults. A step that fails inside a trigger is only a warning in the log, so nobody would see it. |
-| `supabase/tests/rights.sql` | 97 attempts to do or read what a role may not. Every line must say `ok`. |
+| `supabase/tests/rights.sql` | More than 120 attempts to do or read what a role may not. Every line must say `ok`. |
 | `supabase/tests/money.sql` | Every read function, table and view, asked as each of the 15 roles without `financial.view`, on patients with known amounts. Stops when an amount comes through. About a minute. |
 | `tests/db-*.test.ts` | What happens in the database when a desk saves something: every answer of every kind of call, booking, day-care, home care, second opinions, emergencies, joining records, grievances, wards, managers' numbers. They run only when `TEST_DB` is set: `TZ=UTC TEST_DB="postgresql://postgres@127.0.0.1:5433/h1" npx vitest run` |
+| `tests/db-queries.test.ts` | Runs the next script as part of all tests when `TEST_API` (address of PostgREST with the sign-in server) and `TEST_KEY` (the publishable key) are set. |
 | `scripts/check-queries.mjs` | Every table column and every function call in the code exists, and staff may use it. A screen with a wrong name gets nothing back and shows an empty place, without an error. |
+
+## A hospital without anything, and one without patients
+
+Testing with thousands of patients hides what happens on the first morning. Take a copy that has only the migrations and the lists, move the practice logins to a hospital with no wards, no doctors and no patients, and open every screen as every desk. Then add wards, beds, theatres, doctors and OPD hours to a second hospital, still without a patient, and do it again. Two screens did not open in December 2026 that worked everywhere else.
 
 After a walk through the screens also read the log of the database for `WARNING` and for `ERROR` lines from the app.
 

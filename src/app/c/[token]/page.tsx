@@ -50,7 +50,7 @@ export default async function PatientCardPage({ params }: { params: { token: str
     [w.consult, c.opd_discount_pct], [w.tests, c.diagnostics_discount_pct], [w.stay, c.inpatient_discount_pct], [w.medicine, c.pharmacy_discount_pct],
   ].filter(([, n]) => Number(n) > 0) as [string, number][];
   return (
-    <PublicFrame lang={c.language ?? 'en'}>
+    <PublicFrame lang={c.language ?? 'en'} centre={c.centre}>
       <section className={`mt-4 rounded-2xl p-5 shadow ${c.status === 'active' ? style.card : 'bg-slate-300 text-slate-900'}`}>
         <div className="flex items-start justify-between gap-3">
           <span>
