@@ -43,6 +43,17 @@ One patient line for six hospitals, from the first click to the calls after goin
 - Screening at a camp without a network.
 - Managers' and office screens in Gujarati and Hindi.
 
+## 3a. Last checks before this version is finished (26 Dec 2026)
+
+| What | Stage |
+| --- | --- |
+| Screens of every role opened, saves done in the browser | Done on a computer; some office pages still to be done on a phone |
+| Security review | Done, everything found is closed |
+| A hospital without any patient yet | To do |
+| Keyboard only, 200 % zoom, screen reader names on the newest pages | To do |
+| Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | To do, still describes the old screens |
+| Practice data at network size | Built and tested on the copy; loading it needs the owner's word |
+
 ## 4. From the plan, not started
 
 - **Connections**: ClaimOne, HRMS staff list (a stand-in today), pharmacy, lab, X-ray pictures, MedPay, the patient app, the HMIS. How the HMIS is built on this app is in `docs/HMIS_SKELETON.md`.
