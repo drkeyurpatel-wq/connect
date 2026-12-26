@@ -312,3 +312,161 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **Points corrections need both the loyalty right and the money right** (unit head, billing, CMD), with a reason.
 - **Tier percentages are whole numbers** in Settings.
 - **A TPA is a payer of kind "TPA" and type "insurance"**, so how the patient pays stays one of five plain choices.
+
+## The hospital-network revamp (25 and 26 December 2026)
+
+**The shape of the app**
+
+- **The menu is the patient line**: enquiry, appointment, OPD, tests, surgery, insurance, beds, theatre, going home, recovery. A role sees its own stops. "My work" and "Command centre" are the names used everywhere.
+- **One list design for every desk**, dense on computers, cards with large buttons on phones. One type scale with two sets of values. Light look only.
+- **Calls and next steps are done in the panel beside the list.** After a step the panel stays and shows which desk has the patient now. Finished lists have their own address.
+- **Teal means "do it", blue only ever means "the AI prepared this", red and amber only mean an exception.** A stop turns red when more than a third of its patients are late.
+- **Insurance is its own stop on the line**, because its patients wait for someone outside the hospital.
+- **A link to a screen the role cannot open is not offered** (one list of rules in `src/lib/rights.ts`).
+- **One hospital shows "Work by desk"**; a manager may open the list of any desk and sees that it is that desk's list.
+
+**What happens to a patient**
+
+- Follow-up visits are called about two days before; follow-ups that could not be reached come back; a follow-up is never closed without an answer.
+- Papers tick themselves when the app knows the fact (cost agreed, theatre booked, bed kept, insurer asked). Clinical, identity and consent papers never do. A person's own mark is never taken back by the app.
+- Fixing the date counts as agreeing to the cost. An operation cannot be booked before the admission day. When a family does not go ahead, theatre, bed and insurer request are let go together.
+- Appointments made for today or tomorrow count as confirmed. A moved date is told again.
+- The theatre desk must say whether an implant is needed. An admission without an operation asks only for the papers that apply.
+- A family with a fixed date is not called "silent" before five days.
+- Work that a desk cannot do at night waits for the morning: office desks 8 am to 8 pm, wards, theatre, tests and the admission desk day and night. Both in Settings.
+- **Work that is given with a limit of a few hours belongs to today's list until midnight, in the evening for the next eight hours.** Only a day that somebody picked puts work under "Later".
+- **A rule of the AI layer may have words of its own for the doctor.** The reasons and the points are the same for everybody; only the advice changes, and only where it spoke about the doctor. An empty field means the same words for all.
+- **After a death the family is asked for no mark and no answers about the treatment.** The code beside the bed goes on until the family has left. Whatever the family is unhappy about goes into the grievance register, where it has an owner and a limit; it is not turned into a grievance by itself, because a number from 0 to 10 says too little.
+- **A patient who is booked for another day and comes today: the app asks what becomes of the booking**, and proposes "Comes today instead" for the same doctor. The other booking is moved, not cancelled, so nothing counts as "did not come".
+- **Papers about identity and money stay with their desk until the patient goes home; papers about the room and the instructions are past once the patient lies in bed**, those for the operation once it has begun. Closed that way they read "not needed", never "done".
+- Work for a doctor who has no login goes to the desk beside the doctor, with the doctor's name after the action.
+- A patient nobody has can be given to a person and then gets a next step of the right kind. Giving an enquiry or a surgery patient to a colleague hands over the whole patient.
+
+**Risk and AI**
+
+- The risk of losing a patient is a sum of visible rules that Settings can change, on a curve that never reaches 99, and always shows its reasons.
+- The AI order of a queue is risk, lateness and value together; work due later sinks.
+- The AI prepares, a person approves. Messages one by one, steps inside the hospital together. One prepared message for a patient at a time, none when a doctor is asked to call.
+- Messages to patients never name a test, an operation or a diagnosis. Every message can be read in English before it is sent.
+- "Later" comes back after a day, "Not needed" and "Wrong" after two weeks. An agent can be switched off for a hospital, a rule everywhere.
+- Own words in a prepared message only from people who answer patients, or the counsellor for surgery messages.
+- A question in plain words only ever picks filters of a list the person may see. Unclear doctor names are offered one by one.
+- The chart's summary is worked out from the record, never written by a model.
+- **The language model is off until a key and a model name are set.** It is asked only when a person presses a button, gets only words of the app's own word list (names, numbers, dates and links become marks), and its answer is thrown away when a mark is lost or a number appears. It fills a text box or picks filters that exist, nothing else. Every text is written down before it leaves. Each use can be switched off for each hospital. One person may ask 200 times in 24 hours. When it declines, no second model is asked. The model's name is a setting, not code.
+
+**Numbers**
+
+- "% lost" counts patients decided in the last 30 days, going elsewhere included. Targets without a number use the usual day of the last week. Visits with no waiting time recorded are left out of the average wait. Colour limits come from the targets list.
+- "No person yet" counts work without a person and patients nobody has, not planned ones.
+- Worked-out tables are not copied into the audit log. Demo rows are audited like any other.
+
+**Rights**
+
+- A right counts at the hospital of the row. The person is one record for the network; stays, costs and notes are read only where the staff member works. Sharing a chart across hospitals would be the owner's decision.
+- The own-patients rule of doctors and the rule for amounts hold in every table and every function, not only on screens. Desks without the right to see money see that the cost was told, when, by whom and whether the family agreed, but no amount.
+- For a doctor, a colleague's operation on the theatre board is only "Taken".
+- A part of a mobile number finds a patient only for people who may see numbers. Every download is written down.
+- Settings that count for all hospitals are changed only by the app admin or the CMD.
+- Screens lock after 30 minutes without a touch, with a question one minute before, and lead back to the same screen. Wall screens never lock. A refresh nobody asked for does not count as work.
+- Everyone who may keep a bed can open the screen that does it; it shows no costs.
+
+**Words**
+
+- Gujarati and Hindi cover every screen on which staff meet patients or patients' work. Settings, marketing, events, referring doctors, uploads, reviews, reports and the cockpit stay in English for now: they are used by managers and the office.
+- Names, notes and what a patient said are never translated, also when a word in them is in the list.
+- A label with a number in it is looked up with # in its place ("# days left").
+- Names of tests, operations, doctors and rooms are not translated.
+- Technical database messages become one plain sentence.
+
+**Screens and forms**
+
+- **One page for one thing** (a surgery patient, a stay, an operation, a call …): facts on top, the next step always on the right, everything else below. The shared head says who is looking at the same patient now.
+- **A link shows only to whoever may open the page behind it**, otherwise the name stands there as plain text. `tests/page-doors.test.ts` compares the door of every page with the list of links; a new page needs a door before any data is read.
+- **For a doctor, a link to a colleague's visit, stay or operation leads to the patient's chart**, as only the chart is the patient's own.
+- **A form says before saving that something may be on the list already** (a referring doctor or company with the same number at the same hospital, or the very same name). It may still be saved as somebody else.
+- **The colleague who looks after a referring doctor or a company stays in the form also after a change of role**, so saving never loses the name.
+- **A sheet is read on the computer first.** Lines that would be left out are shown with the reason before anything is sent. The same call log sent twice adds nothing.
+- **A step that cannot be taken back asks once.** A button that is refused says why.
+- **A link that may be shown only once** (patient's documents, card, video visit, outcome questions, bedside page) is shown with a code to scan and a ready WhatsApp text in the patient's language.
+- **"All screens" is the page for everything outside a role's short menu.** The old board of enquiries became the stages on top of the list.
+- **The managers' and office screens stay in English**; words of a new floor screen go into the word list.
+- **Feedback, bedside rounds, camps and the gate keep one large button on a phone.** Papers and rounds kept without a network are sent from any page once the network is back, under the sign-in of the person who made them.
+
+**Enquiries, calls and booking**
+
+- A new enquiry goes to somebody who is at work now. A missed call of a patient we know is answered in the panel, with what is open for that patient beside it.
+- **The app proposes the speciality from the caller's own words** by a list of words in three languages (`crm.speciality_word`). It proposes, a person decides. Words that can mean an emergency ask a question first. The Medical Director has to check the list.
+- Booking starts with the doctor's first free time in the week of the wish; a time that is already given says so before saving. One doctor, one time, one patient, except where the calendar allows more.
+- **An enquiry says what it is about in this order**: the patient's own words, the speciality, the page or campaign the patient answered to, and only then where it came from.
+- **Our own addresses never turn a patient away** (`0204`). An address under `/p` whose page is closed, and a code that is not known, show the enquiry form. The enquiry is taken without a campaign code; the only gate is the pace of 30 a minute, as for a campaign, and the field that only robots fill in. A page that was never live is not mentioned.
+- A closed enquiry needs a reason. "Only a question" is one of them and does not count as lost.
+- The campaign counts everyone who came through its page. Its value is the estimates of those patients and needs the right to see amounts.
+
+**Emergencies**
+
+- Announced on the phone, seen by the whole hospital as a red line within a minute, on every screen. Fifteen minutes after the expected time the desk is late with saying whether the patient came; after an hour without an answer the patient counts as not come, and the call centre calls.
+- **A patient without a name can be admitted.** The record gets a working name and somebody has the task to find out who it is. When the name turns out to be a known patient, the two records are joined; joining can be taken apart again.
+- **An emergency operation can be booked at any hour**, also when the theatre is closed for planned work or taken; the person who books says that it is one.
+- Two records are not joined while both are in a bed, or when both have a loyalty card.
+- An emergency admission asks for its own short list of papers. Whether medico-legal papers belong there is the owner's decision.
+
+**Tests**
+
+- The tests desk plans a day as well, not only the desk that calls: patients come straight to it.
+- Whoever ordered a test takes it back while it is not done. After that only the tests desk changes it.
+- The family is never told "fit to go home" about a patient who leaves against advice or for another hospital.
+
+**In the hospital**
+
+- A patient may be checked in from two days before the planned day; many come the evening before.
+- A paper that was ticked by hand does not make a theatre time. The theatre part stays open until the operation is in the plan.
+
+- **The usual length of a stay** is the middle of the stays of the last 18 months for the same treatment. It is offered as the day for going home; a person fixes it.
+- **Beds of the next days are counted in one way everywhere**: patients who stay, admissions booked, and the patients who usually come on top. A patient without a day for going home counts for two more days. A doctor sees the same share, and only his own patients in the lists.
+- The round goes ward by ward, one patient after another.
+- The operation asks for surgeon, theatre and bed at the same time, and shows the first times at which all are free. A surgeon with OPD patients at that time is named, not refused.
+- A patient who leaves before the operation keeps the case: a new one opens with the counsellor. Tests that were not done get a call.
+- **After a death all calls, visits, family messages and reminders stop.** Only a manager corrects a wrong entry.
+
+**After going home, home care, day-care, second opinions**
+
+- A follow-up with questions of its own cannot be closed as "all fine" beside them.
+- Three tries before a patient is given up. An unhappy patient is closed with what was done, or goes into the grievance register.
+- A home visit that was missed gets a new day or a reason. The desk that accepted the home care stays its owner.
+- A course in the day-care books all days or none. A session can be moved alone or with the rest of the course. A chair takes one patient at a time.
+- A missed health check or day-care session is called within four hours.
+- A second opinion is finished only when the patient said what they want: a visit, more time, or no.
+
+**Numbers**
+
+- "Went home" is the time the patient left, not the admission's end, and does not count deaths. "Operations" are those that started. An appointment is judged once its time is over. Practice patients are left out everywhere.
+- Every number opens exactly the patients it counts. The hospital chosen in the top bar wins over a hospital in a link.
+- The scorecard of calls can be used only when its points add up to exactly 100. Nobody scores the own call.
+
+**Office**
+
+- **A health camp belongs to one hospital** and only its staff screen people there.
+- **Whoever runs one hospital makes and sees only the keys of that hospital**, and sees those for all hospitals, as they send enquiries there too.
+- A reply to a public review never says that somebody was a patient.
+- One entry of a referring doctor for each hospital is allowed, as relations are kept by the hospital.
+
+**Staff accounts, deaths and the log**
+
+- The account and the PIN link of somebody who works at several hospitals, or for all, are changed only by the app admin or the CMD.
+- A death is recorded only where the patient is known. When it was a mistake, the case, the enquiry, tests, follow-ups and home care open again; appointments, sessions and the theatre are not taken back by themselves, each desk gets the call to book them again.
+- The log is read on the screen only, never raw. Amounts, notes and phone numbers in it are left out for whoever may not see them elsewhere; the line itself stays.
+- What the app writes by itself after a step (work items, messages, journey) is not shown there; the step is.
+- A colleague is added with a role from the start: without one nobody can do anything, and a doctor without a doctor record sees no patient. The app says so on the first screen of such a person.
+- Nobody takes away the own role. The app admin or the CMD does it for a unit head.
+- A new PIN ends the older sign-ins of that person at the latest within the hour, when the browser asks for a fresh key.
+- The address and device of a sign-in are shown only to somebody who may change that account. There is no limit by address: many staff of one hospital share one address, and the lock for each person after five wrong PINs is the stronger rule.
+
+**A new hospital**
+
+- Ready means: a patient can be booked, seen, admitted and called back. Prices, working hours, visiting hours, chairs and the review link are good to have, not needed.
+- A desk nobody sits at is named, because its work would be seen by nobody. One person can have several roles, and a role for all hospitals counts for each.
+- The numbers of a hospital are public and may be read by the pages of patients without a sign-in; nothing else of the hospital is given out there.
+
+**Testing**
+
+- Testing at network size happens on a copy, not on the live database (`docs/LOCAL_TEST_COPY.md`). Made-up patients get Health1 IDs H1-9… and mobile numbers 55500…, which cannot belong to anyone.

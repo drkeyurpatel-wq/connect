@@ -13,7 +13,7 @@ export function BedsideForm({ token, types, w }: { token: string; types: { code:
   const [state, action] = useFormState<BedsideState, FormData>(sendBedsideRequest, {});
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" name="token" value={token} />
+      <input type="hidden" hidden name="token" value={token} />
       {state.done ? <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-lg text-emerald-900">{state.done === 'already' ? w.already : w.sent}</p> : null}
       {state.error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-base text-red-800">{state.error}</p> : null}
       <label className="block"><span className="mb-1 block text-base font-medium">{w.note}</span><input name="note" maxLength={300} key={state.done ?? 'open'} className="h-14 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" /></label>

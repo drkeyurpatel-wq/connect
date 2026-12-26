@@ -26,20 +26,24 @@ export function onQueueChange(fn: () => void): () => void {
   return () => { window.removeEventListener(EVENT, fn); window.removeEventListener('storage', fn); };
 }
 
-let sending = false;
-/** Sends what is waiting, oldest first. Stops at the first one that cannot reach the server; those stay for the next try. */
-export async function sendQueue(send: (item: QueuedRound) => Promise<SendResult>): Promise<{ sent: number; left: number }> {
-  if (sending) return { sent: 0, left: readQueue().length };
-  sending = true;
-  let sent = 0;
-  try {
-    for (const item of readQueue().filter((i) => !i.refused)) {
+let run: Promise<{ sent: number; left: number }> | null = null;
+const next = (tried: Set<string>) => readQueue().find((i) => !i.refused && !tried.has(i.client_ref));
+/**
+ * Sends what is waiting, oldest first. Stops at the first one that cannot reach the server; those stay for the next try. There is only one run at a time: a round
+ * finished while it is going goes out with it, and whoever asks again waits for the same run.
+ */
+export function sendQueue(send: (item: QueuedRound) => Promise<SendResult>): Promise<{ sent: number; left: number }> {
+  run ??= (async () => {
+    let sent = 0; const tried = new Set<string>();
+    for (let item = next(tried); item; item = next(tried)) {
+      const ref = item.client_ref; tried.add(ref);
       let result: SendResult;
       try { result = await send(item); } catch { break; }
-      if (result.ok) { removeFromQueue(item.client_ref); sent += 1; continue; }
+      if (result.ok) { removeFromQueue(ref); sent += 1; continue; }
       if (result.retry) break;
-      writeQueue(readQueue().map((i) => (i.client_ref === item.client_ref ? { ...i, refused: result.reason } : i)));
+      const { reason } = result; writeQueue(readQueue().map((i) => (i.client_ref === ref ? { ...i, refused: reason } : i)));
     }
-  } finally { sending = false; }
-  return { sent, left: readQueue().length };
+    return { sent, left: readQueue().length };
+  })().finally(() => { run = null; });
+  return run;
 }

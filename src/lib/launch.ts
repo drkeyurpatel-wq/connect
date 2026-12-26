@@ -22,3 +22,10 @@ export const SCORE_ROWS: [string, string][] = [
   ['appointments', 'Appointments booked'], ['opd_visits', 'OPD visits'], ['advised', 'Advised admission'],
   ['admitted', 'Admitted'], ['theatre', 'Theatre cases'], ['referred', 'Sent by referring doctors'],
 ];
+
+/** How far away the joining day is, or which day of the first 90 it is. */
+export function since(joiningOn: string, today: string): string {
+  const n = Math.round((Date.parse(today) - Date.parse(joiningOn)) / 86_400_000);
+  if (n < 0) return n === -1 ? 'tomorrow' : `in ${-n} days`;
+  return n < 90 ? `day ${n + 1} of 90` : 'more than 90 days ago';
+}

@@ -1,3 +1,4 @@
+import { everyRow } from '@/lib/paged';
 import { createClient } from '@/lib/supabase/server';
 
 export type Slot = { slot_start: string; slot_end: string; capacity: number; booked: number };
@@ -27,11 +28,11 @@ export function dayBounds(day: string): { from: string; to: string } {
 
 /** Doctors who have OPD timings at a centre. */
 export async function consultantsAt(centreId: string): Promise<{ id: string; name: string; speciality: string | null }[]> {
-  const { data } = await createClient().schema('crm').from('consultant_session')
-    .select('consultant:consultant_id(id, full_name, active, deleted_at, speciality:speciality_id(name))')
-    .eq('centre_id', centreId).eq('active', true).is('deleted_at', null).limit(1000);
+  const crm = createClient().schema('crm');
+  const { rows: data } = await everyRow((from, to) => crm.from('consultant_session').select('id, consultant:consultant_id(id, full_name, active, deleted_at, speciality:speciality_id(name))')
+    .eq('centre_id', centreId).eq('active', true).is('deleted_at', null).order('id').range(from, to));
   const seen = new Map<string, { id: string; name: string; speciality: string | null }>();
-  for (const row of (data ?? []) as unknown as { consultant: { id: string; full_name: string; active: boolean; deleted_at: string | null; speciality: { name: string } | null } | null }[]) {
+  for (const row of data as unknown as { consultant: { id: string; full_name: string; active: boolean; deleted_at: string | null; speciality: { name: string } | null } | null }[]) {
     const c = row.consultant;
     if (c && c.active && !c.deleted_at) seen.set(c.id, { id: c.id, name: c.full_name, speciality: c.speciality?.name ?? null });
   }

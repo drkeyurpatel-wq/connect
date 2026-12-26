@@ -1,5 +1,7 @@
 # Advised admissions: the counsellor's pipeline
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For counsellors, patient coordinators, unit heads and consultants. Second part of Phase 2.
 
 ## 1. How a case starts

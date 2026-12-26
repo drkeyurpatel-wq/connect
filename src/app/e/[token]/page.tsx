@@ -1,4 +1,5 @@
 import { createAnonClient } from '@/lib/supabase/anon';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -17,11 +18,10 @@ export default async function EducationPage({ params }: { params: { token: strin
   const p = data as P | null;
   const w = W[p && p.language in W ? p.language : 'en'];
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={p?.language ?? 'en'} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : (
         <>
-          <h1 className="mt-4 page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>
+          <h1 className="page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>
           <p className="text-base text-slate-700">{w.intro}</p>
           <div className="mt-5 space-y-4">
             {p.items.map((i, n) => (
@@ -35,6 +35,6 @@ export default async function EducationPage({ params }: { params: { token: strin
           <p className="mt-6 text-sm text-slate-600">{w.ask}</p>
         </>
       )}
-    </main>
+    </PublicFrame>
   );
 }

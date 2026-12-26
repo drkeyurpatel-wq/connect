@@ -12,6 +12,12 @@
 2. Add the patient's reports under **Documents** on their page.
 3. With no doctor picked, the coordinator gets "Give the second-opinion request to a doctor" (4 hours).
 4. The doctor gets "Write the second opinion" (48 hours) in their own My work, writes the opinion and picks the advice. A coordinator can also write it as told by the doctor.
-5. The coordinator gets "Tell the patient the second opinion" (4 hours), tells them, and records how.
+5. The coordinator gets "Tell the patient the second opinion" (4 hours). What to say stands beside the patient.
+6. In the same step pick what the patient wants, so that nobody is forgotten:
+   - **Told, book the visit**: the visit is booked at once.
+   - **Told, wants the operation here**: the counsellor explains the cost and fixes the day.
+   - **Told, will come later**: say around which day; the call comes back just before it.
+   - **Told, still thinking**: the call comes back in three days.
+   - **Told, does not want it**: pick the reason. The request is finished.
 
 Late work goes to the unit head. A doctor sees only the requests given to them.

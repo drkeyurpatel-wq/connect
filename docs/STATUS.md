@@ -1,74 +1,77 @@
 # Health1 Connect: what is finished, what is not, and what could be added
 
-Written 21 Dec 2026 for Dr Keyur Patel. Plain list; the detail of each piece is in `docs/CHANGELOG.md`.
+Written 26 Dec 2026 for Dr Keyur Patel. Plain list; the detail of each piece is in `docs/CHANGELOG.md`, one page for each desk in `docs/guides/desks.md`.
 
 ## 1. Working now
 
-Every stage of the patient's journey has its screens, from first enquiry to the year after discharge:
+One patient line for six hospitals, from the first click to the calls after going home. Every step has one desk, a time limit and a next step.
 
-- **Enquiries:** lead inbox with scoring and assignment, website and Meta/Google lead intake, public enquiry form, landing pages in three languages, campaigns with QR and short links, LeadSquared import.
-- **Call centre:** call-log upload and matching, missed-call tasks, recordings (every play logged), call scorecards, agent cards.
-- **Appointments and OPD:** booking, check-in, token, queue, waiting-room screen, visit outcome.
-- **Admission:** admission case, estimates with versions, discount approval, pre-admission checklist, arrivals, admission, ward handover.
-- **In hospital:** bed board and 7-day forecast, in-patient board, daily plan, flags, theatre board with case clock, lab and radiology queue, bedside requests by QR, bedside rounds (work offline), complaints (now with their own list), insurance approvals for the cashless desk (new), cross-consults, shift handover.
-- **Going home and after:** discharge board with step clocks, follow-up plans, day-1 list, feedback surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at 90, 180 and 365 days, home-care requests with planned home visits and a call afterwards.
-- **Numbers:** home screen with today's numbers along the journey (new), a doctor's "My day" on the phone (new), a daily huddle screen with actions (new), centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with Excel download, morning list.
-- **Package prices** (new): procedure prices by centre, room and payer, loaded from a sheet; no real prices loaded yet.
-- **Grievance register** (new): every complaint by any channel with NABH clocks, root cause and actions, review, monthly numbers and Excel download.
-- **Loyalty cards** (new): Care, Care Plus and Care Premier for families, with discounts, free visits, points, OPD priority, renewals and the family's own card link.
-- **Patient documents** (new): reports, summaries and bills on the patient's record, shared with the patient on a 30-day link with a QR code.
-- **Network:** referring doctors with visits and referred patients, the doctor's own link to send patients and see their status (new), corporate accounts and contracts.
-- **Events:** RoboLapCon 2026 (822 delegates) and new events, registration page, QR check-in, badges, certificates, wall screen.
-- **Across the app:** mobile number + PIN sign-in, roles and centre switch, Gujarati and Hindi labels, installable on a phone, bedside rounds and pre-admission checklists work with no network, audit log on patient data, money hidden from roles without the right (event log closed today).
-
-**Demo:** Shilaj has a full set of demo data and four demo logins (see `docs/DEMO.md`).
+- **Command centre** for the network and for each hospital: where every patient stands, who is late, who is most likely to be lost, beds of the next 7 days, morning brief.
+- **Work lists** for every desk with a panel in which the step is done, and boards for OPD, beds and theatre.
+- **Enquiries and calls**: a patient is calling, every kind of call with what to say filled in, booking by week, confirm calls, missed calls, WhatsApp desk, call log, scores.
+- **OPD**: check-in desk, tokens, queue, waiting-room screen, the doctor's day, advice with several parts.
+- **Tests**: from advised to patient told, also those done elsewhere; critical results.
+- **Surgery and insurance**: cost, decision, date, papers, theatre, bed and insurer on one page; requests to insurers with their answers.
+- **In the hospital**: arrivals, emergencies on their way, bed board, stays, rounds without a network, theatre with a clock, handover, family messages, visitor passes, complaints.
+- **Going home and after**: steps of every desk, follow-up calls and visits, feedback and unhappy patients, home care, outcome questions, recalls.
+- **Around it**: day-care, health checks, second opinions, video visits, loyalty cards, health camps, documents, leaflets, grievance register (NABH), referring doctors and companies, campaigns and landing pages, events, new doctor launches.
+- **Numbers**: where we lose patients, daily huddle, cockpit, reports with Excel download, scoreboard.
+- **AI layers**: risk of losing a patient with its reasons; prepared messages, calls, beds and days that a person approves; questions in plain words. These work by visible rules and your own data. The language model is built in but switched off until its key is set.
+- **Rights**: a doctor sees the own patients, amounts only for roles that may see money, everything else by hospital. Every look at a patient is written down, and unit heads, the CMD and the app admin can read who looked at what.
 
 ## 2. Built but waiting on something outside the app
 
 | Piece | Waiting for |
 | --- | --- |
-| WhatsApp messages (reminders, family updates, morning brief, 8 pm doctor summary, sending badges and certificates, sending the doctor's link) | A WhatsApp Business provider and the numbers per centre |
-| Telephony sync and call-tracking numbers | DialShree API documents and a sample call-log export |
-| Call transcripts, summaries and automatic call scores | Choice of speech-to-text engine and its cost |
-| Ad spend sync, offline conversions, Google reviews sync | Meta, Google Ads and Google Business Profile access |
-| Revenue on any dashboard, interim bills, room upgrades, estimate PDF | Tariff master and bill figures (until the HMIS is live, a daily upload by billing) |
-| Real use at Shilaj | Real wards, beds, theatres, doctors and prices; today only test rows exist (insurers, TPAs and schemes are now loaded) |
-| Gujarati and Hindi wording | A native speaker's check |
-| Outcome questions | The Medical Director's sign-off on the questions |
-| Team pages for Alpha and Bravo | Their specialities (left empty by your choice) |
-| **Patients opening a document file from their link on the preview** | In Vercel → Settings → Environment Variables, add `SUPABASE_SERVICE_ROLE_KEY` for **Preview**, then redeploy. The rest of the preview works since 22 Dec 2026 (public settings are built in); the owner signed in there as the demo front desk. |
-| Online payment for events | A payment gateway (a paid service needs your approval) |
+| Sending WhatsApp messages by itself | A WhatsApp Business provider and the numbers per hospital. Until then a person sends the prepared message from their own WhatsApp |
+| Calls coming in by themselves, call-tracking numbers | DialShree API documents and a sample export |
+| Transcripts and automatic call scores | Choice of a speech-to-text engine and its cost |
+| Ad spend, conversions, Google reviews by themselves | Access to Meta, Google Ads and Google Business Profile |
+| Income on any screen, interim bills | Bills: a daily upload by billing, later the HMIS |
+| **Patients opening a document file from their link** | `SUPABASE_SERVICE_ROLE_KEY` in Vercel (Production and Preview) |
+| **Long questions in plain words, better wording** | `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` in Vercel |
+| The number patients should call, Google review links | One entry for each hospital in Settings, Centres and Review links. Settings, "Is the hospital ready?" shows what each hospital still needs |
+| Real use | Real wards, beds, theatres, doctors, prices and staff of each hospital |
+| Gujarati and Hindi | A native speaker |
+| Words that point to a speciality or an emergency, call scripts, leaflets, outcome questions | The Medical Director |
 
 ## 3. Not built yet (no outside wait)
 
-- Separate development and staging databases (there is one live database today).
-- Moving the screens into the `(staff)` and `(public)` folders the brief names (no change for users).
+- A separate test database in the cloud. Testing runs on a copy on the build machine.
+- A waiting list for a bed when a hospital is full.
+- Call scripts in Gujarati and Hindi; the articles are in English.
+- Screening at a camp without a network.
+- Managers' and office screens in Gujarati and Hindi.
+
+## 3a. Last checks before this version is finished (26 Dec 2026)
+
+| What | Stage |
+| --- | --- |
+| Screens of every role opened, saves done in the browser | Done on a computer; some office pages still to be done on a phone |
+| Security review | Done, everything found is closed |
+| A hospital without any patient yet | Done: every screen opened as every desk, two faults found and fixed |
+| Keyboard only, 200 % zoom, screen reader names on the newest pages | To do |
+| Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | Done: written from one patient walked through all desks with the demo logins |
+| Practice data at network size | Built and tested on the copy; loading it needs the owner's word |
 
 ## 4. From the plan, not started
 
-These are in `docs/BUILD_PLAN.md` but have no screens yet:
-
-- **Phase 7 connectors:** ClaimOne (cashless approvals), HRMS staff sync (a stub today), pharmacy, Lab1, PACS, MedPay, h1cares, the patient app, and the HMIS itself.
-- **Billing and pharmacy queues** beyond the discharge steps they already tick.
-- **Social media calendar and social inbox.**
-- **A/B landing pages** and pictures on landing pages.
-- **AI features** (call intelligence, reply drafts, conversion risk, no-show prediction, length-of-stay prediction, "ask the data", WhatsApp and website assistant).
+- **Connections**: ClaimOne, HRMS staff list (a stand-in today), pharmacy, lab, X-ray pictures, MedPay, the patient app, the HMIS. How the HMIS is built on this app is in `docs/HMIS_SKELETON.md`.
+- **Social media calendar and inbox.**
+- **Two versions of a landing page against each other**, pictures on landing pages.
+- **An assistant for patients** on WhatsApp and the website.
 
 ## 5. Ideas beyond the plan
 
-Each is optional; none needs an outside service unless marked.
-
-- **Ambulance and transfer-in log:** calls received, vehicle sent, arrival time, source hospital.
-- **Birthday and anniversary greetings, vaccination and screening reminders** from the recall engine (WhatsApp provider).
-- **Referrer newsletter:** monthly note to referring doctors with their patients' outcomes, where patients agreed (WhatsApp or email).
-- **Staff duty roster per ward** so the right nurse in charge gets tasks by shift.
+- Medico-legal papers (police informed, MLC number) as part of an emergency admission.
+- One chart across all six hospitals: today a stay is read only where the staff member works.
+- Ambulance log, duty roster of the wards, vaccination reminders, a monthly note to referring doctors.
 
 ## 6. Decisions only you can make
 
-- WhatsApp provider and numbers; DialShree API; speech-to-text engine and cost.
-- Access to Meta, Google Ads and Google Business Profile.
-- Call-centre working hours (for target times).
-- Longer PINs or a second step for group roles.
-- In Supabase Auth: confirm email sign-up is off and switch on leaked-password protection.
-- Tag the prototype (`prototype-v0` on commit `e094916`) and make the repository private.
-- When to merge to `main` after you have walked the preview.
+- Whether the practice data at network size (about 8,000 made-up patients in six hospitals) may be loaded into the live database for demonstrations, and whether the demo CMD login may see all six hospitals.
+- WhatsApp provider, DialShree, speech-to-text engine, access to Meta and Google.
+- Longer PINs, a second step, or a PIN that works only on approved devices, for people who see all hospitals.
+- In Supabase: switch off sign-up by e-mail, switch on the protection against known passwords.
+- Deleting old files that nothing uses any more (list in `docs/HANDOVER.md`), and two practice recordings in the store.
+- Making the repository private, and the tag `prototype-v0` on commit `e094916`.

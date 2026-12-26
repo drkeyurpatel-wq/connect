@@ -49,3 +49,84 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 
 - **The event log** (21 Dec 2026, `0075`, `0076`): timelines come through `crm.timeline()` with the centre rule, the consultant own-patients rule and money left out without "See amounts"; the raw table needs "See the audit log".
 - **A doctor's login saw every patient's name** on the Patients screen (21 Dec 2026, `0079`, `0080`): now only their own patients, on the owner's word.
+
+# Second review, 25 December 2026: the hospital-network revamp
+
+A fresh independent review of everything new on this branch (database functions, access rules, API routes, screens), my own list, and two tests that stay in the project: `supabase/tests/rights.sql` (43 attempts to read or do what a role may not) and `supabase/tests/money.sql` (every read function, table and view asked as each role that may not see amounts). None of what follows could be reached without a staff sign-in. All of it was fixed before the changes went to the live database, except that numbers 5, 6 and 12 existed in the live version until this branch was applied.
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | High | A doctor could write a plan, set a flag, order a test, start going home or tick a paper for a colleague's patient by calling the function directly. | Every such function asks `can_for(right, hospital, patient)` (`0137`). |
+| 2 | High | A right given at one hospital counted for lists of another in several functions. | Rights are asked at the hospital of the row everywhere (`0137`, `0138`). |
+| 3 | Medium | Tables behind the screens could be asked directly through the database API: stays, tests, theatre, messages, tasks, and amounts of estimates, discounts and prepared steps. | Restrictive rules for own patients and for amounts on every table; `line_row` and `ai_action` cannot be read at all, only through their functions (`0136`). |
+| 4 | Medium | Staff messages and work were readable by everyone in the hospital. | Own messages, own desk, or the right to see the line (`0136`). |
+| 5 | Medium | The page of one surgery patient gave estimate, discount and approved amounts to desks without the right to see money. | `0139`, found by `money.sql`. |
+| 6 | Medium | The grid of doctors gave the value of open estimates to the same roles. | `0139`. |
+| 7 | Medium | A long search or a day far away could keep the database busy. | Searches are cut to 80 letters, days to a year, pages to 200 rows. |
+| 8 | Medium | A download was logged once per screen like a look at a list. | Every download is written down, with every patient in it. |
+| 9 | Low | Own words could be put into a prepared message by anyone who may approve it. | Only by people who answer patients, or the counsellor for surgery messages. |
+| 10 | Low | The last digits of a mobile number found a patient for roles that may not see numbers. | Only for `contact.view`. |
+| 11 | Low | A lock screen did not exist on shared computers beyond the sign-in limit. | Lock after 30 minutes, on every tab of the device. |
+| 12 | Low | A unit head could change settings that count for all hospitals. | App admin and CMD only. |
+| 13 | Low | A form said "Saved" although the database had refused the change. | The answer is checked. |
+| 14 | Low | Signing out ended the person's sign-in on every device. | Only on this device. |
+
+**The language model** (off until a key is set): names, numbers, dates, links, hospital and doctor names are replaced on our server before a text leaves; the answer is checked for lost marks and new numbers; every text is logged in `crm.ai_call`, which only people with the right to read the audit log can open; each use can be switched off for each hospital. It was tested with a stand-in on the build machine, never with the real service.
+
+## Still open after this review
+
+- The points under "Still open" above.
+- WhatsApp sending and the language model with real keys have not been reviewed in use, as neither is connected.
+- The demo PIN was given out in chat and stands in old saved versions of the project. Change it or switch the demo logins off before real patients go in.
+- The service key in Vercel is still missing; when it is set, check that only the server route for patients' documents uses it.
+
+# Third review, 26 December 2026: the desks, the office pages and the links
+
+What came after the second review: migrations `0142` to `0189`, the pages of single things, emergencies, joining records, uploads, links shown once, and the office forms. `supabase/tests/rights.sql` grew from 43 to 97 attempts. New tests keep three rules by themselves: every page's door is compared with the links that lead to it (`tests/page-doors.test.ts`); no function that runs with the rights of the signed-in person writes a table that person may not write (`tests/db-writes.test.ts`); the list of functions a stranger can call is fixed (`rights.sql`).
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | Medium | A unit head of one hospital would have seen campaign costs of the whole network. | Costs are counted only for the hospitals of the reader (`0162`). |
+| 2 | Medium | Names of colleagues were read straight from the staff table, which most roles may not read, so screens showed gaps, and widening the rule would have opened mobile numbers. | Only names come through a function (`0174`). |
+| 3 | Low | The list of API keys showed the names and last use of the keys of other hospitals. | Own hospital and network-wide keys only (`0189`). |
+| 4 | Low | Links and buttons were offered to people who may not open the page behind them. The page itself was closed. | One list of rules, compared with the pages by a test. |
+| 5 | Low | Five buttons said nothing when the database refused, so a person could believe a key was switched off or a document was hidden. | They say what went wrong. |
+
+**Rules that were set on purpose**
+
+- **Joining two records** is for managers. The function works across tables the person may not write, as nothing else can; it is the only such exception, it writes down every row it touched, and it can be undone exactly.
+- **An emergency on its way** can be announced by every desk that talks to patients, for any hospital. What was said on the phone is read only by the desks of that hospital that get ready.
+- **The word list that proposes a speciality** never stores a patient's words. It is changed by whoever may change settings for all hospitals.
+- **An upload** is read on the computer first. A recording or document goes into a private store under an address the database gives out; it is opened through a link that lasts two minutes, and every opening is written down.
+
+## Sign-ins (26 December 2026, `0194`)
+
+- **Where somebody signed in was not written down.** The log had columns for it that stayed empty. Now the app passes on the address and the browser, and gives each computer or phone a random number in a cookie of its own, so that "first time on this device" can be shown. The address the app names can be made up by whoever calls the database directly; the address that really asked is kept beside it, and a sign-in that did not come from the app's page is marked.
+- **A changed PIN left the old sign-ins open.** A new PIN now ends them: the server gives no fresh key any more, and a key that was already given runs out within the hour.
+- **A PIN link and a new PIN are in the log**, with whose account it was. Address and device are shown only to those who may change that account.
+- **Not done, for the owner to decide**: a PIN that works only on devices somebody has approved, or a second step for people who see all hospitals.
+
+# Third review, 26 December 2026: everything since the second
+
+A reviewer who had not worked on the app read the database functions of migrations 0142 to 0189, every API route, every server action, the public pages, uploads and links, and tried what was found on the test copy: 183 writing functions asked as a unit head, a CMD and the front desk of another hospital, and as a doctor about a colleague's patient. Eight findings; a ninth turned up while the first was being fixed. All are closed in `0191_only_what_your_desk_may.sql`; findings 1, 2, 3, 5, 7 and 9 were older than the new screens, so the change protects the site that is live today as well.
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | High | Whoever manages the staff of one hospital could write every column of the staff table through the API, also the one that says which sign-in belongs to which person. A unit head could take over the account of the CMD. | Only the columns of the settings form can be written. The account of somebody who also works at another hospital, or for all of them, is changed by the app admin or the CMD. |
+| 2 | Medium | The history of a patient asked for the hospital, not for the right to see patients. The gate could read it. | Every step needs the right of the screen it came from. No notes and nothing typed is given out. |
+| 3 | Medium | The function behind the old journey page showed the steps of every hospital. | Only hospitals where the reader may see patients; details only with the right of that area. The new screens do not use it. |
+| 4 | Medium | Announcing an emergency closed the enquiry whose id was sent along, also one of another hospital. | Only the patient's own enquiry, or one this desk works on. |
+| 5 | Medium | A desk could write down the death of any patient of the network, which cancels everything that was planned, and correcting it brought nothing back. | Only where the patient is known, or by a manager of all hospitals. A correction reopens the case, the enquiry, tests, follow-ups and home care, and gives each desk the call to book the rest again. |
+| 6 | Low | The address and number for care at home, and the number of a person who complains, reached desks that may not see numbers. | Only for those who may see numbers or do that work. |
+| 7 | Low | The app admin, who may not see amounts, could read them in the raw log through the API. | The raw log is no longer read through the API. The new screen "Who looked at what" leaves amounts, notes and numbers out for a role that may not see them, and keeps the line. |
+| 8 | Low | A visitor pass that had ended still told the ward and the bed. | It says only that it has ended. |
+| 9 | Medium | A unit head could make a PIN link for somebody who also works at another hospital, and sign in there as that person. | As in 1: the app admin or the CMD makes that link. |
+
+**New with it**: Settings, "Who looked at what" (`0192`). Until now every opening and change was written down, but nobody could read it. Unit heads see their own hospital, the CMD and the app admin all of them. A list opened by one person in one minute is one line with the number of patients. Every Monday the unit head gets one line of work when lists were downloaded in the week before.
+
+**Tests that keep it closed**: `tests/db-review.test.ts` (15 tests) and 12 to 16 more lines in `supabase/tests/rights.sql`.
+
+**Found sound by the reviewer**: every function of `crm` that writes asks for the right at the hospital of the record; doctors could change nothing of a colleague's patient; direct table writes run under the access rules of the person; uploads and recordings are private, limited in size and kind, and open for two minutes; downloads are checked and written down; the language model gets marks instead of names and numbers, and its answer is thrown away when a mark is lost; sign-in, idle lock, the public pages and the list of functions that are open without a sign-in.
+
+**Not tested by the reviewer**: real WhatsApp and telephony (not connected), the real language model (no key), many people at once.
+

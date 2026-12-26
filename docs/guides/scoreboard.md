@@ -1,6 +1,6 @@
 # Scoreboard: staff guide
 
-Menu → **My scoreboard** (or **Staff scoreboard** for managers).
+Menu → All screens → **Scoreboard**.
 
 - Pick **Last 7 days**, **Last 30 days** or **This month**.
 - **Work done** is every task you closed; **in time** is the share closed before its target time; **late now** is your open work past its time.

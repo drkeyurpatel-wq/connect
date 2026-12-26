@@ -1,5 +1,90 @@
 # H1 Connect — changelog
 
+## 26 Dec 2026 — The hospital-network revamp
+
+The owner's word: "Epic, eClinicalWorks, Athena level software with AI layers that makes sure pt goes from landing page to the full cycle including post op followup… network of 6 hospitals, 1000s of patients every months". The design is in `docs/superpowers/specs/2026-12-25-enterprise-platform-design.md`, how the HMIS is built on it in `docs/HMIS_SKELETON.md`, one page for each desk in `docs/guides/desks.md`.
+
+**No patient falls between two desks any more** (`0109` to `0126`, `0142` to `0157`)
+- Every test a doctor advises is an order with one path for OPD and in-patients: advised, planned, done, report ready, seen by the doctor, patient told. The advice at an OPD visit has several parts, and each goes to its own desk.
+- A missed admission date, a cancelled operation, an insurer's answer, a missed appointment, a missed day-care session or health check, a follow-up nobody reached: each raises the next step at the right desk.
+- A patient nobody has is found every 15 minutes and given a step. Work of a colleague who has left goes back to the desk.
+- What one desk finishes shows up at the next by itself: papers tick themselves, a finished admission stops the reminders, a family that says no lets go of theatre, bed and insurer request together.
+- A patient who goes home before the booked operation, or with tests not done, is not lost: the operation gets a new date with the counsellor, the tests get a call. After a death all calls, visits and family messages stop.
+- Desks have working hours; a call raised in the evening falls due in the morning.
+
+**One line, one list** (`0127` to `0131`, `0141` to `0150`, `0158` to `0168`)
+- `crm.line_row`: one worked-out row for each open step of each patient, kept up to date by triggers, repaired every five minutes.
+- Command centre for the network and for one hospital, eleven work queues in one design, one row per patient, a panel beside every list in which the step is done, boards for OPD, beds and theatre with a clock.
+- The chart: who the patient is, what is open, one timeline, and the whole journey as a road with its landmarks.
+- One page each for a surgery patient, a stay, an operation, an enquiry, an appointment, a follow-up, a bed, a call, a second opinion, a day-care session and a health check: everything of that thing on one screen, with the next step always in the same place.
+- Where we lose patients: advised and done, by step, doctor and month, with the reasons and the patients behind every number.
+
+**The desks** (`0147`, `0151`, `0169` to `0188`)
+- Front desk: check-in desk (find or add the patient while typing, doctors with their queue beside it, token at once), day sheet, visitor gate.
+- Call centre: a patient is calling (what is open for them, before you ask), every kind of call with what to say filled in, booking by week with the first free time, emergencies announced on the phone, the word list that picks the speciality from what a caller says.
+- Emergencies: the hospital sees them at once and gets ready; one that does not come is called back; a patient without a name can come in and is named later; two records of one person can be joined and taken apart again.
+- Wards: rounds ward by ward (also without a network), handover for the next shift, a bed kept for a patient, links for patient and family in one place.
+- Theatre: book against surgeon, theatre and bed at the same time, plan of the day, why an operation is late.
+- Tests (`0190`): the tests desk plans the day too, the ward takes back a test it ordered by mistake, and a reason is asked when a patient does not want one. A patient who comes up to two days before the planned admission can be checked in.
+- Home care, day-care and health checks as live boards; second opinions with a next step after they were told.
+- Grievances, unhappy patients, call record and scores of the team, WhatsApp, loyalty cards, camps.
+
+**Office pages** (`0162`, `0189`)
+- Forms for referring doctors, companies, events, campaigns, landing pages, reviews, uploads and keys share one layout and say when somebody or something is on the list already. A sheet is read on the computer before it is sent, with the lines that would be left out.
+- A landing page lets the patient pick the hospital and a day; the call centre books that day in one tap.
+- Beds in the next 7 days: every hospital, every day, with the patients behind each number.
+
+**AI layers** (`0133`, `0140`)
+- Risk of losing the patient with its reasons; five agents with 13 rules that prepare messages, calls, beds, days and workload every quarter of an hour; a person approves.
+- Questions in plain words in the search box.
+- A language model for long questions and for wording, off until a key is set. Names, numbers and dates never leave the server.
+
+**Setting up a hospital, and its first day** (`0193`, `0195`, `0196`)
+- **Settings, "Is the hospital ready?"**: what a hospital still needs before its first patient (number patients call, doctors, their OPD hours, staff with a PIN, somebody at every desk that work is sent to, beds, theatres), what is good to have, and whether practice data is still in. The command centre of somebody who sets hospitals up says so as well.
+- **Settings, Staff**: a colleague is added on one page with role, second role and hospital, and a doctor is joined to the own sign-in there. Until now that took three lists, and joining a doctor was possible on no screen. The PIN link goes out in one tap on WhatsApp, in the language of the person.
+- **Each hospital has a number that patients call** and one for emergencies. They stand on every page a patient opens from a link, and in the call scripts.
+- Every screen was opened as every desk in a hospital without patients. Two faults came out: the command centre did not open for a hospital without beds or without an operation that day (`0193`), and the list of home care did not open since `0191`. A new test asks the database for every query in the code, so that such a screen cannot go out again.
+- A desk whose list is empty sees what it can begin with; every empty list says how a patient comes onto it.
+
+**One patient walked through the whole hospital as a demonstration** (`0197` to `0200`)
+Kiran Shah was taken from the advertisement to the first call at home with the demo logins only, on a copy of the live database. What stood in the way is gone:
+- Somebody who is booked for another day and comes today: the check-in desk asks **"Comes today instead"**. Until now it made a second visit and left the booking open, so the call centre rang for a visit that had taken place, and the patient counted as "did not come" (`0197`).
+- Work that is given in the evening with a limit of a few hours stands under "To do now", not under "Later" until the next morning; every red line about an emergency is shown, not only the first three (`0198`).
+- Papers after the admission: the bed that was kept is ticked when the patient lies in it; a photo ID, an insurance card, a deposit or an approval that is still missing stays with its desk until the patient goes home; what is past for the room is closed by itself (`0199`).
+- An enquiry of somebody who left only a name and a number reads what the patient answered to: the page or the campaign, instead of "Social media message or comment" (`0200`).
+- An emergency operation can be booked at any hour, "Now" included, and today's list offers no time that has passed.
+- The panel no longer says "your desk has nothing more to do" while it asks for the next step; the call of the day before stands on the chart; a return visit that took place reads "Came"; the doctor's first screen opens the first report when nobody waits.
+- On a phone: the calling page, the emergency page and the page editor fit the screen, and no field hides behind the Save bar when the keyboard is open.
+- `docs/DEMO-JOURNEY.md` and `docs/DEMO.md` are written from that walk.
+
+**The last walks through every desk** (`0201` to `0206`)
+- A doctor reads advice a doctor can follow: "Look at the report now." where every other desk reads "Call the doctor now."; the words stand in Settings, "What raises the risk of losing a patient". The buttons say "I have seen it". A patient who was sent for an X-ray and comes back the same day is no "first visit" any more (`0201`).
+- A day-care session nobody came to leaves one piece of work, the call for a new day; the call "confirm tomorrow's day-care" beside it is closed (`0202`).
+- After a death the family is not asked for a mark from 0 to 10, nor the questions 90, 180 and 365 days later: those links stop, and the desk is sent to the grievance register. Until now a low mark reached nobody (`0202`).
+- "Clean the bed" says which bed in every list.
+- Of several patients with the same risk the one whose time comes first stands first: with five emergencies on their way, the one at the door in four minutes is on top (`0203`).
+- On a phone, a day-care session or an operation that began earlier or later than planned shows the real time, with the plan below it. A follow-up call written down before its day stays on its page and shows what came out.
+- **An old advertisement still brings the patient.** Whoever taps an ad whose page was taken down, scans a code nobody knows or types `/enquire` finds "Ask us to call you" in the language of the phone, with the numbers of the hospitals, instead of a staff page with a sign-in button. The enquiry goes to the call centre with a call due in 5 minutes, and keeps the campaign of the page when there was one (`0204`).
+- A paper of the checklist that is set back always has a piece of work on somebody's list, by hand or by the app (`0205`). A request that is taken back from the insurer stands in the patient's history with the reason (`0206`).
+- At 200 % zoom every page fits and every button works; the choice of other days in the cockpit opened outside the screen before. All pages without a sign-in and 55 staff pages were scanned for accessibility at two widths; two scrolling lists that a keyboard could not reach are fixed.
+
+**Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
+- Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
+- Screens lock after 30 minutes. Downloads are logged every time.
+- A link is offered only to whoever may open the page. `tests/page-doors.test.ts` compares the door of every page with that list.
+- A button says why when the database refuses it; a step that cannot be taken back asks once.
+- An independent security review of everything new (`0191`): nine findings, all closed, six of them older than this version. **Settings, "Who looked at what"** (`0192`): every record opened, changed or downloaded, by person, patient and day; every Monday the unit head gets one line when lists were downloaded.
+- A death recorded by mistake can be corrected, and what it had cancelled comes back as work for each desk.
+- Every sign-in is written down with its address and device, and marked when it is the first one on that device (`0194`). A new PIN ends every open sign-in of that person.
+
+**Faults found on the way that were also in the version before**: joining two patient records failed for everybody; adding a patient by hand was refused for every desk; a critical report stayed open after the doctor had seen it and hid a second one; the page of the call centre's agents was empty for its head; ticks and rounds kept on a phone were only sent from the page they were made on; the OPD list did not open at network size; a referring doctor's page never found the link it had; the bed forecast of a doctor counted only the doctor's own patients as in bed; reports and cockpit counted "went home" in two ways; a unit head could take over the sign-in of somebody else; the gate could read the history of a patient; the family was told "fit to go home" when a patient left against advice.
+
+**Languages**: about 5,700 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
+
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 624 automatic tests; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+
+Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
+
 ## 25 Dec 2026 — Simpler and faster: call centre and front desk first
 
 The owner found the app too complicated, slow and confusing. First pass, keeping everything built but out of the way:

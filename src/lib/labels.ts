@@ -1,43 +1,39 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffProfile } from '@/lib/staff';
+import { inWords, type Words } from '@/lib/screen-words';
 
 export type Labels = (key: string, fallback: string) => string;
-type Row = { key: string; en: string; gu: string | null; hi: string | null };
+export type Lang = 'en' | 'gu' | 'hi';
 
-/** The word list, read once per screen and shared by labels and screen words. Not read at all for English. */
-const getRows = cache(async (): Promise<Row[]> => {
-  const { data } = await createClient().schema('crm').from('translation').select('key, en, gu, hi').is('deleted_at', null).limit(3000);
-  return (data ?? []) as Row[];
-});
+const KEEP_MS = 5 * 60_000;
+const kept = new Map<Lang, { at: number; words: Words }>();
 
 /**
- * Screen labels in the signed-in person's language, from crm.translation.
- * A label with no Gujarati or Hindi text, or a key not in the table, shows the English given in the code.
+ * English label to Gujarati or Hindi. The list is the same for everyone and changes rarely, so the server keeps it for five
+ * minutes. Not read at all for English. A label that is not in the list stays in English.
  */
-export const getLabels = cache(async (): Promise<Labels> => {
-  const profile = await getStaffProfile();
-  const lang = profile?.preferred_language ?? 'en';
-  if (lang !== 'gu' && lang !== 'hi') return (_key, fallback) => fallback;
-  const map = new Map<string, string>();
-  for (const row of await getRows()) map.set(row.key, (lang === 'gu' ? row.gu : row.hi) || row.en);
-  return (key, fallback) => map.get(key) ?? fallback;
-});
+export const getScreenWords = cache(async (): Promise<{ lang: Lang; words: Words }> => wordsFor((await getStaffProfile())?.preferred_language));
 
-export type ScreenWords = { lang: 'gu' | 'hi'; words: Record<string, string> } | null;
-
-/**
- * Every English label that has Gujarati or Hindi wording, for the signed-in person's language.
- * Nothing is returned for English. The screen swaps labels that match exactly; anything not in the table stays in English.
- */
-export const getScreenWords = cache(async (): Promise<ScreenWords> => {
-  const profile = await getStaffProfile();
-  const lang = profile?.preferred_language ?? 'en';
-  if (lang !== 'gu' && lang !== 'hi') return null;
-  const words: Record<string, string> = {};
-  for (const row of await getRows()) {
-    const to = lang === 'gu' ? row.gu : row.hi;
-    if (to && to !== row.en) words[row.en] = to;
-  }
+/** The words of one language, also for a paper that the patient takes along and that is written in the patient's language. */
+export async function wordsFor(language: string | null | undefined): Promise<{ lang: Lang; words: Words }> {
+  const lang = (language ?? 'en') as Lang; if (lang !== 'gu' && lang !== 'hi') return { lang: 'en', words: {} };
+  const have = kept.get(lang);
+  if (have && Date.now() - have.at < KEEP_MS) return { lang, words: have.words };
+  const { data } = await createClient().schema('crm').rpc('screen_words', { p_lang: lang });
+  const words = (data ?? {}) as Words;
+  if (Object.keys(words).length > 0) kept.set(lang, { at: Date.now(), words });
   return { lang, words };
+}
+
+/** Turns a fixed English phrase into the signed-in person's language on the server, for the frame and page titles. */
+export const getSay = cache(async (): Promise<(english: string) => string> => {
+  const { words } = await getScreenWords();
+  return (english) => inWords(english, words) ?? english;
+});
+
+/** The same for screens that name their labels by key: the English in the code is what is looked up. */
+export const getLabels = cache(async (): Promise<Labels> => {
+  const say = await getSay();
+  return (_key, fallback) => say(fallback);
 });

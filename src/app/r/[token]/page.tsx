@@ -1,6 +1,7 @@
 import { createAnonClient } from '@/lib/supabase/anon';
 import { formatDateIST } from '@/lib/format';
 import { SendForm } from './SendForm';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -27,8 +28,7 @@ export default async function ReferrerLinkPage({ params }: { params: { token: st
   const { data } = ok ? await createAnonClient().schema('crm').rpc('api_referrer_page', { p_token: params.token }) : { data: null };
   const page = data as Page | null;
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame centre={page?.centre}>
       {!page ? (
         <p className="mt-6 card p-4 text-lg">This link is no longer in use. Please call the hospital, or ask our team for a new link.</p>
       ) : (
@@ -59,6 +59,6 @@ export default async function ReferrerLinkPage({ params }: { params: { token: st
           </section>
         </>
       )}
-    </main>
+    </PublicFrame>
   );
 }

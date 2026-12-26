@@ -1,0 +1,39 @@
+# Common words of a hospital conversation that may not all occur in the app's own texts. No names of people or places.
+a about above ache after afternoon again age ago all almost already also always am amount an and another any anybody anyone anything appointment approve approved are arm around arrive as ask asked asking at available away
+back bad bandage be bed because been before begin behind being below best better between big bill bleeding blood body book booked both bring brought but by
+call called calling came can cancel cannot card care careful carry case cash change check checked child clean clear close closed cold come comes comfortable coming company complete concern confirm confirmed contact continue correct cost could cough counter
+daily date daughter day days decide decided delay delayed depends desk did diet different discharge discuss do doctor doctors does doing done door double down drink driver due during
+each early easy eat either else emergency empty end enough estimate evening every everybody everything exact expect extra eye
+fall family far fast fasting father feel feeling fees fell few fever file fill final find fine finish first fit floor follow food foot for form found four free fresh friend from front full further
+gave general get getting give given giving glad go goes going gone good got group guard
+had half hand happen happy has have having he health hear heart heavy help her here him hip his home hope hospital hot hour hours house how however hurt husband
+i if ill important in infection information injection inside instead insurance insurer into is it its itself
+join joint just keep kidney kind kindly knee know known
+large last late later least leave left leg less let letter light like limit line list little live long look lose lost lot low lower lunch
+made main make many map matter may maybe me meal mean medicine medicines meet message might mind minute minutes miss missed mobile moment money month months more morning most mother move much must my
+name near need needed needs never new next night no nobody none normal not note nothing now number nurse
+of off offer office often oil okay old on once one only open operation or order other our out outside over own
+pain paper papers parents part past patient patients pay payment people per perhaps person phone photo plan planned please pocket policy possible prepare prescription price private problem proceed proper public pulse put
+queue question quick quickly quiet quite
+rather reach reached read ready really reason receive recently reception recover recovery regarding regular relative remember remind remove reply report reports request rest result return right risk room round rules
+safe safely said same save say scan seat second see seem seen send sent serious service several severe shall share she short should show side sign silent simple since sister sit sitting sleep slip slow slowly small so soft some somebody someone something son soon sorry speak spend spoke stage stairs stand start started stay step steps stitches stomach stop straight strong such sugar suggest sure surgeon surgery swelling
+table take taken taking talk tell ten test tests than thank thanks that the their them then there these they thing things think this those three through ticket till time times tired to today together told tomorrow tonight too took towards travel treatment try trying turn twice two
+uncle under understand unless until up upon upset urgent us use used usual usually
+very visit visitor visits
+wait waited waiting walk walking want wanted ward warm was wash watch water way we wear week weekend weeks welcome well went were what when where whether which while who whole whom whose why wife will wish with within without woman word work working worried worry worse worst would wound write writing written wrong
+year years yes yesterday yet you young your yourself
+monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec am pm
+namaste health1 health whatsapp aadhaar pan opd ipd icu ot mri ct ecg echo tmt usg xray ray lab pmjay cghs esic echs tpa ok call sms dr mr mrs ms sir madam
+ortho orthopaedic cardiology cardiac gynaecology neurology urology oncology paediatric spine gastro kidney liver lung chest head neck back shoulder elbow wrist hand hip knee ankle foot stomach eye ear nose throat skin tooth
+replacement arthroscopy angiography angioplasty bypass hernia gallbladder appendix cataract delivery caesarean dialysis chemotherapy physiotherapy endoscopy biopsy ultrasound sonography
+overdue unconfirmed pending unpaid uninsured unreached undecided silent stuck stalled forgotten forgot dropped slipping leaking longest oldest newest highest lowest nearest top bottom total count average compare trend
+# Gujarati
+હું તમે અમે તેઓ તે આ એ મારું તમારું અમારું તમારા તમારી તમારો અમારા અમારી અમારો મને તમને અમને તેમને છે છો છીએ છું હતું હતો હતી હતા હશે થશે થયું થયો થઈ થાય થવું કરો કરી કરીશું કરવા કરવું કરશો કર્યું કર્યો કર્યા આવો આવશો આવજો આવવું આવવા આવ્યા આવ્યું જાઓ જવું જવા ગયા ગયું ગઈ લાવો લાવજો લેવી લેવું લેવા લો આપો આપી આપશો આપીશું આપવા કહો કહેજો જણાવો જણાવશો પૂછો પૂછ્યું રાહ જુઓ જોઈએ જોઈ શકે શકો શકીએ શકાય નહીં નથી ના હા કૃપા કૃપા કરીને આભાર નમસ્તે માફ કરશો ચિંતા મદદ જરૂર જરૂરી સારું સારી સારા બરાબર ઠીક
+આજે કાલે પરમ દિવસે સવારે બપોરે સાંજે રાત્રે સમય સમયે દિવસ દિવસો અઠવાડિયું અઠવાડિયા મહિનો મહિના વર્ષ કલાક મિનિટ પહેલાં પહેલા પછી વહેલા મોડું મોડા હમણાં ફરી ફરીથી હવે ક્યારે ક્યાં કેમ કેવી રીતે શું કોણ કયો કઈ કયું કેટલા કેટલો કેટલી કોઈ કંઈ બધું બધા બધી થોડું થોડા વધારે ઓછું સાથે માટે વગર વિના સુધી થી માં ને નો ની નું ના પર પાસે અને અથવા પણ કે જો તો જ્યારે ત્યારે
+ડૉક્ટર ડોક્ટર નર્સ દર્દી દર્દીઓ દર્દીને પરિવાર હોસ્પિટલ વોર્ડ બેડ પલંગ ઓપરેશન સર્જરી તપાસ રિપોર્ટ દવા દવાઓ દુખાવો તાવ સોજો ઘા ડ્રેસિંગ ઇન્જેક્શન લોહી પેશાબ ખોરાક પાણી ઉપવાસ ભૂખ્યા પેટે એક્સ રે સોનોગ્રાફી ખર્ચ અંદાજ પૈસા બિલ વીમો વીમા કંપની કાર્ડ મંજૂરી કાગળ કાગળો દાખલ રજા ઘરે ઘર ફોન કૉલ કોલ નંબર મુલાકાત એપોઇન્ટમેન્ટ તારીખ નક્કી બાકી મોબાઇલ સંદેશ જવાબ પ્રશ્ન ઘૂંટણ હૃદય કમર હાથ પગ આંખ માથું છાતી
+કોને કોની કોના કોનું કોનો છેલ્લા છેલ્લે છેલ્લી જવાના જવાની જવાનું આવવાના લેવાના લેવાની કરવાનું કરવાના કરવાની બતાવો બતાવ દેખાડો આપવાનું મળ્યું મળ્યો મળી મળ્યા મળશે થયા નહોતું નહોતો નહોતા ખાલી ઘણા ઘણી ઘણું લાંબા જોખમ ગુમાવી ભૂલી કોઈએ કોઈને
+# Hindi
+मैं आप हम वे वह यह ये मेरा आपका आपकी आपके हमारा हमारी हमारे मुझे आपको हमें उन्हें उनको है हैं हूँ हो था थी थे होगा होगी होंगे हुआ हुई हुए करें करो करना करने किया की कर करेंगे कीजिए आएँ आइए आना आने आए आया जाएँ जाना जाने गया गई गए लाएँ लाना लें लेना लेने दें देना देने दिया बताएँ बताना पूछें पूछा रुकें इंतज़ार देखें देखा चाहिए सकते सकता सकती नहीं मत हाँ जी कृपया धन्यवाद नमस्ते माफ़ कीजिए चिंता मदद ज़रूरत ज़रूरी अच्छा अच्छी अच्छे ठीक सही
+आज कल परसों सुबह दोपहर शाम रात समय दिन दिनों हफ़्ता हफ़्ते सप्ताह महीना महीने साल घंटा घंटे मिनट पहले बाद जल्दी देर अभी फिर अब कब कहाँ क्यों कैसे क्या कौन कौनसा कितना कितने कितनी कोई कुछ सब सभी थोड़ा ज़्यादा कम साथ लिए बिना तक से में को का के पर पास और या भी कि अगर तो जब तब
+डॉक्टर नर्स मरीज़ मरीज़ों परिवार अस्पताल वार्ड बेड बिस्तर ऑपरेशन सर्जरी जाँच रिपोर्ट दवा दवाई दर्द बुखार सूजन घाव पट्टी इंजेक्शन ख़ून पेशाब खाना पानी ख़ाली पेट एक्स रे सोनोग्राफी ख़र्च अनुमान पैसे बिल बीमा कंपनी कार्ड मंज़ूरी काग़ज़ काग़ज़ात भर्ती छुट्टी घर फ़ोन कॉल नंबर मुलाक़ात अपॉइंटमेंट तारीख़ तय बाकी मोबाइल संदेश जवाब सवाल घुटना घुटने दिल कमर हाथ पैर आँख सिर छाती
+किन किस किसे किसको किसका किसकी मिली मिला मिले मिलेगा आखिरी आख़िरी पिछले पिछला अभी तक जाने वाले वाली वाला दिखाएँ दिखाओ बताओ लंबे ख़तरा जोखिम भूल किसी किसीने

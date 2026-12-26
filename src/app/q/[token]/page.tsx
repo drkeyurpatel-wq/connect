@@ -1,5 +1,6 @@
 import { createAnonClient } from '@/lib/supabase/anon';
 import { AnswerForm } from './AnswerForm';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -33,16 +34,15 @@ export default async function OutcomeQuestionsPage({ params }: { params: { token
   const lang = (p?.language as keyof typeof W) in W ? (p!.language as keyof typeof W) : 'en';
   const w = W[lang];
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={lang} centre={p?.centre}>
       {!p ? <p className="mt-6 card p-4 text-lg">{W.en.gone}</p> : p.answered ? <p className="mt-6 card p-4 text-lg">{w.done}</p> : (
         <>
-          <h1 className="mt-4 page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>
+          <h1 className="page-title">{w.hello}{p.name ? `, ${p.name}` : ''}</h1>
           <p className="mt-1 text-base text-slate-700">{w.intro(p.day)}</p>
           <AnswerForm token={params.token} w={{ yes: w.yes, no: w.no, send: w.send, sending: w.sending, worry: w.worry, callBack: w.callBack, thanks: w.thanks, thanksCall: w.thanksCall, incomplete: w.incomplete, answered: w.answered, link: w.link, failed: w.failed, low: w.low, high: w.high }}
             questions={p.questions.map((q) => ({ code: q.code, kind: q.kind, text: (lang === 'gu' ? q.gu : lang === 'hi' ? q.hi : null) ?? q.en }))} />
         </>
       )}
-    </main>
+    </PublicFrame>
   );
 }

@@ -20,7 +20,7 @@ export const REPORT_TABS: Record<string, ReportTab> = {
     label: 'OPD', dated: true,
     headline: { fn: 'report_opd', items: [['visits', 'Visits', 'up'], ['new_patients', 'New patients', 'up'], ['no_outcome', 'No outcome recorded', 'down'], ['no_shows', 'Did not come', 'down']] },
     sources: [
-      { fn: 'report_opd', title: 'By doctor', columns: [['consultant_name', 'Doctor'], ['visits', 'Visits'], ['new_patients', 'New patients'], ['walk_ins', 'Walk-ins'], ['no_outcome', 'No outcome recorded'], ['median_wait_minutes', 'Usual wait in minutes'], ['appointments', 'Appointments'], ['no_shows', 'Did not come']] },
+      { fn: 'report_opd', title: 'By doctor', columns: [['consultant_name', 'Doctor'], ['visits', 'Visits'], ['new_patients', 'New patients'], ['walk_ins', 'Walk-ins'], ['no_outcome', 'No outcome recorded'], ['median_wait_minutes', 'Usual wait in minutes'], ['appointments', 'Appointments that are over'], ['no_shows', 'Did not come']] },
       { fn: 'report_opd_outcomes', title: 'What the visits ended in', columns: [['outcome_name', 'Outcome'], ['visits', 'Visits']] },
     ],
   },
@@ -55,8 +55,8 @@ export const REPORT_TABS: Record<string, ReportTab> = {
   },
   experience: {
     label: 'Patient experience', dated: true,
-    headline: { fn: 'report_experience', items: [['rounds', 'Bedside rounds', 'up'], ['complaints_opened', 'Complaints opened', 'down'], ['complaints_closed_in_time', 'Complaints closed in time', 'up'], ['low_scores', 'Scores of 6 or lower', 'down']] },
-    sources: [{ fn: 'report_experience', title: 'By centre', columns: [['centre_name', 'Centre'], ['rounds', 'Rounds'], ['doctor', 'Doctor (of 5)'], ['nursing', 'Nursing (of 5)'], ['room', 'Room (of 5)'], ['food', 'Food (of 5)'], ['billing', 'Billing (of 5)'], ['complaints_opened', 'Complaints opened'], ['complaints_closed', 'Complaints closed'], ['complaints_closed_in_time', 'Closed in time'], ['complaints_open_now', 'Open now'], ['discharge_score', 'Score at discharge (of 10)'], ['discharge_answers', 'Answers at discharge'], ['day30_score', 'Score at day 30 (of 10)'], ['day30_answers', 'Answers at day 30'], ['low_scores', 'Scores of 6 or lower'], ['review_rating', 'Public review rating'], ['reviews', 'Public reviews']] }],
+    headline: { fn: 'report_experience', items: [['rounds', 'Bedside rounds', 'up'], ['complaints_opened', 'Complaints opened', 'down'], ['complaints_closed_in_time', 'Complaints solved in time', 'up'], ['low_scores', 'Scores of 6 or lower', 'down']] },
+    sources: [{ fn: 'report_experience', title: 'By centre', columns: [['centre_name', 'Centre'], ['rounds', 'Rounds'], ['doctor', 'Doctor (of 5)'], ['nursing', 'Nursing (of 5)'], ['room', 'Room (of 5)'], ['food', 'Food (of 5)'], ['billing', 'Billing (of 5)'], ['complaints_opened', 'Complaints opened'], ['complaints_closed', 'Complaints solved'], ['complaints_closed_in_time', 'Solved in time'], ['complaints_open_now', 'Open now'], ['discharge_score', 'Score at discharge (of 10)'], ['discharge_answers', 'Answers at discharge'], ['day30_score', 'Score at day 30 (of 10)'], ['day30_answers', 'Answers at day 30'], ['low_scores', 'Scores of 6 or lower'], ['review_rating', 'Public review rating'], ['reviews', 'Public reviews']] }],
   },
   followup: {
     label: 'Follow-up', dated: true,

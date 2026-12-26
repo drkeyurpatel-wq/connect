@@ -52,11 +52,12 @@ Every event has these fields. The payload tables below list only what is specifi
 
 | Event | Raised when | Payload |
 | --- | --- | --- |
-| `person.created` | A Health1 ID is issued | `entry_point`, `household_id?` |
-| `person.updated` | Demographics change | `fields_changed[]` |
+| `person.created` | A Health1 ID is issued | `entry_point` (`admission:unknown` for a patient nobody could name), `household_id?` |
+| `person.updated` | Demographics change. Also when a manager corrects a death that was written down by mistake (`fields_changed` is `died_on`); what was ended is booked again by hand | `fields_changed[]` |
 | `person.duplicate.flagged` | The duplicate check finds a likely match | `matched_person_id`, `match_on[]` (`mobile`, `name`, `dob`), `score` |
 | `person.merged` | Two records are merged | `kept_person_id`, `merged_person_id`, `merge_log_id` |
 | `person.unmerged` | A merge is reversed | `merge_log_id` |
+| `person.died` | A desk writes down that the patient has died, or the ward marks the stay with it. Everything still planned for the patient ends: appointments, operations, enquiries, calls, messages, family links | `died_on` |
 | `person.identifier.added` | ABHA, PMJAY or policy number recorded | `identifier_type` |
 | `household.linked` | A person joins a household | `household_id`, `relationship` |
 | `consent.granted` | Consent recorded | `purpose`, `channel`, `wording_version` |
@@ -69,7 +70,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `touch.recorded` | Any click, form, call or message arrives | `touch_id`, `source_code`, `campaign_id?`, `ad_id?`, `landing_page_id?`, `click_id_type?` |
 | `lead.created` | A new enquiry exists | `lead_id`, `source_code`, `campaign_id?`, `referrer_id?`, `camp_id?`, `preferred_centre_id?`, `concern_code?`, `language?` |
 | `lead.enquiry.repeated` | A known person enquires again | `lead_id`, `touch_id`, `source_code` |
-| `lead.assigned` | An owner is set or changed | `lead_id`, `owner_staff_id`, `rule` (`round_robin`, `manual`, `reassigned_late`) |
+| `lead.assigned` | An owner is set or changed | `lead_id`, `owner_staff_id`, `rule` (`round_robin`, `manual`, `reassigned_late`, `took_the_call` for whoever answered the patient's call) |
 | `lead.scored` | The score is set or changes | `lead_id`, `score`, `rule_version` |
 | `lead.contact.attempted` | A call or message was tried and not answered | `lead_id`, `channel`, `attempt_no` |
 | `lead.contacted` | First real contact is made | `lead_id`, `channel`, `response_seconds` |
@@ -104,7 +105,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `appointment.booked` | A slot is booked | `appointment_id`, `lead_id?`, `slot_start`, `type_code`, `booked_via` |
-| `appointment.rescheduled` | The slot changes | `appointment_id`, `from_slot_start`, `to_slot_start` |
+| `appointment.rescheduled` | The slot changes. `came` when the patient came on another day than the booked one | `appointment_id`, `from_slot_start`, `to_slot_start`, `came?`, `from_consultant_id?` |
 | `appointment.cancelled` | Cancelled | `appointment_id`, `reason_code`, `cancelled_by` |
 | `appointment.reminder.sent` | A reminder leaves | `appointment_id`, `hours_before` |
 | `appointment.no_show` | The patient did not come | `appointment_id` |
@@ -233,7 +234,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `survey.sent` | A survey leaves | `survey_id`, `response_id` |
 | `feedback.received` | A score arrives | `response_id`, `score`, `tag_codes[]` |
 | `service_recovery.opened` | A score of 6 or lower | `case_id`, `response_id` |
-| `service_recovery.closed` | Closed with a note | `case_id` |
+| `service_recovery.closed` | An unhappy patient was called and it is settled, or the matter goes into the grievance register | `case_id`, `outcome` (`settled`, `grievance`, `declined`, `not_reached`), `grievance_id` when it went there |
 | `review.requested` | The Google review link is sent | `centre_id`, `consultant_id?` |
 | `outcome.recorded` | A day 90, 180 or 365 outcome score | `outcome_score_id`, `instrument_code` |
 | `recall.due` | A recall rule picks the person | `recall_item_id`, `rule_id` |
@@ -264,8 +265,9 @@ Every event has these fields. The payload tables below list only what is specifi
 | `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
 | `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
-| `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
-| `consultant.launch.started`, `.step_done`, `.step_reopened`, `.done`, `.stopped` | New consultant launch | `consultant_launch_id`, `consultant_id`, `joining_on`, `step`, `note` |
+| `health_check.booked`, `health_check.confirmed`, `health_check.arrived`, `health_check.tests_done`, `health_check.reviewed`, `health_check.done`, `health_check.no_show`, `health_check.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
+| `health_check.moved` | A health check gets another day or time | `health_check_id`, `from`, `to` |
+| `consultant.launch.started`, `consultant.launch.step_done`, `consultant.launch.step_reopened`, `consultant.launch.done`, `consultant.launch.stopped` | New consultant launch | `consultant_launch_id`, `consultant_id`, `joining_on`, `step`, `note` |
 | `home_care.requested`, `.accepted`, `.cancelled`, `.visit.done`, `.visit.missed`, `.done`, `.call.done` | Home care after going home | `home_care_request_id`, `services`, `visit_no`, `note` |
 | `visitor.pass.issued`, `visitor.pass.stopped` | A visitor or attendant pass is given or stopped | `visitor_pass_id`, `kind` |
 | `education.sent` | Leaflets or videos sent to a patient | `education_link_id`, `items`, `language` |
@@ -274,6 +276,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `admission_case.preop_call` | The day-before-admission call | `admission_case_id`, `outcome` (ready, needs_change, not_reached), `note` |
 | `daycare.booked` | A day-care session or course is booked | `series_id`, `chair`, `sessions`, `first_at`, `purpose` |
 | `daycare.arrived`, `daycare.in_chair`, `daycare.done`, `daycare.no_show`, `daycare.cancelled`, `daycare.booked` (undo) | A day-care session moves on | `session_id`, `series_id`, `cycle_no`, `note`, `later_cancelled`, `by_system` |
+| `daycare.moved` | A session gets another day, time or chair, alone or with the rest of its course | `session_id`, `series_id`, `cycle_no`, `from`, `to`, `chair`, `sessions` (how many were moved) |
 | `camp.screened` | A person is screened at a health camp | `camp_screening_id`, `campaign_id`, `flags`, `needs_doctor`, `lead_id` |
 | `grievance.received` | A grievance is recorded, or a ward complaint enters the register | `grievance_id`, `ref_no`, `channel`, `category`, `severity` (`complaint_id` for ward complaints) |
 | `grievance.acknowledged` / `assigned` / `investigated` / `resolved` / `closed` / `reopened` | A step on a grievance | `grievance_id`, `ref_no`, `severity` |
@@ -286,7 +289,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `loyalty.points.adjusted` | Points are corrected | `loyalty_card_id`, `points` |
 | `loyalty.link.issued` | The family's card link is made | `loyalty_link_id` |
 | `package.prices.loaded` | An admin loads package prices from a sheet | `rows`, `procedures_added`, `prices_added`, `prices_updated`, `rows_skipped` |
-| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
+| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at`, `about` (the warning it answers) |
 | `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
 | `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |
 | `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
@@ -330,11 +333,42 @@ No event in this group carries a fee, commission or payout.
 | `staff.synced` | HRMS sends a staff change | `staff_id`, `change` (`joined`, `role_changed`, `exited`) |
 | `staff.signed_in` | A staff member signs in | `device_id` |
 
+## 14a. Added with the patient line (25 Dec 2026)
+
+| Event | Raised when | Payload |
+| --- | --- | --- |
+| `opd.visit.step_undone` | A step of a visit is taken back at the desk | `visit_id`, `from`, `to` |
+| `opd.visit.check_in_undone` | A check-in is taken back within 30 minutes: wrong patient or wrong doctor | `visit_id`, `appointment_id?`, `token_no` |
+| `visit.due.created` | A visit is due: the doctor said "come back", or a referral to another Health1 doctor | `followup_task_id`, `kind` (`review`, `referral`), `due_on`, `visit_id` |
+| `visit.due.planned` | The patient names a day for it | `followup_task_id`, `due_on` |
+| `visit.due.booked` | An appointment is made for it | `followup_task_id`, `appointment_id` |
+| `visit.due.arrived` | The patient came for it | `followup_task_id`, `visit_id` |
+| `visit.due.declined` | The patient does not want to come | `followup_task_id`, `reason_code` |
+| `ot.details.changed` | Implant, team or equipment of a booked operation changes | `ot_booking_id`, `implant_ready` |
+| `expected_discharge.changed` | The day for going home changes, also when a prepared step is approved | `admission_id`, `from`, `to` |
+| `task.tried` | A call did not reach the patient and will be tried again | `task_id`, `task_code`, `answer`, `attempt_no` |
+| `desk.asked` | A desk asks another desk something about a patient | `desk_ask_id`, `to_role_id` |
+| `desk.answered` | The answer is given | `desk_ask_id` |
+| `ai.step.approved` | A person approves a step the AI desk prepared | `ai_action_id`, `rule`, `kind` (`message`, `doctor`, `bed`, `day`, `person`) |
+| `emergency.announced` | A patient is told on the phone to come to the emergency, or rings again with a new time | `emergency_id`, `came_by` (`own`, `ambulance`, `108`, `sent`), `expected_at` |
+| `emergency.closed` | The patient is here, needed no bed, or never came | `emergency_id`, `how` (`arrived`, `seen`, `no_show`), `admission_id` or `opd_visit_id` when they came |
+| `second_opinion.assigned` / `second_opinion.given` / `second_opinion.cancelled` | A doctor is asked, gives the opinion, or it is called off | `second_opinion_id`, and `consultant_id`, `advice` or `note` |
+| `second_opinion.shared` | The patient is told what the doctor thinks | `second_opinion_id`, `how` (`person`, `phone`), `answer` |
+| `second_opinion.decided` | What the patient wants after hearing it | `second_opinion_id`, `decision` (`comes`, `thinking`, `no`), `on`, `appointment_id`, `admission_case_id`, `reason_code` |
+| `home_care.visit.moved` / `home_care.visit.again` | A visit at home gets another day, or a missed one a new day | `home_care_request_id`, `visit_no`, `to` (`from` and `note` when moved) |
+| `home_care.visit.done` / `home_care.visit.missed` / `home_care.accepted` / `home_care.cancelled` | A visit at home, or the request itself, moves on | `home_care_request_id`, `visit_no`, `note` |
+| `home_care.done` / `home_care.call.done` | All visits are over, and then the call that asks how it went | `home_care_request_id`, `note` |
+
+Tests have one path for in-patients and OPD patients. Beside the names above there are `order.advised` (the doctor asks for a test at an OPD visit), `order.planned` (`planned_on`, or `outside`: true), `order.declined` (`reason_code`), `order.seen` (`next_step`: `fine`, `come_back`, `surgery`, `call_now`), `order.patient_told` and `order.cancelled`. `subject_type` is `order`, `subject_id` the row in `crm.care_order`.
+
+The language model writes no events. Its log is `crm.ai_call`.
+
 ## 15. What leaves Health1
 
 - **Meta and Google** receive three stage names only (`appointment_booked`, `visit_done`, `admitted`) with a hashed identifier. Diagnosis, speciality, procedure and amount are never sent.
 - **Referrers** receive a status only (`seen`, `admitted`, `discharged`, `summary_shared`), and only with the patient's recorded consent.
 - **Other Health1 software** receives the events its API key is scoped to (see `docs/API.md`, section 6).
+- **The language model** (only when a key is set, and only when a person presses a button) receives text in which every name, number, date, hospital and doctor is replaced by a mark. Every text is kept in `crm.ai_call` before it is sent.
 
 ## 16. Phase 0 scope
 

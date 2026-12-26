@@ -1,86 +1,59 @@
 # Health1 Connect: handover for the next build session
 
-Written 21 Dec 2026, at commit `b940ac3` on branch `claude/compassionate-brahmagupta-p0now4`, draft pull request `drkeyurpatel-wq/connect#1`.
+Written 26 Dec 2026, branch `claude/serene-newton-4pjmc3`, draft pull request `drkeyurpatel-wq/connect#8`. `main` holds the version before the revamp (merge of number 7).
 
-Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the specification. This file says where the build stands, how the work has been done so far, and what to do next. `docs/CHANGELOG.md` has one entry per slice (newest first) with what was built, how it was tested and what is stubbed; `docs/DECISIONS.md` has every choice made where the plan was silent; `docs/SECURITY_REVIEW.md` has the security findings and what is still open.
+Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the specification. Then `docs/STATUS.md` (what works, what waits), `docs/superpowers/specs/2026-12-25-enterprise-platform-design.md` (the design) and the last part of `docs/DECISIONS.md` (the rules behind the screens).
 
 ## 1. The owner and how he wants the work done
 
-- Owner: Dr Keyur Patel (CMD). He is not a developer. Write to him in plain words, lead with what now works, then how it was tested, then what is not there.
-- **Keep building without pausing.** He said: "continue building the app.. don't pause for trivial stuff that can be done later" and "Every thing consider autoapproved". Pick sensible defaults, record them in `docs/DECISIONS.md`, report afterwards. Do not end a turn on a small question.
-- Still ask before the things `CLAUDE.md` lists: changing anything in the `public` schema, deleting an existing file outside `src/app/leads`, adding a paid service, changing the stack. (He has since approved, once each: deleting the prototype API routes, and the settings-only fixes in `public` of migration `0074`. Those approvals do not extend to anything new.)
-- Never raise the PIN link again unless he asks. His own first sign-in on the preview is still untested, by his choice ("I will check later").
-- Be honest about limits: every report says what was not tested and what is a first draft (for example the Gujarati and Hindi wording, and the outcome questions).
+- Dr Keyur Patel (CMD). Not a developer. Write in plain words: what now works, how it was tested, what is not there.
+- **Keep building without pausing.** Pick sensible defaults, write them into `docs/DECISIONS.md`, report afterwards. Do not end a turn on a small question.
+- **Enterprise level** (Epic, eClinicalWorks, athenahealth) for six hospitals and thousands of patients a month: dense work queues, command centre, full chart, boards, AI layers. Sparse screens were rejected. Slow and confusing screens too: measure speed, one primary step per screen, plain words.
+- Ask before: anything in the `public` schema, deleting an existing file outside `src/app/leads`, a paid service, the stack, **merging to `main`**, and anything on the live database that touches the audit log or loads practice data at network size.
+- Credentials are his, "later". Never ask for a key in chat; never write the demo PIN into the repository.
 
-## 2. Where the build stands
+## 2. How the app is built now
 
-Phases 0 to 4 are built. Phase 5 and 6 are built as far as they can be without outside accounts. Phase 7 (connectors, HMIS) is not started. 74 migrations, about 150 screens, 39 unit tests.
+| Part | Where |
+| --- | --- |
+| One row for each open step of each patient | `crm.line_row`, kept up to date by triggers on the event log, repaired by `loops_sweep`. It keeps closed rows: always filter by `open` |
+| Lists, panel, steps | `src/components/hq/` (`Queue`, `Side`, `StepBox`, `step-parts`, `Table`, `List`, `ui`), one function `crm.queue(jsonb)` |
+| What a caller can say | `src/lib/answers.ts`; what a task's button does: `src/lib/work.ts` (every task code needs an entry) |
+| Who may open which link | `src/lib/rights.ts`; `tests/page-doors.test.ts` compares it with the door of every page |
+| Words | `supabase/seed/translations.tsv` and `.sql`; add with `scripts/load-words.mjs`, then `node scripts/known-words.mjs` |
+| Event names | `docs/EVENTS.md`, words for people in `src/lib/event-labels.ts` |
+| Functions behind the screens | `docs/API.md` part 9, with the rules for a new one |
 
-| Area | Built | Waiting or missing |
-| --- | --- | --- |
-| Foundation | crm schema, masters, mobile + PIN sign-in, roles, person/household/consent, duplicate check and merge, event log, journey engine, tasks, target times and escalation, audit log, admin lists, filter bar | Separate staging and development databases; HRMS sync is a stub |
-| Lead to appointment | Lead inbox, scoring, assignment, lead API with keys, website intake (reads the website tables, changes nothing in them), Meta/Google lead webhooks, appointments, WhatsApp inbox on a test stub, LeadSquared import | Real WhatsApp provider; Meta/Google keys; telephony (DialShree) |
-| Call centre | Call-log upload, matching, missed-call tasks, recordings in a private store with every play logged, versioned scorecard, manual scores with override, agent cards | Transcripts, summaries, automatic scores (need the speech-to-text engine; AI model already approved); DialShree sync |
-| OPD to admission | Check-in, token, queue, waiting-room screen, outcomes, admission case, estimates with versions, discount approval, pre-admission checklist | Tariff master and estimate PDF; cashless desk payer check |
-| Admission and stay | Bed board, holds, arrival, admission, ward handover, in-patient board, daily plan, flags, theatre board with case clock, diagnostics queue, service requests, bedside rounds, complaints, cross-consults, shift handover, 7-day bed forecast | Room upgrade requests (need tariff); interim bill amounts |
-| Discharge and after | Discharge board and step clocks, follow-up plans, day-1 list, surveys, service recovery, review links, recall rules, re-admission alert, outcome questions at day 90/180/365 | Family WhatsApp updates; patient answering on their own phone for outcomes; home care handover |
-| Marketing | Campaigns with QR and short links, spend ledger, public enquiry form, landing-page builder (3 languages), marketing numbers with drill-down, alerts, reviews list | Ad spend sync and offline conversions; social calendar and inbox; call-tracking numbers; A/B pages; pictures on pages |
-| Events | Events tab with RoboLapCon 2026 (822 delegates) and any new event; public registration page; QR scan check-in; badges; certificates; delegate download; wall screen | Online payment; sending badges/certificates/messages |
-| Cockpits and network | Centre cockpit, consultant grid, "My numbers" for a doctor, 11 reports with comparison to the days before and Excel download, morning list, referring doctors with visits and referred patients, corporate accounts and contracts | Revenue anywhere (no bills); team pages (Alpha/Bravo have no specialities, by the owner's choice); morning brief and 8 pm summary on WhatsApp; AI features |
-| Across the app | Gujarati and Hindi labels from one word list with a switch per person; installable on a phone; bedside rounds work offline | Native-speaker check of the wording; offline checklists |
+**Traps**
+- A function, list or constant from a `'use client'` file can never be used on the server; it type-checks and fails only when the page opens. `node scripts/check-client-calls.mjs` finds it.
+- Never import `next/link` directly; use `src/components/shared/Link.tsx`. In forms with `space-y-*` write `<input type="hidden" hidden …>`.
+- A function that shows patients writes the audit log, so it must be volatile.
+- `crm_private.put_in(signature, marker, pairs)` changes a piece of a long function. When an older file is run again, the later pieces have to be run again too; each migration names what it builds on. `0204` follows `0166`; `0205` follows `0035`, `0037`, `0082` and every file that writes `papers_auto` (`0123`, `0126`, `0199`); `0206` follows every file that writes `chart_log` (`0132`, `0179`, `0199`, `0200`); `0197` follows `0151`; `0198` follows every file that writes the lists (`0129`, `0145`, `0146`, `0150`, `0152`, `0164`, `0178`, `0182`, `0193`); `0199` follows `0036`, `0112`, `0132` and `0179`; `0200` follows `0111`, `0120`, `0132`, `0158`, `0163`, `0182` and `0199`. `0201` follows the files of `doctor_day`, `side`, `chart`, `case_more` and `stay_page`; `0202` those of `daycare_daily`, `person_died`, `survey_record`, `patient_link_issue` and `stay_links_page`; `0203` every file that writes `queue`.
+- Names of colleagues come from `crm_private.staff_name(id)` or `staffNames()`; most roles may not read the staff table.
+- Postgres: `null` in `not (a or b)`; `text || null` is null; `now()` is the start of the transaction; qualify every column in a function that returns a table.
 
-## 3. Next steps, in order
+## 3. The live database
 
-1. ~~Close the event log~~ Done 21 Dec 2026 (`0075`, `0076`, see CHANGELOG). Screens read events through `crm.timeline()`; never read `crm.event` directly from a screen again. Next migration number: `0108`.
-2. ~~Referring doctor's own link~~ Done 21 Dec 2026 (`0077`, page `/r/<link>`).
-3. ~~Offline checklists~~ Done 21 Dec 2026 (`0082`, `src/lib/checklist-queue.ts`).
-4. Other leftovers that need nobody: outcome-score report by doctor; patient self-answer for outcome questions; editing the days of a questionnaire and the certificate signature names on screen; a contract-ending task; camp screening capture; more office screens in the word list.
-5. Things that need the owner or others (ask once, do not block on them): WhatsApp provider and numbers; DialShree API and a sample call-log export; speech-to-text engine and its cost; Meta/Google/Google Business Profile access; call centre working hours; real wards, beds, theatres, doctors and prices for Shilaj; a native speaker for the labels; the Medical Director for the outcome questions; longer PINs or a second step for group roles; in Supabase Auth, confirm email sign-up is off and switch on leaked-password protection; the `prototype-v0` tag on commit `e094916` and making the repository private (this session cannot push tags).
+- Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
+- Migrations up to **`0206`** are applied. Next number: **0207**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- **The deployed code on `main` uses the same database**, so every migration has to work with it too until the merge.
+- **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
+- Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.
+- After a change: security advisor, and the same function read back and compared with the copy.
+- Demo data: Shilaj only (30 patients of the story, 90 days of history), made by the staff record "Health1 Demo Data". The other five hospitals are empty. `supabase/seed/demo/99_remove.sql` hides all of it.
 
-## 4. How the work is done (follow this)
+## 4. Testing
 
-**One slice at a time**: migration, access rules, server action, screen, test, guide, changelog, push. Before every push: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Then add one line for the slice to the pull request body (insert it before the line "- Each slice has an entry in `docs/CHANGELOG.md`").
+- `docs/LOCAL_TEST_COPY.md`: the copy at network size, the seeds, the tests that need it. Everything runs there first.
+- Before every push: `npm run typecheck`, `npm run lint`, `node scripts/check-client-calls.mjs`, `TZ=UTC TEST_DB=… npx vitest run`, the three files in `supabase/tests`, `npm run build`. A migration is applied twice on a clean copy and must change nothing the second time.
+- Then open every screen as every role on a production build, computers at 1440 and phones at 360 pixels, and do the saves of the changed pages in a browser.
 
-**Database**
+## 5. Files nothing uses any more (deleting needs the owner's word)
 
-- Supabase project `yqyfmnemvedpqnkfraro`. There is only this one database, and it is live for the website. All new work is in schema `crm` (API-exposed) and `crm_private` (security-definer workers). Thin `language sql` wrappers in `crm` call the workers.
-- Apply a migration with the Supabase tool `apply_migration`, and save the same SQL as `supabase/migrations/NNNN_name.sql` with a header comment (what it does, rollback). Next number: `0108`.
-- **Never put DELETE or DROP in any SQL, even in a test that rolls back.** Supabase asks the owner to confirm, the prompt times out, and the tool is unusable for that turn. Use `create or replace`, `alter policy`, `revoke`/`grant`, and soft delete (`deleted_at`).
-- New table pattern: `id`, `centre_id`, `created_at`, `created_by`, `updated_at`, `deleted_at`; `touch_updated_at` trigger; row-level security on; policies; `revoke insert, update, delete … from authenticated` when writes go through functions (default privileges grant them otherwise); then `select crm_private.attach_audit();`.
-- Permission helpers: `crm_private.current_staff_id()`, `can(permission, centre)`, `can_any(permission)`, `sees_centre(centre)`. `can(p, null)` is true only for a group-level holder.
-- Every state change writes an event: `crm_private.write_event(name, centre, subject_type, subject_id, payload, person_id, health1_id, …)`. Add new event names to `docs/EVENTS.md`.
-- Tasks: `crm_private.create_task(task_type, centre, person, instance, subject_type, subject_id, event, correlation)` and `finish_task(task, 'done'|'cancelled', note, source, corr, caus)`.
-- Scheduled jobs (pg_cron): target sweep, event partition, webhook retry, website pull, lead reassign, follow-up release, recall generate, outcome generate.
-- Known traps: `text[] || 'literal'` fails (use `array_append`); `now()` is the transaction's time (use `clock_timestamp()` to order rows written together); `row_number() … filter` is invalid; a `returns table` function makes its column names ambiguous in the body, so qualify every column; `execute_sql` with several statements returns only one result.
+`src/app/(staff)/appointments/CallForms.tsx`, `appointments/SlotPicker.tsx`, `appointments/call-actions.ts`, `cashless/Forms.tsx`, `cockpit/Parts.tsx`, `daycare/DaycareForms.tsx`, `health-checks/HcForms.tsx`, `diagnostics/OrderForms.tsx`, `discharge/DischargeForms.tsx`, `inpatients/StayForms.tsx`, `inpatients/FamilyForms.tsx`, `inpatients/[id]/FamilyCard.tsx`, `inpatients/[id]/VisitorCard.tsx`, `visitors/VisitorForms.tsx`, `ot/OtForms.tsx`, `people/[id]/journey/JourneyRoad.tsx`; `src/components/AppShell.tsx`, `components/charts/ChartsBlock.tsx`, `DashboardLoading.tsx`, `RoleDashboard.tsx`, `RangePicker.tsx`; `components/staff/DoctorDay.tsx`, `HomeWidgets.tsx`, `InsurancePanel.tsx`, `JourneyRail.tsx`, `NavMenu.tsx`, `StaffFrame.tsx`, `StaffShell.tsx`, `TaskRow.tsx`; `src/lib/journey-road.ts`, `orders.ts`, `simple-mode.ts`, `audit.ts`, `pdf-header.ts`, `utils.ts`; `src/connectors/website/index.ts`, `src/connectors/hrms/index.ts`. A few tests still import helpers from some of them.
 
-**Testing against the live database**
+## 6. What comes next
 
-- Database checks: one `do $$ … raise exception 'TEST RESULTS (rolled back):%', out; end $$` block per slice through `execute_sql`. It always rolls back. To act as a signed-in person inside it: `perform set_config('request.jwt.claims', json_build_object('sub', <auth uid>, 'role', 'authenticated')::text, true); set local role authenticated;` and `reset role` to go back. Wrap values in `coalesce(…, 'NULL')` so the output never vanishes.
-- Test login (kept switched off between uses): staff id `4326fef0-f0cf-4a44-a8ef-07f9daf62120`, auth uid `39f409cb-a8bb-4117-98ad-5ebbb911a510`, mobile ending 0001, role app admin for all centres. Switch on with `update crm.staff set active = true …` and `update crm.staff_role set active = true where staff_id = … and deleted_at is null`; switch both off again after. Its PIN is not written here; issue a new PIN link with `crm_private.issue_pin_link(<staff id>)` and set one when needed. The app admin does not hold `export.bulk`.
-- Test doctor `be73eada-b650-4cc2-81cb-73e8f2a43945` (Anesthesia, Shilaj), ward `ZZW`, beds `ZZ-%`, theatre `ZZT1`: all switched off; switch on by UPDATE for a walk, off after.
-- Browser walks: the build machine cannot reach Supabase directly from the browser, so a 12-line Node relay on `localhost:54321` forwards to the project (run it with `NODE_USE_ENV_PROXY=1`); build with `NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321` and the publishable key from `.env.example`, `next start -p 3111`, and drive it with Playwright at a 390-pixel width. Use a production build, not dev mode. The relay and the walk scripts lived in the session's scratch folder and are gone; recreate them.
-- Clean up after every walk by UPDATE only: soft-delete practice rows, cancel their open tasks, switch the test login off. Then check `select last_value from crm.health1_id_seq` and write the next real Health1 ID in the changelog. It is at 931 now, so **the next real person gets `H1-00000932`**.
-
-**Code**
-
-- Next.js 14.2.35 App Router, TypeScript strict, Tailwind, `@supabase/ssr`. Server actions call the database with the signed-in person's own session; the database enforces every rule. No screen uses the service-role key.
-- Screens are flat under `src/app/<area>` (not yet moved to the `(staff)`/`(public)` groups of the brief).
-- Public paths (no sign-in): `/login`, `/set-pin`, `/auth/*`, `/go`, `/enquire`, `/p`, `/b`, `/s`, `/api/v1/*`, `/api/webhooks/*`, `/api/public/*`, `/api/health`. The anonymous database client must keep `cache: 'no-store'`.
-- Settings lists are described in `src/lib/admin/lists.ts`; add a list there for any new configuration table.
-- Labels: staff screens are translated in the browser from `crm.translation` by their exact English text (`src/components/staff/ScreenWords.tsx`). When adding a floor screen, add its labels to `supabase/seed/translations.tsv`, regenerate `translations.sql`, and load the new rows.
-
-## 5. State of the live database
-
-- Only one live staff member: Keyur Patel (App admin, mobile ending 2505), with no PIN set. Every other staff row is a switched-off test row.
-- 822 live people, all RoboLapCon delegates. No real wards, beds, theatres, consultants, campaigns, referrers or review links. Shilaj's teams Alpha and Bravo exist with no specialities.
-- Centres: Shilaj, Vastral, Modasa, Gandhinagar, Himmatnagar, Palanpur.
-- Practice rows (names starting `ZZ`) are soft-deleted. Three finished test tasks with no person still count in the "Work done in time" report. Two 8 KB test audio files sit in the private `call-recordings` bucket (removing them needs a delete the owner must approve).
-- The old `public` schema: the website tables and the lead relay are untouched and working; the RoboLapCon and MedHackathon tables are gone (copied or dropped with the owner's word); the prototype CRM tables remain, empty.
-
-## 6. Deploys
-
-- **Demo data (22 Dec 2026):** Shilaj holds demo wards, beds, theatres, doctors "(demo)" and 30 made-up patients, all created by staff "Health1 Demo Data" (+919000000090). Remove with `supabase/seed/demo/99_remove.sql`. The internal helper `crm_private.demo_patient` (owner-only) remakes patients. Health1 IDs H1-00001031 to 1060 are demo; the next real person gets H1-00001061.
-
-- **21 Dec 2026: the Preview environment in Vercel has no Supabase settings.** Every data screen on the preview fails with "supabaseUrl is required" (seen in Vercel runtime errors). The owner must add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to Preview and redeploy. This session cannot read or change Vercel settings (403). The preview can be fetched with the Vercel tool `web_fetch_vercel_url`.
-
-Vercel builds a preview for every push to the pull request; all have been "Ready" so far. Nothing has been walked on the preview by a person. `main` still holds the prototype; do not merge until the owner has seen the preview and says so.
+1. What the owner says after he has seen the pull request.
+2. The points of `docs/STATUS.md`, part 3.
+3. Connections, one at a time, when the owner has the access: WhatsApp first, as it carries reminders, family messages and links.

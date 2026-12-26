@@ -54,7 +54,7 @@ export function readLeadSheet(text: string): ImportRead {
   const has = (f: string) => fields.includes(f as never);
   if (!has('mobile')) return { ok: false, reason: 'The file needs a column for the mobile number, headed Mobile or Phone.' };
   if (!has('full_name') && !has('first_name')) return { ok: false, reason: 'The file needs a column for the name, headed Name (or First Name and Last Name).' };
-  if (table.length - 1 > 5000) return { ok: false, reason: 'A file can hold up to 5,000 leads. Split it and upload each part.' };
+  if (table.length - 1 > 5000) return { ok: false, reason: 'A file can hold up to 5,000 people. Split it and upload each part.' };
 
   const rows: ImportRow[] = [];
   const problems: ImportProblem[] = [];

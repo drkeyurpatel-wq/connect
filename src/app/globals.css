@@ -3,15 +3,50 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  /* One look for everyone: on a phone set to dark, date and choice boxes would otherwise turn white on white. */
+  color-scheme: light;
+  --t-sm: 0.875rem; --l-sm: 1.25rem; --t-base: 1rem; --l-base: 1.5rem; --t-lg: 1.125rem; --l-lg: 1.75rem; --t-2xl: 1.5rem; --l-2xl: 2rem;
+  --tap-11: 2.75rem; --tap-12: 3rem; --tap-14: 3.5rem;
+}
+/*
+ * The same screen serves a nurse's phone and a counsellor's computer. On a phone everything is large enough for a thumb; on a computer
+ * text and controls close up, so that one screen holds a department's work and not ten patients.
+ */
+@media (min-width: 1024px) {
+  .dense {
+    --t-sm: 13px; --l-sm: 18px; --t-base: 14px; --l-base: 20px; --t-lg: 15px; --l-lg: 21px; --t-2xl: 21px; --l-2xl: 28px;
+    --tap-11: 32px; --tap-12: 36px; --tap-14: 40px;
+  }
+}
+
+/* React puts hidden fields at the start of a form: they must not push the first line of it down. */
+form[class*='space-y'] > :nth-child(1 of :not(input[type='hidden'])), fieldset[class*='space-y'] > :nth-child(1 of :not(input[type='hidden'])) {
+  margin-top: 0 !important;
 }
 
 html, body {
   height: 100%;
 }
 
+/* What the keyboard or a link brings into view must not end up behind the bar at the top, the red line, the bar at the bottom of a phone, or the bar with the Save button. */
+html:has(.dense) {
+  scroll-padding-top: calc(68px + var(--alerts, 0px));
+  scroll-padding-bottom: 12px;
+}
+html:has(.save-bar) {
+  scroll-padding-bottom: 92px;
+}
+@media (max-width: 1023px) {
+  html:has(.dense) {
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  html:has(.save-bar) {
+    scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+}
+
 body {
-  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-white text-slate-900;
   font-family: var(--font-latin), var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
@@ -23,6 +58,20 @@ body {
  * Status colours (green, amber, red) are kept for on time, due soon and late, and nothing else.
  */
 @layer base {
+  /* A long name in one cell of a grid must not make the whole page wider than the phone. */
+  .grid > * {
+    min-width: 0;
+  }
+  /* The framework puts hidden fields of its own at the start of a form that saves on the server. They take no part in the spacing: without this the first field stands lower when the page was opened by its address. */
+  form[class*='space-y-'] > :nth-child(1 of :not([hidden], input[type='hidden'])) { margin-top: 0; }
+  /* A strip that runs on to the side brings the button that has the keyboard fully into view. */
+  .overflow-x-auto {
+    scroll-padding-inline: 16px;
+  }
+  /* A group of choices may be narrower than its longest row; without this it pushes the page sideways on a phone. */
+  fieldset {
+    min-width: 0;
+  }
   :focus-visible {
     outline: 2px solid #0f766e;
     outline-offset: 2px;
@@ -51,12 +100,11 @@ body {
 @layer components {
   /* A white surface: cards, lists, panels. */
   .card {
-    @apply rounded-xl border border-slate-200 bg-white;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    @apply rounded-lg border border-line bg-white;
   }
   /* The page title on every staff screen. */
   .page-title {
-    @apply break-words text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl;
+    @apply break-words text-xl font-semibold tracking-tight text-slate-900;
   }
   /* Cards on a dashboard rise in one after another, as in the HRMS. */
   .stagger > * {
@@ -68,9 +116,125 @@ body {
   .stagger > *:nth-child(5) { animation-delay: 160ms; }
   .stagger > *:nth-child(6) { animation-delay: 200ms; }
   .stagger > *:nth-child(n + 7) { animation-delay: 240ms; }
+  /* On a computer the rows of a list written as cards stand in one panel with a line between them; grids of tiles stay as they are. */
+  @media (min-width: 1024px) {
+    ul:not(.grid):has(> li.card),
+    ul:not(.grid):has(> li > a.card) {
+      @apply overflow-hidden rounded-lg border border-line bg-white;
+    }
+    ul:not(.grid) > li.card,
+    ul:not(.grid) > li > a.card {
+      @apply rounded-none border-0 px-3 py-2;
+      margin-top: 0 !important;
+    }
+    ul:not(.grid):has(> li.card) > li + li,
+    ul:not(.grid):has(> li > a.card) > li + li {
+      @apply border-t border-line;
+      margin-top: 0 !important;
+    }
+  }
+  /* The two halves of a detail page: one under the other on a phone, two white panels side by side on a computer. */
+  .two {
+    @apply mt-5 grid gap-x-10 gap-y-8;
+  }
+  @media (min-width: 1024px) {
+    .two {
+      @apply mt-3 grid-cols-2 items-start gap-3;
+    }
+    .two > * {
+      @apply rounded-lg border border-line bg-white p-4;
+    }
+    .two > :empty {
+      display: none;
+    }
+  }
+  /* Cells in a grid with thin lines between them. Unlike a coloured gap, a last row that is not full stays white. */
+  .cells {
+    @apply overflow-hidden;
+  }
+  /* Every cell draws the line on its left and above it, so a last row that is not full stays clean. */
+  .cells > * {
+    box-shadow: -1px 0 0 0 theme('colors.line'), 0 -1px 0 0 theme('colors.line');
+  }
+  /* The painted line, large: down the page on a phone, across it from a tablet up. Each stop paints the stretch to the next one. */
+  .floor-line {
+    @apply relative md:grid md:auto-cols-fr md:grid-flow-col;
+  }
+  .floor-line > li {
+    @apply relative;
+  }
+  .floor-line > li:not(:last-child)::before {
+    content: '';
+    @apply absolute bg-teal-700;
+    left: 21px;
+    top: 50%;
+    width: 10px;
+    height: 100%;
+  }
+  .floor-stop {
+    @apply relative z-10 grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-[6px] border-teal-700 bg-white text-lg font-bold text-slate-900;
+  }
+  .floor-stop.is-empty {
+    @apply font-medium text-slate-400;
+  }
+  .floor-stop.is-on {
+    @apply bg-teal-700 text-white;
+  }
+  a:hover > .floor-stop:not(.is-on) {
+    @apply bg-teal-50;
+  }
+  /* The painted line, small, on a patient's page. */
+  .small-line {
+    @apply flex;
+  }
+  .small-line > li {
+    @apply relative flex min-w-0 flex-1 flex-col items-center gap-1.5;
+  }
+  .small-line > li:not(:last-child)::before {
+    content: '';
+    @apply absolute h-1 bg-slate-200;
+    left: 50%;
+    top: 8px;
+    width: 100%;
+  }
+  .small-line > li.is-passed:not(:last-child)::before {
+    @apply bg-teal-700;
+  }
+  .small-stop {
+    @apply relative z-10 h-5 w-5 rounded-full border-[3px] border-slate-300 bg-white;
+  }
+  .is-passed > .small-stop {
+    @apply border-teal-700 bg-teal-700;
+  }
+  .is-here > .small-stop {
+    @apply border-teal-700 bg-white;
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2);
+  }
+  .small-name {
+    @apply hidden text-center text-xs leading-tight text-slate-500 md:block;
+  }
+  .is-here > .small-name {
+    @apply whitespace-nowrap text-sm font-semibold text-teal-800;
+  }
+  .is-passed > .small-name {
+    @apply text-slate-700;
+  }
+  /* Loading shapes: hidden at first, so a quick screen never flashes them. */
+  .appear-late {
+    animation: appear-late 0.2s ease 0.25s backwards;
+  }
   /* The Health1 logo colours, as the thin bar across the top of the sign-in page. */
   .brand-bar {
     background: linear-gradient(90deg, #e53935 0 25%, #f9b800 25% 50%, #1fa58a 50% 75%, #1d4f9c 75% 100%);
+  }
+}
+
+@media (min-width: 768px) {
+  .floor-line > li:not(:last-child)::before {
+    left: 50%;
+    top: 29px;
+    width: 100%;
+    height: 10px;
   }
 }
 
@@ -105,6 +269,10 @@ a.card:hover {
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   transform: translateY(-2px);
 }
+@keyframes appear-late {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -116,3 +284,14 @@ a.card:hover {
     animation: none !important;
   }
 }
+
+/* On paper: white ground, a heading stays with its rows, a row is never cut in two. */
+@media print {
+  html, body, .bg-ground { background: #fff !important; }
+  h1, h2, h3, thead { break-after: avoid; }
+  tr, li { break-inside: avoid; }
+  thead { display: table-header-group; }
+}
+
+/* A code to scan always fills its box, whatever size it was drawn in, and never lies over the words beside it. */
+.qr-box > svg { display: block; width: 100%; height: auto; }

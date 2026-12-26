@@ -1,5 +1,7 @@
 # Follow-ups after discharge
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For the follow-up desk, patient coordinators and nursing in-charges. Part of Phase 4.
 
 ## 1. What happens by itself

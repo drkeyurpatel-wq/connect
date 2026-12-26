@@ -1,0 +1,13 @@
+import { BedDouble, Presentation } from 'lucide-react';
+import Link from '@/components/shared/Link';
+import { QueuePage, type SearchParams } from '@/components/hq/QueuePage';
+import { btn } from '@/components/hq/ui';
+
+/** Every patient in bed or in a day-care chair, with the day they go home. */
+export default function InpatientsPage({ searchParams }: { searchParams: SearchParams }) {
+  return <QueuePage list="bed" params={searchParams} actions={(has) => (
+    <>
+      <Link href="/inpatients/handover" className={btn('quiet')}><Presentation className="h-4 w-4" aria-hidden /><span>Shift handover</span></Link><Link href="/beds" className={btn()}><BedDouble className="h-4 w-4" aria-hidden /><span>Bed board</span></Link>
+      {has('stay.service') ? <Link href="/rounds" className={btn()}>Start the round</Link> : null}
+    </>)} />;
+}

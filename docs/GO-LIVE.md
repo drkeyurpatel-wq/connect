@@ -1,31 +1,45 @@
 # Going live: checklist
 
-Written 22 Dec 2026. What has to happen before staff at Shilaj use Health1 Connect for real patients.
+Written 26 Dec 2026. What has to happen before staff use Health1 Connect for real patients. One hospital first, then the next.
 
-## 1. Put the app on the main address (needs the owner's OK)
-- Merge pull request #1, then #2, into `main`. Vercel then builds the production site at the project's main address.
-- The preview address is behind Vercel's own sign-in, so staff cannot use it; the main address is what staff open.
-- The app finds the database by itself (public address and publishable key are built in). Only one setting is still missing in Vercel: `SUPABASE_SERVICE_ROLE_KEY` (Settings → Environment Variables, Production and Preview). Without it everything works except a patient opening a document file from their documents link.
+## 1. Settings outside the app
+- Vercel → Settings → Environment Variables, for Production and Preview:
+  - `SUPABASE_SERVICE_ROLE_KEY`: without it a patient cannot open a document from the link. Everything else works.
+  - `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`: only for long questions and for wording. Without them the rules-based parts work.
+- Supabase → Authentication: sign-up by e-mail off, protection against known passwords on.
 
 ## 2. Clear the demo data (needs the owner's OK)
-- Shilaj holds demo patients (H1-00001031 onwards), demo wards, beds, chairs, doctors marked "(demo)" and seven demo logins (mobiles 90000 00090 to 96).
-- `supabase/seed/demo/99_remove.sql` soft-deletes all of it and switches the demo logins off. Nothing real is touched; nothing is erased for good.
-- The demo PIN appears in old commits: switch the demo logins off (the script does) even if the demo data is kept for training.
+- Shilaj holds demo patients, wards, beds, chairs, doctors marked "(demo)" and seven demo logins (mobiles 90000 00090 to 96).
+- `supabase/seed/demo/99_remove.sql` hides all of it and switches the demo logins off. Nothing real is touched; nothing is erased for good.
+- The demo PIN stands in old saved versions of the project: switch the demo logins off even if the demo data is kept for training.
 
-## 3. Real set-up in Settings (the unit head or app admin)
-- **Places**: wards, beds, theatres, day-care chairs for Shilaj.
-- **Doctors**: consultants with their speciality and OPD days.
-- **Staff**: Settings → Staff, add each person (name, mobile), give a role in "Roles given to staff", then "Send PIN link". They open the link on their phone and set a 6-digit PIN.
-- **Prices**: package prices, health-check plan prices, loyalty tier fees (all starting values today).
-- **Times**: visiting hours, grievance time limits, target times (Settings → Target times) if Health1's differ.
-- **Words to check**: call scripts and patient leaflets are drafts; tick "checked" when a team lead or doctor has read them.
+## 3. Set up the hospital (unit head or app admin, in this order)
+**Settings → Is the hospital ready?** shows at any time what is still missing, in the best order, with the way to each piece.
 
-## 4. Waiting on outside accounts (the app works without them)
-- WhatsApp provider: until then staff send links (family updates, leaflets, passes, documents) by hand from their phone.
-- DialShree: call logs are uploaded by hand.
-- Meta / Google: leads come in through the website form, the landing pages and staff entry.
-- Billing (HMIS): bills on loyalty cards are typed in; no revenue on dashboards.
+**The short way**: fill in `docs/setup/Health1-Connect-setup-sheet.xlsx` (hospitals, wards and beds, theatres, doctors, OPD timings, staff, prices) and have it loaded in one go. By hand it goes like this:
 
-## 5. First week
-- Start with the front desk, call centre and follow-up desk at Shilaj; add the wards once beds are set up.
-- Each morning, open Daily huddle; each week, the Staff scoreboard.
+1. **Places**: wards, beds, theatres, day-care chairs.
+2. **Doctors**: speciality, OPD days and times, length of a visit. Without OPD times nobody can be booked.
+3. **Staff**: Settings → Staff → **Add a person** (name, mobile, role; for a doctor also which doctor it is), then **Make a PIN link** and **Send on WhatsApp**. They open the link on their own phone and choose a 6-digit PIN. Every desk needs somebody: work for a desk where nobody sits is seen by nobody. One person can have several roles.
+4. **Working hours of the desks** and **time limits**.
+5. **Prices**: packages, health checks, loyalty tiers (all starting values today).
+6. **The number patients should call** and the one for emergencies (Settings → Centres), and the Google review link of the hospital.
+7. **Visiting hours**, papers before an admission, steps of going home.
+
+## 4. Have it checked
+- **Medical Director**: words that point to a speciality or an emergency, the question for an emergency, call scripts, leaflets, outcome questions.
+- **A native speaker** for Gujarati and one for Hindi: Settings → Screen labels.
+- **Insurance desk**: the list of insurers and TPAs.
+
+## 5. The first two weeks
+- **Days 1 to 3**: call centre and front desk. Every enquiry and every OPD patient goes in. Paper stays beside it.
+- **Days 4 to 7**: doctors write what they advise at the end of the visit. This is what makes the rest work. Tests desk and counsellor start.
+- **Week 2**: admission desk, wards, theatre, going home, follow-up calls.
+- Every morning **Daily huddle**, every evening **Not followed up**. Once a week **Where we lose patients**.
+- Each desk gets its page from `docs/guides/desks.md`, printed.
+
+## 6. Waiting on outside accounts (the app works without them)
+- WhatsApp: a person sends the prepared message from their phone.
+- DialShree: the call log is uploaded once a day.
+- Meta and Google: enquiries come through the website, landing pages and by phone.
+- Bills: typed in on loyalty cards; no income on any screen.
