@@ -121,7 +121,7 @@ Every request stands under its step: **To send**, **With the insurer**, **Insure
 
 ## Ward (nursing in-charge)
 
-**Your screens**: My work, Tests, In bed, Theatre, Going home, Recovery, Rounds, Complaints from the wards.
+**Your screens**: My work, Tests, In bed, Theatre, Going home, Recovery, Rounds, Ward complaints.
 
 1. A patient comes up: **Received in the ward**.
 2. Each day **Write the plan** for every patient, with the day for going home.

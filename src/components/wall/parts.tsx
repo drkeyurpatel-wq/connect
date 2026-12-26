@@ -38,7 +38,7 @@ export function WallHead({ d, title, now }: { d: WallData; title: string; now: n
       <span className="rounded-[0.6rem] bg-white px-[0.9rem] py-[0.35rem]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/health1-logo.webp" alt="Health1" className="h-[3.4rem] w-auto" /></span>
-      <div className="ml-[1.4rem] min-w-0"><p className="truncate text-[2.1rem] font-semibold leading-[2.6rem]">{name.replace(/^Health1\s+/, '')}{other && other !== name ? <span className="ml-[1rem] text-[1.6rem] font-normal text-white/75">{other}</span> : null}</p><p className="truncate text-[1.3rem] leading-[1.8rem] text-white/80">{title}</p></div>
+      <div className="ml-[1.4rem] min-w-0"><h1 className="truncate text-[2.1rem] font-semibold leading-[2.6rem]">{name.replace(/^Health1\s+/, '')}{other && other !== name ? <span className="ml-[1rem] text-[1.6rem] font-normal text-white/75">{other}</span> : null}</h1><p className="truncate text-[1.3rem] leading-[1.8rem] text-white/80">{title}</p></div>
       <div className="ml-auto shrink-0 pl-[1rem] text-right"><p className="text-[2.7rem] font-semibold leading-[3rem] tabular-nums" suppressHydrationWarning>{timeOf(now)}</p><p className="text-[1.2rem] leading-[1.7rem] text-white/80" suppressHydrationWarning>{dateOf(now, first)}</p></div>
     </header>
   );

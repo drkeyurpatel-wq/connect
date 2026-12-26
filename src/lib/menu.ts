@@ -46,7 +46,7 @@ export const SCREENS: Screen[] = [
   { key: 'theatre', href: '/ot', label: 'Theatre', help: 'Today’s operations and where each one is.', area: 'stay', icon: 'theatre', show: any('ot.view') },
   { key: 'discharge', href: '/discharge', label: 'Going home', help: 'Discharge steps, and which desk has each one.', area: 'stay', icon: 'discharge', show: any('bed.view') },
   { key: 'visitors', href: '/visitors', label: 'Visitor gate', help: 'Check a visitor pass at the gate.', area: 'stay', icon: 'visitors', show: any('visitor.scan') },
-  { key: 'complaints', href: '/complaints', label: 'Complaints from the wards', help: 'What patients in bed complained about.', area: 'stay', icon: 'complaints', show: any('bed.view') },
+  { key: 'complaints', href: '/complaints', label: 'Ward complaints', help: 'What patients in bed complained about.', area: 'stay', icon: 'complaints', show: any('bed.view') },
   { key: 'grievances', href: '/grievances', label: 'Grievance register', help: 'The NABH register, with time limits.', area: 'stay', icon: 'grievances', show: any('grievance.view') },
 
   { key: 'followups', href: '/followups', label: 'Follow-ups', help: 'Calls and visits after going home.', area: 'after', icon: 'followups', show: any('followup.view') },

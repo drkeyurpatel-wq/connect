@@ -64,6 +64,8 @@ export function planRows(n: number, room: number, min: number, max: number): Row
   return { h: Math.min(max, room / per), per, pages };
 }
 
+/** A doctor where there is little room: "Dr N. Shah". */
+export function shortDoctor(name: string): string { const p = name.replace(/^dr\.?\s+/i, '').trim().split(/\s+/).filter(Boolean); return p.length === 0 ? '' : `Dr ${p.length > 1 && /^[a-z]/i.test(p[0]) ? `${p[0][0]}. ${p.slice(1).join(' ')}` : p.join(' ')}`; }
 /** First letters without dots, where there is little room: "G. C." becomes "GC". */
 export const short = (initials: string): string => initials.replace(/[ .]/g, '');
 

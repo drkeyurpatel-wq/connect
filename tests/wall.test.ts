@@ -1,7 +1,7 @@
 /** The screens on the wall: how rows, beds and in-patients are laid out on any TV, who is called, and what the colours mean. */
 import { describe, expect, it } from 'vitest';
 import { bedTone, lateTone, limitsOf, over, theatreTone } from '@/lib/tones';
-import { askAgain, BOARD_WORDS, callsOf, freshCalls, hourText, planBeds, planRows, planStays, short, unitOf, WALL_KINDS, WALL_WORDS, type OpdWallData } from '@/lib/wall';
+import { askAgain, BOARD_WORDS, callsOf, freshCalls, hourText, planBeds, planRows, planStays, short, shortDoctor, unitOf, WALL_KINDS, WALL_WORDS, type OpdWallData } from '@/lib/wall';
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => i);
 describe('the layout', () => {
@@ -34,6 +34,7 @@ describe('calling a token', () => {
 
 describe('words and colours', () => {
   it('says the hour as people do', () => { expect([hourText('16:00'), hourText('10:30'), hourText('00:15'), hourText('12:00')]).toEqual(['4 pm', '10:30 am', '12:15 am', '12 pm']); expect(short('G. C.')).toBe('GC'); });
+  it('shortens a doctor where there is little room, but never a name in other letters', () => { expect(['Dr Neha Shah', 'Dr. A R Patel', 'Dr Mehta', 'Neha Shah', '', 'Dr નેહા શાહ'].map(shortDoctor)).toEqual(['Dr N. Shah', 'Dr A. R Patel', 'Dr Mehta', 'Dr N. Shah', '', 'Dr નેહા શાહ']); });
   it('has every word in all three languages', () => { for (const W of [WALL_WORDS, BOARD_WORDS]) for (const l of ['gu', 'hi'] as const) { expect(Object.keys(W[l]).sort()).toEqual(Object.keys(W.en).sort()); expect(Object.values(W[l]).every((x) => String(x).trim().length > 0)).toBe(true); } expect(WALL_KINDS.map((k) => k.key).sort()).toEqual(['beds', 'command', 'event', 'opd', 'stays']); });
   it('goes from calm to amber to red', () => {
     expect([over(10, 10), over(11, 10), over(21, 10), over(null, 10)]).toEqual(['none', 'warn', 'bad', 'none']); expect([lateTone(undefined), lateTone({ n: 10, late: 3 }), lateTone({ n: 10, late: 4 }), lateTone({ n: 10, late: 6 })]).toEqual(['none', 'none', 'warn', 'bad']);

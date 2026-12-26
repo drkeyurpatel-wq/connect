@@ -51,6 +51,9 @@ export function roleLabel(role: StaffRole): string {
   return role.centre_name ? `${role.role_name} · ${role.centre_name}` : `${role.role_name} · All centres`;
 }
 
+/** A doctor without any other role: sees the own patients only, and so no picture of a whole ward. The database decides in the same way (own_consultant_id). */
+export const ownPatientsOnly = (p: StaffProfile): boolean => p.roles.length > 0 && p.roles.every((r) => r.scope === 'own');
+
 /** Permission codes held in any role. Used to show or hide actions; the database still checks every action. */
 export const getPermissions = cache(async (): Promise<Set<string>> => new Set((await getSession())?.permissions ?? []));
 

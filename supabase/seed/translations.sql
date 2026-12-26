@@ -5892,5 +5892,7 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.2d99344a4002a8', 'The language model has used up its budget for this month. The CMD can raise it in Settings.', 'AI નું આ મહિનાનું બજેટ પૂરું થયું. CMD સેટિંગ્સમાં તે વધારી શકે છે.', 'AI का इस महीने का बजट पूरा हो गया। CMD सेटिंग्स में इसे बढ़ा सकते हैं।', false),
   ('w.f42dd912aeb0a9', 'bed in all', 'કુલ બેડ', 'कुल बेड', false),
   ('w.a32dba9365aeb8', 'beds in all', 'કુલ બેડ', 'कुल बेड', false),
-  ('w.91e760ab56bbdc', 'not seen', 'મળ્યા વગર ગયા', 'बिना मिले गए', false)
+  ('w.91e760ab56bbdc', 'not seen', 'મળ્યા વગર ગયા', 'बिना मिले गए', false),
+  ('w.e05ab584f7c66e', 'Ward complaints', 'વોર્ડની ફરિયાદો', 'वार्ड की शिकायतें', false),
+  ('w.959b4cf9228d14', 'Moved from', 'પહેલાંનો પ્રકાર:', 'पहले का प्रकार:', false)
 on conflict (key) do nothing;

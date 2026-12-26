@@ -93,6 +93,12 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Faults found with these parts**: one patient who had died stopped the morning job that makes the calls to patients who should come back, for everybody and for up to 30 days (`0211`); a TV for all hospitals together could not be connected (`0215`).
 
+**The last check** (27 sign-ins through every page of a hospital without patients, and the version that is live against the changed database)
+- A doctor no longer sees the button "Wall screen" on Beds and In-patients: a picture of a whole ward is not for a doctor who sees the own patients only, and the button led to "This page is not here".
+- On a TV hung upright the first letters of every patient, the doctor and all names of the stops fit.
+- On a phone the whole row of a patient who needs a bed opens the patient. A loyalty card that moved to a lower tier no longer says "Moved up from", and the next higher tier is offered first. The menu says "Ward complaints", which fits.
+- The setup sheet asks for the room of each doctor; it stands on the token and on the screen in the waiting room.
+
 **Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.
@@ -106,7 +112,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Languages**: about 5,900 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 624 automatic tests; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 808 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 
