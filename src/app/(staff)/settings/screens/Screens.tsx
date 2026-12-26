@@ -32,7 +32,7 @@ export function Screens({ d, host }: { d: ScreensData; host: string }) {
               : <Row key={s.id} s={s} now={now} many={d.hospitals.length > 1} onEdit={() => { setDone(null); setEdit(s.id); }} />))}</ul>}
         </Panel>
       </div>
-      <aside><Panel>
+      <aside className={cx(d.screens.length === 0 && 'max-lg:order-first')}><Panel>
         <PanelHead title="Connect a screen" />
         <div className="space-y-3 p-3">
           <ol className="space-y-1.5 text-grid"><li><b className="font-semibold">1.</b> <span>Open this address in the browser of the TV:</span> <b className="block pl-4 text-head font-semibold" data-keep-words>{host}/w</b></li><li><b className="font-semibold">2.</b> <span>The TV shows a number. Type it here.</span></li></ol>

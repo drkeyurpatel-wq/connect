@@ -2,7 +2,8 @@
 -- 1. "Words of advertisements" in Settings: what may not be said (a promise of a cure, "the best hospital", a comparison), and what needs a second look (free, discount, "do you have diabetes?"). A first list, to be checked by the Medical Director. Only those who set the app up can change it, not the person who writes the advertisement.
 -- 2. The texts of a campaign are kept with it: for which place, in which language, who said it is ready to use. A text with a forbidden word cannot be made ready, a landing page with one cannot go live (nor be changed that way while it is live), and a promotional message template with one is refused. The answer names the word and the reason.
 -- 3. The language model gets a budget for each month, in rupees. When it is used up, it is not asked any more and the app works by its own rules, as without it.
--- Safe to run twice. Run it again after files that write ai_call_begin (0150). Rollback: switch the words off in Settings; revoke execute on crm.campaign_text_save.
+-- 4. What is done for all hospitals together can be written to the history: until now connecting a TV for all of them failed.
+-- Safe to run twice. Run it again after files that write ai_call_begin (0150) or write_event (0004). Rollback: switch the words off in Settings; revoke execute on crm.campaign_text_save.
 
 create table if not exists crm.ad_word (
   id uuid primary key default gen_random_uuid(),
@@ -134,6 +135,11 @@ begin
   return new;
 end $$;
 create or replace trigger message_template_words before insert or update on crm.message_template for each row execute function crm_private.message_template_words();
+
+-- Something done for all hospitals together (a campaign, a screen on the wall) belongs to no single one, but the history needs one: the first hospital of the list. Never for a patient, whose hospital must be known.
+select crm_private.put_in('crm_private.write_event(text,uuid,text,uuid,jsonb,uuid,text,text,uuid,uuid,text,text,uuid,uuid,uuid,text,timestamptz)', 'all hospitals', array[
+  $a$values (v_id, p_name, p_occurred_at, p_centre_id, p_person_id,$a$,
+  $b$values (v_id, p_name, p_occurred_at, coalesce(p_centre_id, case when p_person_id is null then (select c.id from crm.centre c where c.active and c.deleted_at is null order by c.display_order, c.name limit 1) end) /* all hospitals */, p_person_id,$b$]);
 
 -- What the language model has cost since a moment, in paise.
 insert into crm.ai_limit (month_paise, in_paise, out_paise, created_by) select 500000, 40000, 200000, null where not exists (select 1 from crm.ai_limit where deleted_at is null);

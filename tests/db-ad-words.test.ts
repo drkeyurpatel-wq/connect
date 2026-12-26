@@ -33,6 +33,7 @@ describe.skipIf(!DB)('words of advertisements', () => {
     expect(r.at(-2)).toBe('true true'); expect(r.at(-1)).toBe('1');
     const again = tx(campaign(), as('67'), text('Heart care at Health1 Shilaj'), `select crm.campaign_text_save(jsonb_build_object('id', id, 'body', 'Heart care, painless', 'ready', false)) from crm.campaign_text where campaign_id = '${C}';`, `select body || ' ' || (ready_at is null) from crm.campaign_text where campaign_id = '${C}';`); expect(again.at(-1)).toBe('Heart care, painless true');
   });
+  it('works for a campaign of all hospitals too', () => { const r = tx(campaign(null), as('94'), text('Heart care')); expect(r.join(' ')).toMatch(/not allowed/); expect(tx(campaign(null), as('60'), text('Heart care')).join(' ')).not.toMatch(/ERROR/); });
   it('Google has room for 30 and 90 letters', () => { expect(tx(campaign(), as('67'), text('x'.repeat(31), true, 'google_title')).join(' ')).toMatch(/It has 31 letters\. There is room for 30/); expect(tx(campaign(), as('67'), text('x'.repeat(31), true, 'google_text')).join(' ')).not.toMatch(/ERROR/); });
   it('only marketing writes, only for its own hospital, and nobody around the check', () => {
     expect(tx(campaign(), as('93'), text('Heart care')).join(' ')).toMatch(/not allowed to write for this campaign/); expect(tx(campaign('a407f740-eee1-4928-a7fa-33d5f66ba3e5'), as('67'), text('Heart care')).join(' ')).toMatch(/not allowed/);

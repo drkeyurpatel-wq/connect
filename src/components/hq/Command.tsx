@@ -104,9 +104,9 @@ export async function Command({ centre, name, money, setup, ways }: { centre: st
               {money && r.value ? <span className="shrink-0 text-right text-grid font-medium tabular-nums" data-keep-words>{formatRupeesShort(r.value)}</span> : null}<Risk v={r.risk} /></Link></li>))}</ul>}
         </Panel>
         <Panel>
-          <PanelHead title="Beds, next 7 days" note={`of ${d.beds[0]?.cap ?? 0} ${d.beds[0]?.cap === 1 ? 'bed' : 'beds'}`}>{short ? <Chip tone="bad"><span data-keep-words>{dayLabel(short.day, d.beds.indexOf(short))}</span> <span>is over</span></Chip> : <Chip tone="good">Enough beds</Chip>}<Link href="/beds/forecast" className={btn('quiet')}>Day by day</Link></PanelHead>
+          <PanelHead title="Beds, next 7 days">{short ? <Chip tone="bad"><span data-keep-words>{dayLabel(short.day, d.beds.indexOf(short))}</span> <span>is over</span></Chip> : <Chip tone="good">Enough beds</Chip>}<Link href="/beds/forecast" className={btn('quiet')}>Day by day</Link></PanelHead>
           <div className="px-3 pb-2.5 pt-3"><CapacityBars days={d.beds.map((b, i) => ({ label: dayLabel(b.day, i), now: i === 0, cap: Math.max(b.cap, 1), parts: [{ key: 'In bed now', n: b.stays, color: '#0f766e' }, { key: 'Planned admissions', n: b.planned, color: '#5eb8ae' }, { key: 'Usual new patients', n: b.usual, color: '#c7e4e0' }] }))} />
-            <p className="mt-1 flex flex-wrap gap-x-4 text-tiny text-slate-600">{([['#0f766e', 'In bed now'], ['#5eb8ae', 'Planned'], ['#c7e4e0', 'Usual new patients']] as const).map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c }} aria-hidden /><span>{l}</span></span>)}</p></div>
+            <p className="mt-1 flex flex-wrap gap-x-4 text-tiny text-slate-600">{([['#0f766e', 'In bed now'], ['#5eb8ae', 'Planned'], ['#c7e4e0', 'Usual new patients']] as const).map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c }} aria-hidden /><span>{l}</span></span>)}<span className="ml-auto">{d.beds[0]?.cap ?? 0} {d.beds[0]?.cap === 1 ? 'bed' : 'beds'} in all</span></p></div>
         </Panel>
         <Panel>
           <PanelHead title="Today against target" icon={Target}><Link href="/settings/targets" className={btn('quiet')}>Targets</Link></PanelHead>
