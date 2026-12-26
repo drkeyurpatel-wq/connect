@@ -3,6 +3,7 @@ import { dayMonth } from './due';
 import type { Here } from './line';
 import type { LineStop } from './patient-chart';
 import type { Trouble } from './feedback';
+import type { Word } from './caller';
 
 /** Words for the grievance register, used by every grievance screen. */
 export const G_CHANNEL: Record<string, string> = {
@@ -37,7 +38,7 @@ export type GrievanceRow = {
 /** What the screen "Record a grievance" reads, and the page of one grievance. Time limits are in minutes and come from Settings. */
 export type GrievanceLimits = { ack: number | null; minor?: number; major?: number; critical?: number };
 export type GrievancePeople = { id: string; name: string; roles: string }[];
-export type GrievanceDesk = { at: string; centre: string; me: string; limits: GrievanceLimits; hospitals: { id: string; name: string }[]; people: GrievancePeople };
+export type GrievanceDesk = { at: string; centre: string; me: string; limits: GrievanceLimits; hospitals: { id: string; name: string }[]; people: GrievancePeople; /** Words of complaints: what each is about, and whether it is serious. */ words?: Record<string, Word> };
 export type OneGrievance = {
   id: string; ref: string; centre_id: string; centre: string; channel: string; category: string; severity: string; detail: string; status: string; who: string | null; phone: string | null; relation: string | null; stay: string | null; /** Raised on the ward. */ ward: boolean;
   received_at: string; received_by: string | null; ack_at: string | null; ack_by: string | null; ack_due: string | null; owner_id: string | null; owner: string | null; target_at: string | null; cause: string | null; fix: string | null; prevent: string | null; outcome: string | null;

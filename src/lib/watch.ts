@@ -1,5 +1,6 @@
 import { dueOf } from './due';
 import { place } from './line';
+import { topicOf } from './topics';
 
 /** Who has a warning in hand, and until when. */
 export type Given = { who: string | null; due: string | null } | null;
@@ -19,7 +20,10 @@ const AT: Record<string, string> = {
   downloads: '/settings/audit?what=download&days=7',
 };
 /** The list behind a warning. A warning about somebody or something with a name has the name behind its code: "OPD_NOT_STARTED:Dr Shah". */
-export const watchAt = (code: string | null | undefined): string | null => (code ? AT[code.split(':')[0]] ?? null : null);
+export function watchAt(code: string | null | undefined): string | null {
+  const [kind, name] = (code ?? '').split(':');
+  return kind === 'TOPIC_JUMP' ? `/cockpit/list?of=voices&about=${topicOf(name) ?? ''}&days=7&tab=command` : AT[kind] ?? null;
+}
 
 /** Long waits are easier to grasp in hours. */
 export const inHours = (text: string) => text.replace(/\b(\d[\d,]*) minutes\b/g, (all, m: string) => { const v = Number(m.replace(/,/g, '')); return v < 120 ? all : `${Math.round(v / 60)} hours`; });

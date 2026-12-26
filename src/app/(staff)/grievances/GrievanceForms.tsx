@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { Check, UserRound, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { BrainCircuit, Check, TriangleAlert, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { AlsoOpen } from '@/components/hq/AlsoOpen';
 import { FinderBox, fromTyped } from '@/components/hq/Finder';
@@ -11,7 +11,7 @@ import { Field, field, Pills } from '@/components/hq/step-parts';
 import { btn, Chip, cx, Face, Panel, PanelHead } from '@/components/hq/ui';
 import { phoneText } from '@/lib/answers';
 import type { Aside } from '@/lib/aside';
-import type { FoundPatient } from '@/lib/caller';
+import { suggest, urgentWords, type FoundPatient } from '@/lib/caller';
 import { clock, dayMonth, dayWord, limit } from '@/lib/due';
 import { G_CATEGORY, G_CHANNEL, G_RELATION, G_SEVERITY, G_SEVERITY_HELP, G_STATUS, type GrievanceBefore, type GrievanceDesk as Desk } from '@/lib/grievance';
 import { place, plain, sexAge } from '@/lib/line';
@@ -34,6 +34,9 @@ export function GrievanceDesk({ first, start }: { first: Desk; start: { id: stri
   const top = useRef<HTMLDivElement>(null); const what = useRef<HTMLTextAreaElement>(null); const whoBox = useRef<HTMLDivElement>(null);
 
   const pid = who?.kind === 'known' ? who.id : null;
+  // Only a proposal: what the words are about stands until the desk picks something, and a serious word only asks.
+  const words = useMemo(() => Object.fromEntries(Object.entries(first.words ?? {}).filter(([, w]) => !w[0] || G_CATEGORY[w[0]])), [first.words]);
+  const guess = useMemo(() => suggest(detail, words), [detail, words]); const grave = useMemo(() => urgentWords(detail, words), [detail, words]); const about = category || guess?.speciality || '';
   useEffect(() => {
     setBeside(null); setBefore([]); if (!pid) return; let live = true;
     void poll(`/api/board?what=aside&id=${pid}&centre=${centre}`).then(async (r) => { const x = await r.json(); if (!live) return; if (r.ok) setBeside(x as Aside); else setError(x.error); }).catch(() => { if (live) setError('No connection. Try again.'); });
@@ -52,9 +55,9 @@ export function GrievanceDesk({ first, start }: { first: Desk; start: { id: stri
     if (!who) { setError('Who complains? Find the patient, or write the name.'); whoBox.current?.scrollIntoView({ block: 'center' }); return; }
     if (who.kind === 'other' && name.trim().length < 2) { setError('Write the name of the person who complains.'); return; }
     if (detail.trim().length < 5) { setError('Write what happened, in their words.'); what.current?.focus(); return; }
-    if (!category) { setError('Pick what it is about.'); return; }
+    if (!about) { setError('Pick what it is about.'); return; }
     save(async () => {
-      setError(null); const r = await takeGrievance({ centre, person: pid ?? undefined, name, phone, relation, detail, category, severity, channel, when: when || undefined, stay, told, owner: owner || undefined });
+      setError(null); const r = await takeGrievance({ centre, person: pid ?? undefined, name, phone, relation, detail, category: about, severity, channel, when: when || undefined, stay, told, owner: owner || undefined });
       if (!r.done) { setError(r.error ?? 'The grievance could not be saved.'); return; }
       setSaved({ ...r.done, name: shown }); clear(); window.dispatchEvent(new Event('h1:changed')); top.current?.scrollIntoView({ block: 'start' });
     });
@@ -85,9 +88,11 @@ export function GrievanceDesk({ first, start }: { first: Desk; start: { id: stri
           <Panel><div className="space-y-3 p-3">
             <div><label htmlFor="grievance-what" className="mb-1 block text-head font-semibold">What happened?</label>
               <textarea id="grievance-what" ref={what} value={detail} onChange={(e) => { setDetail(e.target.value); setError(null); }} rows={3} maxLength={2000} placeholder="In their words: waited two hours for the final bill, nobody told us why" className={cx(area, 'min-h-[4.75rem]')} /></div>
-            <Pills label="What is it about?" options={G_CATEGORY} value={category} onPick={(v) => { setCategory(v); setError(null); }} />
+            <div><Pills label="What is it about?" options={G_CATEGORY} value={about} onPick={(v) => { setCategory(v); setError(null); }} />
+              {!category && guess ? <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-grid text-ai-800" role="status"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><b className="font-semibold">{G_CATEGORY[guess.speciality]}</b><span className="text-slate-700"><span>because of</span> <span data-keep-words>“{guess.word}”</span></span></p> : null}</div>
             <div role="radiogroup" aria-label="How serious is it?"><span className="mb-1 block text-xs font-medium text-slate-600">How serious is it?</span><div className="grid gap-1.5 sm:grid-cols-3">{Object.entries(G_SEVERITY).map(([k, l]) => { const m = first.limits[k as 'minor' | 'major' | 'critical']; const is = severity === k; return (
-              <button key={k} type="button" role="radio" aria-checked={is} onClick={() => setSeverity(k)} className={cx('flex flex-col rounded-md border px-3 py-2 text-left text-grid', is ? (k === 'critical' ? 'border-red-600 bg-red-50 ring-1 ring-red-600' : 'border-brand bg-teal-50 ring-1 ring-brand') : 'border-slate-300 bg-white hover:border-brand')}><span className="font-semibold">{l}</span><span className="text-xs leading-snug text-slate-700">{G_SEVERITY_HELP[k]}</span>{m ? <span className="mt-1 text-xs font-medium text-slate-800"><span>Resolved within</span> <span>{limit(m)}</span></span> : null}</button>); })}</div></div>
+              <button key={k} type="button" role="radio" aria-checked={is} onClick={() => setSeverity(k)} className={cx('flex flex-col rounded-md border px-3 py-2 text-left text-grid', is ? (k === 'critical' ? 'border-red-600 bg-red-50 ring-1 ring-red-600' : 'border-brand bg-teal-50 ring-1 ring-brand') : 'border-slate-300 bg-white hover:border-brand')}><span className="font-semibold">{l}</span><span className="text-xs leading-snug text-slate-700">{G_SEVERITY_HELP[k]}</span>{m ? <span className="mt-1 text-xs font-medium text-slate-800"><span>Resolved within</span> <span>{limit(m)}</span></span> : null}</button>); })}</div>
+              {grave.length > 0 && severity !== 'critical' ? <p role="status" className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md bg-red-50 px-2.5 py-1.5 text-grid text-red-900"><TriangleAlert className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1"><b className="font-semibold" data-keep-words>“{grave[0]}”</b> <span>can mean harm, a danger, or trouble with the law. Is it critical?</span></span><button type="button" onClick={() => setSeverity('critical')} className={btn()}>Yes, critical</button></p> : null}</div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="How did it reach us?"><select value={channel} onChange={(e) => setChannel(e.target.value)} className={field}>{Object.entries(G_CHANNEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
               <div><span className="mb-1 block text-xs font-medium text-slate-600">When was it said?</span>{other ? <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="When was it said?" className={field} /> : <div className="flex items-center gap-2"><span className="text-grid font-medium">Now</span><button type="button" onClick={() => setOther(true)} className={btn('quiet')}>Earlier</button></div>}</div></div>
@@ -96,7 +101,7 @@ export function GrievanceDesk({ first, start }: { first: Desk; start: { id: stri
           <div className="save-bar sticky bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
             {error ? <p role="alert" className="w-full rounded-md bg-red-50 px-2.5 py-2 text-grid font-medium text-red-800">{error}</p> : null}
             <div className="min-w-0 flex-1 text-grid" aria-live="polite"><p className="truncate font-semibold">{shown ? <span data-keep-words>{shown}</span> : <span className="text-amber-800">Who complains?</span>}</p>
-              <p className="truncate text-slate-700"><span>{category ? G_CATEGORY[category] : 'Pick what it is about'}</span>, <span>{G_SEVERITY[severity]}</span>{by ? <>, <span>resolve by</span> <span data-keep-words>{dayMonth(by)}, {clock(by)}</span></> : null}</p></div>
+              <p className="truncate text-slate-700"><span>{about ? G_CATEGORY[about] : 'Pick what it is about'}</span>, <span>{G_SEVERITY[severity]}</span>{by ? <>, <span>resolve by</span> <span data-keep-words>{dayMonth(by)}, {clock(by)}</span></> : null}</p></div>
             <button type="submit" disabled={busy} className={cx(btn('main', 'md'), 'px-5 max-lg:h-11')}>{busy ? 'Saving' : told ? 'Save, they know who has it' : 'Save the grievance'}</button></div>
         </div>
         <div className="min-w-0 space-y-3">

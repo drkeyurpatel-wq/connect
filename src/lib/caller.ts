@@ -29,7 +29,8 @@ function hits(text: string, words: Record<string, Word>): { word: string; at: nu
   }
   return out;
 }
-const weight = (h: { word: string; w: Word }) => (h.word.includes(' ') ? 5 : h.w[3] ? 3 : ((h.w[2] ?? 7) / 10) * 2);
+/** What cannot wait leads: a fall counts for more than the two hours nobody came. */
+const weight = (h: { word: string; w: Word }) => (h.word.includes(' ') ? 5 : h.w[3] ? 3 : ((h.w[2] ?? 7) / 10) * 2) + (h.w[4] ? 6 : 0);
 
 /** Which speciality fits what the patient says, with the word that says so. Only a proposal: the desk sees it and can change it. */
 export function suggest(text: string, words: Record<string, Word>): Suggestion | null {

@@ -1,6 +1,8 @@
 // The settings lists. Each entry describes one table that an admin can add to and change.
 // Screens are drawn from these descriptions, so a new list needs no new screen.
 
+import { TOPIC } from '../topics';
+
 /** time, date and datetime are typed and shown in India time. */
 export type FieldType = 'text' | 'code' | 'mobile' | 'phone' | 'number' | 'boolean' | 'select' | 'lookup' | 'time' | 'date' | 'datetime' | 'longtext' | 'template_code' | 'rupees' | 'days';
 
@@ -599,6 +601,16 @@ export const LISTS: ListDef[] = [
       { name: 'word', label: 'Word', type: 'text', required: true, help: 'One word or a few words, the way patients say it, in any language. For example: chest pain, lakwa, ghutan.' },
       { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'None, only an emergency word' },
       { name: 'urgent', label: 'Can be an emergency', type: 'boolean', help: 'Yes: the desk is asked to check at once whether the patient needs help now. It decides nothing by itself.' }, active,
+    ],
+  },
+  {
+    key: 'complaint-words', title: 'Words of complaints', group: 'AI and targets', table: 'topic_word', permission: 'masters.manage', orderBy: 'word',
+    intro: 'These words say what a grievance, a low mark or a review is about: billing, waiting, cleanliness. While the desk writes a grievance, the app proposes the kind. A serious word makes it ask whether it is critical.',
+    columns: ['word', 'topic', 'serious', 'active'],
+    fields: [
+      { name: 'word', label: 'Word', type: 'text', required: true, help: 'One word or up to three words, the way patients say it, in any language. For example: cockroach, wrong medicine, રાહ.' },
+      { name: 'topic', label: 'What it is about', type: 'select', options: Object.entries(TOPIC).filter(([k]) => k !== 'other').map(([value, label]) => ({ value, label })), help: 'Empty is possible only for a serious word, such as police.' },
+      { name: 'serious', label: 'Serious', type: 'boolean', help: 'Yes: harm, a danger, the law or the media. The desk is asked whether it is critical.' }, active,
     ],
   },
   {

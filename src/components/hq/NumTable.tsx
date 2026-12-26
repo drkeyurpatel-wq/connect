@@ -43,3 +43,13 @@ export function Reasons({ title, note, rows, href }: { title: string; note?: Rea
       <ul className="py-1">{rows.map((r) => { const to = href?.(r.name); const body = <><span className="flex items-baseline justify-between gap-3 text-grid"><span className="min-w-0 truncate">{r.name}</span><span className="shrink-0 tabular-nums" data-keep-words><b className="font-semibold">{r.n.toLocaleString('en-IN')}</b> <span className="text-xs text-slate-500">{Math.round((100 * r.n) / Math.max(1, sum))}%{r.more ? `, ${r.more}` : ''}</span></span></span><span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-teal-700" style={{ width: `${(100 * r.n) / top}%` }} /></span></>; return <li key={r.name}>{to ? <Link href={to} className="block px-3 py-1.5 hover:bg-slate-50">{body}</Link> : <div className="px-3 py-1.5">{body}</div>}</li>; })}</ul></Panel>
   );
 }
+
+/** Names with how often each came, the most frequent first; every line opens its list. */
+export function NumRows({ title, note, rows }: { title: string; note?: React.ReactNode; rows: { name: string; n: number; href: string }[] }) {
+  if (rows.length === 0) return null; const top = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <Panel className="overflow-hidden"><PanelHead title={title} note={note} />
+      <ul className="py-1">{rows.map((r) => <li key={r.name}><Link href={r.href} className="block px-3 py-1.5 hover:bg-slate-50"><span className="flex items-baseline justify-between gap-3 text-grid"><span className="min-w-0 truncate">{r.name}</span><b className="shrink-0 font-semibold tabular-nums" data-keep-words>{r.n.toLocaleString('en-IN')}</b></span><span className="mt-1 block h-1 overflow-hidden rounded-full bg-slate-100" aria-hidden><span className="block h-full rounded-full bg-teal-600" style={{ width: `${(r.n / top) * 100}%` }} /></span></Link></li>)}</ul>
+    </Panel>
+  );
+}

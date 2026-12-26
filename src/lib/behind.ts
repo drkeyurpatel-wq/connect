@@ -15,12 +15,13 @@ export const BEHIND: Record<string, { title: string; one: string; many: string; 
   home: { title: 'Went home', one: 'patient', many: 'patients', what: 'Was here for', state: 'Stay', when: 'Left' }, longer: { title: 'Stayed longer than planned', one: 'patient', many: 'patients', what: 'Was here for', state: 'Stay', when: 'Left' }, died: { title: 'Died in hospital', one: 'patient', many: 'patients', what: 'Was here for', state: 'Outcome', when: 'Died' }, came_back: { title: 'Came back within 30 days', one: 'patient', many: 'patients', what: 'For', state: 'Marked as', when: 'Came back' },
   feedback: { title: 'Feedback of patients', one: 'answer', many: 'answers', what: 'In their words', state: 'Score', when: 'Asked' }, low: { title: 'Low scores', one: 'answer', many: 'answers', what: 'In their words', state: 'Score', when: 'Asked' },
   complaints: { title: 'Complaints', one: 'complaint', many: 'complaints', what: 'Complaint', state: 'Now', when: 'Received' }, complaints_open: { title: 'Complaints still open', one: 'complaint', many: 'complaints', now: true, what: 'Complaint', state: 'Now', when: 'Received' },
+  voices: { title: 'What patients complained about', one: 'complaint', many: 'complaints', what: 'In their words', state: 'Said in', when: 'Said on' },
   unreached: { title: 'Could not be reached at home', one: 'call', many: 'calls', what: 'Call', state: 'Result', when: 'Due' }, concerns: { title: 'Reported a problem after going home', one: 'call', many: 'calls', what: 'Call', state: 'Problem', when: 'Due' }, day1_open: { title: 'First-day calls not done', one: 'call', many: 'calls', what: 'Call', state: 'Result', when: 'Due' },
 };
 export type BehindRow = { id: string; kind: string; pid: string | null; name: string | null; h1: string | null; age: number | null; sex: string | null; what: string | null; state: string | null; doctor: string | null; place: string; at: string; money: number | null };
 export type BehindData = { of: string; from: string; to: string; found: number; page: number; size: number; money: boolean; doctor: string | null; place: string | null; theatre: string | null; rows: BehindRow[] };
 
 /** The address of the list behind a number. `tab`: the report it stands on, to find the way back. */
-export function behind(of: string, o: { days: Record<string, string>; centre?: string | null; doctor?: string | null; theatre?: string | null; tab?: string | null }): string {
+export function behind(of: string, o: { days: Record<string, string>; centre?: string | null; doctor?: string | null; theatre?: string | null; tab?: string | null; /** Of the complaints: about what, and only grievances, feedback or reviews. */ about?: string | null; by?: string | null }): string {
   const { days, ...rest } = o; return addressOf('/cockpit/list', { of, ...rest, ...(BEHIND[of]?.now ? {} : days) });
 }

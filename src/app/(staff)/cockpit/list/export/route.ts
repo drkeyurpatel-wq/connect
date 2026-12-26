@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   if (!(await getPermissions()).has('export.bulk')) return text('Your role does not include downloads.', 403);
   const period = readPeriod({ days: get('days') ?? undefined, from: get('from') ?? undefined, to: get('to') ?? undefined }, todayIST()); const centre = getActiveRole(profile)?.centre_id ?? getFilters().centre ?? get('centre'); const crm = createClient().schema('crm'); const rows: BehindRow[] = []; let first: BehindData | null = null;
   for (let page = 0; page < 20; page++) {
-    const { data, error } = await crm.rpc('behind', { p: { of, from: period.from, to: period.to, centre, doctor: get('doctor'), theatre: get('theatre'), q: get('q'), page, export: true } }); if (error || !data) return text('The list could not be made. Go back and try again.', 500);
+    const { data, error } = await crm.rpc('behind', { p: { of, from: period.from, to: period.to, centre, doctor: get('doctor'), theatre: get('theatre'), q: get('q'), about: get('about'), by: get('by'), page, export: true } }); if (error || !data) return text('The list could not be made. Go back and try again.', 500);
     const d = data as BehindData; first ??= d; rows.push(...d.rows); if (rows.length >= d.found || d.rows.length === 0) break;
   }
   const when = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }); const money = Boolean(first?.money);
