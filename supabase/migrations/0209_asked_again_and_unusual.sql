@@ -39,8 +39,8 @@ do $do$ declare r record; begin
       $a$p ->> 'click_id', p ->> 'landing_page_url', p ->> 'device', coalesce(p -> 'raw', '{}'::jsonb))$a$,
       $b$p ->> 'click_id', p ->> 'landing_page_url', p ->> 'device', coalesce(p -> 'raw', '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('concern', nullif(left(btrim(p ->> 'concern'), 500), ''))))$b$,
       $a$    update crm.lead set last_touch_id = v_touch where id = v_lead;$a$,
-      $b$    -- What is new is added to what the patient said before.
-    update crm.lead set last_touch_id = v_touch, concern_text = case when nullif(btrim(p ->> 'concern'), '') is not null and position(lower(btrim(p ->> 'concern')) in lower(coalesce(concern_text, ''))) = 0
+      $b$    -- What the patient wrote is added to what was said before. The words of a call stay on the call.
+    update crm.lead set last_touch_id = v_touch, concern_text = case when v_kind not in ('call', 'manual', 'walk_in', 'import') and nullif(btrim(p ->> 'concern'), '') is not null and position(lower(btrim(p ->> 'concern')) in lower(coalesce(concern_text, ''))) = 0
       then left(concat_ws('. ', nullif(btrim(concern_text), ''), btrim(p ->> 'concern')), 500) else concern_text end where id = v_lead;$b$]);
   end loop;
 end $do$;

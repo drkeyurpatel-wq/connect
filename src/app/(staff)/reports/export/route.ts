@@ -4,6 +4,7 @@ import { getPermissions, getStaffProfile } from '@/lib/staff';
 import { getFilters } from '@/lib/filters';
 import { readDay, todayIST } from '@/lib/appointments';
 import { csvCell } from '@/lib/csv';
+import { flatten, type Outlook } from '@/lib/outlook';
 import { REPORT_TABS } from '@/lib/reports';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     const { data, error } = await crm.rpc(source.fn, tab.dated ? { p_from: from, p_to: to, p_centre: centre } : { p_centre: centre });
     if (error) return new NextResponse('The report could not be made. Go back and try again.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     lines.push(csvCell(source.title), source.columns.map(([, label]) => csvCell(label)).join(','));
-    for (const row of (data ?? []) as Record<string, unknown>[]) {
+    for (const row of (source.part ? flatten(data as Outlook, source.part) : (data ?? [])) as Record<string, unknown>[]) {
       lines.push(source.columns.map(([k, , kind]) => csvCell(kind === 'rupees' && row[k] !== null && row[k] !== undefined ? Math.round(Number(row[k]) / 100) : row[k])).join(','));
     }
     lines.push('');

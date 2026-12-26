@@ -14,15 +14,18 @@ export type FoundPatient = {
 export type Look = { rows: FoundPatient[]; total: number; recent?: boolean; by?: { age?: number; end?: string; sex?: string } };
 
 export type Suggestion = { speciality: string; word: string; seen: number | null; inTen: number | null; fixed: boolean };
-const letters = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+/** The words of a text. A vowel sign (\p{M}) belongs to its letter: without it a Gujarati or Hindi word falls into pieces. */
+const letters = (text: string) => text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+/** In Gujarati "in", "of" and "from" are written onto the word: ઘૂંટણમાં is in the knee. The word without them. */
+const bare = (word: string) => (/[\u0A80-\u0AFF]/.test(word) ? word.replace(/(?<=.{2})(?:ઓ)?(?:માં|નો|ની|નું|ના|નાં|થી|ને)$/u, '') : word);
 
 /** The words of the list that are in this text. A phrase ("chest pain") counts for more than a word, and its words do not count a second time. */
 function hits(text: string, words: Record<string, Word>): { word: string; at: number; w: Word }[] {
   const parts = letters(text); const used = new Set<number>(); const out: { word: string; at: number; w: Word }[] = [];
   for (let size = Math.min(4, parts.length); size >= 1; size--) for (let i = 0; i + size <= parts.length; i++) {
-    const key = parts.slice(i, i + size).join(' '); const w = Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined;
+    const said = parts.slice(i, i + size); const key = [said.join(' '), said.map(bare).join(' ')].find((k) => Object.prototype.hasOwnProperty.call(words, k)); const w = key === undefined ? undefined : words[key];
     if (!w || Array.from({ length: size }, (_, k) => i + k).some((k) => used.has(k))) continue;
-    for (let k = i; k < i + size; k++) used.add(k); out.push({ word: key, at: i, w });
+    for (let k = i; k < i + size; k++) used.add(k); out.push({ word: key as string, at: i, w });
   }
   return out;
 }

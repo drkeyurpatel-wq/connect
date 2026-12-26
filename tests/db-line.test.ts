@@ -122,10 +122,11 @@ describe.skipIf(!DB)('the check-in desk', () => {
     expect(tx(...walk, as('92'), `select 'own', count(*) from crm.person where id = ${kept('p')} and crm_private.is_own_patient(${kept('p')});`)).toEqual(['own|1']);
     expect(tx(...walk, `select crm.check_in_undo(${VISIT});`, as('92'), `set local role authenticated;`, `select 'own', count(*) from crm.person where id = ${kept('p')};`, `select 'chart', crm.chart(${kept('p')}) is null;`)).toEqual(['own|0', 'chart|t']);
   });
-  it('does not take back a visit the doctor has begun, or one of an hour ago', () => {
+  it('does not take back a visit the doctor has begun, or one of another day; the same day it can, also an hour later', () => {
     const start = [...BOOKED, as('91'), card(`jsonb_build_object('appointment_id', ${kept('a')})`)];
     expect(refused(...start, `update crm.opd_visit set status = 'in_consult', called_at = now() where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('The doctor has already seen this patient');
-    expect(refused(...start, `update crm.opd_visit set arrived_at = now() - interval '1 hour' where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('It is too late to take that back');
+    expect(refused(...start, `update crm.opd_visit set arrived_at = now() - interval '1 hour' where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('nothing was refused');
+    expect(refused(...start, `update crm.opd_visit set visit_date = visit_date - 1, token_no = 900, arrived_at = now() - interval '1 day' where id = ${VISIT};`, `select crm.check_in_undo(${VISIT});`)).toBe('It is too late to take that back');
   });
   it('tells the front desk which desk wants to speak to the patient, and never why', () => {
     const out = tx(keep('p', `select k.person_id from crm.task k join crm.task_type tt on tt.id = k.task_type_id where tt.code = 'CASE_FOLLOW_UP' and k.status = 'open' and k.deleted_at is null and k.centre_id = '${SHILAJ}' and k.due_at < now() + interval '5 days' limit 1`),

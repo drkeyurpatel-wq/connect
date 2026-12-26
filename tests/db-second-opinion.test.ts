@@ -11,7 +11,7 @@ const as = (last2: string) => `select set_config('request.jwt.claims', json_buil
 const tx = (...sql: string[]) => run(`begin; ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
 /** A patient nobody has anything open for, and a request with the doctor of login 92, answered with this advice. */
 const ASK = (advice: string) => `create temporary table t_o as select p.id as person, c.id as doctor, c.speciality_id as spec, null::uuid as id from crm.person p, crm.consultant c where p.centre_id = '${SHILAJ}' and p.deleted_at is null and p.died_on is null and not exists (select 1 from crm.line_row l where l.person_id = p.id and l.open)
-    and not exists (select 1 from crm.admission_case k where k.person_id = p.id) and c.staff_id = (select id from crm.staff where mobile = '+919000000092') and c.active order by p.id limit 1;
+    and not exists (select 1 from crm.admission_case k where k.person_id = p.id) and not exists (select 1 from crm.opd_visit v where v.person_id = p.id) and c.staff_id = (select id from crm.staff where mobile = '+919000000092') and c.active order by p.id limit 1;
   ${as('71')} update t_o set id = crm.second_opinion_add(jsonb_build_object('person_id', person, 'centre_id', '${SHILAJ}', 'question', 'Is an operation needed now?', 'consultant_id', doctor));
   ${as('92')} select crm.second_opinion_step(id, 'opinion', null, 'The right knee needs an operation.', '${advice}') from t_o; ${as('71')}`;
 const open = `(select string_agg(tt.code, ',' order by tt.code) from crm.task k join crm.task_type tt on tt.id = k.task_type_id where k.person_id = (select person from t_o) and k.status = 'open' and k.deleted_at is null)`;

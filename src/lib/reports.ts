@@ -1,7 +1,8 @@
 import { addDays } from '@/lib/appointments';
 
 type Column = [key: string, label: string, kind?: 'rupees'];
-export type ReportSource = { fn: string; title: string; columns: Column[] };
+/** `part`: the function gives one object, and this part of it is the table (crm.outlook). */
+export type ReportSource = { fn: string; title: string; columns: Column[]; part?: 'days' | 'hospitals' | 'areas' };
 /** better: which direction is good news, so the change can be shown in green or red. */
 export type Headline = { fn: string; items: [key: string, label: string, better?: 'up' | 'down'][] };
 export type ReportTab = { label: string; sources: ReportSource[]; headline?: Headline; dated: boolean };
@@ -81,6 +82,14 @@ export const REPORT_TABS: Record<string, ReportTab> = {
   quality: {
     label: 'Things to tidy', dated: false,
     sources: [{ fn: 'report_data_quality', title: 'As of now', columns: [['code', 'What'], ['items', 'How many']] }],
+  },
+  ahead: {
+    label: 'Next two weeks', dated: false,
+    sources: [
+      { fn: 'outlook', part: 'days', title: 'Day by day', columns: [['on', 'Day'], ['opd_mid', 'OPD visits expected'], ['opd_low', 'Lowest of four weeks'], ['opd_high', 'Highest of four weeks'], ['opd_booked', 'OPD booked'], ['places', 'Appointment times'], ['admitted_mid', 'Admissions expected'], ['admitted_low', 'Lowest of four weeks'], ['admitted_high', 'Highest of four weeks'], ['admitted_booked', 'Admissions planned'], ['operated_mid', 'Operations expected'], ['operated_low', 'Lowest of four weeks'], ['operated_high', 'Highest of four weeks'], ['operated_booked', 'Operations booked']] },
+      { fn: 'outlook', part: 'hospitals', title: 'By hospital', columns: [['name', 'Hospital'], ['opd_last', 'OPD visits, last 7 days'], ['opd_next', 'OPD visits, next 7 days'], ['opd_booked', 'OPD booked'], ['places', 'Appointment times'], ['admitted_last', 'Admissions, last 7 days'], ['admitted_next', 'Admissions, next 7 days'], ['admitted_booked', 'Admissions planned'], ['operated_last', 'Operations, last 7 days'], ['operated_next', 'Operations, next 7 days'], ['operated_booked', 'Operations booked']] },
+      { fn: 'outlook', part: 'areas', title: 'OPD by speciality', columns: [['name', 'Speciality'], ['week', 'Visits in a usual week'], ['booked', 'Booked, next 7 days'], ['places', 'Appointment times, next 7 days']] },
+    ],
   },
 };
 

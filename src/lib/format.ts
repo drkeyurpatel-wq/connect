@@ -60,7 +60,8 @@ export function formatDateTimeIST(value: string | Date | null | undefined): stri
  * crm_private.normalise_mobile in the database. Returns null when the number cannot be used.
  */
 export function normaliseMobile(input: string | null | undefined): string | null {
-  const raw = input ?? '';
+  // Digits typed on a Gujarati or Hindi keyboard are digits too.
+  const raw = (input ?? '').replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66));
   const digits = raw.replace(/[^0-9]/g, '');
   if (/^[6-9][0-9]{9}$/.test(digits)) return `+91${digits}`;
   if (/^0[6-9][0-9]{9}$/.test(digits)) return `+91${digits.slice(1)}`;

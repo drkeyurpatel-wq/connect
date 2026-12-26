@@ -8,14 +8,14 @@ import { describe, expect, it } from 'vitest';
 const DB = process.env.TEST_DB ?? ''; const SHILAJ = 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea';
 const run = (sql: string): string => { try { return execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); } catch (e) { return `ERROR ${(e as { stderr: Buffer }).stderr.toString().trim()}`; } };
 const tx = (...sql: string[]) => run(`begin; ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
-/** Two patients nobody has anything open with, and nobody else on the lists of the morning. */
-const START = `set local session_replication_role = replica; update crm.opd_visit set deleted_at = now() where visit_date < crm_private.today_ist(); update crm.admission set deleted_at = now() where status = 'discharged'; set local session_replication_role = origin;
-  create temporary table t_p as select row_number() over (order by p.id) as n, p.id as pid from crm.person p where p.deleted_at is null and p.died_on is null and p.merged_into_id is null and not p.is_training and p.centre_id = '${SHILAJ}'
+/** Two patients nobody has anything open with. */
+const START = `create temporary table t_p as select row_number() over (order by p.id) as n, p.id as pid from crm.person p where p.deleted_at is null and p.died_on is null and p.merged_into_id is null and not p.is_training and p.centre_id = '${SHILAJ}'
     and not exists (select 1 from crm.appointment a where a.person_id = p.id) and not exists (select 1 from crm.admission_case c where c.person_id = p.id) and not exists (select 1 from crm.admission c where c.person_id = p.id) and not exists (select 1 from crm.followup_task f where f.person_id = p.id)
     and not exists (select 1 from crm.opd_visit v where v.person_id = p.id) and not exists (select 1 from crm.daycare_session s where s.person_id = p.id) and not exists (select 1 from crm.health_check h where h.person_id = p.id) order by p.id limit 2;`;
 let token = 500;
 const seen = (n: 1 | 2, ...ago: number[]) => ago.map((a) => `insert into crm.opd_visit (centre_id, person_id, consultant_id, speciality_id, visit_date, token_no, status, arrived_at, left_at) select '${SHILAJ}', t.pid, c.id, c.speciality_id, crm_private.today_ist() - ${a}, ${(token += 1)}, 'left', now() - interval '${a} days', now() - interval '${a} days' from t_p t, (select id, speciality_id from crm.consultant where centre_id = '${SHILAJ}' and active and speciality_id is not null order by id limit 1) c where t.n = ${n};`).join(' ');
-const morning = `select 'made ' || crm_private.recall_generate();`;
+/** The job of the morning, and how many calls it made for these two. */
+const morning = `create temporary table if not exists t_run (n int); insert into t_run select crm_private.recall_generate(); select 'made ' || (select count(*) from crm.followup_task f join t_p t on t.pid = f.person_id where f.status = 'due');`;
 const calls = `select concat_ws(' | ', t.n, f.step_code, f.note) from t_p t join crm.followup_task f on f.person_id = t.pid order by t.n, f.step_code;`;
 
 describe.skipIf(!DB)('calling back patients who stay away', () => {
@@ -29,7 +29,7 @@ describe.skipIf(!DB)('calling back patients who stay away', () => {
   });
   it('two visits are no rhythm, and somebody who comes twice a week for a dressing is not called after two', () => { expect(tx(START, seen(1, 60, 88), morning)).toEqual(['made 0']); expect(tx(START, seen(1, 20, 23, 26, 29), morning)).toEqual(['made 0']); });
   it('asks once, and not again by the general rule within four months', () => {
-    expect(tx(START, seen(1, 100, 145, 190), morning, morning, `update crm.followup_task set status = 'done', done_at = now() where person_id = (select pid from t_p where n = 1); update crm.opd_visit set visit_date = visit_date - 85 where person_id = (select pid from t_p where n = 1);`, morning)).toEqual(['made 1', 'made 0', 'made 0']);
+    expect(tx(START, seen(1, 100, 145, 190), morning, morning, `update crm.followup_task set status = 'done', done_at = now() where person_id = (select pid from t_p where n = 1); update crm.opd_visit set visit_date = visit_date - 85 where person_id = (select pid from t_p where n = 1);`, morning)).toEqual(['made 1', 'made 1', 'made 0']); // one call in all, and none after it
   });
   it('leaves out whoever somebody is in touch with already', () => {
     const doc = `(select consultant_id from crm.opd_visit where person_id = (select pid from t_p where n = 1) limit 1)`;
