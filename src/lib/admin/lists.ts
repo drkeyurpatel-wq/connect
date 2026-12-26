@@ -59,11 +59,12 @@ export const LISTS: ListDef[] = [
   {
     key: 'centres', title: 'Centres', group: 'Hospital and beds', table: 'centre', permission: 'masters.manage', orderBy: 'display_order',
     intro: 'Hospitals and wellness clinics.',
-    columns: ['name', 'code', 'city', 'active'],
+    columns: ['name', 'code', 'city', 'name_gu', 'name_hi', 'active'],
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true },
       { name: 'code', label: 'Short code', type: 'code', required: true, help: 'Capital letters, for example SHILAJ.' },
       { name: 'city', label: 'City', type: 'text', required: true },
+      { name: 'name_gu', label: 'Place in Gujarati', type: 'text', help: 'For patients: શીલજ. The pages write Health1 in front.' }, { name: 'name_hi', label: 'Place in Hindi', type: 'text', help: 'For patients: शीलज.' },
       { name: 'kind', label: 'Kind', type: 'select', required: true, options: [{ value: 'hospital', label: 'Hospital' }, { value: 'wellness_clinic', label: 'Wellness clinic' }] },
       order, active,
     ],

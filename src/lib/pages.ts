@@ -141,6 +141,9 @@ export const PUBLIC_WORDS: Record<Lang, Record<string, string>> = {
     register: 'Register', org: 'Hospital or organisation (optional)', city: 'City (optional)', kind: 'Kind of registration', free: 'Free',
     regThanks: 'Thank you. We have your registration. Health1 will confirm it on this number.', already: 'You are already registered for this event.',
     closed: 'Registration is closed.', full: 'All places are taken.', includes: 'What is included',
+    book: 'Book a visit', hospital: 'Which hospital is nearest to you?', choose: 'Choose', when: 'When would you like to come?', any: 'Any day', today: 'Today', tomorrow: 'Tomorrow', other: 'Another day', part: 'What time suits you?',
+    morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', fix: 'We call you to fix the time.', asked: 'You asked for', at: 'Our hospitals', title: 'Ask us to call you', sub: 'Leave your name and number. Our team calls you back.',
+    eName: 'Please enter your name.', eMobile: 'Please enter your 10-digit mobile number.', eConsent: 'Please tick the box so that Health1 may contact you.', eCentre: 'Please choose the hospital.', eLink: 'This link is not complete. Please scan the code again, or call Health1.', eBusy: 'We are receiving many requests. Please try again in a minute.', eOther: 'Something went wrong. Please try again, or call Health1.',
   },
   gu: {
     name: 'તમારું નામ', mobile: 'મોબાઇલ નંબર', help: 'અમે કેવી રીતે મદદ કરી શકીએ? (મરજિયાત)', consent: 'Health1 મને આ નંબર પર ફોન અથવા મેસેજ કરી શકે છે.',
@@ -148,6 +151,9 @@ export const PUBLIC_WORDS: Record<Lang, Record<string, string>> = {
     register: 'નોંધણી કરો', org: 'હોસ્પિટલ અથવા સંસ્થા (મરજિયાત)', city: 'શહેર (મરજિયાત)', kind: 'નોંધણીનો પ્રકાર', free: 'મફત',
     regThanks: 'આભાર. તમારી નોંધણી મળી ગઈ છે. Health1 આ નંબર પર તેની ખાતરી કરશે.', already: 'તમારી નોંધણી પહેલેથી થઈ ગઈ છે.',
     closed: 'નોંધણી બંધ છે.', full: 'બધી જગ્યાઓ ભરાઈ ગઈ છે.', includes: 'શું સામેલ છે',
+    book: 'મુલાકાત નક્કી કરો', hospital: 'તમારી સૌથી નજીકની હોસ્પિટલ કઈ છે?', choose: 'પસંદ કરો', when: 'તમે ક્યારે આવવા માંગો છો?', any: 'કોઈ પણ દિવસ', today: 'આજે', tomorrow: 'આવતી કાલે', other: 'બીજો દિવસ', part: 'કયો સમય અનુકૂળ રહેશે?',
+    morning: 'સવારે', afternoon: 'બપોરે', evening: 'સાંજે', fix: 'સમય નક્કી કરવા અમે તમને ફોન કરીશું.', asked: 'તમે જણાવ્યું', at: 'અમારી હોસ્પિટલો', title: 'અમે તમને ફોન કરીશું', sub: 'તમારું નામ અને નંબર લખો. અમારી ટીમ તમને ફોન કરશે.',
+    eName: 'કૃપા કરીને તમારું નામ લખો.', eMobile: 'કૃપા કરીને તમારો 10 આંકડાનો મોબાઇલ નંબર લખો.', eConsent: 'Health1 તમારો સંપર્ક કરી શકે તે માટે બોક્સમાં ટિક કરો.', eCentre: 'કૃપા કરીને હોસ્પિટલ પસંદ કરો.', eLink: 'આ લિંક પૂરી નથી. ફરીથી કોડ સ્કેન કરો અથવા Health1 ને ફોન કરો.', eBusy: 'હમણાં ઘણી વિનંતીઓ આવી રહી છે. એક મિનિટ પછી ફરી પ્રયત્ન કરો.', eOther: 'કંઈક ખોટું થયું. ફરી પ્રયત્ન કરો અથવા Health1 ને ફોન કરો.',
   },
   hi: {
     name: 'आपका नाम', mobile: 'मोबाइल नंबर', help: 'हम कैसे मदद कर सकते हैं? (वैकल्पिक)', consent: 'Health1 मुझे इस नंबर पर फ़ोन या मैसेज कर सकता है।',
@@ -155,8 +161,14 @@ export const PUBLIC_WORDS: Record<Lang, Record<string, string>> = {
     register: 'पंजीकरण करें', org: 'अस्पताल या संस्था (वैकल्पिक)', city: 'शहर (वैकल्पिक)', kind: 'पंजीकरण का प्रकार', free: 'निःशुल्क',
     regThanks: 'धन्यवाद। आपका पंजीकरण मिल गया है। Health1 इस नंबर पर इसकी पुष्टि करेगा।', already: 'आपका पंजीकरण पहले से हो चुका है।',
     closed: 'पंजीकरण बंद है।', full: 'सभी जगहें भर चुकी हैं।', includes: 'क्या शामिल है',
+    book: 'मुलाक़ात तय करें', hospital: 'आपके सबसे पास कौन सा अस्पताल है?', choose: 'चुनें', when: 'आप कब आना चाहेंगे?', any: 'किसी भी दिन', today: 'आज', tomorrow: 'कल', other: 'कोई और दिन', part: 'कौन सा समय ठीक रहेगा?',
+    morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', fix: 'समय तय करने के लिए हम आपको फ़ोन करेंगे।', asked: 'आपने बताया', at: 'हमारे अस्पताल', title: 'हम आपको फ़ोन करेंगे', sub: 'अपना नाम और नंबर लिखें। हमारी टीम आपको फ़ोन करेगी।',
+    eName: 'कृपया अपना नाम लिखें।', eMobile: 'कृपया अपना 10 अंकों का मोबाइल नंबर लिखें।', eConsent: 'कृपया बॉक्स पर टिक करें ताकि Health1 आपसे संपर्क कर सके।', eCentre: 'कृपया अस्पताल चुनें।', eLink: 'यह लिंक पूरा नहीं है। कृपया कोड फिर से स्कैन करें या Health1 को फ़ोन करें।', eBusy: 'अभी बहुत अनुरोध आ रहे हैं। कृपया एक मिनट बाद फिर कोशिश करें।', eOther: 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें या Health1 को फ़ोन करें।',
   },
 };
+
+/** The name of a hospital in the language of the page, as written in Settings. */
+export const nameIn = (c: { name: string; gu?: string | null; hi?: string | null } | undefined, lang: Lang): string => (c ? (lang === 'gu' ? c.gu : lang === 'hi' ? c.hi : null) || c.name : '');
 
 export function slugFrom(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);

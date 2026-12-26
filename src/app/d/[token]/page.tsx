@@ -1,6 +1,7 @@
 import { createAnonClient } from '@/lib/supabase/anon';
-import { formatDateIST } from '@/lib/format';
-import { documentKind } from '@/lib/documents';
+import { documentKindIn } from '@/lib/documents';
+import { dayIn } from '@/lib/patient-words';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -21,8 +22,7 @@ export default async function PatientDocumentsPage({ params }: { params: { token
   const page = data as Page | null;
   const w = WORDS[(page?.language as keyof typeof WORDS) ?? 'en'] ?? WORDS.en;
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={page?.language ?? 'en'}>
       {!page ? (
         <p className="mt-6 card p-4 text-lg">{WORDS.en.gone}</p>
       ) : (
@@ -37,7 +37,7 @@ export default async function PatientDocumentsPage({ params }: { params: { token
                   <a href={`/d/${params.token}/${d.id}`} rel="noopener" className="card flex min-h-16 items-center justify-between gap-3 p-4">
                     <span>
                       <span className="block text-lg font-semibold">{d.title}</span>
-                      <span className="block text-sm text-slate-600">{documentKind(d.kind)} · {formatDateIST(d.added_at)} · {d.mime === 'application/pdf' ? w.pdf : w.photo}</span>
+                      <span className="block text-sm text-slate-600">{documentKindIn(d.kind, page.language)} · {dayIn(page.language, d.added_at)} · {d.mime === 'application/pdf' ? w.pdf : w.photo}</span>
                     </span>
                     <span className="shrink-0 rounded-lg bg-brand px-4 py-2 text-base font-semibold text-brand-fg">{w.open}</span>
                   </a>
@@ -45,9 +45,9 @@ export default async function PatientDocumentsPage({ params }: { params: { token
               ))}
             </ul>
           )}
-          <p className="mt-6 text-sm text-slate-600">{w.until} {formatDateIST(page.expires_at)}. {w.help}</p>
+          <p className="mt-6 text-sm text-slate-600">{w.until} {dayIn(page.language, page.expires_at)}. {w.help}</p>
         </>
       )}
-    </main>
+    </PublicFrame>
   );
 }

@@ -30,7 +30,7 @@ export function ChangeAppointment({ id, centre, doctor, past, reasons }: { id: s
 }
 
 /** A doctor, a day, a time and the kind of visit, on one page. */
-export function BookForm({ person, lead, centre, centres, doctors, doctor, speciality, types, seen }: { person: string; lead: string | null; centre: string; centres: { id: string; name: string }[]; doctors: Doctor[]; doctor: string | null; speciality: string | null; types: { code: string; name: string }[]; seen: boolean }) {
+export function BookForm({ person, lead, centre, centres, doctors, doctor, speciality, types, seen, from = null }: { person: string; lead: string | null; centre: string; centres: { id: string; name: string }[]; doctors: Doctor[]; doctor: string | null; speciality: string | null; types: { code: string; name: string }[]; seen: boolean ; /** The day the patient asked for. */ from?: string | null }) {
   const [state, action] = useFormState<ApptState, FormData>(bookAppointment, {});
   const [type, setType] = useState(seen ? 'FOLLOW_UP' : 'NEW'); const router = useRouter();
   return (
@@ -39,7 +39,7 @@ export function BookForm({ person, lead, centre, centres, doctors, doctor, speci
       {centres.length > 1 ? <label className="block"><span className="mb-1 block text-base font-semibold">Hospital</span><select value={centre} onChange={(e) => router.replace(`/appointments/new?${new URLSearchParams({ ...(lead ? { lead } : { person }), centre: e.target.value })}`)} className={fieldClass} data-keep-words>{centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
       {doctors.length === 0 ? <p className="rounded-lg bg-amber-50 px-4 py-3 text-base text-amber-900">No doctor has OPD timings at this hospital yet. An admin adds them in Settings, under OPD timings.</p> : (
         <>
-          <SlotPicker key={centre} centre={centre} doctors={doctors} doctor={doctor} speciality={speciality} />
+          <SlotPicker key={centre} centre={centre} doctors={doctors} doctor={doctor} speciality={speciality} from={from} />
           <OneOf name="type_code" label="What for?" options={types.map((t) => ({ value: t.code, label: t.name }))} value={type} onPick={setType} />
           <Note />
           <Problem error={state.error} />

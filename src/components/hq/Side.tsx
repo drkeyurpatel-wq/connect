@@ -16,6 +16,7 @@ import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
 import { WorkTitle } from './Grid';
+import { StateLine, Wish } from './Wish';
 import { HereBar, Wanted } from './Here';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
@@ -87,7 +88,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
           {!room && !alone && !nobody && (d?.row || row) ? <div className="border-b border-line px-3 py-2.5">
             <p className="text-head font-semibold leading-snug">{d?.home || row?.id.startsWith('home:') ? <><span>Going home</span>{d?.row?.what ?? row?.what ? <>: <span>{plain(d?.row?.what ?? row?.what)}</span></> : null}</> : <span>{plain(d?.row?.what ?? row?.what ?? row?.type)}</span>}</p>
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer === d?.row?.what ? null : d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
-            {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
+            {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !call?.lead?.wants_on && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
           </div> : null}
           {rest ? <div role="status" className="flex flex-wrap items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span className="min-w-0 flex-1">{over && !all ? 'This step is finished' : 'Your desk has nothing more to do for this patient'}</span>{row && !bare ? <button type="button" onClick={onSkip} className={btn('main')}><span>Next patient</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></button> : null}</div> : null}
           {reasons.length > 0 && !over && !bare ? (
@@ -145,7 +146,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
           <input type="hidden" hidden name="task_id" value={t.id} /><input type="hidden" hidden name="answer" value={picked.key} />
           <div className="flex items-center justify-between gap-2 rounded-md border border-brand bg-teal-50 pl-3 pr-1"><span className="py-2 text-head font-semibold text-teal-900">{picked.label}</span><button type="button" onClick={() => setPicked(null)} className={cx(btn('quiet'), 'h-7')}>Change</button></div>
           {has('tests') ? <fieldset><input type="hidden" hidden name="needs_tests" value="yes" /><legend className="text-grid font-semibold">Which tests?</legend>{card.tests?.map((x) => <label key={x.id} className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="tests" value={x.id} defaultChecked className="h-4 w-4 accent-teal-700" /><span data-keep-words>{x.name}</span></label>)}</fieldset> : null}
-          {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} from={t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null} /> : null}
+          {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? null} from={card.lead?.wants_on ?? (t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null)} /> : null}
           {has('on') && picked.day ? <DayPick label={picked.day.label} from={picked.day.from} /> : null}{has('at') ? <WhenPick /> : null}{has('reason') ? <ReasonPick reasons={card.reasons} /> : null}
           {has('report') ? <label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="have_report" value="yes" className="h-4 w-4 accent-teal-700" /><span>We have the report already</span></label> : null}
           <Note label={picked.note} /><Problem error={state.error} /><Save wide>{run ? 'Save, next patient' : 'Save'}</Save><p className="text-xs text-slate-600">{picked.after}</p>
@@ -164,6 +165,7 @@ export function InsurerSaid({ q }: { q: NonNullable<Card['insurance']> }) {
 function CallFacts({ card }: { card: Card }) {
   const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, task: t } = card; const out: React.ReactNode[] = [];
   if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
+  if (l?.wants_on) out.push(<b className="font-semibold text-teal-900"><Wish on={l.wants_on} part={l.wants_part} /></b>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
   if (f?.home) out.push(<span className="text-slate-600"><span>Went home</span> <Day on={f.home.on} />{f.home.op_on ? <>, <span>operation</span> <Day on={f.home.op_on} /></> : null}</span>);
@@ -188,8 +190,3 @@ export function CopyButton({ text }: { text: string }) {
 /** "today", "yesterday" are words to translate; "26 Dec" stays as it is. */
 function Day({ on }: { on: string }) { const d = dayWord(on); return /^(today|tomorrow|yesterday)$/.test(d) ? <span>{d}</span> : <span data-keep-words>{d}</span>; }
 
-/** "Admission on 28 Dec", but "Admission tomorrow". */
-function StateLine({ state, on }: { state: string; on: string | null }) {
-  const day = on ? dayWord(on) : ''; const near = /^(today|tomorrow|yesterday)$/.test(day);
-  return <><span>{near ? state.replace(/ on$/, '') : state}</span>{day ? <> {near ? <span>{day}</span> : <span data-keep-words>{day}</span>}</> : null}</>;
-}

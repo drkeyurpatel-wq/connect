@@ -1,7 +1,9 @@
 import QRCode from 'qrcode';
 import { createAnonClient } from '@/lib/supabase/anon';
-import { formatDateIST, formatRupees } from '@/lib/format';
+import { formatRupees } from '@/lib/format';
+import { dayIn } from '@/lib/patient-words';
 import { tierStyle, type LoyaltySummary } from '@/lib/loyalty';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 loyalty card', robots: { index: false } };
@@ -28,7 +30,6 @@ const W = {
     gone: 'यह लिंक अब उपयोग में नहीं है. कृपया अस्पताल से नई लिंक माँगें.', next: '12 महीनों में और खर्च से आपका कार्ड आगे बढ़ेगा:', help: 'हेल्पलाइन',
     area: { opd: 'परामर्श', diagnostics: 'टेस्ट', inpatient: 'अस्पताल में भर्ती', pharmacy: 'दवाइयाँ', health_check: 'हेल्थ चेक' } as Record<string, string> },
 };
-const day = (d: string) => formatDateIST(`${d}T12:00:00+05:30`);
 
 /** A family's loyalty card on their phone, from the link the hospital sent: tier, members, what is left, points and recent visits. */
 export default async function PatientCardPage({ params }: { params: { token: string } }) {
@@ -37,10 +38,9 @@ export default async function PatientCardPage({ params }: { params: { token: str
   const c = data as Page | null;
   if (!c) {
     return (
-      <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-        <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+      <PublicFrame>
         <p className="mt-6 card p-4 text-lg">{W.en.gone}</p>
-      </main>
+      </PublicFrame>
     );
   }
   const w = W[(c.language as keyof typeof W) ?? 'en'] ?? W.en;
@@ -50,8 +50,7 @@ export default async function PatientCardPage({ params }: { params: { token: str
     [w.consult, c.opd_discount_pct], [w.tests, c.diagnostics_discount_pct], [w.stay, c.inpatient_discount_pct], [w.medicine, c.pharmacy_discount_pct],
   ].filter(([, n]) => Number(n) > 0) as [string, number][];
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={c.language ?? 'en'}>
       <section className={`mt-4 rounded-2xl p-5 shadow ${c.status === 'active' ? style.card : 'bg-slate-300 text-slate-900'}`}>
         <div className="flex items-start justify-between gap-3">
           <span>
@@ -62,7 +61,7 @@ export default async function PatientCardPage({ params }: { params: { token: str
           <span className="shrink-0 rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: qr }} />
         </div>
         <p className="mt-4 text-lg font-semibold">{c.members.join(', ')}</p>
-        <p className="text-sm opacity-90">{c.status === 'active' ? `${w.valid} ${day(c.ends_on)}` : w.ended} · {c.centre}</p>
+        <p className="text-sm opacity-90">{c.status === 'active' ? `${w.valid} ${dayIn(c.language, c.ends_on)}` : w.ended} · {c.centre}</p>
       </section>
       <p className="mt-2 text-center text-sm text-slate-600">{w.show}</p>
 
@@ -94,13 +93,13 @@ export default async function PatientCardPage({ params }: { params: { token: str
           <ul className="mt-2 divide-y divide-slate-100">
             {c.recent.map((r, i) => (
               <li key={i} className="flex justify-between py-2 text-base">
-                <span>{w.area[r.area] ?? r.area} · {day(r.on_date)}</span>
+                <span>{w.area[r.area] ?? r.area} · {dayIn(c.language, r.on_date)}</span>
                 <span className="text-right text-sm text-slate-700">{formatRupees(r.saved_paise)} {w.saved} · +{r.points_earned} {w.earned}</span>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-    </main>
+    </PublicFrame>
   );
 }

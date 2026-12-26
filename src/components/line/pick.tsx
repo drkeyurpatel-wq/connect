@@ -180,6 +180,7 @@ export function SlotPicker({ centre, doctors, doctor, speciality, from = null }:
               <button type="button" onClick={() => setStart(plus(days[days.length - 1]?.day ?? today(), 1))} className={`${chip(false)} shrink-0`}>Later</button>
             </div>
           </fieldset>
+          {from && start === from && days[0]?.day === from && days[0].free.length === 0 && days.some((d) => d.free.length > 0) ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-base text-amber-900"><span>No free time on the day the patient asked for</span>: <span data-keep-words>{dayName(from)}</span>. <span>The next free day is open.</span></p> : null}
           {free.length === 0 ? <p className="text-base text-slate-600">{days.some((d) => d.free.length > 0) ? 'Pick a day.' : 'This doctor has no free time in these days. Look later, or pick another doctor.'}</p> : (
             <fieldset>
               <legend className="mb-2 text-base font-semibold">Time</legend>

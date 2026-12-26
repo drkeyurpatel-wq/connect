@@ -14,12 +14,13 @@ import { mayOpen } from '@/lib/rights';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 import { wayLine } from '@/lib/way';
+import { Wish } from '@/components/hq/Wish';
 import { CallScripts } from './CallScripts';
 import { ChangeLead, TakeLead } from './LeadActions';
 
 type Page = {
   lead: {
-    id: string; centre_id: string; centre: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; mobile: string | null; practice: boolean; since: string; source: string | null; campaign: string | null; speciality: string | null; speciality_id: string | null; need: string | null; concern: string | null; payer: string | null;
+    id: string; centre_id: string; centre: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; mobile: string | null; practice: boolean; since: string; source: string | null; campaign: string | null; speciality: string | null; speciality_id: string | null; need: string | null; concern: string | null; payer: string | null; wants_on: string | null; wants_part: string | null;
     city: string | null; owner_id: string | null; owner: string | null; stage: string | null; stage_code: string | null; tried: number; first_minutes: number | null; closed_at: string | null; reason: string | null; until: string | null; close_note: string | null;
   };
   call: { id: string; code: string; name: string; due_at: string | null; attempts: number | null; mine: boolean; desk: string; staff: string | null } | null; appts: { id: string; at: string; status: string; doctor: string | null; type: string | null }[]; calls: { at: string; what: string; note: string | null; by: string | null }[];
@@ -48,7 +49,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
       <RoomBack {...(mayOpen('/leads', has) ? { href: '/leads', label: 'Enquiries' } : { href: '/', label: 'My work' })} />
       <RoomHead who={{ id: l.person_id, name: l.name, h1: l.h1, age: l.age, sex: l.sex, language: l.language, mobile: l.mobile, practice: l.practice }} chart={mayOpen('/people/x', has)} here={by.here} line={line} lineLabel="The way of this enquiry"
         what={l.concern ? <span data-keep-words>{l.concern}</span> : l.speciality ? <span>{l.speciality}</span> : <span className="text-amber-800">Nobody has asked yet what it is about</span>} under={[l.concern ? l.speciality : null, l.city, l.centre]}
-        chips={l.closed_at ? <Chip><span>Closed</span></Chip> : <><Chip tone={first ? 'none' : 'warn'}><span>{first ? l.stage : 'Not called yet'}</span></Chip>{!l.owner && !d.call ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
+        chips={l.closed_at ? <Chip><span>Closed</span></Chip> : <><Chip tone={first ? 'none' : 'warn'}><span>{first ? l.stage : 'Not called yet'}</span></Chip>{l.wants_on && !next && !came ? <Chip><Wish on={l.wants_on} part={l.wants_part} /></Chip> : null}{!l.owner && !d.call ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
         stats={<><Stat label="From" value={<span>{l.source ?? 'Not known yet'}</span>} sub={l.campaign ? <span className="block max-w-[11rem] truncate" data-keep-words>{l.campaign}</span> : null} />
           <Stat label="First call" value={first ? <span data-keep-words>{first}</span> : <span className={late ? 'text-red-700' : 'text-amber-800'}>Not yet</span>} sub={first ? <span>after the enquiry</span> : null} />
           <Stat label="Calls" value={<span data-keep-words>{d.calls.length}</span>} sub={l.tried ? <><span>tried</span> <span data-keep-words>{l.tried}</span></> : null} /><Stat label="With" value={l.owner ? <span className="block max-w-[10rem] truncate" data-keep-words>{plain(l.owner)}</span> : <span className="text-amber-800">Nobody</span>} /></>} />

@@ -1,6 +1,7 @@
 import { createAnonClient } from '@/lib/supabase/anon';
 import { patientWords } from '@/lib/patient-words';
 import { SurveyForm } from './SurveyForm';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -14,8 +15,7 @@ export default async function SurveyPage({ params }: { params: { token: string }
   const s = data as Survey | null;
   const w = patientWords(s?.language);
   return (
-    <main lang={s?.language ?? 'en'} className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={s?.language ?? 'en'}>
       {!s ? <p className="mt-6 card p-4 text-lg">{w.surveyGone}</p>
         : s.answered ? <p className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-lg text-emerald-900">{w.surveyDone}</p> : (
           <>
@@ -24,6 +24,6 @@ export default async function SurveyPage({ params }: { params: { token: string }
             <div className="mt-4"><SurveyForm token={params.token} tags={s.tags} w={w} /></div>
           </>
         )}
-    </main>
+    </PublicFrame>
   );
 }
