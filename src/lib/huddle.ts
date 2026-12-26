@@ -5,7 +5,7 @@ export type DayNumbers = { leads: number; opd: number; booked: number; missed: n
 export type HuddleHospital = {
   id: string; name: string; today: DayNumbers; yesterday: DayNumbers; before: DayNumbers; actions: number; actions_late: number;
   now: { beds: number; free: number; cleaning: number; icu: number; icu_free: number; inside: number; going: number; coming: number; fit: number; theatre: number };
-  decide: { late: number; sent_up: number; long_stay: number; complaints: number; reviews: number };
+  decide: { late: number; sent_up: number; long_stay: number; complaints: number; complaints_late: number; reviews: number };
 };
 /** An action the meeting agreed on. `mine`: the reader may tick it. */
 export type Agreed = { id: string; title: string; done: boolean; due: string | null; who: string | null; centre: string; mine: boolean };

@@ -6,7 +6,7 @@ import { STOPS, type StopKey } from './line';
 
 type Has = (permission: string) => boolean;
 export type AreaKey = 'patients' | 'before' | 'stay' | 'after' | 'growth' | 'numbers';
-export type Screen = { key: string; href: string; label: string; help: string; area: AreaKey; icon: string; show: (has: Has, role: string | null) => boolean };
+export type Screen = { key: string; href: string; /** Another address that belongs to the same entry of the menu. */ also?: string; label: string; help: string; area: AreaKey; icon: string; show: (has: Has, role: string | null) => boolean };
 
 export const AREAS: { key: AreaKey; label: string }[] = [
   { key: 'patients', label: 'Patients and work' }, { key: 'before', label: 'Before admission' }, { key: 'stay', label: 'In the hospital' },
@@ -61,7 +61,7 @@ export const SCREENS: Screen[] = [
   { key: 'events', href: '/events', label: 'Events', help: 'Conferences: delegates, check-in, badges and certificates.', area: 'growth', icon: 'events', show: any('programme.manage', 'marketing.view', 'cockpit.view') },
 
   { key: 'cockpit', href: '/cockpit', label: 'Cockpit', help: 'Today’s numbers for each centre and doctor.', area: 'numbers', icon: 'cockpit', show: (has, role) => has('cockpit.view') || role === 'consultant' },
-  { key: 'huddle', href: '/huddle', label: 'Daily huddle', help: 'One page for the morning meeting.', area: 'numbers', icon: 'huddle', show: any('cockpit.view') },
+  { key: 'huddle', href: '/huddle', also: '/cockpit/digest', label: 'Daily huddle', help: 'One page for the morning meeting.', area: 'numbers', icon: 'huddle', show: any('cockpit.view') },
   { key: 'reports', href: '/reports', label: 'Reports', help: 'Month by month, with an Excel download.', area: 'numbers', icon: 'reports', show: any('cockpit.view') },
   { key: 'scoreboard', href: '/scoreboard', label: 'Scoreboard', help: 'Work done and done in time.', area: 'numbers', icon: 'scoreboard', show: (_h, role) => role !== 'security' },
   { key: 'board', href: '/board', label: 'Journey board', help: 'Every open journey under its stage, for checking the set-up.', area: 'numbers', icon: 'board', show: any('journey.manage') },
@@ -166,7 +166,7 @@ export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGro
   if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });
   const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))
     .map((s): NavItem => (s.key === 'bed' ? { key: 'bed', href: role && PATIENTS_FIRST.has(role) ? '/inpatients' : '/beds', also: role && PATIENTS_FIRST.has(role) ? '/beds' : '/inpatients', label: role && PATIENTS_FIRST.has(role) ? 'In bed' : 'Beds', icon: s.icon, stop: true } : { key: s.key, href: s.href, label: s.label, icon: s.icon, stop: true }));
-  const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, label: nameOf(s, role), icon: s.icon }));
+  const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, also: s.also, label: nameOf(s, role), icon: s.icon }));
   const groups: NavGroup[] = [{ key: 'top', label: null, items: top }, { key: 'line', label: 'Patient line', items: line }];
   if (boss) groups.push({ key: 'numbers', label: 'Insight', items: pick(['leaks', 'huddle', 'cockpit', 'reports']) }, { key: 'growth', label: 'Growth and set-up', items: pick(['marketing', 'network', 'grievances', 'settings']) });
   else if (role && TOOLS[role]) groups.push({ key: 'tools', label: 'Tools', items: pick(TOOLS[role]) });

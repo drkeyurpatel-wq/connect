@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { METRICS, metricOf, missed, move, show, whatChanged, type Numbers, type Place } from '@/lib/cockpit';
 import { dueChoices, hours, together, type DayNumbers, type HuddleHospital } from '@/lib/huddle';
+import { eventNote, holdOf, theatreState } from '@/lib/brief';
 import { navFor } from '@/lib/menu';
 import { partOf, sortRows, sumBy, textOfCell, totalOf, type NumCol } from '@/lib/num-table';
 import { daysIn, periodParts, plusDays, readPeriod } from '@/lib/period';
@@ -87,7 +88,7 @@ describe('a warning at several hospitals', () => {
 });
 
 const day = (n: number, fit: number | null): DayNumbers => ({ leads: n, opd: n, booked: n, missed: n, advised: n, admitted: n, operated: n, home: n, fit_to_home: fit });
-const h = (id: string, n: number, fit: number | null): HuddleHospital => ({ id, name: id, today: day(n, fit), yesterday: day(n, fit), before: day(n, fit), actions: n, actions_late: 1, now: { beds: n, free: n, cleaning: n, icu: n, icu_free: n, inside: n, going: n, coming: n, fit: n, theatre: n }, decide: { late: n, sent_up: n, long_stay: n, complaints: n, reviews: n } });
+const h = (id: string, n: number, fit: number | null): HuddleHospital => ({ id, name: id, today: day(n, fit), yesterday: day(n, fit), before: day(n, fit), actions: n, actions_late: 1, now: { beds: n, free: n, cleaning: n, icu: n, icu_free: n, inside: n, going: n, coming: n, fit: n, theatre: n }, decide: { late: n, sent_up: n, long_stay: n, complaints: n, complaints_late: 0, reviews: n } });
 describe('the huddle of all hospitals', () => {
   it('adds the hospitals up, but takes the middle of a time', () => { const t = together([h('A', 1, 100), h('B', 2, 400), h('C', 3, 200), h('D', 4, null)]); expect(t.today.opd).toBe(10); expect(t.today.fit_to_home).toBe(200); expect(t.actions).toBe(10); expect(t.decide.late).toBe(10); });
   it('has no time when nobody went home', () => { expect(together([h('A', 1, null)]).today.fit_to_home).toBeNull(); });
@@ -98,4 +99,19 @@ describe('the huddle of all hospitals', () => {
 describe('the menu', () => {
   const items = (role: string, has: string[]) => navFor(role, (p) => has.includes(p), role === 'consultant').flatMap((g) => g.items);
   it('calls the cockpit of a doctor "My numbers"', () => { expect(items('consultant', ['opd.view']).find((i) => i.key === 'cockpit')?.label).toBe('My numbers'); expect(items('unit_head', ['cockpit.view', 'line.view']).find((i) => i.key === 'cockpit')?.label).toBe('Cockpit'); });
+});
+
+describe('the morning brief', () => {
+  const now = Date.parse('2026-12-26T09:00:00+05:30');
+  it('says what holds a patient and whose turn it is', () => {
+    expect(holdOf({ code: 'step', text: 'Final bill ready', desk: 'Billing' }, { expected: '2026-12-26' })).toEqual({ text: 'Final bill ready', desk: 'Billing', clear: true });
+    expect(holdOf({ code: 'report', text: 'MRI brain' }, { expected: null }).text).toBe('Report awaited: MRI brain'); expect(holdOf({ code: 'insurer' }, { expected: null }).clear).toBe(true);
+  });
+  it('asks for the doctor when nothing is open', () => { expect(holdOf(null, { expected: '2026-12-20' })).toMatchObject({ text: 'Nothing is open: ask the doctor', clear: false }); expect(holdOf(null, { expected: null }).text).toBe('No day to go home written'); });
+  it('knows where an operation stands by its clock', () => {
+    const at = '2026-12-26T08:00:00+05:30'; expect(theatreState({ status: 'booked', at }, now)).toEqual({ label: 'Not started', tone: 'bad' }); expect(theatreState({ status: 'started', at }, now).label).toBe('In theatre'); expect(theatreState({ status: 'out', at }, now).label).toBe('Done');
+    expect(theatreState({ status: 'booked', at: '2026-12-26T08:50:00+05:30' }, now)).toEqual({ label: 'To come' }); expect(theatreState({ status: 'sent_for', at: '2026-12-26T08:50:00+05:30' }, now).label).toBe('Sent for');
+  });
+  it('never leaves a cancelled operation without a reason or without saying so', () => { expect(eventNote({ code: 'off', extra: null })).toBe('No reason written'); expect(eventNote({ code: 'off', extra: 'Implant not available' })).toBe('Implant not available'); expect(eventNote({ code: 'critical', extra: 'Potassium' })).toBe('Report: Potassium'); expect(eventNote({ code: 'died', extra: null })).toBeNull(); });
+  it('stands under the daily huddle in the menu', () => { const huddle = navFor('unit_head', () => true, false).flatMap((g) => g.items).find((i) => i.key === 'huddle'); expect(huddle?.also).toBe('/cockpit/digest'); });
 });

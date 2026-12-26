@@ -110,3 +110,23 @@ describe.skipIf(!DB)('the list behind a number', () => {
     expect(lines('93', `select set_config('t.n', jsonb_array_length(crm.behind(${P} || '{"of":"home"}') -> 'rows')::text, true) is null; reset role; select case when (select count(distinct person_id) from crm.audit_log where table_name = 'behind_a_number' and occurred_at > now() - interval '16 minutes' and actor_staff_id = (select id from crm.staff where mobile = '+919000000093')) >= current_setting('t.n')::int - 2 then 'yes' else 'no' end;`)).toEqual(['yes']);
   });
 });
+
+describe.skipIf(!DB)('the morning brief', () => {
+  it('names as many patients as its numbers say, for one hospital', () => {
+    const wrong = lines('93', `with b as (select crm.brief(null) as v), h as (select v -> 'hospitals' -> 0 as h, v from b), x(name, a, b) as (select k.* from h, lateral (values
+      ('since yesterday', (h ->> 'events')::int, (select count(*)::int from jsonb_array_elements(v -> 'events') e where e ->> 'code' <> 'emergency')), ('emergencies', (h ->> 'emergencies')::int, (select count(*)::int from jsonb_array_elements(v -> 'events') e where e ->> 'code' = 'emergency')),
+      ('theatre', (h ->> 'theatre')::int, jsonb_array_length(v -> 'theatre')), ('coming', (h ->> 'coming')::int, jsonb_array_length(v -> 'coming')), ('going', (h ->> 'going')::int, (select count(*)::int from jsonb_array_elements(v -> 'stays') e where (e ->> 'home')::boolean)),
+      ('long', (h ->> 'long')::int, (select count(*)::int from jsonb_array_elements(v -> 'stays') e where not (e ->> 'home')::boolean)), ('complaints', least((h ->> 'complaints')::int, 12), jsonb_array_length(v -> 'complaints')), ('late work', (h ->> 'work')::int, (select coalesce(sum((e ->> 'n')::int), 0)::int from jsonb_array_elements(v -> 'work') e))) k(name, a, b)) select name || ': ' || a || ' and ' || b from x where a is distinct from b;`);
+    expect(wrong).toEqual([]);
+  });
+  it('gives numbers and no names for all hospitals together', () => {
+    expect(lines('94', `with b as (select crm.brief(null) as v) select jsonb_array_length(v -> 'hospitals') || ' ' || coalesce(v ->> 'events', '-') || coalesce(v ->> 'theatre', '-') || coalesce(v ->> 'coming', '-') || coalesce(v ->> 'stays', '-') || coalesce(v ->> 'complaints', '-') || ' ' || (select count(*) from jsonb_path_query(v, '$.**.pid')) from b;`)).toEqual(['6 ----- 0']);
+  });
+  it('counts long stays and complaints as the huddle does', () => {
+    expect(lines('93', `with b as (select crm.brief(null) -> 'hospitals' -> 0 as v), h as (select crm.huddle(null) -> 'hospitals' -> 0 -> 'decide' as v) select k.a from b, h, lateral (values (case when (b.v ->> 'complaints') = (h.v ->> 'complaints') then 'complaints agree' else 'complaints differ' end), (case when (b.v ->> 'work') = (h.v ->> 'late') then 'work agrees' else 'work differs' end)) k(a);`)).toEqual(['complaints agree', 'work agrees']);
+  });
+  it('has no amounts, is closed to desks and doctors, and writes down who was named', () => {
+    expect(lines('93', `select count(*) from jsonb_path_query(crm.brief(null), '$.**.money');`)).toEqual(['0']); expect(refused('91', `select crm.brief(null);`)).toMatch(/not allowed/); expect(refused('92', `select crm.brief(null);`)).toMatch(/not allowed/);
+    expect(lines('93', `select set_config('t.n', (select count(distinct x ->> 'pid') from (select jsonb_array_elements(v -> k) x from (select crm.brief(null) as v) b, unnest(array['events', 'theatre', 'coming', 'stays', 'complaints']) k) y where x ->> 'pid' is not null)::text, true) is null; reset role; select case when count(distinct person_id) >= current_setting('t.n')::int and count(*) > 0 then 'all written down' else 'missing' end from crm.audit_log where table_name = 'morning_brief' and occurred_at > now() - interval '16 minutes';`)).toEqual(['all written down']);
+  });
+});

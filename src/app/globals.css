@@ -310,3 +310,11 @@ a.card:hover {
     animation: none !important;
   }
 }
+
+/* On paper: white ground, a heading stays with its rows, a row is never cut in two. */
+@media print {
+  html, body, .bg-ground { background: #fff !important; }
+  h1, h2, h3, thead { break-after: avoid; }
+  tr, li { break-inside: avoid; }
+  thead { display: table-header-group; }
+}

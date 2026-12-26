@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { cx, Panel } from './ui';
 
-/** `desk`: only on a computer. `act`: the cell holds a button of its own, which stays above the link of the row. `main`: this cell heads the card on a phone (the first one does, if none says so). */
+/** A cell that gives null has nothing to say: a dash on a computer, left out on a phone. `desk`: only on a computer. `act`: the cell holds a button of its own, which stays above the link of the row. `main`: this cell heads the card on a phone (the first one does, if none says so). */
 export type TCol<R> = { key: string; label: string; w?: number; right?: boolean; act?: boolean; main?: boolean; desk?: boolean; cell: (r: R) => React.ReactNode };
 /**
  * A plain table for finished work and comparisons: the look of the queue without its machinery. The first cell carries the link, so the
@@ -18,9 +18,9 @@ export function Table<R extends { id: string }>({ id, cols, rows, href, none }: 
         <tbody id={id} className="block md:table-row-group">{rows.map((r) => {
           const to = href?.(r) ?? null;
           return (
-            <tr key={r.id} className="relative flex flex-col border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => (
-              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : c.desk ? 'hidden' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
-                {i !== head && c.label ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{i === head && to ? <Link href={to} className="after:absolute after:inset-0">{c.cell(r)}</Link> : <span className={c.act ? 'relative z-10 ml-auto inline-block' : cx('min-w-0 text-right md:contents', !c.right && 'md:text-left')}>{c.cell(r)}</span>}</td>))}</tr>);
+            <tr key={r.id} className="relative flex flex-col border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => { const v = c.cell(r); const empty = v === null; return (
+              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : c.desk || empty ? 'hidden' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
+                {i !== head && c.label ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{empty ? <span className="text-slate-400">–</span> : i === head && to ? <Link href={to} className="after:absolute after:inset-0">{v}</Link> : <span className={c.act ? 'relative z-10 ml-auto inline-block' : cx('min-w-0 text-right md:contents', !c.right && 'md:text-left')}>{v}</span>}</td>); })}</tr>);
         })}</tbody>
       </table>
     </Panel>
@@ -31,7 +31,7 @@ export function Table<R extends { id: string }>({ id, cols, rows, href, none }: 
 export function SubHead({ back, backTo, title, note, children }: { back: string; backTo: string; title: string; note?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header>
-      <Link href={backTo} className="inline-flex min-h-8 items-center gap-1 text-grid font-medium text-teal-800 hover:underline"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /><span>{back}</span></Link>
+      <Link href={backTo} className="inline-flex min-h-8 items-center gap-1 text-grid font-medium text-teal-800 hover:underline print:hidden"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /><span>{back}</span></Link>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{note ? <p className="text-grid text-slate-600">{note}</p> : null}{children ? <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div> : null}</div>
     </header>
   );
