@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const DB = process.env.TEST_DB ?? ''; const SHILAJ = 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea';
 const run = (sql: string) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const as = (last2: string) => `select set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from crm.staff where mobile = '+9190000000${last2}'), 'role', 'authenticated')::text, true) is null; set local role authenticated;`;
-const lines = (last2: string, ...sql: string[]) => run(`begin; ${as(last2)} ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
+const lines = (last2: string, ...sql: string[]) => run(`begin isolation level repeatable read; ${as(last2)} ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
 const refused = (last2: string, sql: string): string => { try { lines(last2, sql); return ''; } catch (e) { return String((e as { stderr?: Buffer }).stderr); } };
 const D = 'crm_private.today_ist()'; const P = `jsonb_build_object('from', ${D} - 29, 'to', ${D})`; const args = (c = 'null') => `${D} - 29, ${D}, ${c}`;
 
@@ -84,7 +84,7 @@ const LISTS: [string, string][] = [
   ['low', `(select sum(low_scores) from crm.report_experience(#))`], ['complaints_open', `(select sum(complaints_open_now) from crm.report_experience(#))`], ['unreached', `(select sum(missed) from crm.report_followup(#))`], ['concerns', `(select sum(concerns) from crm.report_followup(#))`], ['day1_open', `(select sum(day1_due - day1_done) from crm.report_followup(#))`], ['came_back', `(select sum(came_back_in_30_days) from crm.report_followup(#))`],
 ];
 describe.skipIf(!DB)('the list behind a number', () => {
-  it('there is one for every code the screens use', async () => { const { BEHIND } = await import('@/lib/behind'); expect(LISTS.map(([k]) => k).sort()).toEqual(Object.keys(BEHIND).sort()); });
+  it('there is one for every code the screens use', async () => { const { BEHIND } = await import('@/lib/behind'); expect([...LISTS.map(([k]) => k), 'voices' /* tested in db-topics */].sort()).toEqual(Object.keys(BEHIND).sort()); });
   for (const [who, where, c] of [['94', 'all hospitals', 'null'], ['94', 'one hospital chosen', `'${SHILAJ}'`], ['93', 'the head of one hospital', 'null']] as const) {
     it(`has as many patients as the number says: ${where}`, () => {
       const q = `${P} || jsonb_build_object('centre', ${c}::text)`;

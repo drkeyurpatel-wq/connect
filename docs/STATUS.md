@@ -9,14 +9,15 @@ One patient line for six hospitals, from the first click to the calls after goin
 - **Command centre** for the network and for each hospital: where every patient stands, who is late, who is most likely to be lost, beds of the next 7 days, morning brief.
 - **Work lists** for every desk with a panel in which the step is done, and boards for OPD, beds and theatre.
 - **Enquiries and calls**: a patient is calling, every kind of call with what to say filled in, booking by week, confirm calls, missed calls, WhatsApp desk, call log, scores.
-- **OPD**: check-in desk, tokens, queue, waiting-room screen, the doctor's day, advice with several parts.
+- **OPD**: check-in desk, tokens, queue, the doctor's day, advice with several parts; a patient who is called and not there stays in view, and one who leaves unseen gets a call the same day.
+- **Screens on the wall**: waiting room, beds, in-patients, command centre and events on any TV, connected with a number, without a sign-in and without names.
 - **Tests**: from advised to patient told, also those done elsewhere; critical results.
 - **Surgery and insurance**: cost, decision, date, papers, theatre, bed and insurer on one page; requests to insurers with their answers.
 - **In the hospital**: arrivals, emergencies on their way, bed board, stays, rounds without a network, theatre with a clock, handover, family messages, visitor passes, complaints.
 - **Going home and after**: steps of every desk, follow-up calls and visits, feedback and unhappy patients, home care, outcome questions, recalls.
 - **Around it**: day-care, health checks, second opinions, video visits, loyalty cards, health camps, documents, leaflets, grievance register (NABH), referring doctors and companies, campaigns and landing pages, events, new doctor launches.
-- **Numbers**: where we lose patients, daily huddle, cockpit, reports with Excel download, scoreboard.
-- **AI layers**: risk of losing a patient with its reasons; prepared messages, calls, beds and days that a person approves; questions in plain words. These work by visible rules and your own data. The language model is built in but switched off until its key is set.
+- **Numbers**: where we lose patients, daily huddle, cockpit, reports with Excel download, scoreboard, the next two weeks, what patients complain about.
+- **AI layers**: risk of losing a patient with its reasons; prepared messages, calls, beds and days that a person approves; questions in plain words; warnings when something is unusual; which referring doctor to visit next; regular patients who stay away; complaints read for their topic; texts of advertisements checked for forbidden words. These work by visible rules and your own data. The language model is built in, with a budget for each month, but switched off until its key is set.
 - **Rights**: a doctor sees the own patients, amounts only for roles that may see money, everything else by hospital. Every look at a patient is written down, and unit heads, the CMD and the app admin can read who looked at what.
 
 ## 2. Built but waiting on something outside the app
@@ -33,7 +34,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 | The number patients should call, Google review links | One entry for each hospital in Settings, Centres and Review links. Settings, "Is the hospital ready?" shows what each hospital still needs |
 | Real use | Real wards, beds, theatres, doctors, prices and staff of each hospital |
 | Gujarati and Hindi | A native speaker |
-| Words that point to a speciality or an emergency, call scripts, leaflets, outcome questions | The Medical Director |
+| Words that point to a speciality or an emergency (now also in Gujarati and Hindi letters), forbidden words of advertisements, calls to heart, cancer, bone, diabetes and skin patients who stay away (written, switched off), call scripts, leaflets, outcome questions | The Medical Director |
 
 ## 3. Not built yet (no outside wait)
 
@@ -42,15 +43,17 @@ One patient line for six hospitals, from the first click to the calls after goin
 - Call scripts in Gujarati and Hindi; the articles are in English.
 - Screening at a camp without a network.
 - Managers' and office screens in Gujarati and Hindi.
+- A forecast further ahead than two weeks: it needs a year of real numbers.
+- Topics and coaching of calls: wait for the telephone link and a speech-to-text engine.
 
 ## 3a. Last checks before this version is finished (26 Dec 2026)
 
 | What | Stage |
 | --- | --- |
-| Screens of every role opened, saves done in the browser | Done on a computer; some office pages still to be done on a phone |
+| Screens of every role opened, saves done in the browser | Done on a computer and on a phone |
 | Security review | Done, everything found is closed |
 | A hospital without any patient yet | Done: every screen opened as every desk, two faults found and fixed |
-| Keyboard only, 200 % zoom, screen reader names on the newest pages | To do |
+| Keyboard only, 200 % zoom, screen reader names on the newest pages | Done |
 | Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | Done: written from one patient walked through all desks with the demo logins |
 | Practice data at network size | Built and tested on the copy; loading it needs the owner's word |
 
@@ -69,6 +72,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 
 ## 6. Decisions only you can make
 
+- What to do with pull request 9 of the other session. Its ideas are in this version now (table in `docs/DECISIONS.md`); merging it would bring the April prototype back.
 - Whether the practice data at network size (about 8,000 made-up patients in six hospitals) may be loaded into the live database for demonstrations, and whether the demo CMD login may see all six hospitals.
 - WhatsApp provider, DialShree, speech-to-text engine, access to Meta and Google.
 - Longer PINs, a second step, or a PIN that works only on approved devices, for people who see all hospitals.

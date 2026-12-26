@@ -470,3 +470,43 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 **Testing**
 
 - Testing at network size happens on a copy, not on the live database (`docs/LOCAL_TEST_COPY.md`). Made-up patients get Health1 IDs H1-9… and mobile numbers 55500…, which cannot belong to anyone.
+
+**The AI layer of the other session (pull request 9, handed over on 26 December)**
+
+It was built on the April prototype: its tables stand in the website's part of the database and its screens beside the prototype's. Its ideas were taken over where they help a patient or a desk, inside the lists people already have, with their numbers in Settings. No line of its code was copied.
+
+| Part of the handoff | What became of it |
+| --- | --- |
+| Lead score (chance of coming, value in rupees) | Was there: scoring rules and the risk of losing a patient, with the reasons. The rupee values were made up, and two scores side by side confuse; left out |
+| Best next action, accept or dismiss | Was there: the AI desk prepares steps for every desk, a person approves, each hospital can switch it off |
+| Patients drifting away | Taken over as calls: regular patients who stay away, in their own rhythm (`0211`) |
+| Feedback sorted by topic, severity and owner | Taken over for grievances, feedback and reviews (`0214`). By word lists that anybody can read and correct, not by a model |
+| Texts for advertisements with guard rails | Taken over (`0215`), with the guard rails in the database, not only in the prompt |
+| Forecast of OPD and beds for 90 days | Two weeks (`0212`). Further ahead needs a year of real numbers; until then it would be a guess that looks like a fact |
+| Unusual patterns | Taken over as warnings (`0209`, `0214`). "The same number five times in an hour is a robot" was turned round: a patient who asks again is called now |
+| Referral spikes | It counted the doctor the patient asks for, not the doctor who sent the patient. Built new: whom to visit next (`0210`) |
+| Coaching during a call, topics of calls | Waits for the telephone link and a speech-to-text engine |
+| Which WhatsApp text wins | Waits for WhatsApp sending |
+| Limits, log and test cases for the model | Log and daily limit were there. Taken over: a budget in rupees for the month (`0215`) and test cases for the prompts (`tests/model.live.test.ts`) |
+| Search by meaning with a second AI company (OpenAI) | Left out: a further paid service, and texts of patients would go to a second company. Nothing here needs it |
+| Seven pages "Insights" | Left out: each number stands on the list or report where somebody acts on it |
+| Timers in Vercel, routes with the master key | Left out: the database has its own timers, and no screen uses the master key |
+
+- **What a patient says decides, not how often they say it.** Asking again never lowers a patient's place.
+- **Words, not a model, sort complaints and check advertisements.** Everybody can see why, it costs nothing, and it works in the three languages. A model may suggest; the words decide.
+- **The list of forbidden words belongs to whoever sets the app up**, not to the person who writes the advertisement. It is a first list; the Medical Director checks it.
+- **A text with a forbidden word can be kept as a draft.** It cannot be marked ready, and only a ready text has a copy button.
+- **The model's budget starts at ₹5,000 a month** for all hospitals, at prices rounded up. A question costs about one rupee.
+- **What is done for all hospitals together stands in the history under the first hospital**, never something about a patient.
+
+**Screens on the wall**
+
+- A TV gets a key of its own instead of a staff sign-in. Whoever finds the key sees the picture of that one screen and nothing else; stopping the screen makes the key worthless at once.
+- A waiting room shows first letters and tokens. Two patients can have the same letters; the token decides.
+- The first look of a screen calls nobody: patients who went in before it was switched on are not called again.
+
+**A called patient who does not come**
+
+- The visit stays open for the day. Only a person closes it, with "has left".
+- "Left without seeing the doctor" is not "did not come": it is counted by itself, and the call is due within the hour while the call centre works.
+

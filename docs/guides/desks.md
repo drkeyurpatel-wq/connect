@@ -34,9 +34,9 @@ Two rules hold for everyone:
 2. New patient? Name, number, year of birth or age. The app says when they may be on record already.
 3. Pick the doctor. Free doctors and the length of each queue stand beside the names. The token shows at once: read it out, or **Print the token**.
 4. **Booked for another day, and here today?** The app shows the booking. **Comes today instead** moves it, so nobody rings for a visit that took place. **That visit stays as well** if the patient still wants it.
-5. Wrong patient or doctor? **Take back**, within 30 minutes and as long as the doctor has not seen them.
+5. Wrong patient or doctor? **Take back**, on the same day and as long as the doctor has not seen them.
 
-**OPD now** shows every room: who is inside, who is next, how long each one waits.
+**OPD now** shows every room: who is inside, who is next, how long each one waits, and who was called and was not there. When that patient is back, tap **Is here now**. Somebody who does not want to wait any longer: **Left without seeing the doctor**. The call centre then calls the same day with a new time, or give the new time yourself while they stand there.
 
 **Before the patient goes home**: the doctor's advice arrives in your list. Tap **Plan tests and visits** and book the test, the next visit or the talk with the counsellor while the patient stands in front of you. This is the step that loses fewest patients.
 
@@ -48,7 +48,7 @@ Two rules hold for everyone:
 
 **Your screen**: My day. On the left your OPD, on the right what waits for you, your operations and your patients in bed. You see only your own patients.
 
-1. Tap the next patient, **Call in**. You see why they come, your last advice and the reports that came in.
+1. Tap the next patient, **Call in**. You see why they come, your last advice and the reports that came in. If nobody comes: **Call again**, then **Not here**. The patient stays in view below, and your room is free for the next one.
 2. **What did you advise?** Tick it, save, and the visit is over. Several things at once are possible: tests, an operation or admission, a visit, another doctor, medicines only. Each part goes to its own desk by itself.
 3. **For you**: reports to see, questions from desks, second opinions. After a report choose what follows: **All fine**, **Come back to me**, **Needs an operation**, **Speak to them today**. A critical report stands first and in red.
 4. **In bed**: tap a patient, **Write the plan** for today, name the day for going home, press **Fit to go home**.
@@ -194,7 +194,9 @@ Everything of the call centre, and **Call log and scores**: upload the call log,
 
 - A campaign shows cost, enquiries, visits and admissions, and the patients behind each number. Names, illnesses and amounts never go to Meta or Google.
 - A landing page lets the patient pick the hospital and a day; the call centre books that day in one tap.
+- **Texts of the advertisements** stand on the campaign's page: WhatsApp, Facebook and Instagram, Google. While you type, the app counts the letters and names words an advertisement of a hospital may not use, with the reason. **It is ready to use** gives the text a copy button. A page or a text that promises a cure or says "the best hospital" cannot go out.
 - **Low reviews** come to you as work. The reply that is offered never says that somebody was a patient.
+- **Referring doctors, To visit next** puts the doctor first who needs a visit most, and says why: sends fewer patients than before, stopped, new, visit due.
 - Referring doctors: visits, patients they sent, what happened to them, and their own link to send a patient.
 
 ---

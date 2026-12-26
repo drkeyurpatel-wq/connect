@@ -68,6 +68,31 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 - A paper of the checklist that is set back always has a piece of work on somebody's list, by hand or by the app (`0205`). A request that is taken back from the insurer stands in the patient's history with the reason (`0206`).
 - At 200 % zoom every page fits and every button works; the choice of other days in the cockpit opened outside the screen before. All pages without a sign-in and 55 staff pages were scanned for accessibility at two widths; two scrolling lists that a keyboard could not reach are fixed.
 
+**Screens on the wall** (`0207`)
+- A TV is connected in a minute: open the address of the app with `/w` in its browser, type the number it shows under Settings, "Screens on the wall". Nobody signs in on it, it can be stopped from the same page, and it shows only what was chosen: waiting room, beds, in-patients, command centre (one hospital or all six) or an event.
+- The pictures fit any screen, small, 4K or upright, turn pages by themselves when there is too much for one, and say so when the connection is lost. Tokens, bed numbers and first letters, never a name; flags such as "VIP" or "Deposit running short", which the old screens printed, are gone.
+- The waiting room calls the token with a sound, the doctor and the room, in two languages of the hospital's choice. A doctor's room stands in Settings, "OPD timings", and shows on the token, at the check-in desk and on the OPD board.
+
+**A called patient who does not come** (`0208`)
+- **Call again** shows and sounds the token once more. **Not here** puts the patient behind those who are here, frees the doctor's room and keeps the patient in view, with **Is here now** when they are back.
+- A patient who gives up waiting is written down as "left without seeing the doctor" and gets a call the same day with a new time. Until now a walk-in who left was lost without a trace, and a booked one counted as "did not come".
+
+**From the AI layer of the other session (pull request 9)** (`0209` to `0212`, `0214`, `0215`). What was taken over, what was there already and what was left out stands in `docs/DECISIONS.md`.
+- **A patient who asks again is called now.** A second form or message while the enquiry is still open sets the call to ten minutes, puts the new words on the enquiry and raises the risk. Until now nothing happened, and the new words were lost (`0209`).
+- **Four more warnings on the command centre**: a doctor whose OPD hours have begun and who has not started, a form or source that has gone silent, a source that brings many times more than usual, patients who left the OPD unseen (`0209`). A fifth: one kind of complaint has doubled (`0214`).
+- **Whom to visit next** among 640 referring doctors: who sends fewer than before, who has stopped, who is new, whose visit is due, with the reason. The points are settings (`0210`).
+- **Regular patients who stay away** are called back in their own rhythm: somebody who came every four weeks and has not been seen for eight. Rules for heart, cancer, bone, diabetes and skin patients are written and switched off until the Medical Director has looked at them (`0211`).
+- **The next two weeks** (Reports): patients expected each day in the OPD, for admission and in theatre, with a span, against the places there are, and how far off the same reckoning was in the last two weeks (`0212`).
+- **What patients complain about**: grievances, feedback and low reviews are read for their topic in three languages. The form proposes the kind while the desk writes, and asks when a word can mean harm. Every number opens the complaints behind it (`0214`).
+- **Texts of advertisements** are written on the campaign's page and checked while you type against a list of words (promises of a cure, "the best hospital", comparisons). A text, a landing page or a promotional message with a forbidden word cannot be used. With a key the AI suggests three, checked the same way (`0215`).
+- **A budget for the language model**: at most so many rupees in a month, in Settings. Above it the app works by its own rules (`0215`).
+
+**Names in their own letters** (`0213`)
+- **Whoever typed their name in Gujarati or Hindi letters was refused by every form** ("Name is required") and lost at the first step. Fixed, also on the live database, before this version goes live. રમેશ પટેલ and Ramesh Patel with the same number are one patient, and the search finds either way.
+- What a caller says in Gujarati or Hindi now proposes the speciality and asks about an emergency, as English did.
+
+**Faults found with these parts**: one patient who had died stopped the morning job that makes the calls to patients who should come back, for everybody and for up to 30 days (`0211`); a TV for all hospitals together could not be connected (`0215`).
+
 **Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.
@@ -79,7 +104,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Faults found on the way that were also in the version before**: joining two patient records failed for everybody; adding a patient by hand was refused for every desk; a critical report stayed open after the doctor had seen it and hid a second one; the page of the call centre's agents was empty for its head; ticks and rounds kept on a phone were only sent from the page they were made on; the OPD list did not open at network size; a referring doctor's page never found the link it had; the bed forecast of a doctor counted only the doctor's own patients as in bed; reports and cockpit counted "went home" in two ways; a unit head could take over the sign-in of somebody else; the gate could read the history of a patient; the family was told "fit to go home" when a patient left against advice.
 
-**Languages**: about 5,700 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
+**Languages**: about 5,900 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
 How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 624 automatic tests; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 

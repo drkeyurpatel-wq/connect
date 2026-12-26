@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const DB = process.env.TEST_DB ?? ''; const SHILAJ = 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea';
 const run = (sql: string) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1', '-q', '-c', sql], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const as = (last2: string) => `select set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from crm.staff where mobile = '+9190000000${last2}'), 'role', 'authenticated')::text, true) is null; set local role authenticated;`;
-const lines = (last2: string, ...sql: string[]) => run(`begin; ${as(last2)} ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
+const lines = (last2: string, ...sql: string[]) => run(`begin isolation level repeatable read; ${as(last2)} ${sql.join(' ')} rollback;`).split('\n').filter((x) => x !== 't' && x !== 'f' && x !== '');
 const day = 'crm_private.today_ist()'; const from = (d: string) => `(${d})::timestamp at time zone 'Asia/Kolkata'`;
 
 /** Name, the number the screen shows, and the rows of its list. "@" stands for the hospital, or for all of them. */

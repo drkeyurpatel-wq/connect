@@ -77,6 +77,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `lead.callback.set` | A callback time is fixed | `lead_id`, `due_at` |
 | `lead.closed` | The lead is closed | `lead_id`, `reason_code`, `deferred_until?` |
 | `lead.reopened` | A closed lead is opened again | `lead_id`, `reason` |
+| `campaign.text.ready` | Somebody says that the text of an advertisement is ready to use | `campaign_id`, `text_id`, `place`, `language`, `by_model` |
 | `landing_page.created` | A landing page is made | `landing_page_id`, `campaign_id`, `slug` |
 | `landing_page.published` | A page is put live | `landing_page_id`, `slug` |
 | `landing_page.unpublished` | A page is taken down | `landing_page_id`, `slug` |

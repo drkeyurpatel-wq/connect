@@ -80,7 +80,7 @@ begin
   insert into call (name, q) select 'launch_scorecard', format('crm.launch_scorecard(%L)', id) from crm.consultant_launch limit 1;
   -- The tables and views themselves, straight through the database API.
   insert into call (name, q) select 'table ' || t.table_name, format('(select jsonb_agg(to_jsonb(x)) from (select * from crm.%I limit 3000) x)', t.table_name)
-    from (select distinct c.table_name from information_schema.columns c where c.table_schema = 'crm' and c.column_name like '%paise%' and c.table_name !~ '^(loyalty|programme|campaign|offline_spend|package_catalogue|tariff_package|health_plan|health_check)') t;
+    from (select distinct c.table_name from information_schema.columns c where c.table_schema = 'crm' and c.column_name like '%paise%' and c.table_name !~ '^(loyalty|programme|campaign|offline_spend|package_catalogue|tariff_package|health_plan|health_check|ai_limit)') t; -- ai_limit: what the language model may cost, no amount of a patient
   insert into call (name, q) values ('table notification', '(select jsonb_agg(to_jsonb(x)) from (select * from crm.notification order by created_at desc limit 2000) x)'), ('table task', '(select jsonb_agg(to_jsonb(x)) from (select * from crm.task where status = ''open'' limit 2000) x)');
 
   select id into v_staff from crm.staff where mobile = '+919000000096';

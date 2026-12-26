@@ -35,7 +35,22 @@ In any list tick patients, then **Give to**. The AI desk also proposes to share 
 
 ## AI desk
 
-Shows what the five agents prepared, what was approved in the last seven days and how many of those patients moved on. You can switch off an agent for a hospital. If a language model is connected, its two uses (asking, wording) are switched off or on here too.
+Shows what the five agents prepared, what was approved in the last seven days and how many of those patients moved on. You can switch off an agent for a hospital. If a language model is connected, its two uses (asking, wording) are switched off or on here too, and you see what it has cost this month. Settings, **Budget of the language model**, sets how much it may cost.
+
+## The next two weeks, and what patients complain about
+
+**Reports, Next two weeks** shows for each day how many patients to expect in the OPD, for admission and in theatre, from the same weekdays of the last four weeks, beside what is booked and how many places there are. It says how far off it was in the last two weeks. It does not know holidays.
+
+**Reports, Experience** says what patients complain about: waiting, bills, food, cleanliness and so on, read from the words of grievances, feedback and reviews. Every number opens the complaints. When one kind doubles within a week, the command centre says so.
+
+## A screen on the wall
+
+Any TV with a web browser works, also a TV stick or an old tablet.
+
+1. On the TV, open the address of the app with `/w` at the end. The TV shows a number.
+2. In the app: **Settings, Screens on the wall**. Type the number, pick what it shows and give it a name.
+
+Nobody signs in on the TV. **Disconnect** on the same page makes it dark at once. Names of patients never show; the waiting room shows tokens and first letters. Write the room of each doctor in **Settings, OPD timings**: it then stands on the token and on the screen.
 
 ## Who looked at what
 
