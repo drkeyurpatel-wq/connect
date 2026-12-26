@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fillScript, gapsOf, scriptOf } from '@/lib/script';
 import type { Card } from '@/lib/answers';
 
 describe('what to say on a call', () => {
+  // A day of another year is said with its year: the clock stands still on the day of these examples.
+  beforeAll(() => { vi.useFakeTimers({ now: Date.parse('2026-12-28T06:00:00Z'), toFake: ['Date'] }); }); afterAll(() => { vi.useRealTimers(); });
   it('fills the doctor once, with or without the word Dr in the script', () => {
     expect(fillScript('You see Dr <name> tomorrow.', { doctor: 'Dr Neha Shah (demo)', patient: 'Kalpana Soni' })).toBe('You see Dr Neha Shah tomorrow.');
     expect(fillScript("Dr <doctor's name> advised it.", { doctor: 'Dr Neha Shah' })).toBe('Dr Neha Shah advised it.');

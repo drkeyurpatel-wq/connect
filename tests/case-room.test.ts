@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { caseLine, counts, firstLane, lanes, laneOf, type CaseRoomData, type RoomPaper } from '@/lib/case-room';
 import type { Bit } from '@/lib/patient-chart';
 
@@ -12,6 +12,8 @@ const room = (o: { [K in keyof CaseRoomData]?: Partial<CaseRoomData[K]> | null }
   ticks: { estimate: 'open', insurance: 'open', fitness: 'open', theatre: 'open', room: 'open', told: 'open', ...(o.ticks as Record<string, string> ?? {}) }, papers: null, stay: (o.stay as CaseRoomData['stay']) ?? null, tasks: (o.tasks as CaseRoomData['tasks']) ?? [], estimates: [], discounts: (o.discounts as CaseRoomData['discounts']) ?? [], talks: [], insurance: null, reasons: [],
   can: { money: true, work: true, approve: false, insure: false, theatre: false, checklist: true, ...(o.can ?? {}) },
 });
+// The words say "yesterday" by the clock of the computer: it stands still on the day of these examples.
+beforeAll(() => { vi.useFakeTimers({ now, toFake: ['Date'] }); }); afterAll(() => { vi.useRealTimers(); });
 const of = (r: CaseRoomData, key: string, role: string | null = null) => lanes(r, role, now).find((l) => l.key === key)!;
 
 describe('the page of one operation', () => {

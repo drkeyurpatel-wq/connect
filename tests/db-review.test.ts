@@ -40,9 +40,12 @@ describe.skipIf(!DB)('the history of a patient', () => {
   it('shows a desk only the steps of the screens it works on', () => {
     expect(tx(PICK, as('72'), `select 'day-care ' || count(*) from crm.timeline((select id from t_p), null, null, 200) x where x.name like 'daycare.%';`)).toEqual(['day-care 0']);
   });
-  it('the raw log is not read through the API', () => {
+  it('the raw log is not read through the API', { timeout: 60_000 }, () => {
     for (const t of ['event', 'audit_log', 'event_2026_12']) expect(tx(as('60'), `select count(*) from crm.${t};`).join()).toMatch(/permission denied/);
-    expect(tx(`select crm_private.ensure_event_partition('2031-05-01');`, as('60'), 'select count(*) from crm.event_2031_05;').join()).toMatch(/permission denied/);
+    // A new month takes hard locks on the log and on the people. Beside the other tests it is made only when all of them are free at once: then nobody waits for anybody.
+    const free = 'lock table crm.event, crm.centre, crm.person, crm.consultant, crm.speciality in access exclusive mode nowait;'; const month = () => tx(free, `select crm_private.ensure_event_partition('2031-05-01');`, as('60'), 'select count(*) from crm.event_2031_05;').join();
+    let out = month(); for (let i = 0; i < 200 && /could not obtain lock/.test(out); i++) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); out = month(); }
+    expect(out).toMatch(/permission denied/);
   });
 });
 
