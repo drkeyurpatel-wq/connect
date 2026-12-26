@@ -109,6 +109,19 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 - On a phone the whole row of a patient who needs a bed opens the patient. A loyalty card that moved to a lower tier no longer says "Moved up from", and the next higher tier is offered first. The menu says "Ward complaints", which fits.
 - The setup sheet asks for the room of each doctor; it stands on the token and on the screen in the waiting room.
 
+**A visit by video, from the link to the advice** (`0219`)
+- A fault that was there from the start: the patient could join the call, the doctor could not. There was no button for it and no place for the advice, and no visit was ever made. Tests and operations advised by video were lost, and at nine in the evening the patient counted as "did not come" and was phoned the next day.
+- Now the doctor sees in "My day" that the patient is in the call, taps **Start the video call** (it opens in its own window) and writes the advice below it. Everything goes on as after any visit: tests, operation, next visit, each to its desk.
+- **Not in the call** gives the booking back; the front desk sees it, phones, and sends a new link with one tap. Does the doctor not use the app? Then the desk says "The doctor is in the call" and writes down what was advised.
+- The front desk is asked for a missing link the day before, and half an hour before a visit of the same day. Until now nobody was.
+- The patient's link opens 15 minutes before the time and stays open for three hours and for as long as the visit goes on; it used to close after one hour, and it stopped working when the visit was moved.
+- In the evening: whoever was in the call and was not written down is asked about, not called "did not come". When the doctor was not there, the patient gets a call with an apology and a new time.
+- A video visit is no person in the house: no token on the wall, no place, no waiting time. The history says "Video visit", so that nobody takes it later for one in which the patient was examined.
+- A patient with a second opinion in the house can be checked in at the desk; the board showed "On video" for them and offered nothing. Somebody who comes in person instead of by video gets a token like everybody.
+
+**A loyalty card knows its family** (`0218`)
+- A husband, wife or child who was registered after the card was given could not be put on it, was not told that the family has one, and could be sold a second card. The family of a card is now always that of the holder's record.
+
 **Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.
@@ -120,9 +133,9 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Faults found on the way that were also in the version before**: joining two patient records failed for everybody; adding a patient by hand was refused for every desk; a critical report stayed open after the doctor had seen it and hid a second one; the page of the call centre's agents was empty for its head; ticks and rounds kept on a phone were only sent from the page they were made on; the OPD list did not open at network size; a referring doctor's page never found the link it had; the bed forecast of a doctor counted only the doctor's own patients as in bed; reports and cockpit counted "went home" in two ways; a unit head could take over the sign-in of somebody else; the gate could read the history of a patient; the family was told "fit to go home" when a patient left against advice.
 
-**Languages**: about 5,900 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
+**Languages**: about 6,000 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 826 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 862 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 

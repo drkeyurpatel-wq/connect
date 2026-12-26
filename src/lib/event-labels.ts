@@ -281,6 +281,7 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   if (name === 'appointment.booked' && typeof payload.slot_start === 'string') return `for ${formatDateTimeIST(payload.slot_start)}`;
   if (name === 'appointment.rescheduled' && typeof payload.to_slot_start === 'string') return `to ${formatDateTimeIST(payload.to_slot_start)}`;
   if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
+  if (name === 'opd.visit.left_unseen' && payload.video) return 'the doctor was not in the video call';
   if (name === 'opd.visit.left_unseen' && payload.waited_minutes) return `after ${String(payload.waited_minutes)} minutes`;
   if (name === 'opd.visit.arrived' && payload.token_no !== undefined) return `token ${String(payload.token_no)}${payload.walk_in ? ', walk-in' : ''}`;
   if ((name === 'opd.visit.outcome.recorded' || name === 'opd.visit.completed') && payload.outcome_code) return String(payload.outcome_code).toLowerCase().replace(/_/g, ' ');

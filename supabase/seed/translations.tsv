@@ -5895,3 +5895,75 @@ nav.opinions	Second opinions	બીજો અભિપ્રાય	दूसर�
 	not seen	મળ્યા વગર ગયા	बिना मिले गए
 	Ward complaints	વોર્ડની ફરિયાદો	वार्ड की शिकायतें
 	Moved from	પહેલાંનો પ્રકાર:	पहले का प्रकार:
+	New link for the patient	દર્દી માટે નવી લિંક	मरीज़ के लिए नया लिंक
+	The doctor has another call link	ડૉક્ટર પાસે બીજી કૉલ લિંક છે	डॉक्टर के पास दूसरा कॉल लिंक है
+	The patient has the link	દર્દીને લિંક મળી ગઈ	मरीज़ को लिंक मिल गया
+	Was not in the call	કૉલમાં ન હતા	कॉल में नहीं थे
+	In the call	કૉલમાં છે	कॉल में हैं
+	Was in the call	કૉલમાં હતા	कॉल में थे
+	The doctor and the patient are in the call.	ડૉક્ટર અને દર્દી કૉલમાં છે.	डॉक्टर और मरीज़ कॉल में हैं।
+	If the opinion is given by video: ask the doctor for the call link, paste it here, and send the patient their own link.	જો અભિપ્રાય વીડિયોથી આપવાનો હોય: ડૉક્ટર પાસેથી કૉલની લિંક લો, અહીં પેસ્ટ કરો અને દર્દીને તેમની પોતાની લિંક મોકલો.	अगर राय वीडियो से देनी है: डॉक्टर से कॉल का लिंक लें, यहाँ पेस्ट करें और मरीज़ को उनका अपना लिंक भेजें।
+	The call has taken place.	કૉલ થઈ ગયો છે.	कॉल हो चुकी है।
+	Start the video call	વીડિયો કૉલ શરૂ કરો	वीडियो कॉल शुरू करें
+	Open in my day	મારા દિવસમાં ખોલો	मेरे दिन में खोलें
+	The doctor was in the call at	ડૉક્ટર કૉલમાં હતા, સમય:	डॉक्टर कॉल में थे, समय:
+	The patient was not there: phone them, and send a new link.	દર્દી ત્યાં ન હતા: તેમને ફોન કરો અને નવી લિંક મોકલો.	मरीज़ वहाँ नहीं थे: उन्हें फ़ोन करें और नया लिंक भेजें।
+	Yes, they did not speak	હા, વાત થઈ નથી	हाँ, बात नहीं हुई
+	The doctor was not in the call	ડૉક્ટર કૉલમાં ન હતા	डॉक्टर कॉल में नहीं थे
+	In the call since	કૉલમાં ક્યારથી	कॉल में कब से
+	Closed without the doctor	ડૉક્ટર વગર બંધ થયું	डॉक्टर के बिना बंद हुआ
+	Not written down yet	હજી લખ્યું નથી	अभी लिखा नहीं गया
+	The call centre calls the patient today. Do you know a new time already? Then give it now.	કૉલ સેન્ટર આજે દર્દીને કૉલ કરશે. નવો સમય ખબર છે? તો હમણાં જ આપી દો.	कॉल सेंटर आज मरीज़ को कॉल करेगा। नया समय पता है? तो अभी दे दें।
+	Video visit	વીડિયો મુલાકાત	वीडियो विज़िट
+	Not in the call	કૉલમાં નથી	कॉल में नहीं हैं
+	The visit could not be started.	મુલાકાત શરૂ થઈ શકી નહીં.	विज़िट शुरू नहीं हो सकी।
+	Was booked as a video visit	વીડિયો મુલાકાત બુક હતી	वीडियो विज़िट बुक थी
+	Start the visit	મુલાકાત શરૂ કરો	विज़िट शुरू करें
+	Open the call again	કૉલ ફરી ખોલો	कॉल फिर से खोलें
+	The patient waited in the video call and did not speak with you. The call centre gives a new time.	દર્દીએ વીડિયો કૉલમાં રાહ જોઈ, પણ તમારી સાથે વાત ન થઈ. કૉલ સેન્ટર નવો સમય આપશે.	मरीज़ ने वीडियो कॉल में इंतज़ार किया, पर आपसे बात नहीं हुई। कॉल सेंटर नया समय देगा।
+	The call opens at	કૉલ ખૂલવાનો સમય:	कॉल खुलने का समय:
+	The advice opens with it.	સલાહ પણ ત્યારે ખૂલશે.	सलाह भी तभी खुलेगी।
+	No call link yet. The front desk makes it.	હજી કૉલ લિંક નથી. ફ્રન્ટ ડેસ્ક બનાવશે.	अभी कॉल लिंक नहीं है। फ्रंट डेस्क बनाएगा।
+	No call link was made for this visit.	આ મુલાકાત માટે કૉલ લિંક બની નથી.	इस विज़िट के लिए कॉल लिंक नहीं बना।
+	Call the patient on	દર્દીને આ નંબર પર કૉલ કરો:	मरीज़ को इस नंबर पर कॉल करें:
+	or ask the front desk to send a new link.	અથવા ફ્રન્ટ ડેસ્કને નવી લિંક મોકલવા કહો.	या फ्रंट डेस्क से नया लिंक भेजने को कहें।
+	Start the visit to write the advice.	સલાહ લખવા માટે મુલાકાત શરૂ કરો.	सलाह लिखने के लिए विज़िट शुरू करें।
+	The patient has been in the call since	દર્દી કૉલમાં આવ્યા:	मरीज़ कॉल में आए:
+	You were in the call at	તમે કૉલમાં હતા:	आप कॉल में थे:
+	The patient was not there.	દર્દી ત્યાં ન હતા.	मरीज़ वहाँ नहीं थे।
+	The front desk can phone and send a new link.	ફ્રન્ટ ડેસ્ક ફોન કરીને નવી લિંક મોકલી શકે છે.	फ्रंट डेस्क फ़ोन करके नया लिंक भेज सकता है।
+	The patient has not joined yet. The advice opens as soon as you start.	દર્દી હજી જોડાયા નથી. તમે શરૂ કરશો એટલે સલાહ ખૂલશે.	मरीज़ अभी जुड़े नहीं हैं। आप शुरू करेंगे तो सलाह खुल जाएगी।
+	Was in the call at	કૉલમાં હતા:	कॉल में थे:
+	doctor not in the video call	ડૉક્ટર વીડિયો કૉલમાં ન હતા	डॉक्टर वीडियो कॉल में नहीं थे
+	Call link	કૉલ લિંક	कॉल लिंक
+	Made	બની ગઈ	बन गया
+	Not made yet	હજી બની નથી	अभी नहीं बना
+	Patient in the call since	દર્દી કૉલમાં ક્યારથી	मरीज़ कॉल में कब से
+	What came of the video call?	વીડિયો કૉલનું શું થયું?	वीडियो कॉल का क्या हुआ?
+	In the video call	વીડિયો કૉલમાં	वीडियो कॉल में
+	The patient was in the call at	દર્દી કૉલમાં હતા, સમય	मरीज़ कॉल में थे, समय
+	The doctor is in the call	ડૉક્ટર કૉલમાં છે	डॉक्टर कॉल में हैं
+	The patient came to the hospital: check in	દર્દી હોસ્પિટલ આવ્યા છે: ચેક-ઇન કરો	मरीज़ अस्पताल आए हैं: चेक-इन करें
+	Waited in the video call for	વીડિયો કૉલમાં રાહ જોઈ:	वीडियो कॉल में इंतज़ार किया:
+	Was not in the video call with	વીડિયો કૉલમાં ન હતા:	वीडियो कॉल में नहीं थे:
+	the doctor was not in the video call	ડૉક્ટર વીડિયો કૉલમાં ન હતા	डॉक्टर वीडियो कॉल में नहीं थे
+	No call link yet	હજી કૉલ લિંક નથી	अभी कॉल लिंक नहीं
+	Make the link for the video visit	વીડિયો મુલાકાત માટે લિંક બનાવો	वीडियो विज़िट के लिए लिंक बनाएँ
+	This is not a video visit	આ વીડિયો મુલાકાત નથી	यह वीडियो विज़िट नहीं है
+	The video call opens 15 minutes before the time	વીડિયો કૉલ સમયની 15 મિનિટ પહેલાં ખૂલે છે	वीडियो कॉल समय से 15 मिनट पहले खुलती है
+	The video visit had no call link: call and give a new time	વીડિયો મુલાકાતની લિંક બની ન હતી: કૉલ કરીને નવો સમય આપો	वीडियो विज़िट का लिंक नहीं बना था: कॉल करके नया समय दें
+	Was not in the video call: call and give a new time	વીડિયો કૉલમાં ન હતા: કૉલ કરીને નવો સમય આપો	वीडियो कॉल में नहीं थे: कॉल करके नया समय दें
+	The doctor was not in the video call	ડૉક્ટર વીડિયો કૉલમાં ન હતા	डॉक्टर वीडियो कॉल में नहीं थे
+	The doctor was not in the video call.	ડૉક્ટર વીડિયો કૉલમાં ન હતા.	डॉक्टर वीडियो कॉल में नहीं थे।
+	The doctor was not in the video call: call and give a new time	ડૉક્ટર વીડિયો કૉલમાં ન હતા: કૉલ કરીને નવો સમય આપો	डॉक्टर वीडियो कॉल में नहीं थे: कॉल करके नया समय दें
+	The patient was in the video call: fill in what happened	દર્દી વીડિયો કૉલમાં હતા: શું થયું તે ભરો	मरीज़ वीडियो कॉल में थे: क्या हुआ, यह भरें
+	A patient waited in the video call and the doctor did not come	દર્દીએ વીડિયો કૉલમાં રાહ જોઈ અને ડૉક્ટર આવ્યા નહીં	मरीज़ ने वीडियो कॉल में इंतज़ार किया और डॉक्टर नहीं आए
+	The doctor was not in the video call: say sorry and give a time	ડૉક્ટર વીડિયો કૉલમાં ન હતા: માફી માગો અને સમય આપો	डॉक्टर वीडियो कॉल में नहीं थे: माफ़ी माँगें और समय दें
+	The link is made	લિંક બની ગઈ	लिंक बन गया
+	The link is not needed now	હવે લિંકની જરૂર નથી	अब लिंक की ज़रूरत नहीं
+	The video call did not take place	વીડિયો કૉલ થયો નહીં	वीडियो कॉल नहीं हुई
+	Screen on the wall connected	દીવાલની સ્ક્રીન જોડાઈ	दीवार की स्क्रीन जुड़ी
+	Screen on the wall changed	દીવાલની સ્ક્રીન બદલાઈ	दीवार की स्क्रीन बदली
+	Screen on the wall disconnected	દીવાલની સ્ક્રીન કાઢી નાખી	दीवार की स्क्रीन हटाई गई
+	Text of an advertisement is ready to use	જાહેરાતનું લખાણ વાપરવા માટે તૈયાર	विज्ञापन का लेख इस्तेमाल के लिए तैयार
+	after the target time	નક્કી કરેલા સમય પછી	तय समय के बाद

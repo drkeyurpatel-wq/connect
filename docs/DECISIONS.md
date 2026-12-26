@@ -510,3 +510,15 @@ It was built on the April prototype: its tables stand in the website's part of t
 - The visit stays open for the day. Only a person closes it, with "has left".
 - "Left without seeing the doctor" is not "did not come": it is counted by itself, and the call is due within the hour while the call centre works.
 
+**A visit by video**
+
+- The doctor's tap on "Start the video call" makes the OPD visit. It is a visit like any other (outcome, tests, operation, next visit), marked "by video", with a token number that is shown nowhere.
+- A second opinion is by video only when it has a call link; without one the patient comes in person and is checked in.
+- The patient's link is open from 15 minutes before the time until three hours after it, because doctors run late. After that only while the visit goes on.
+- Only the doctor of the visit gets the call link of the doctor's side. The desk can start the visit for a doctor who does not use the app, and does not see the link.
+- "Not in the call" is no "did not come": the booking stands again until the evening. In the evening the call centre gets the call, with the reason in its title: no link was made, the patient was not there, or the doctor was not there.
+- The link of the call is still pasted by hand (Google Meet, Zoom, WhatsApp). A fixed link for each doctor would save the step, but every patient who ever had it could come back into the doctor's room; that is for the owner to decide.
+
+**The family of a loyalty card**
+
+- It is the household of the holder's record at the moment somebody looks, not the one of the day the card was given.

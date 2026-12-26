@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, ClipboardCheck } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { stepHere } from '@/app/(staff)/queue-actions';
+import { TeleconsultForm } from '@/app/(staff)/appointments/TeleconsultForm';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
 import { DAYCARE_STATUS } from '@/lib/daycare';
@@ -14,6 +15,7 @@ import type { RequestFacts } from '@/lib/insurance';
 import { OPINION_ADVICE } from '@/lib/opinion';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
 import { plain } from '@/lib/line';
+import { callWord, type VideoCall } from '@/lib/video';
 import { ComingStep, type ComingFacts } from './Coming';
 import { InsuranceStep } from './InsuranceStep';
 import { Box, Do, field, Go, Line, More, Sure } from './step-parts';
@@ -26,11 +28,11 @@ export type Facts = {
   stay?: { id: string; status: string; bed: string | null; ward: string | null; accepted: boolean; arrived: string; day: number; goes_on: string | null; plan: string | null; needs: string | null; fit: boolean; can_admit: boolean; can_plan: boolean; can_fit: boolean }; beds?: FreeBed[] | null;
   home?: { id: string; admission: string; status: string; type?: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
   order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean; can_cancel?: boolean }; reasons?: Reason[] | null;
-  visit?: { id: string; status: string; token: number; arrived: string; called: string | null; recalled?: string | null; /** Called and not there, since when. */ away?: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
+  visit?: { id: string; status: string; token: number; video?: boolean; arrived: string; called: string | null; recalled?: string | null; /** Called and not there, since when. */ away?: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
   insurance?: RequestFacts;
   chair?: { id: string; status: string; start: string; end: string; chair: string; chair_id: string; n: number; of: number; arrived: string | null; started: string | null; sure: boolean; note: string | null; today: boolean; late: boolean; over: boolean; later: number; can: boolean; /** Who sits on the booked chair now, and the chairs that are free now. */ taken?: string | null; seats?: { id: string; name: string }[] | null };
   check?: { id: string; status: string; on: string; time: string; price: number; payer: string | null; fasting: boolean | null; sure: boolean; arrived: string | null; tests: string | null; seen: string | null; today: boolean; can: boolean; can_see: boolean };
-  appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
+  appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean; status?: string; /** By video: how far the call is, when it opens, and whom the link goes to. */ call?: VideoCall | null; opens_at?: string; can_link?: boolean; phone?: string | null; language?: string | null };
   /** An emergency on its way. */
   coming?: ComingFacts;
   /** Care at home: which visit is next, one that was missed and has no new day, and whether the last call is still to be made. */
@@ -41,10 +43,13 @@ export type Facts = {
 };
 
 /** Whether the box has something to show for this patient. */
-export const hasStep = (m: Facts) => Boolean(m.coming || m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || m.care || (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+export const hasStep = (m: Facts) => Boolean(m.coming || m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || m.care || (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) || (m.appointment?.today && m.appointment.can && !m.appointment.video) || videoTodo(m.appointment) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+
+/** A video visit that is still to come: its link is made and sent, or the desk says that the doctor is in the call. */
+const videoTodo = (a: Facts['appointment']): a is NonNullable<Facts['appointment']> => Boolean(a?.video && a.status === 'booked' && (a.can_link || (a.can && a.today)));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
-export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The same panel asks the patient whether the day is right: another day and cancelling stand among the answers. */ asked?: boolean; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
+export function StepBox({ m, papers, room, asked, alone, onDone }: { /** On the page of the appointment, where the link of a video visit is made in its own panel. */ alone?: boolean; m: Facts; /** The same panel asks the patient whether the day is right: another day and cancelling stand among the answers. */ asked?: boolean; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
   if (m.coming) return <ComingStep c={m.coming} onDone={onDone} />;
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
   if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
@@ -56,10 +61,26 @@ export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The 
   if (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) return <OpinionStep o={m.opinion} onDone={onDone} />;
   if (m.check) return <CheckStep h={m.check} asked={asked} onDone={onDone} />;
   if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
+  if (videoTodo(m.appointment)) return <VideoStep a={m.appointment} alone={alone} onDone={onDone} />;
   if (m.insurance) return <InsuranceStep q={m.insurance} onDone={onDone} />;
   if (m.case && room) return m.case.can_arrive ? <Box title="Admission" right={<span className="text-xs text-slate-600" data-keep-words>{dayWord(m.case.planned_on)}</span>}><Arrived c={m.case} onDone={onDone} /></Box> : null;
   if (m.case) return <CaseStep c={m.case} papers={papers} onDone={onDone} />;
   return null;
+}
+
+/** A visit by video, for the desk: the link, whether the patient is in the call, and the step itself for a doctor who does not use the app. */
+function VideoStep({ a, alone, onDone }: { a: NonNullable<Facts['appointment']>; alone?: boolean; onDone: () => void }) {
+  const [had] = useState(Boolean(a.call?.made_at)); const [made, setMade] = useState(had); const w = callWord(a.call); const open = a.today && Date.now() >= Date.parse(a.opens_at ?? a.at); const form = <TeleconsultForm appointmentId={a.id} hasLink={Boolean(a.call?.made_at)} phone={a.phone ?? null} language={a.language ?? null} onMade={() => setMade(true)} onSent={onDone} />;
+  return (
+    <Box title="Video visit" right={<span className="text-xs text-slate-600" data-keep-words>{dayWord(a.at)}, {clock(a.at)}</span>}>
+      <Line label="Call link" bad={!made}>{made ? 'Made' : 'Not made yet'}</Line>
+      {a.call?.joined_at ? <Line label="Patient in the call since"><span data-keep-words>{clock(a.call.joined_at)}</span></Line> : a.call?.missed_at ? <Line label={w.word} bad><span data-keep-words>{clock(a.call.missed_at)}</span></Line> : null}
+      {a.can_link && !alone ? <div className="mt-2">{form}</div> : null}
+      {a.can && open ? <Do what="video" id={a.id} onDone={onDone} className="mt-2"><Go kind="plain">The doctor is in the call</Go></Do> : null}
+      {a.can && a.today ? <Do what="check_in" id={a.id} onDone={onDone} className="mt-1.5"><Go kind="quiet">The patient came to the hospital: check in</Go></Do> : null}
+      <More href={`/appointments/${a.id}`}>Change or cancel</More>
+    </Box>
+  );
 }
 
 function TheatreStep({ t, onDone }: { t: NonNullable<Facts['theatre']>; onDone: () => void }) {
@@ -286,10 +307,10 @@ export function Basics({ person, onDone }: { person: { id: string; age: number |
 }
 
 function VisitStep({ v, onDone }: { v: NonNullable<Facts['visit']>; onDone: () => void }) {
-  const waiting = v.status === 'waiting' || v.status === 'vitals_done';
+  const waiting = v.status === 'waiting' || v.status === 'vitals_done'; if (v.video && (waiting || v.status === 'in_consult')) return <VideoVisit v={v} waiting={waiting} onDone={onDone} />;
   return (
-    <Box title={waiting ? (v.away ? 'Called, and not there' : 'Waiting') : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={<span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
-      <Line label="Came">{clock(v.arrived)}</Line>{v.called ? <Line label="Called in">{clock(v.called)}{v.recalled ? <>, <span>again</span> {clock(v.recalled)}</> : null}</Line> : null}{waiting && v.away ? <Line label="Called at" bad>{clock(v.away)}</Line> : null}
+    <Box title={waiting ? (v.away ? 'Called, and not there' : 'Waiting') : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={v.video ? <Chip><span>Video visit</span></Chip> : <span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
+      <Line label={v.video ? 'In the call' : 'Came'}>{clock(v.arrived)}</Line>{v.called ? <Line label="Called in">{clock(v.called)}{v.recalled ? <>, <span>again</span> {clock(v.recalled)}</> : null}</Line> : null}{waiting && v.away ? <Line label="Called at" bad>{clock(v.away)}</Line> : null}
       <div className="mt-2 space-y-1.5">
         {waiting && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone} className="grid grid-cols-2 gap-1.5">{v.away && v.can ? <Go name="step" value="here_again">Is here now</Go> : null}<Go name="step" value="called_in" kind={v.away && v.can ? 'plain' : 'main'}>{v.free || !v.own ? 'Call in' : 'Call in next'}</Go>{v.can && v.status === 'waiting' && !v.away ? <Go name="step" value="vitals_done" kind="plain">Vitals taken</Go> : null}</Do> : null}
         {waiting && v.can ? <Sure action={stepHere} fields={{ do: 'visit', id: v.id, step: 'left_unseen' }} onDone={onDone} ask="The visit is closed, and the call centre calls the patient today with a new time." yes="Yes, the patient has left" className={cx(btn('quiet', 'md'), 'w-full')}>Left without seeing the doctor</Sure> : null}
@@ -298,6 +319,18 @@ function VisitStep({ v, onDone }: { v: NonNullable<Facts['visit']>; onDone: () =
       </div>
       {v.status === 'consult_done' && v.to_plan > 0 ? <p className="mt-1.5 text-xs text-amber-800"><span data-keep-words>{v.to_plan}</span> <span>advised without a day yet</span></p> : null}
       {waiting ? <More href={`/opd/${v.id}`}>Open the visit</More> : null}
+    </Box>
+  );
+}
+
+/** A video visit that is going on, or, in the evening, one that nobody has written down. */
+function VideoVisit({ v, waiting, onDone }: { v: NonNullable<Facts['visit']>; waiting: boolean; onDone: () => void }) {
+  return (
+    <Box title={waiting ? 'What came of the video call?' : 'In the video call'} right={<Chip tone={waiting ? 'warn' : 'good'}><span>Video visit</span></Chip>}>
+      <Line label={waiting ? 'The patient was in the call at' : 'Since'}><span data-keep-words>{clock(v.called ?? v.arrived)}</span></Line>
+      <div className="mt-2 space-y-1.5"><Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.own ? 'Write the advice' : 'Write what the doctor advised'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link>
+        {waiting && v.can ? <Sure action={stepHere} fields={{ do: 'visit', id: v.id, step: 'left_unseen' }} onDone={onDone} ask="The visit is closed, and the call centre calls the patient today with a new time." yes="Yes, they did not speak" className={cx(btn('quiet', 'md'), 'w-full')}>The doctor was not in the call</Sure> : null}
+        {!waiting && !v.advised && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone}><Go name="step" value="not_here" kind="plain">Not in the call</Go></Do> : null}</div>
     </Box>
   );
 }

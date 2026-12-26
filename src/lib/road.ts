@@ -7,7 +7,7 @@ import type { Bit, ChartData, LogItem, OpenItem } from './patient-chart';
 export type Mark = { head: Bit[]; facts: [string, Bit[]][]; open: OpenItem[]; log: LogItem[] };
 
 const OF: Record<string, StopKey> = {
-  enquiry: 'enquiry', asked_again: 'enquiry', call: 'enquiry', booked: 'appointment', missed: 'appointment', appt_cancelled: 'appointment', visit: 'opd', unseen: 'opd', opinion: 'opd', session_done: 'opd', session_missed: 'opd', check_done: 'opd', check_missed: 'opd', report: 'tests', test_declined: 'tests',
+  enquiry: 'enquiry', asked_again: 'enquiry', call: 'enquiry', booked: 'appointment', missed: 'appointment', appt_cancelled: 'appointment', visit: 'opd', unseen: 'opd', video_visit: 'opd', video_unseen: 'opd', video_missed: 'appointment', opinion: 'opd', session_done: 'opd', session_missed: 'opd', check_done: 'opd', check_missed: 'opd', report: 'tests', test_declined: 'tests',
   advised: 'surgery', lost: 'surgery', cost: 'surgery', counselling: 'surgery', follow_up: 'surgery', consultant_callback: 'surgery', insurer_sent: 'insurance', insurer_asked: 'insurance', insurer_approved: 'insurance', insurer_partly_approved: 'insurance', insurer_refused: 'insurance', insurer_withdrawn: 'insurance',
   emergency: 'bed', emergency_missed: 'bed', admitted: 'bed', operated: 'theatre', op_cancelled: 'theatre', went_home: 'home', left: 'home', moved_on: 'home', died: 'home', followup: 'followup', survey: 'followup', home_visit: 'followup', complaint: 'followup',
 };
@@ -21,7 +21,7 @@ const at = (iso: string): Bit[] => (clock(iso) === '12:00 am' ? [day(iso)] : [da
 
 /** The landmarks of one patient. Only the present story counts: what lies before a break of two months belongs to an earlier one. */
 export function landmarks(c: ChartData): Partial<Record<StopKey, Mark>> {
-  const f = c.facts; const from = f.since ? Date.parse(f.since) - 86_400_000 : 0; const log = c.log.filter((l) => Date.parse(l.at) >= from); const of = (k: StopKey) => log.filter((l) => OF[l.kind] === k); const last = (kind: string) => log.find((l) => l.kind === kind); const first = (kind: string) => log.filter((l) => l.kind === kind).pop();
+  const f = c.facts; const from = f.since ? Date.parse(f.since) - 86_400_000 : 0; const log = c.log.filter((l) => Date.parse(l.at) >= from); const of = (k: StopKey) => log.filter((l) => OF[l.kind] === k); const last = (...kinds: string[]) => log.find((l) => kinds.includes(l.kind)); const first = (kind: string) => log.filter((l) => l.kind === kind).pop();
   const out: Partial<Record<StopKey, Mark>> = {};
   const add = (key: StopKey, head: Bit[], facts: ([string, Bit[]] | null | false | undefined)[]) => { const open = c.open.filter((o) => o.stop === key); const rows = of(key); if (head.length + open.length + rows.length > 0) out[key] = { head, facts: facts.filter((x): x is [string, Bit[]] => Boolean(x)), open, log: rows }; };
 
@@ -31,7 +31,7 @@ export function landmarks(c: ChartData): Partial<Record<StopKey, Mark>> {
   const n = f.next_visit; const booked = first('booked');
   add('appointment', n ? ['Next visit', ...at(n.at)] : booked?.what ? ['Visit booked for', ...at(booked.what)] : [], [n?.doctor ? ['Doctor', [d(plain(n.doctor))]] : null, n ? ['Confirmed', [n.confirmed ? 'yes' : 'not yet']] : null, f.missed > 0 ? ['Did not come', [d(f.missed), f.missed === 1 ? 'time' : 'times']] : null]);
 
-  const v = last('visit');
+  const v = last('visit', 'video_visit');
   add('opd', f.in_opd ? ['In the OPD', ', ', 'token', d(f.in_opd.token)] : v?.what ? [v.what] : f.visits > 0 ? ['Seen by the doctor'] : [], [f.visits > 0 ? ['Visits', [d(f.visits)]] : null, v ? ['Last visit', [day(v.at)]] : null, v?.by ? ['Doctor', [d(plain(v.by))]] : null, v?.note ? ['The doctor wrote', [d(v.note)]] : null]);
 
   const tests = (c.tests ?? []).filter((t) => t.status !== 'cancelled' && Date.parse(t.advised) >= from); const todo = tests.filter((t) => !['closed', 'declined'].includes(t.status));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Armchair, BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, House, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Siren, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
+import { Armchair, BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, House, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Siren, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, Video, VideoOff, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
@@ -15,6 +15,7 @@ type Look = { icon: LucideIcon; word: string; /** What stands after the word: a 
 const KIND: Record<string, Look> = {
   enquiry: { icon: UserRoundPlus, word: 'Enquiry', as: 'word' }, asked_again: { icon: UserRoundPlus, word: 'Asked again', as: 'word' }, call: { icon: Phone, word: 'Call', as: 'call' }, booked: { icon: CalendarDays, word: 'Visit booked for', as: 'when' }, missed: { icon: CalendarX2, word: 'Did not come to', as: 'fact' }, appt_cancelled: { icon: CalendarX2, word: 'Visit cancelled' },
   visit: { icon: Stethoscope, word: 'OPD visit', as: 'word' }, unseen: { icon: UserRoundX, word: 'Left without seeing', as: 'fact' }, report: { icon: FlaskConical, word: 'Report ready', as: 'fact' }, test_declined: { icon: FlaskConical, word: 'Does not want', as: 'fact' }, advised: { icon: HeartPulse, word: 'Advised', as: 'fact' }, lost: { icon: UserRoundX, word: 'Did not go ahead', as: 'word' }, cost: { icon: IndianRupee, word: 'Cost told', as: 'money' },
+  video_visit: { icon: Video, word: 'Video visit', as: 'word' }, video_unseen: { icon: VideoOff, word: 'Waited in the video call for', as: 'fact' }, video_missed: { icon: VideoOff, word: 'Was not in the video call with', as: 'fact' },
   counselling: { icon: ClipboardList, word: 'Cost and plan explained' }, follow_up: { icon: Phone, word: 'Follow-up call' }, consultant_callback: { icon: Stethoscope, word: 'Doctor called back' },
   insurer_sent: { icon: ShieldCheck, word: 'Sent to', as: 'fact' }, insurer_asked: { icon: ShieldCheck, word: 'Question from', as: 'fact' }, insurer_approved: { icon: ShieldCheck, word: 'Approved by', as: 'fact' }, insurer_partly_approved: { icon: ShieldCheck, word: 'Partly approved by', as: 'fact' }, insurer_refused: { icon: ShieldCheck, word: 'Refused by', as: 'fact' }, insurer_withdrawn: { icon: ShieldCheck, word: 'Request taken back from', as: 'fact' },
   emergency: { icon: Siren, word: 'Told to come as an emergency', as: 'fact' }, emergency_missed: { icon: Siren, word: 'Did not come as an emergency' },

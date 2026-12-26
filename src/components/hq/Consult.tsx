@@ -1,16 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { BrainCircuit, Check, ChevronLeft, ChevronRight, UserRound, Video } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { AdviceForm } from '@/app/(staff)/opd/[id]/AdviceForm';
-import { visitStep, type OpdState } from '@/app/(staff)/opd/actions';
+import { startVideo, visitStep, type OpdState } from '@/app/(staff)/opd/actions';
 import { advisedWords, startFrom, type Brief, type ComingPage, type Person, type VisitPage } from '@/lib/doctor-day';
 import { clock, dayMonth, dayWord, span } from '@/lib/due';
+import { phoneText } from '@/lib/answers';
 import { plain, sexAge, singular } from '@/lib/line';
 import { testState, testToPlan, visitName, visitState, visitToPlan, VISIT_STATUS } from '@/lib/opd';
 import { poll } from '@/lib/presence';
+import { callWord } from '@/lib/video';
 import { btn, Chip, cx, Face, type Tone } from './ui';
 
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
@@ -55,7 +57,7 @@ function Head({ p, chips, children, onClose, back }: { p: Person; chips: React.R
     <div className="border-b border-line">
       {onClose ? <button type="button" onClick={onClose} className="flex h-11 items-center gap-1 pl-1.5 pr-3 text-head font-medium text-teal-800 xl:hidden"><ChevronLeft className="h-5 w-5" aria-hidden /><span>{back ?? 'My day'}</span></button> : null}
       <div className="flex flex-wrap items-start gap-3 p-3 max-xl:pt-1"><Face name={p.name} size="lg" />
-        <div className="min-w-0 flex-1"><H className="text-name font-semibold leading-tight" data-keep-words>{p.name}</H><p className="text-xs text-slate-600"><span data-keep-words>{[sexAge(p.age, p.sex), p.h1, p.city].filter(Boolean).join(', ')}</span>{p.language ? <>, <span>{LANG[p.language]}</span></> : null}</p><p className="mt-1 flex flex-wrap gap-1.5">{chips}</p></div>
+        <div className="min-w-0 flex-[1_1_12rem]"><H className="text-name font-semibold leading-tight" data-keep-words>{p.name}</H><p className="text-xs text-slate-600"><span data-keep-words>{[sexAge(p.age, p.sex), p.h1, p.city].filter(Boolean).join(', ')}</span>{p.language ? <>, <span>{LANG[p.language]}</span></> : null}</p><p className="mt-1 flex flex-wrap gap-1.5">{chips}</p></div>
         <Link href={`/people/${p.id}`} className={cx(btn('plain', 'md'), 'sm:order-3')} aria-label="Chart"><UserRound className="h-4 w-4" aria-hidden /><span className="max-sm:hidden">Chart</span></Link>{children ? <div className="max-sm:w-full sm:order-2">{children}</div> : null}</div>
     </div>
   );
@@ -76,6 +78,28 @@ export function NotComing({ visit, onAgain, onAway }: { visit: string; onAgain: 
   return <form action={(f) => { what.current = String(f.get('step')); action(f); }}><input type="hidden" hidden name="visit_id" value={visit} /><div className="flex gap-1.5"><Small value="called_again">Call again</Small><Small value="not_here">Not here</Small></div>{state.error ? <p role="alert" className="mt-1 max-w-48 text-xs text-red-800">{state.error}</p> : null}</form>;
 }
 const Small = ({ children, value }: { children: React.ReactNode; value: string }) => { const { pending, data } = useFormStatus(); return <button type="submit" name="step" value={value} disabled={pending} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>{pending && data?.get('step') === value ? 'Saving' : children}</button>; };
+
+/** Into the video call. The call opens in a window of its own, from a real link, so that no browser holds it back; the visit begins here with the same tap. Without a link the visit only begins. */
+function StartVideo({ id, url, onStart, children, kind = 'main' }: { id: string; url: string | null; onStart: (visit: string) => void; children: string; kind?: 'main' | 'plain' }) {
+  const [busy, go] = useTransition(); const [error, setError] = useState<string | null>(null); const look = cx(btn(kind, 'md'), 'max-lg:h-11 max-sm:w-full');
+  const start = () => go(async () => { setError(null); const r = await startVideo(id); if (r.visit) onStart(r.visit); else setError(r.error ?? 'The visit could not be started.'); });
+  return <div>{url ? <a href={url} target="_blank" rel="noreferrer" onClick={start} className={look}><Video className="h-4 w-4" aria-hidden /><span>{children}</span></a> : <button type="button" onClick={start} disabled={busy} className={look}><Video className="h-4 w-4" aria-hidden /><span>{busy ? 'Saving' : children}</span></button>}{error ? <p role="alert" className="mt-1 max-w-56 text-xs text-red-800">{error}</p> : null}</div>;
+}
+/** The doctor is in the call and nobody else is: the booking stands again, and the front desk sees it. */
+function NotInCall({ visit, onAway }: { visit: string; onAway: () => void }) {
+  const [state, action] = useFormState<OpdState, FormData>(visitStep, {}); const go = useRef(onAway); go.current = onAway;
+  useEffect(() => { if (state.ok) go.current(); }, [state.ok]);
+  return <form action={action}><input type="hidden" hidden name="visit_id" value={visit} /><Small value="not_here">Not in the call</Small>{state.error ? <p role="alert" className="mt-1 max-w-48 text-xs text-red-800">{state.error}</p> : null}</form>;
+}
+/** What to know about the call before it begins. */
+function CallNote({ k }: { k: NonNullable<ComingPage['call']> }) {
+  const box = 'border-t border-line px-3 py-3 text-grid text-slate-700';
+  if (!k.open) return <p className={box}><span>The call opens at</span> <b className="font-semibold" data-keep-words>{clock(k.opens_at)}</b>. <span>The advice opens with it.</span>{k.made_at ? null : <span className="mt-1 block font-medium text-amber-800">No call link yet. The front desk makes it.</span>}</p>;
+  if (!k.made_at) return <p className={box}><span className="block font-medium text-amber-800">No call link was made for this visit.</span>{k.phone ? <><span>Call the patient on</span> <a href={`tel:${k.phone}`} className="font-semibold text-teal-800 underline-offset-4 hover:underline" data-keep-words>{phoneText(k.phone)}</a>. </> : null}<span>Start the visit to write the advice.</span></p>;
+  if (k.joined_at) return <p className={cx(box, 'bg-teal-50 text-teal-950')}><span>The patient has been in the call since</span> <b className="font-semibold" data-keep-words>{clock(k.joined_at)}</b>.</p>;
+  if (k.missed_at) return <p className={box}><span>You were in the call at</span> <span data-keep-words>{clock(k.missed_at)}</span>. <span>The patient was not there.</span> {k.phone ? <><span>Call the patient on</span> <a href={`tel:${k.phone}`} className="font-semibold text-teal-800 underline-offset-4 hover:underline" data-keep-words>{phoneText(k.phone)}</a>, <span>or ask the front desk to send a new link.</span></> : <span>The front desk can phone and send a new link.</span>}</p>;
+  return <p className={box}>The patient has not joined yet. The advice opens as soon as you start.</p>;
+}
 
 /** What was advised, and what every desk has made of it so far. */
 export function Advised({ d, onEdit }: { d: VisitPage; onEdit?: () => void }) {
@@ -102,23 +126,26 @@ export function Consult({ id, first, wide, rev = 0, next: listNext, onSaved, onC
     try { const r = await poll(`/api/board?what=${kind === 'opd' ? 'visit' : 'coming'}&id=${sid}`); const x = await r.json(); if (!r.ok) { if (!had.current) setBad(x.error ?? 'This patient could not be loaded.'); return; } had.current = true; setBad(null); if (kind === 'opd') setD(x as VisitPage); else setC(x as ComingPage); } catch { if (!had.current) setBad('No connection. Try again.'); }
   }, [kind, sid]);
   useEffect(() => { if (!first || rev > 0) void load(); }, [load, rev, first]);
+  // Before a video call: when it opens, and when the patient has come into it, shows without a tap.
+  const calling = Boolean(c?.call); useEffect(() => { if (!calling) return; const t = setInterval(() => void load(), 30_000); return () => clearInterval(t); }, [calling, load]);
+  const begun = (visit: string) => { onOpen?.(`opd:${visit}`); onCalled(); };
   if (bad) return <div className="p-4 text-head text-slate-700"><p>{bad}</p><button type="button" onClick={() => void load()} className={cx(btn(), 'mt-3')}>Try again</button></div>;
   if (c) return (
-    <div><Head p={c.person} onClose={onClose} chips={<><Chip tone={c.appointment.confirmed ? 'good' : 'none'}><span>{c.appointment.confirmed ? 'Confirmed for' : 'Booked for'}</span> <span data-keep-words>{clock(c.appointment.at)}</span></Chip>{c.brief.visits === 0 ? <Chip tone="info"><span>New patient</span></Chip> : null}{c.person.tier ? <Chip><span>{c.person.tier}</span></Chip> : null}</>}>{c.appointment.video ? <Link href={`/appointments/${c.appointment.id}`} className={btn('main', 'md')}><Video className="h-4 w-4" aria-hidden /><span>Video call</span></Link> : null}</Head>
-      <Story b={c.brief} person={c.person.id} onOpen={onOpen} /><p className="border-t border-line px-3 py-3 text-grid text-slate-600">{c.appointment.video ? 'Start the video call at the booked time. The advice is written there.' : 'Not here yet. The advice opens when the front desk checks the patient in.'}</p></div>);
+    <div><Head p={c.person} onClose={onClose} chips={<><Chip tone={c.appointment.confirmed ? 'good' : 'none'}><span>{c.appointment.confirmed ? 'Confirmed for' : 'Booked for'}</span> <span data-keep-words>{clock(c.appointment.at)}</span></Chip>{c.call ? <Chip tone={callWord(c.call).tone}><span>{callWord(c.call).word === 'Video' ? 'Video visit' : callWord(c.call).word}</span></Chip> : null}{c.brief.visits === 0 ? <Chip tone="info"><span>New patient</span></Chip> : null}{c.person.tier ? <Chip><span>{c.person.tier}</span></Chip> : null}</>}>{c.call?.open && c.call.may ? <StartVideo id={c.appointment.id} url={c.call.url} onStart={begun}>{c.call.url ? 'Start the video call' : 'Start the visit'}</StartVideo> : null}</Head>
+      <Story b={c.brief} person={c.person.id} onOpen={onOpen} />{c.call ? <CallNote k={c.call} /> : <p className="border-t border-line px-3 py-3 text-grid text-slate-600">Not here yet. The advice opens when the front desk checks the patient in.</p>}</div>);
   if (!d) return <div className="space-y-3 p-4" aria-busy="true"><div className="flex gap-3"><span className="h-[46px] w-[46px] animate-pulse rounded-full bg-slate-100" /><span className="mt-1 h-9 w-56 animate-pulse rounded bg-slate-100" /></div>{[80, 95, 60, 88].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div>;
   const v = d.visit; const waits = v.status === 'waiting' || v.status === 'vitals_done'; const open = v.status !== 'left' && v.status !== 'cancelled'; const next = listNext === undefined ? d.next ?? null : listNext;
   const form = open && d.can_advise && (!v.advised || edit); const b = d.brief ?? { visits: 0, with_me: 0 };
   return (
     <div>
-      <Head p={d.person} onClose={onClose} chips={<><Chip tone={v.status === 'in_consult' ? 'good' : 'none'}><span>Token</span> <b className="font-bold" data-keep-words>{v.token}</b></Chip>{b.visits === 0 ? <Chip tone="info"><span>New patient</span></Chip> : null}<Chip tone={waits && Date.now() - Date.parse(v.arrived_at) > 45 * 60_000 ? 'bad' : 'none'}><span>{waits ? 'Waiting' : v.called_at ? 'Waited' : VISIT_STATUS[v.status]}</span>{waits || v.called_at ? <span data-keep-words> {span(Math.max(0, (waits ? Date.now() : Date.parse(v.called_at as string)) - Date.parse(v.arrived_at)))}</span> : null}</Chip>{waits && v.missed_call_at ? <Chip tone="warn"><span>Called, and not there</span></Chip> : v.status === 'vitals_done' ? <Chip><span>Vitals done</span></Chip> : null}{d.person.tier ? <Chip><span>{d.person.tier}</span></Chip> : null}{open && !v.today ? <Chip tone="bad"><span>Not finished on</span> <span data-keep-words>{dayMonth(v.day)}</span></Chip> : null}{v.practice ? <Chip><span>Practice</span></Chip> : null}</>}>
-        {waits && !v.advised ? <CallIn visit={v.id} onDone={() => { setD({ ...d, visit: { ...v, status: 'in_consult', called_at: new Date().toISOString(), missed_call_at: null } }); onCalled(); }}>Call in</CallIn> : v.status === 'in_consult' && !v.advised && v.today ? <NotComing visit={v.id} onAgain={() => { setAgain(true); setD({ ...d, visit: { ...v, recalled_at: new Date().toISOString() } }); onCalled(); }} onAway={() => { setAgain(false); setD({ ...d, visit: { ...v, status: v.vitals_at ? 'vitals_done' : 'waiting', called_at: null, recalled_at: null, missed_call_at: new Date().toISOString() } }); onCalled(); if (next && next.id !== v.id) onOpen?.(`opd:${next.id}`); }} /> : null}</Head>
+      <Head p={d.person} onClose={onClose} chips={<>{v.video ? <Chip tone={v.status === 'in_consult' ? 'good' : 'none'}><Video className="h-3 w-3" aria-hidden /><span>Video visit</span></Chip> : <Chip tone={v.status === 'in_consult' ? 'good' : 'none'}><span>Token</span> <b className="font-bold" data-keep-words>{v.token}</b></Chip>}{b.visits === 0 ? <Chip tone="info"><span>New patient</span></Chip> : null}{v.video ? waits ? <Chip tone="warn"><span>Was in the call at</span> <span data-keep-words>{clock(v.arrived_at)}</span></Chip> : null : <Chip tone={waits && Date.now() - Date.parse(v.arrived_at) > 45 * 60_000 ? 'bad' : 'none'}><span>{waits ? 'Waiting' : v.called_at ? 'Waited' : VISIT_STATUS[v.status]}</span>{waits || v.called_at ? <span data-keep-words> {span(Math.max(0, (waits ? Date.now() : Date.parse(v.called_at as string)) - Date.parse(v.arrived_at)))}</span> : null}</Chip>}{waits && v.missed_call_at ? <Chip tone="warn"><span>Called, and not there</span></Chip> : v.status === 'vitals_done' ? <Chip><span>Vitals done</span></Chip> : null}{d.person.tier ? <Chip><span>{d.person.tier}</span></Chip> : null}{open && !v.today ? <Chip tone="bad"><span>Not finished on</span> <span data-keep-words>{dayMonth(v.day)}</span></Chip> : null}{v.practice ? <Chip><span>Practice</span></Chip> : null}</>}>
+        {v.video ? open && !v.advised && v.today && v.appointment_id ? <div className="flex flex-wrap gap-1.5">{v.call_url ? <StartVideo id={v.appointment_id} url={v.call_url} onStart={begun} kind={waits ? 'main' : 'plain'}>{waits ? 'Start the video call' : 'Open the call again'}</StartVideo> : null}{v.status === 'in_consult' ? <NotInCall visit={v.id} onAway={() => { onCalled(); onOpen?.(`appointment:${v.appointment_id}`); }} /> : null}</div> : null : waits && !v.advised ? <CallIn visit={v.id} onDone={() => { setD({ ...d, visit: { ...v, status: 'in_consult', called_at: new Date().toISOString(), missed_call_at: null } }); onCalled(); }}>Call in</CallIn> : v.status === 'in_consult' && !v.advised && v.today ? <NotComing visit={v.id} onAgain={() => { setAgain(true); setD({ ...d, visit: { ...v, recalled_at: new Date().toISOString() } }); onCalled(); }} onAway={() => { setAgain(false); setD({ ...d, visit: { ...v, status: v.vitals_at ? 'vitals_done' : 'waiting', called_at: null, recalled_at: null, missed_call_at: new Date().toISOString() } }); onCalled(); if (next && next.id !== v.id) onOpen?.(`opd:${next.id}`); }} /> : null}</Head>
       {again && v.status === 'in_consult' ? <p role="status" className="border-b border-line bg-teal-50 px-3 py-1.5 text-grid text-teal-950">The token shows in the waiting room again.</p> : null}
       <div className={wide ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:divide-x lg:divide-line' : 'grid min-[1720px]:grid-cols-[minmax(0,1fr)_380px] min-[1720px]:divide-x min-[1720px]:divide-line'}>
         <div className={cx('border-line', wide ? 'lg:order-2 max-lg:border-b' : 'min-[1720px]:order-2 max-[1719px]:border-b')}><Story b={b} person={d.person.id} onOpen={onOpen} /></div>
         <div className="min-w-0">{form ? <div className="px-3 pt-3"><h3 className="mb-2 text-head font-semibold">What did you advise?<span className="ml-2 font-normal text-slate-600">Each part goes to its own desk by itself.</span></h3>
           <AdviceForm key={v.id} visit={v.id} common={d.common_tests} kinds={d.kinds} doctors={d.doctors.filter((x) => x.id !== v.consultant_id)} doctorName={plain(v.doctor)} start={v.advised ? startFrom(d) : null} here={{ next: edit ? null : next, onDraft, onSaved: (called) => { setEdit(false); onDraft?.(false); void load(); onSaved(called, d.person.name); } }} /></div>
-          : v.advised ? <Advised d={d} onEdit={() => setEdit(true)} /> : <p className="p-3 text-grid text-slate-600">{v.unseen_at ? 'The patient left without seeing you. The call centre gives a new time.' : 'This visit is closed.'}</p>}</div>
+          : v.advised ? <Advised d={d} onEdit={() => setEdit(true)} /> : <p className="p-3 text-grid text-slate-600">{v.unseen_at ? (v.video ? 'The patient waited in the video call and did not speak with you. The call centre gives a new time.' : 'The patient left without seeing you. The call centre gives a new time.') : 'This visit is closed.'}</p>}</div>
       </div>
     </div>
   );

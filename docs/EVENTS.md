@@ -113,11 +113,11 @@ Every event has these fields. The payload tables below list only what is specifi
 | `appointment.waitlist.offered` | A freed slot is offered | `appointment_id`, `slot_start` |
 | `opd.visit.arrived` | Check-in at the desk or kiosk | `visit_id`, `appointment_id?`, `token_no`, `walk_in` |
 | `opd.visit.vitals_done` | Vitals recorded | `visit_id` |
-| `opd.visit.called_in` | Patient enters the consult room | `visit_id` |
+| `opd.visit.called_in` | Patient enters the consult room, or the doctor starts the video call | `visit_id`, `appointment_id?`, `video?` |
 | `opd.visit.called_again` | The token shows and sounds once more in the waiting room | `visit_id` |
-| `opd.visit.not_here` | Called to the doctor and not there: back to waiting, behind those who are here | `visit_id` |
+| `opd.visit.not_here` | Called to the doctor and not there: back to waiting, behind those who are here. By video: nobody in the call, the booking stands again | `visit_id`, `video?`, `appointment_id?` |
 | `opd.visit.here_again` | A patient who was not there when called is back | `visit_id` |
-| `opd.visit.left_unseen` | The patient gave up waiting and went home. A return visit is opened and the call centre calls the same day | `visit_id`, `waited_minutes?`, `followup_task_id` |
+| `opd.visit.left_unseen` | The patient gave up waiting and went home. A return visit is opened and the call centre calls the same day | `visit_id`, `waited_minutes?`, `followup_task_id`, `video?` (the doctor was not in the call) |
 | `opd.visit.consult_ended` | Consult ends | `visit_id` |
 | `opd.visit.outcome.recorded` | The outcome is picked | `visit_id`, `outcome_code`, `followup_on?` |
 | `opd.visit.completed` | The visit closes | `visit_id`, `outcome_code`, `waited_seconds` |
@@ -268,7 +268,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `document.link.revoked` | Staff stop the patient's documents link | (none) |
 | `corporate.contract.ending` | A corporate contract ends within 60 days and a renewal task is made (nightly) | `corporate_account_id`, `contract_id`, `ends_on`, `task_id` |
 | `outcome.link.issued` | The follow-up desk makes a patient's link for outcome questions | `outcome_link_id`, `followup_task_id` |
-| `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
+| `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join (again after the doctor had found nobody there) | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
 | `health_check.booked`, `health_check.confirmed`, `health_check.arrived`, `health_check.tests_done`, `health_check.reviewed`, `health_check.done`, `health_check.no_show`, `health_check.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
 | `health_check.moved` | A health check gets another day or time | `health_check_id`, `from`, `to` |

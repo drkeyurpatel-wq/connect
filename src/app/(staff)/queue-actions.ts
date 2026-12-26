@@ -86,6 +86,8 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   basics: { rpc: 'person_basics', check: (f) => (f.get('age') || f.get('gender') ? null : 'Fill in the age, or man or woman.'), args: (f) => ({ p_person: f.id, p_age: f.get('age') ? Number(f.get('age')) : null, p_gender: f.get('gender') ?? null }) },
   visit_done: { rpc: 'opd_finish', args: (f) => ({ p_visit: f.id }) },
   check_in: { rpc: 'opd_check_in', args: (f) => ({ p_appointment: f.id }) },
+  /** The desk says so for a doctor who does not use the app. */
+  video: { rpc: 'video_start', args: (f) => ({ p_appointment: f.id }) },
   session: { rpc: 'daycare_step', check: (f) => (f.get('step')?.startsWith('cancel') && !f.get('note') ? 'Write why the session is cancelled.' : null), args: (f) => ({ p_session: f.id, p_step: f.get('step'), p_note: f.get('note') }) },
   seat: { rpc: 'daycare_seat', check: (f) => (f.get('chair') ? null : 'Pick the chair.'), args: (f) => ({ p_session: f.id, p_chair: f.get('chair') }) },
   check: { rpc: 'health_check_step', check: (f) => (f.get('step') === 'cancel' && !f.get('note') ? 'Write why the health check is cancelled.' : null), args: (f) => ({ p_check: f.id, p_step: f.get('step'), p_note: f.get('note') }) },

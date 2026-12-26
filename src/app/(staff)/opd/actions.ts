@@ -32,6 +32,17 @@ export async function checkIn(_prev: OpdState, formData: FormData): Promise<OpdS
   return {};
 }
 
+/** The doctor comes into the video call: the visit begins, and the advice can be written. Again for a doctor who comes back into it. */
+export async function startVideo(appointment: string): Promise<{ visit?: string; error?: string }> {
+  const id = uuid.safeParse(appointment);
+  if (!id.success) return { error: 'Appointment not found.' };
+  const { data, error } = await createClient().schema('crm').rpc('video_start', { p_appointment: id.data });
+  if (error || !data) return { error: error ? plain(error.code, error.message) : 'The visit could not be started.' };
+  const { visit } = data as { visit: string };
+  refresh(visit);
+  return { visit };
+}
+
 const STEPS = ['vitals_done', 'called_in', 'called_again', 'not_here', 'here_again', 'left_unseen', 'undo', 'wrong'] as const; export type VisitStepName = (typeof STEPS)[number];
 /** One tap for the next step of a visit, to take the last step back, or (`wrong`) to take back a check-in that was a mistake. */
 export async function visitStep(_prev: OpdState, formData: FormData): Promise<OpdState> {

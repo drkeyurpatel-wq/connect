@@ -36,5 +36,5 @@ export function FinishButton({ visit, wide }: { visit: string; wide?: boolean })
   );
 }
 
-/** The patient gave up waiting and has gone. The call centre calls with a new time. */
-export const LeftUnseen = ({ visit }: { visit: string }) => <Sure action={visitStep} fields={{ visit_id: visit, step: 'left_unseen' }} ask="The visit is closed, and the call centre calls the patient today with a new time." yes="Yes, the patient has left" className={buttonClass('plain')}>Left without seeing the doctor</Sure>;
+/** The patient gave up waiting and has gone, or waited in the video call for nothing. The call centre calls with a new time. */
+export const LeftUnseen = ({ visit, video }: { visit: string; video?: boolean }) => <Sure action={visitStep} fields={{ visit_id: visit, step: 'left_unseen' }} ask="The visit is closed, and the call centre calls the patient today with a new time." yes={video ? 'Yes, they did not speak' : 'Yes, the patient has left'} className={buttonClass('plain')}>{video ? 'The doctor was not in the call' : 'Left without seeing the doctor'}</Sure>;

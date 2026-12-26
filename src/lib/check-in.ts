@@ -10,7 +10,7 @@ export type Found = { person_id: string; name: string; h1: string; age: number |
 export type Calls = { desk: string; staff: string | null }[];
 export type AtDesk = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; city: string | null; tier?: string | null; mobile: string | null };
-  here: { visit: string; token: number; doctor_id: string; doctor: string | null; status: string }[]; booked: { id: string; at: string; doctor_id: string | null; doctor: string | null }[];
+  here: { visit: string; token: number; doctor_id: string; doctor: string | null; status: string }[]; booked: { id: string; at: string; doctor_id: string | null; doctor: string | null; /** Booked as a video visit; whoever stands at the desk has come all the same. */ video?: boolean }[];
   last_doctor: string | null; brief: Brief; calls: Calls;
 };
 export type TokenCard = { visit: string; token: number; at: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; doctor: string; area: string | null; room?: string | null; centre: string; before: number; inside: boolean; each: number | null; calls: Calls };

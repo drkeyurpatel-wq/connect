@@ -3,11 +3,12 @@ import type { Advice } from '@/app/(staff)/opd/[id]/AdviceForm';
 import type { Doctor } from './answers';
 import { plain, type QueueRow } from './line';
 import type { OpdTest, OpdVisitDue } from './opd';
+import type { VideoCall } from './video';
 
 type Who = { person_id: string; name: string; h1?: string; age?: number | null; sex?: string | null; tier?: string | null };
-export type InOpd = Who & { id: string; token: number; status: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; since: string; advised: boolean; outcome: string | null; why: string | null; last_on: string | null; ready: number; pr: number; /** Called and not there, since when. */ away?: string | null; type: string | null };
-export type Coming = Who & { id: string; at: string; type: string | null; type_code: string | null; confirmed: boolean; why: string | null; last_on: string | null };
-export type Gone = Who & { id: string; token: number; outcome: string | null; left_at: string | null };
+export type InOpd = Who & { id: string; token: number; /** By video: no token, and not in the waiting room. */ video?: boolean; status: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; since: string; advised: boolean; outcome: string | null; why: string | null; last_on: string | null; ready: number; pr: number; /** Called and not there, since when. */ away?: string | null; type: string | null };
+export type Coming = Who & { id: string; at: string; type: string | null; type_code: string | null; video?: boolean; /** The call of a video visit; null without a link. */ call?: VideoCall | null; confirmed: boolean; why: string | null; last_on: string | null };
+export type Gone = Who & { id: string; token: number; video?: boolean; outcome: string | null; left_at: string | null };
 export type InBed = Who & { id: string; ticket: string | null; ward: string | null; what: string | null; day: number; home_on: string | null; no_plan: boolean };
 export type InTheatre = Who & { id: string; ticket: string | null; what: string | null; at: string; to: string; status: string; theatre: string | null; implant: boolean | null };
 export type Day = {
@@ -24,12 +25,15 @@ export type Brief = {
 };
 export type Person = { id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; tier: string | null; city?: string | null };
 export type VisitPage = {
-  visit: { id: string; centre_id: string; token: number; status: string; day: string; today: boolean; walk_in: boolean; practice: boolean; consultant_id: string; doctor: string; speciality: string | null; arrived_at: string; vitals_at: string | null; called_at: string | null; consult_ended_at: string | null; left_at: string | null; /** Left without having seen the doctor. */ unseen_at?: string | null; missed_call_at?: string | null; recalled_at?: string | null; advised: boolean; outcome: string | null; advice: Partial<Advice> | null; note: string | null; review_on: string | null; advised_by: string | null; advised_at: string | null };
+  visit: { id: string; centre_id: string; token: number; /** By video: the booking behind it, and the link of the call for its own doctor. */ video?: boolean; appointment_id?: string | null; call_url?: string | null; status: string; day: string; today: boolean; walk_in: boolean; practice: boolean; consultant_id: string; doctor: string; speciality: string | null; arrived_at: string; vitals_at: string | null; called_at: string | null; consult_ended_at: string | null; left_at: string | null; /** Left without having seen the doctor. */ unseen_at?: string | null; missed_call_at?: string | null; recalled_at?: string | null; advised: boolean; outcome: string | null; advice: Partial<Advice> | null; note: string | null; review_on: string | null; advised_by: string | null; advised_at: string | null };
   person: Person; tests: OpdTest[]; visits: OpdVisitDue[]; case: { id: string; what: string | null; urgency: string; counsellor: string | null; open: boolean } | null;
   common_tests: { id: string; name: string; kind: string; fasting: boolean; own: boolean; /** How often this doctor asked for it in the last months. */ often?: number }[]; kinds: { code: string; name: string }[]; reasons: { code: string; name: string; tests: boolean; visits: boolean }[]; doctors: Doctor[];
   before: { kind: string; what: string | null; doctor: string | null; state: string; state_on: string | null }[]; brief?: Brief; /** Desks that want to speak to the patient before the patient leaves. */ calls?: { desk: string; staff: string | null }[] | null; next?: { id: string; token: number } | null; can_advise: boolean; can_manage: boolean; can_plan: boolean;
 };
-export type ComingPage = { appointment: { id: string; at: string; status: string; confirmed: boolean; doctor: string | null; video: boolean | null }; person: Person; brief: Brief };
+export type ComingPage = {
+  appointment: { id: string; at: string; status: string; confirmed: boolean; doctor: string | null; video: boolean | null }; person: Person; brief: Brief;
+  /** Only for a video visit. `open`: from 15 minutes before the time. `phone`: when there is no link. */ call?: (VideoCall & { opens_at: string; open: boolean; url: string | null; phone: string | null; may: boolean }) | null;
+};
 
 /** The saved advice, to correct it. Tests are read from what is on record, so a cancelled one does not come back. */
 export function startFrom(d: VisitPage): Advice {
@@ -43,7 +47,8 @@ export function startFrom(d: VisitPage): Advice {
 /** Whom the doctor has open first: the patient in the room, else the next one waiting, else what is for the doctor to do. */
 export function firstOpen(d: Day): string | null {
   const room = d.opd.find((v) => v.status === 'in_consult' || (v.status === 'consult_done' && !v.advised)) ?? d.opd.find((v) => v.status === 'waiting' || v.status === 'vitals_done');
-  return room ? `opd:${room.id}` : d.expected[0] ? `appointment:${d.expected[0].id}` : d.you.rows[0]?.id ?? null;
+  const coming = d.expected.find((a) => a.call?.joined_at) ?? d.expected[0]; // Who waits in the video call comes before who is not here yet.
+  return room ? `opd:${room.id}` : coming ? `appointment:${coming.id}` : d.you.rows[0]?.id ?? null;
 }
 
 /** A visit or an appointment, and not a report, a paper or a question. */
