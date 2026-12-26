@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { sendQueuedRound } from '@/app/inpatients/actions';
+import { sendQueuedRound } from '@/app/(staff)/inpatients/actions';
 import { readQueue, sendQueue } from '@/lib/round-queue';
-import { sendQueuedTick } from '@/app/cases/actions';
+import { sendQueuedTick } from '@/app/(staff)/cases/actions';
 import { readTicks, sendTicks } from '@/lib/checklist-queue';
 
 /**

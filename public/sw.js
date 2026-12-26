@@ -1,5 +1,5 @@
 // Health1 Connect service worker. It makes the app installable and lets the Rounds screen and pre-admission checklists open with no network.
-// Only these are kept on the phone: the app's own code files, the last copy of the Rounds screen, and the last copy of each checklist opened.
+// Only these are kept on the phone: the app's own code files, the last copy of the Rounds screen, the last copy of each checklist opened, and the empty page of a TV (/w), so that a TV starts again after a power cut before the network is back.
 // No other screen is kept, so patient data from the rest of the app never sits in this cache. All of it is thrown away at sign-in.
 const STATIC = 'h1-static-v1';
 const PAGES = 'h1-pages-v1';
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode !== 'navigate') return;
-  if (url.pathname === '/rounds' || /^\/cases\/[0-9a-f-]{36}\/checklist$/.test(url.pathname)) {
+  if (url.pathname === '/rounds' || url.pathname === '/w' || /^\/cases\/[0-9a-f-]{36}\/checklist$/.test(url.pathname)) {
     const key = url.pathname;
     event.respondWith(fetch(request).then((r) => {
       if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(PAGES).then((c) => c.put(key, copy)); }

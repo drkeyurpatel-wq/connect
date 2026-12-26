@@ -1,20 +1,25 @@
-/** Scoreboard columns in the order shown, with plain labels. */
-export const SCORE_COLS = [
-  ['calls', 'calls made'], ['booked', 'appointments booked'], ['confirm_calls', 'confirm calls'], ['checkins', 'OPD check-ins'], ['outcomes', 'OPD outcomes'],
-  ['estimates', 'estimates shared'], ['insurance', 'insurance requests sent'], ['rounds', 'bedside rounds'], ['family_updates', 'family updates'], ['leaflets', 'leaflet links sent'],
-] as const;
-export type ScoreRow = { staff_id: string; full_name: string; roles: string | null; tasks_done: number; done_in_time: number; late_now: number } & Record<(typeof SCORE_COLS)[number][0], number>;
+import { STOPS } from './line';
+import { partOf } from './num-table';
 
-/** Share of work done in time, as a whole percent; null when nothing was done. */
-export function inTimePct(done: number, inTime: number): number | null {
-  return done > 0 ? Math.round((inTime / done) * 100) : null;
+/** What one person finished in the days chosen, as crm.scoreboard gives it. */
+export type Score = { id: string; name: string; desk: string | null; place: string | null; n: number; timed: number; in_time: number; before: number; open: number; late: number; stops: Record<string, number> };
+export type ScoreKind = { name: string; code: string; n: number; timed: number; in_time: number };
+export type ScoreData = { lead: boolean; me: string; people: Score[]; days?: [string, number][]; kinds?: ScoreKind[]; did?: { name: string; n: number }[] };
+
+/** Share of the work that was finished before its target time. Nothing when no work had one. */
+export const inTime = (r: { timed: number; in_time: number }): number | null => partOf(Number(r.in_time), Number(r.timed));
+
+/** The places on the patient line somebody worked at, in the order of the line. What belongs to no place comes last. */
+export function stopsOf(rows: Score[]): { key: string; label: string }[] {
+  const has = (k: string) => rows.some((r) => Number(r.stops[k] ?? 0) > 0);
+  return [...STOPS.map((s) => ({ key: s.key as string, label: s.label })), { key: 'other', label: 'Other' }].filter((s) => has(s.key));
 }
 
-/** The period for a choice: last 7 days, last 30 days, or this month so far (India dates, YYYY-MM-DD). */
-export function periodFor(choice: string, today: string): { from: string; to: string; label: string } {
-  const d = new Date(`${today}T12:00:00Z`);
-  const minus = (n: number) => new Date(d.getTime() - n * 86400_000).toISOString().slice(0, 10);
-  if (choice === '30') return { from: minus(29), to: today, label: 'Last 30 days' };
-  if (choice === 'month') return { from: `${today.slice(0, 8)}01`, to: today, label: 'This month' };
-  return { from: minus(6), to: today, label: 'Last 7 days' };
+/** The desks of the people shown, the largest first. Somebody with several desks counts for each of them. */
+export function desksOf(rows: Score[]): { value: string; label: string; n: number }[] {
+  const m = new Map<string, number>(); for (const r of rows) for (const d of (r.desk ?? '').split(', ').filter(Boolean)) m.set(d, (m.get(d) ?? 0) + 1);
+  return Array.from(m, ([label, n]) => ({ value: label, label, n })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
 }
+export const atDesk = (rows: Score[], desk: string): Score[] => (desk ? rows.filter((r) => (r.desk ?? '').split(', ').includes(desk)) : rows);
+/** All desks of a person, or how many when there are too many to read. */
+export const deskText = (r: Score): string => { const d = (r.desk ?? '').split(', ').filter(Boolean); return d.length > 3 ? `${d.length} desks` : d.join(', '); };

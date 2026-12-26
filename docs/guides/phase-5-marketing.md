@@ -1,5 +1,7 @@
 # Marketing: campaigns, QR codes and what they bring in
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For the marketing head, unit heads and team leads. This is the first part of Phase 5.
 
 ## 1. Add a campaign

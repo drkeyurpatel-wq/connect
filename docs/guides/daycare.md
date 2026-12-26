@@ -1,6 +1,6 @@
 # Day-care: staff guide
 
-For the front desk, nursing in-charge and patient coordinators. Menu: In hospital → Day-care.
+For the front desk, nursing in-charge and patient coordinators. Menu: **Day-care**.
 
 **Chairs.** An admin adds the day-care chairs and couches once, in Settings → Day-care chairs (chemotherapy, infusion, transfusion, dialysis or short procedure).
 
@@ -15,6 +15,10 @@ For the front desk, nursing in-charge and patient coordinators. Menu: In hospita
 
 **The day before.** Every morning the desk gets "Call to confirm tomorrow's day-care" in My work for each session tomorrow. It closes by itself when the patient arrives.
 
-**Cancelling.** Open the session, write why, and cancel this session or this one and the rest of the course.
+**Moving.** Tap the session, then another day. You can move it alone or with the rest of the course.
+
+**Cancelling.** Open the session, write why, and cancel this session or this one and the rest of the course. The call centre or the front desk then gets the task to fix another day.
+
+**A missed session** is called within four hours.
 
 Sessions left as "booked" after their day are marked **Did not come** the next morning. Doctors see their own patients' sessions but cannot change them.

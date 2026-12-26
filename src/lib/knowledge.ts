@@ -1,5 +1,6 @@
 /** Knowledge-base words and body layout. */
 export const KB_KIND: Record<string, string> = { script: 'Call script', answer: 'Answer for patients', rule: 'Hospital rule', howto: 'How to, in the app' };
+export const KB_KINDS = Object.entries(KB_KIND);
 export const KB_DESK: Record<string, string> = { any: 'Everyone', call_centre: 'Call centre', front_desk: 'Front desk', ward: 'Ward', insurance: 'Insurance desk', followup: 'Follow-up desk' };
 
 export type KbBlock = { type: 'p'; text: string } | { type: 'list'; items: string[] } | { type: 'say'; text: string };

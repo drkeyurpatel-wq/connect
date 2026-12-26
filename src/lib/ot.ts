@@ -13,3 +13,12 @@ export function otNextSteps(status: string): { step: string; label: string; tone
   if (status === 'started') return [{ step: 'ended', label: 'Procedure over', tone: 'main' }];
   return [];
 }
+
+/**
+ * The times an operation can start at. A planned one starts while the theatre is open, an emergency at any hour. On the day itself nothing starts in the past.
+ * The time that is chosen already always stays in the list.
+ */
+export function startTimes({ opens, closes, at, soon, anyHour }: { opens: number; closes: number; at: number | null; soon: number | null; anyHour: boolean }): number[] {
+  const from = Math.min(anyHour ? 0 : opens, at ?? 24);
+  return Array.from({ length: Math.round((24 - from) * 4) }, (_, i) => from + i / 4).filter((h) => h === at || ((anyHour || h < closes) && (soon === null || h >= soon)));
+}

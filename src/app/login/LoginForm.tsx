@@ -17,7 +17,7 @@ export function LoginForm({ next }: { next?: string }) {
   const [state, action] = useFormState<SignInState, FormData>(signIn, {});
   return (
     <form action={action} className="space-y-4">
-      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {next ? <input type="hidden" hidden name="next" value={next} /> : null}
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Mobile number</span>
         <input name="mobile" type="tel" inputMode="numeric" autoComplete="tel" required autoFocus

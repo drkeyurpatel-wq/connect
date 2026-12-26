@@ -21,3 +21,11 @@ export async function saveFilters(formData: FormData): Promise<void> {
   cookies().set(FILTER_COOKIE, JSON.stringify(next), { httpOnly: true, sameSite: 'lax', secure: true, path: '/', maxAge: 60 * 60 * 24 * 30 });
   revalidatePath(String(formData.get('_path') ?? '/'));
 }
+
+/** The centre picked in the top bar, for people who look after more than one. Empty means all of them. */
+export async function pickCentre(centre: string): Promise<void> {
+  const next: Filters = { ...getFilters() };
+  if (uuid.test(centre)) next.centre = centre; else delete next.centre;
+  cookies().set(FILTER_COOKIE, JSON.stringify(next), { httpOnly: true, sameSite: 'lax', secure: true, path: '/', maxAge: 60 * 60 * 24 * 30 });
+  revalidatePath('/', 'layout');
+}

@@ -37,3 +37,10 @@ export const PATIENT_WORDS: Record<PatientLang, Record<string, string>> = {
 export function patientWords(lang: unknown): Record<string, string> {
   return PATIENT_WORDS[(lang === 'gu' || lang === 'hi' ? lang : 'en') as PatientLang];
 }
+
+const LOCALE: Record<string, string> = { gu: 'gu-IN', hi: 'hi-IN' };
+const intl = (lang: unknown, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(LOCALE[String(lang)] ?? 'en-IN', { timeZone: 'Asia/Kolkata', ...o });
+/** A day as a patient reads it: "26 December 2026", "26 ડિસેમ્બર, 2026". A date without a time is taken as that day in India. */
+export const dayIn = (lang: unknown, at: string, year = true): string => intl(lang, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) }).format(new Date(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00+05:30` : at));
+/** A day and time: "26 December, 8:12 am". */
+export const whenIn = (lang: unknown, at: string): string => { const d = new Date(at); return `${intl(lang, { day: 'numeric', month: 'long' }).format(d)}, ${intl(lang, { hour: 'numeric', minute: '2-digit' }).format(d)}`; };

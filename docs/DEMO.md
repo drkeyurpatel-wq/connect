@@ -1,45 +1,48 @@
 # Health1 Connect: demo guide
 
-Demo data lives in **Health1 Shilaj**. It was made on 22 Dec 2026 through the app's own steps, so histories, tasks, clocks and
-dashboards are real. Every demo row was created by the staff record "Health1 Demo Data", and doctors' names end in "(demo)".
-Patients are made-up names with mobiles 90000 00201 to 90000 00230.
+The demo data stands in **Health1 Shilaj**: made-up patients, wards, theatres and doctors, whose names end in "(demo)". Everything went through the app's own
+steps, so histories, limits and numbers are real. The other five hospitals are empty until they are set up.
 
-## Before the demo
+For one patient from the advertisement to the follow-up call, use [`DEMO-JOURNEY.md`](DEMO-JOURNEY.md). This page is the tour of the screens.
 
-1. In Vercel, the Preview environment needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, then a redeploy. Without them the preview shows nothing.
-2. Open the preview website on a phone and on a laptop.
-3. The data is dated the day it was made. A day or two later, waiting times and late tasks grow; ask for a fresh set the day before the demo.
-
-## Demo logins (PIN given separately, never written in the repository)
+## Demo logins (the PIN is given separately and never written here)
 
 | Mobile | Who | What to show |
 | --- | --- | --- |
-| 90000 00091 | Demo Front Desk | OPD queue with loyalty priority badges, bed board, issuing a loyalty card, recording a grievance |
-| 90000 00092 | Dr Arjun Mehta (demo) | "My day" on a phone: his OPD, in-patients, today's knee replacement; he sees only his own patients |
-| 90000 00093 | Demo Unit Head | Today's numbers, cockpit, daily huddle, grievance register, insurance desk |
-| 90000 00094 | Demo CMD | The same at group level, reports with Excel download, package prices |
+| 90000 00094 | Demo CMD | Command centre, Where we lose patients, Cockpit, Reports, a patient's record |
+| 90000 00093 | Demo Unit Head | Command centre, Daily huddle, Grievance register, Settings → Is the hospital ready? |
+| 90000 00095 | Demo Call Centre | My work, an enquiry with its script, booking, A patient is calling |
+| 90000 00091 | Demo Front Desk | Check in, the OPD queue, planning tests and visits before the patient leaves |
+| 90000 00092 | Dr Arjun Mehta (demo) | My day on a phone: only the doctor's own patients |
+| 90000 00096 | Demo Admission Desk | Coming in, beds, the call of the day before |
+| 90000 00090 | Demo All Desks | Every other desk: the round button top right → **Working as** |
 
-## A 25-minute walk
+## A tour in 15 minutes
 
-1. **Unit head, home screen (2 min):** today along the journey: 30 enquiries, 20 seen in OPD, 7 in beds, 2 being discharged. Tap any number to see the patients behind it.
-2. **Enquiry to appointment (3 min):** Leads → Daxa Makwana (Meta form, knee pain): score, first call done, book with Dr Mehta.
-3. **OPD (3 min):** OPD → Rekha Soni is first in the queue with a Care Plus priority badge although others arrived earlier. Call her in, record the outcome.
-4. **Admission decision (3 min):** Admissions → Pravin Barot (bilateral knees, ₹5.2 L estimate shared, family deciding). The pre-admission checklist works offline.
-5. **In hospital (4 min):** Beds → 7 occupied. Ramesh Trivedi (PR-01): knee replacement in Theatre 1 today, X-ray ordered, pre-authorisation with Medi Assist waiting to be sent. Vijay Rathod's low food score at the bedside round opened a complaint and a grievance by itself.
-6. **Going home (3 min):** Discharge → Hansa Patel and Geeta Chauhan with step clocks. Kokila, Dinesh and Jyoti went home: their follow-up calls are already planned.
-7. **Doctor's phone (2 min):** sign in as Dr Mehta on a phone: "My day".
-8. **Quality and loyalty (3 min):** Grievance register (4 open, one major acknowledged, monthly numbers, Excel download). Loyalty cards: three families, one on each tier.
-9. **Video consult and second opinion (3 min):** Appointments → Paresh's teleconsult today: paste a Meet link and show the patient's page. Second opinions: one is with Dr Mehta, one is ready to tell the patient.
-10. **Day-care (2 min):** Day-care → chair 1 has a chemotherapy course (session 1 of 6) in the chair now; tap Arrived for the iron infusion; tomorrow's transfusion has a confirm call in the front desk's My work.
-11. **Health camp (2 min):** Health camps → Bopal society health camp (demo): screen a person on a phone; a high reading becomes an enquiry for the call centre.
-12. **Patient's side (2 min):** from a loyalty card, "Make the patient's card link" and open it on a phone: the family's card with QR, benefits and points.
+1. **Command centre, as the unit head (3 min).** The line shows how many patients stand at each stop, how many are late, and between which stops patients are
+   lost. Tap any number: it opens the patients behind it. **Work by desk** shows which desk is behind. **AI watch** says what needs somebody now.
+2. **Not followed up (2 min).** Everybody whose next step is late or who has no person. This is the list that must be empty in the evening.
+3. **Where we lose patients (2 min).** From enquiry to recovery: how many went on, how many are open, how many were lost, and why. Tap a number for the names.
+4. **AI desk (2 min).** Steps the app has prepared, for example a message to somebody who did not come. A person reads and sends each one. Today this works by
+   fixed rules on our own data; free questions and wording need the key of the language model.
+5. **A desk, as the call centre (3 min).** One list, most urgent first. **Start with the first**, and after each save the next patient opens by itself.
+6. **A patient's record (2 min).** Meena Desai or Hansa Patel: the journey as one line, what is open, tests, papers, family.
+7. **The doctor's phone (1 min).** My day as Dr Mehta.
+
+Good to know: the demo data was made on 22 Dec 2026. Nobody works on it, so more and more of it is late. That shows how the app points at late work, but the
+numbers are not those of a hospital at work.
+
+## Practice data at the size of the network
+
+`supabase/seed/demo/05_*.sql` to `10_*.sql` hold about 8,000 made-up patients, 280 beds, 57 doctors and 130 colleagues without a sign-in for all six hospitals,
+with a day that plays by the clock. It is made for test copies (`docs/LOCAL_TEST_COPY.md`) and is loaded into the live database only when the owner says so.
 
 ## Removing the demo data
 
-Run `supabase/seed/demo/99_remove.sql`. It soft-deletes every row the demo record created, frees its beds and switches off the
-demo logins. Nothing else is touched, and nothing is physically removed.
+Run `supabase/seed/demo/99_remove.sql`. It soft-deletes every row the demo record created, frees its beds and switches off the demo logins. Nothing else is
+touched, and nothing is physically removed.
 
 ## Making it again
 
-`supabase/seed/demo/01_people_and_places.sql` (once) and `02_journeys.sql` (patients). Part 2 needs the helper
-`crm_private.demo_patient`, defined at the top of the same file; only the database owner can run it.
+`01_people_and_places.sql` (once), `02_journeys.sql` (patients), `03_story.sql` (Meena, Kiran, the campaign and its page) and `04_history.sql` (90 days). Part 2
+needs the helper `crm_private.demo_patient`, defined at the top of the same file; only the database owner can run it.

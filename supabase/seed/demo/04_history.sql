@@ -178,3 +178,11 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Every patient who leaves gets a going-home record (crm.discharge_case); the reports count from it. The same for the made-up stays above.
+insert into crm.discharge_case (centre_id, admission_id, person_id, discharge_type, payer_group, status, planned_on, fit_at, left_at, target_minutes, created_at, created_by)
+select a.centre_id, a.id, a.person_id, 'routine', case when a.payer_type = 'cash' then 'cash' else 'cashless' end, 'left', (a.discharged_at at time zone 'Asia/Kolkata')::date,
+  greatest(a.admitted_at, a.discharged_at - make_interval(mins => (case when a.payer_type = 'cash' then 70 else 130 end) + abs(hashtext(a.id::text)) % 140)), a.discharged_at, case when a.payer_type = 'cash' then 120 else 240 end,
+  greatest(a.admitted_at, a.discharged_at - interval '20 hours'), a.created_by
+from crm.admission a join crm.staff s on s.id = a.created_by and s.mobile = '+919000000090'
+where a.discharged_at is not null and a.status = 'discharged' and a.deleted_at is null and not exists (select 1 from crm.discharge_case x where x.admission_id = a.id);

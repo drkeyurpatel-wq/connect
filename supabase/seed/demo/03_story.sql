@@ -10,7 +10,7 @@
 -- Removed with the rest of the demo data by 99_remove.sql.
 create or replace function pg_temp.ts(d date, t text) returns timestamptz language sql immutable as $f$ select (d + t::time) at time zone 'Asia/Kolkata' $f$;
 do $$
-declare v_uid uuid; v_demo uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea'; v_mehta uuid := '3393cd65-24e6-4dac-844e-378ab133dc60';
+declare v_uid uuid; v_demo uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea'; v_mehta uuid := (select id from crm.consultant where full_name = 'Dr Arjun Mehta (demo)' and deleted_at is null);
   v_camp uuid; v_page uuid; j jsonb; v_lead uuid; v_p uuid; v_a1 uuid; v_a2 uuid; v_v1 uuid; v_v2 uuid; v_case uuid; v_ins uuid; v_adm uuid; v_ot uuid; v_dc uuid;
   v_slot timestamptz; r record; n int := 0; v_step text; d0 date := (now() at time zone 'Asia/Kolkata')::date;
 begin
@@ -18,11 +18,15 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
 
   -- The Instagram campaign and its landing page.
-  insert into crm.campaign (centre_id, source_id, code, name, kind, short_code, active, starts_on, budget_paise, note, created_by)
+  insert into crm.campaign (centre_id, source_id, code, name, kind, short_code, active, starts_on, budget_paise, note, speciality_id, created_by)
   values (v_shilaj, (select id from crm.source where code = 'SOCIAL'), 'IG-KNEE-DEC26', 'Instagram: knee pain? walk again (demo)', 'online', 'kneeig', true, d0 - 35, 5000000,
-    'Instagram reel and story ads pointing to the knee-care landing page', v_demo) returning id into v_camp;
+    'Instagram reel and story ads pointing to the knee-care landing page', (select speciality_id from crm.consultant where id = v_mehta), v_demo) returning id into v_camp;
   v_page := crm.landing_page_create(jsonb_build_object('centre_id', v_shilaj, 'title', 'Knee pain? Walk again with Health1 (demo)', 'slug', 'knee-care-demo', 'template', 'specialty', 'language', 'en'));
-  update crm.landing_page set campaign_id = v_camp where id = v_page;
+  update crm.landing_page set campaign_id = v_camp, blocks = $j$[
+    {"type":"hero","heading":"Knee pain? Walk again.","subheading":"See an orthopaedic doctor at Health1 Shilaj."},
+    {"type":"text","heading":"How the visit goes","body":"The doctor asks about your pain and examines the knee.\nIf a test is needed, it is done in the same hospital.\nYou go home with a clear plan: exercises, medicines, or the talk about an operation."},
+    {"type":"faq","heading":"Common questions","items":["Does every knee pain need an operation? | No. The doctor examines you first and explains the choices.","What should I bring? | Old reports, X-rays and the list of your medicines.","Can my family come with me? | Yes, please bring somebody who helps you at home.","Do you take insurance? | Yes. Bring your card, the insurance desk checks it with you."]},
+    {"type":"form","heading":"Book a visit"}]$j$::jsonb where id = v_page;
   begin perform crm.landing_page_set_status(v_page, 'published'); exception when others then null; end;
 
   -- 1. Enquiry from the landing page, tied to the campaign.
@@ -129,7 +133,7 @@ do $$ declare v_uid uuid; v_shilaj uuid := 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea
   select auth_user_id into v_uid from crm.staff where mobile = '+919000000090';
   perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
   j := crm.lead_add(jsonb_build_object('full_name', 'Kiran Shah', 'mobile', '9000000302', 'centre_id', v_shilaj, 'source_code', 'LANDING_PAGE',
-    'speciality_id', (select speciality_id from crm.consultant where id = '3393cd65-24e6-4dac-844e-378ab133dc60'), 'concern', 'Left knee pain and swelling after a fall',
+    'speciality_id', (select speciality_id from crm.consultant where full_name = 'Dr Arjun Mehta (demo)' and deleted_at is null), 'concern', 'Left knee pain and swelling after a fall',
     'concern_type', 'surgical', 'payer_type', 'insurance', 'language', 'en', 'city', 'Ahmedabad', 'kind', 'form', 'entry_point', 'public:landing:knee-care-demo'));
   update crm.lead set campaign_id = (select id from crm.campaign where code = 'IG-KNEE-DEC26' and deleted_at is null) where id = (j ->> 'lead_id')::uuid;
 end $$;

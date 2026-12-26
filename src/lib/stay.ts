@@ -27,3 +27,9 @@ export function ageFrom(dateOfBirth: string | null): string | null {
   if (now.getUTCMonth() < born.getUTCMonth() || (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate())) years -= 1;
   return years >= 0 && years < 130 ? `${years} y` : null;
 }
+
+/** The age in whole years, for the patient's name line. */
+export function yearsOf(dateOfBirth: string | null | undefined): number | null {
+  const a = ageFrom(dateOfBirth ?? null);
+  return a ? Number(a.split(' ')[0]) : null;
+}

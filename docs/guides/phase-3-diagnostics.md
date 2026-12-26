@@ -1,5 +1,7 @@
 # Lab and radiology
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For the diagnostics desk, nurses, patient coordinators and consultants. Part of Phase 3.
 
 ## 1. Order a test

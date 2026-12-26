@@ -2,6 +2,7 @@ import { createAnonClient } from '@/lib/supabase/anon';
 import { formatTimeIST } from '@/lib/format';
 import { patientWords } from '@/lib/patient-words';
 import { BedsideForm } from './BedsideForm';
+import { PublicFrame } from '@/components/public/PublicFrame';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -15,8 +16,7 @@ export default async function BedsidePage({ params }: { params: { token: string 
   const b = data as Bedside | null;
   const w = patientWords(b?.language);
   return (
-    <main lang={b?.language ?? 'en'} className="mx-auto min-h-screen max-w-md px-4 py-6">
-      <p className="text-2xl font-semibold text-brand">Health1 Hospitals</p>
+    <PublicFrame lang={b?.language ?? 'en'} centre={b?.centre}>
       {!b ? <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-lg text-amber-900">{w.gone}</p>
         : b.ended ? <p className="mt-6 card p-4 text-lg">{w.ended}</p> : (
           <>
@@ -30,6 +30,6 @@ export default async function BedsidePage({ params }: { params: { token: string 
             <p className="mt-6 text-base font-medium text-red-800">{w.urgent}</p>
           </>
         )}
-    </main>
+    </PublicFrame>
   );
 }

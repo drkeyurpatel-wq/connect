@@ -1,23 +1,22 @@
 'use server';
 
-import { createAnonClient } from '@/lib/supabase/anon';
 import { normaliseMobile } from '@/lib/format';
+import { PUBLIC_WORDS, type Lang } from '@/lib/pages';
+import { createAnonClient } from '@/lib/supabase/anon';
 
-export type EnquiryState = { error?: string; done?: boolean; values?: Record<string, string> };
+export type EnquiryState = { error?: string; done?: boolean; asked?: { centre: string; day: string; part: string }; values?: Record<string, string> };
 
-/** A member of the public asks Health1 to call them. No sign-in; the database checks the campaign, the consent tick and the pace of requests. */
+/** What the database found wrong, in the words of the page. */
+const WRONG: Record<string, string> = { name: 'eName', mobile: 'eMobile', consent: 'eConsent', centre: 'eCentre', link: 'eLink', busy: 'eBusy' };
+
+/** A member of the public asks Health1 to call them. No sign-in; the database checks the campaign, the consent, the hospital and the pace of requests. */
 export async function sendEnquiry(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
-  const values = { full_name: String(formData.get('full_name') ?? ''), mobile: String(formData.get('mobile') ?? ''), concern: String(formData.get('concern') ?? '') };
-  if (String(formData.get('website') ?? '') !== '') return { done: true };
-  const code = String(formData.get('code') ?? '');
-  const mobile = normaliseMobile(values.mobile);
-  if (values.full_name.trim().length < 2) return { error: 'Please enter your name.', values };
-  if (!mobile) return { error: 'Please enter your 10-digit mobile number.', values };
-  const { data, error } = await createAnonClient().schema('crm').rpc('api_public_enquiry', {
-    p_code: code, p_name: values.full_name.slice(0, 120), p_mobile: mobile, p_concern: values.concern.slice(0, 500), p_consent: formData.get('consent') === 'on',
-  });
-  if (error) return { error: 'Something went wrong. Please try again, or call Health1.', values };
-  const res = data as { ok: boolean; error?: string } | null;
-  if (!res?.ok) return { error: res?.error ?? 'Something went wrong. Please try again, or call Health1.', values };
-  return { done: true };
+  const get = (k: string) => String(formData.get(k) ?? ''); const values = Object.fromEntries(['full_name', 'mobile', 'concern', 'centre'].map((k) => [k, get(k)])); const asked = { centre: get('centre'), day: get('day'), part: get('day') ? get('part') : '' };
+  if (get('website') !== '') return { done: true };
+  const lang = (get('lang') in PUBLIC_WORDS ? get('lang') : 'en') as Lang; const w = PUBLIC_WORDS[lang]; const mobile = normaliseMobile(values.mobile);
+  if (values.full_name.trim().length < 2) return { error: w.eName, values }; if (!mobile) return { error: w.eMobile, values };
+  const { data, error } = await createAnonClient().schema('crm').rpc('api_enquiry', { p: {
+    code: get('code'), full_name: values.full_name.slice(0, 120), mobile, concern: values.concern.slice(0, 500), consent: get('consent') === 'on', centre: asked.centre || null, day: asked.day || null, part: asked.part || null, page: get('page') || null, language: lang } });
+  const res = data as { ok: boolean; error?: string } | null; if (error || !res?.ok) return { error: w[WRONG[res?.error ?? ''] ?? 'eOther'], values };
+  return { done: true, asked };
 }

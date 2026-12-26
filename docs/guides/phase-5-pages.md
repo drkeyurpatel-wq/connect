@@ -1,5 +1,7 @@
 # Pages: staff guide
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 A page is a simple web page the public can open on a phone: a heading, some text, a price or doctors, and a form. Marketing makes and changes pages without a developer. Every enquiry from a page lands in the lead inbox with the page as its campaign.
 
 Who can use it: Marketing head and App admin make and change pages. Roles that see marketing numbers can look.

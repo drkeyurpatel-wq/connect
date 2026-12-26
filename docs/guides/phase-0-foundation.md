@@ -1,5 +1,7 @@
 # Health1 Connect — staff guide, Phase 0
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 This guide covers what is in the app after Phase 0: signing in, your work list, patients and settings.
 Names starting with "ZZ" in the pictures are made-up practice records.
 

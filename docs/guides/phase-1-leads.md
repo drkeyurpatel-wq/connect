@@ -1,5 +1,7 @@
 # Health1 Connect — staff guide, Phase 1 (leads)
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 This guide is being written as Phase 1 is built. So far it covers the lead inbox. Appointments, WhatsApp and the dialler are added as they are built.
 Names starting with "ZZ" in the pictures are made-up practice records.
 

@@ -34,10 +34,23 @@ export type LoyaltySummary = {
   term_starts_on: string; term_ends_on: string; spend_12m_paise: number; next_tier: string | null; next_tier_spend_paise: number | null; next_tier_gap_paise: number | null;
 };
 
-type TierRow = {
+export type TierRow = {
   opd_discount_pct: number; diagnostics_discount_pct: number; inpatient_discount_pct: number; pharmacy_discount_pct: number;
   free_consults: number; free_health_checks: number; points_per_100_rupees: number; max_members: number; priority_opd: boolean;
 };
+/** What a tier gives, one line for each benefit, so that tiers can be compared side by side. `null`: this tier does not give it. */
+export const TIER_GIVES: [string, (t: TierRow) => string | null][] = [
+  ['Off consults', (t) => (Number(t.opd_discount_pct) > 0 ? `${Number(t.opd_discount_pct)}%` : null)],
+  ['Off tests', (t) => (Number(t.diagnostics_discount_pct) > 0 ? `${Number(t.diagnostics_discount_pct)}%` : null)],
+  ['Off hospital stays', (t) => (Number(t.inpatient_discount_pct) > 0 ? `${Number(t.inpatient_discount_pct)}%` : null)],
+  ['Off medicines', (t) => (Number(t.pharmacy_discount_pct) > 0 ? `${Number(t.pharmacy_discount_pct)}%` : null)],
+  ['Free consults a year', (t) => (t.free_consults > 0 ? String(t.free_consults) : null)],
+  ['Free health checks a year', (t) => (t.free_health_checks > 0 ? String(t.free_health_checks) : null)],
+  ['Points for every ₹100', (t) => (Number(t.points_per_100_rupees) > 0 ? String(Number(t.points_per_100_rupees)) : null)],
+  ['First in the OPD queue', (t) => (t.priority_opd ? 'Yes' : null)],
+  ['People on the card', (t) => String(t.max_members)],
+];
+
 /** One line of what a tier gives, in plain words. */
 export function tierBlurb(t: TierRow): string {
   const parts: string[] = [];

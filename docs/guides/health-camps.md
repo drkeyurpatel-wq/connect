@@ -1,8 +1,8 @@
 # Health camps: staff guide
 
-For the camp team (front desk, patient coordinators, call centre, nursing in-charge, marketing). Menu: Growth → Health camps.
+For the camp team (front desk, patient coordinators, call centre, nursing in-charge, marketing). Menu: **Health camps** (or All screens).
 
-1. The marketing team adds the camp under Marketing → Add campaign, kind **Camp**. It gets its own QR code for posters.
+1. The marketing team adds the camp under Campaigns → New campaign, kind **Camp**, for one hospital. It gets its own QR code for posters. Only staff of that hospital screen people there.
 2. At the camp, open **Health camps**, tap the camp, and use **Screen a person** on your phone.
 3. Write the name and mobile (needed), then whatever you measured: BP, sugar (random or fasting), weight and height (BMI is worked out), oxygen, and the main complaint.
 4. If a doctor should see the person for their complaint, pick the speciality under **Should see a doctor for**.

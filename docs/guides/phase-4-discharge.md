@@ -1,5 +1,7 @@
 # Discharge
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For consultants, nursing in-charges, billing, pharmacy, the cashless desk, the diagnostics desk, patient coordinators and the front desk. This is the first part of Phase 4.
 
 ## 1. Plan the discharge

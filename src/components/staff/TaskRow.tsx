@@ -38,7 +38,7 @@ export function TaskRow({ task, words }: { task: TaskRowData; words: TaskWords }
   return (
     <li className={`rounded-xl border border-l-[6px] border-slate-200 bg-white p-4 ${edge[task.colour]}`}>
       <form action={action} className="flex items-center gap-3">
-        <input type="hidden" name="task_id" value={task.id} />
+        <input type="hidden" hidden name="task_id" value={task.id} />
         <div className="min-w-0 flex-1">
           <div className="break-words text-base font-medium">
             {task.href ? <Link href={task.href} className="underline decoration-slate-300 underline-offset-4">{task.title}</Link> : task.title}
@@ -79,7 +79,7 @@ export function EscalationRow({ item }: { item: EscalationRowData }) {
         {item.personLine ? `${item.personLine} · ` : ''}Sent up (level {item.level}) · {item.since}
       </div>
       <form action={action} className="mt-3 flex flex-wrap items-end gap-2">
-        <input type="hidden" name="escalation_id" value={item.id} />
+        <input type="hidden" hidden name="escalation_id" value={item.id} />
         <label className="min-w-0 flex-1">
           <span className="mb-1 block text-xs font-medium text-slate-600">What was done about it?</span>
           <input name="note" required minLength={3} maxLength={500}

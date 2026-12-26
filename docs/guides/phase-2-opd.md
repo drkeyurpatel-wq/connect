@@ -1,5 +1,7 @@
 # OPD: check-in, queue and visit outcome
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For the front desk, OPD coordinators, patient coordinators and consultants. This is the first part of Phase 2.
 
 ## 1. OPD today

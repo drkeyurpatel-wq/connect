@@ -1,5 +1,7 @@
 # Network: staff guide
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 Network keeps the doctors and clinics who send patients to Health1, and the companies and insurers whose people come here.
 
 **This part of the app records relationships, visits and what happened to each patient. It holds no fee, commission or payout of any kind.**

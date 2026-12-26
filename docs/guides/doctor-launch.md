@@ -1,6 +1,6 @@
 # Doctor launch: staff guide
 
-When a new doctor is about to join, the marketing head opens Menu → Growth → **Doctor launches** → **Start a doctor launch**, picks the doctor and the joining day.
+When a new doctor is about to join, the marketing head opens All screens → **New doctor launches** → **Start a doctor launch**, picks the doctor and the joining day.
 
 The app plans the steps from the joining day and gives each to a role. On its day each step appears in that person's My work. Open it, tap the link to do the work (doctor's details, landing pages, campaign, referring doctors, health camps), then tap **Done** with a short note.
 

@@ -19,7 +19,7 @@ export function SetPinForm({ token }: { token: string }) {
   const [state, action] = useFormState<SetPinState, FormData>(setPin, {});
   return (
     <form action={action} className="space-y-4">
-      <input type="hidden" name="token" value={token} />
+      <input type="hidden" hidden name="token" value={token} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">New PIN</span>
         <input name="pin" type="password" inputMode="numeric" autoComplete="new-password" required autoFocus

@@ -44,3 +44,10 @@ begin
     insert into crm.consultant_centre (centre_id, consultant_id, active, created_by) values (v_shilaj, v_cons, true, v_demo);
   end loop;
 end $$;
+
+-- OPD hours of the demo doctors: every day, 8 am to 9 pm, so that a demo works at any time.
+insert into crm.consultant_session (centre_id, consultant_id, weekday, start_time, end_time, slot_minutes, capacity_per_slot, created_by)
+select k.centre_id, k.id, d.d, time '08:00', time '21:00', 15, 2, k.created_by
+from crm.consultant k cross join generate_series(0, 6) d(d)
+where k.full_name like '%(demo)' and k.deleted_at is null and k.created_by = (select id from crm.staff where mobile = '+919000000090')
+  and not exists (select 1 from crm.consultant_session s where s.consultant_id = k.id and s.deleted_at is null);

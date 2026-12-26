@@ -26,7 +26,7 @@ export function SurveyForm({ token, tags, w }: { token: string; tags: { code: st
   const v = state.values ?? {};
   return (
     <form action={action} className="space-y-5">
-      <input type="hidden" name="token" value={token} />
+      <input type="hidden" hidden name="token" value={token} />
       <fieldset>
         <legend className="text-lg font-medium">{w.surveyAsk}</legend>
         <div className="mt-3 grid grid-cols-6 gap-2">

@@ -1,5 +1,7 @@
 # Theatre and cath lab
 
+> **First version, December 2026.** The screens were rebuilt on 26 December: what each desk taps now is in `desks.md`. The settings and rules described here still hold.
+
 For OT and cath lab coordinators, and for anyone who needs to see the day's list. Part of Phase 3.
 
 ## 1. The board
