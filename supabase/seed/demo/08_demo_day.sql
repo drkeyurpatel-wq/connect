@@ -1,9 +1,10 @@
---- Every row of the plan belongs to one day: yesterday's plan is never played again.
+-- Demo data at network scale, part 8: today. The patients of the day are made in the night and stay hidden until their minute comes;
+-- demo_clock() then moves them along: arrived, vitals, doctor, tests, report, cost told, theatre, going home.
+
+-- Every row of the plan belongs to one day: yesterday's plan is never played again.
 alter table crm_private.demo_plan add column if not exists day date not null default crm_private.today_ist();
 create index if not exists demo_plan_day_idx on crm_private.demo_plan (day);
 
-- Demo data at network scale, part 8: today. The patients of the day are made in the night and stay hidden until their minute comes;
--- demo_clock() then moves them along: arrived, vitals, doctor, tests, report, cost told, theatre, going home.
 create or replace function crm_private.demo_day(p_centre uuid, p_visits int, p_enquiries int) returns jsonb language plpgsql set search_path = '' as $fn$
 declare
   v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); d0 timestamptz := crm_private.today_ist()::timestamp at time zone 'Asia/Kolkata'; v_run int := nextval('crm_private.demo_no')::int;

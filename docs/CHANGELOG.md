@@ -100,6 +100,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 - A patient marked "not here" is here again when the vitals are taken.
 - Practice patients raise no warning on the command centre any more. A warning with a long name that was given to somebody in the huddle says who has it.
 - The pages for a call, a patient, an emergency and a grievance open on iPads and iPhones from before 2023 (Safari older than 16.4) too.
+- A shortage at several hospitals says how many are left at each ("Only 0 to 1 intensive-care beds free: Palanpur 0, Vastral 1"). Before, one hospital without a free bed made the line say "No intensive-care bed free" for all that were named.
 - A patient on record with a name in mixed letters ("Ramesh પટેલ") is found by the whole name. Drafts of advertisements are read only by those who work with campaigns of that hospital.
 
 **The last check** (27 sign-ins through every page of a hospital without patients, and the version that is live against the changed database)
@@ -121,7 +122,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Languages**: about 5,900 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 825 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 826 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 
