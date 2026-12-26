@@ -1,14 +1,14 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { BLOCKS, readBlocks, type BlockType } from '@/lib/pages';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { SubHead } from '@/components/hq/Table';
+import { Panel } from '@/components/hq/ui';
 import { BlockForm } from '../../../PageForms';
 
 /** Add a block to a page, or change one. */
 export default async function BlockEdit({ params, searchParams }: { params: { id: string; index: string }; searchParams: { type?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
+  const { permissions } = await requireStaff(); if (!permissions.has('marketing.manage') || !/^[0-9a-f-]{36}$/.test(params.id)) notFound();
   const { data } = await createClient().schema('crm').from('landing_page').select('id, title, blocks').eq('id', params.id).is('deleted_at', null).maybeSingle();
   const page = data as { id: string; title: string; blocks: unknown } | null;
   if (!page) notFound();
@@ -25,15 +25,9 @@ export default async function BlockEdit({ params, searchParams }: { params: { id
     }
   }
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/marketing/pages/${page.id}`} className="text-sm font-medium text-brand">‹ {page.title}</Link>
-      <h1 className="mt-2 page-title">{isNew ? 'Add' : 'Change'}: {BLOCKS[type].label}</h1>
-      <p className="mt-1 text-sm text-slate-700">{BLOCKS[type].about}</p>
-      {!permissions.has('marketing.manage') ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change pages. Ask the marketing head.</p>
-      ) : (
-        <BlockForm id={page.id} index={params.index} type={type} fields={BLOCKS[type].fields} values={values} isNew={isNew} />
-      )}
-    </StaffShell>
+    <div>
+      <SubHead back={page.title} backTo={`/marketing/pages/${page.id}`} title={BLOCKS[type].label} note={BLOCKS[type].about} />
+      <Panel className="mt-3 max-w-2xl"><BlockForm id={page.id} index={params.index} type={type} fields={BLOCKS[type].fields} values={values} isNew={isNew} /></Panel>
+    </div>
   );
 }

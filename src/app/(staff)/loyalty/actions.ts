@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { rupeesToPaise } from '@/lib/loyalty';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 const uuid = z.string().uuid();
 function plain(code: string | undefined, message: string): string {
@@ -116,9 +117,7 @@ export async function makeCardLink(_prev: CardLinkState, f: FormData): Promise<C
   if (!card.success) return { error: 'Card not found.' };
   const { data, error } = await createClient().schema('crm').rpc('loyalty_link_issue', { p_card: card.data });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
-  const { headers } = await import('next/headers');
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/c/${data as string}`;
+  const url = `${siteOrigin()}/c/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
   revalidatePath(`/loyalty/${card.data}`);

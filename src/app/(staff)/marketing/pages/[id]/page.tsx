@@ -1,104 +1,56 @@
-import Link from '@/components/shared/Link';
+import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { BLOCKS, BLOCK_TYPES, LANGUAGES, SAMPLE, blockSummary, hasSample, readBlocks, type Lang } from '@/lib/pages';
-import { StaffShell } from '@/components/staff/StaffShell';
 import { PageBlocks } from '@/components/public/PageBlocks';
+import { SubHead } from '@/components/hq/Table';
+import { btn, Chip, cx, field, Panel, PanelHead } from '@/components/hq/ui';
+import Link from '@/components/shared/Link';
+import { BLOCKS, BLOCK_TYPES, blockSummary, hasSample, LANGUAGES, readBlocks, SAMPLE, type Lang } from '@/lib/pages';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { changeBlockOrder } from '../actions';
 import { PageDetailsForm, StatusForm } from '../PageForms';
 
-type Page = { id: string; slug: string; title: string; language: Lang; status: string; blocks: unknown; campaign_id: string; programme_id: string | null; programme: { name: string } | null };
-const small = 'h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium';
+type Page = { id: string; slug: string; title: string; language: Lang; status: string; blocks: unknown; campaign_id: string; programme_id: string | null; programme: { name: string } | null; campaign: { name: string; centre_id: string | null } | null };
 
-/** One landing page: its blocks, how it looks, and the button that puts it live. */
+/** One landing page: its parts from top to bottom, how a phone shows it, and the button that puts it live. */
 export default async function PageEdit({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const { data } = await createClient().schema('crm').from('landing_page').select('id, slug, title, language, status, blocks, campaign_id, programme_id, programme:programme_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle();
-  const page = data as unknown as Page | null;
-  if (!page) notFound();
-  const can = permissions.has('marketing.manage');
-  const blocks = readBlocks(page.blocks);
-  const live = page.status === 'published';
-  const hasForm = blocks.some((b) => b.type === 'form');
-  const languages = Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }));
-
+  const { permissions } = await requireStaff(); if ((!permissions.has('marketing.view') && !permissions.has('marketing.manage')) || !/^[0-9a-f-]{36}$/.test(params.id)) notFound();
+  const { data } = await createClient().schema('crm').from('landing_page').select('id, slug, title, language, status, blocks, campaign_id, programme_id, programme:programme_id(name), campaign:campaign_id(name, centre_id)').eq('id', params.id).is('deleted_at', null).maybeSingle();
+  const page = data as unknown as Page | null; if (!page) notFound();
+  const can = permissions.has('marketing.manage'); const blocks = readBlocks(page.blocks); const live = page.status === 'published'; const hasForm = blocks.some((b) => b.type === 'form'); const small = cx(btn('quiet'), 'max-lg:h-11 max-lg:w-11 lg:h-7 lg:w-7 !px-0 justify-center');
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/marketing/pages" className="text-sm font-medium text-brand">‹ Pages</Link>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h1 className="break-words page-title">{page.title}</h1>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${live ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-800'}`}>{live ? 'Live' : 'Draft'}</span>
-      </div>
-      <p className="mt-1 break-all text-sm text-slate-700">Address: /p/{page.slug}{page.programme ? ` · registration page for ${page.programme.name}` : ''}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {live ? <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer" className={`${small} flex items-center`}>Open the live page</a> : null}
-        <Link href={`/marketing/${page.campaign_id}`} className={`${small} flex items-center`}>QR code, short link and numbers</Link>
-        {page.programme_id ? <Link href={`/events/${page.programme_id}`} className={`${small} flex items-center`}>Open the event</Link> : null}
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <div className="space-y-5">
-          {can ? (
-            <section className="card p-4">
-              <h2 className="text-base font-semibold">{live ? 'This page is live' : 'This page is a draft'}</h2>
-              <p className="mt-1 text-sm text-slate-700">{live ? 'Anyone with the address can open it. Changes you save show at once.' : 'Nobody outside can open it yet.'}</p>
-              {!live && hasSample(blocks) ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Lines that start with {SAMPLE.trim()} are samples. Change or remove them before putting the page live.</p> : null}
-              <div className="mt-3"><StatusForm id={page.id} live={live} /></div>
-            </section>
-          ) : null}
-
-          <section className="card p-4">
-            <h2 className="text-base font-semibold">Blocks, from top to bottom</h2>
-            {blocks.length === 0 ? <p className="mt-2 text-sm text-slate-600">No blocks yet. Add one below.</p> : (
-              <ol className="mt-3 space-y-2">
-                {blocks.map((b, i) => (
-                  <li key={i} className="rounded-lg border border-slate-200 p-3">
-                    <span className="block text-sm font-semibold">{i + 1}. {BLOCKS[b.type].label}</span>
-                    <span className="block break-words text-sm text-slate-700">{blockSummary(b)}</span>
-                    {can ? (
-                      <span className="mt-2 flex flex-wrap gap-2">
-                        <Link href={`/marketing/pages/${page.id}/block/${i}`} className={`${small} flex items-center`}>Change</Link>
-                        {(['up', 'down', 'remove'] as const).map((what) => ((what === 'up' && i === 0) || (what === 'down' && i === blocks.length - 1) ? null : (
-                          <form key={what} action={changeBlockOrder}>
-                            <input type="hidden" hidden name="id" value={page.id} /><input type="hidden" hidden name="index" value={i} /><input type="hidden" hidden name="what" value={what} />
-                            <button type="submit" className={small}>{what === 'up' ? 'Move up' : what === 'down' ? 'Move down' : 'Remove'}</button>
-                          </form>
-                        )))}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            )}
-            {can ? (
-              <form action={`/marketing/pages/${page.id}/block/new`} className="mt-4 flex flex-wrap items-end gap-2">
-                <label className="block grow"><span className="mb-1 block text-sm font-medium">Add a block</span>
-                  <select name="type" defaultValue="text" className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base">
-                    {BLOCK_TYPES.filter((t) => !(t === 'form' && hasForm)).map((t) => <option key={t} value={t}>{BLOCKS[t].label}: {BLOCKS[t].about}</option>)}
-                  </select>
-                </label>
-                <button type="submit" className="h-12 rounded-lg border border-slate-400 bg-white px-5 text-base font-semibold">Add</button>
-              </form>
-            ) : null}
-          </section>
-
-          {can ? (
-            <section className="card p-4">
-              <h2 className="mb-3 text-base font-semibold">Title and language</h2>
-              <PageDetailsForm id={page.id} title={page.title} language={page.language} languages={languages} />
-            </section>
-          ) : null}
+    <div>
+      <SubHead back="Landing pages" backTo="/marketing/pages" title={page.title} note={<><Chip tone={live ? 'good' : undefined}>{live ? 'Live' : 'Draft'}</Chip> <span data-keep-words>/p/{page.slug}</span></>}>
+        <Link href={`/marketing/${page.campaign_id}`} className={cx(btn(), 'h-11 md:h-8')}>Code, link and numbers</Link>
+        {page.programme_id ? <Link href={`/events/${page.programme_id}`} className={cx(btn(), 'h-11 md:h-8')}>The event</Link> : null}
+        {live ? <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer" className={cx(btn(), 'h-11 md:h-8')}><ExternalLink className="h-3.5 w-3.5" aria-hidden /><span>Open it</span></a> : null}
+        {can ? <StatusForm id={page.id} live={live} /> : null}
+      </SubHead>
+      {!live && hasSample(blocks) ? <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-grid text-amber-900">Lines that start with {SAMPLE.trim()} are samples. Change or remove them before the page goes live.</p> : null}
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24.5rem]">
+        <div className="min-w-0 space-y-3">
+          <Panel className="overflow-hidden"><PanelHead title="Parts of the page" note="From top to bottom" />
+            {blocks.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing here yet. Add the first part below.</p> : <ol className="divide-y divide-line">{blocks.map((b, i) => (
+              <li key={i} className="flex items-center gap-2 px-3 py-2 text-grid"><span className="w-5 shrink-0 text-right tabular-nums text-slate-500" data-keep-words>{i + 1}</span><span className="min-w-0 flex-1"><b className="block font-semibold">{BLOCKS[b.type].label}</b><span className="block truncate text-slate-600" data-keep-words>{blockSummary(b)}</span></span>
+                {can ? <span className="flex shrink-0 items-center">
+                  <Link href={`/marketing/pages/${page.id}/block/${i}`} aria-label={`Change ${BLOCKS[b.type].label}`} title="Change" className={small}><Pencil className="h-3.5 w-3.5" aria-hidden /></Link>
+                  {(['up', 'down', 'remove'] as const).map((what) => { const off = (what === 'up' && i === 0) || (what === 'down' && i === blocks.length - 1); const Icon = what === 'up' ? ArrowUp : what === 'down' ? ArrowDown : X; const word = what === 'up' ? 'Move up' : what === 'down' ? 'Move down' : 'Take out'; return (
+                    <form key={what} action={changeBlockOrder}><input type="hidden" hidden name="id" value={page.id} /><input type="hidden" hidden name="index" value={i} /><input type="hidden" hidden name="what" value={what} /><button type="submit" disabled={off} aria-label={`${word}: ${BLOCKS[b.type].label}`} title={word} className={cx(small, off && 'opacity-30')}><Icon className="h-3.5 w-3.5" aria-hidden /></button></form>); })}</span> : null}
+              </li>))}</ol>}
+            {can ? <form action={`/marketing/pages/${page.id}/block/new`} className="flex items-end gap-2 border-t border-line p-3"><label className="min-w-0 flex-1"><span className="mb-1 block text-xs font-medium text-slate-600">Add a part</span>
+              <select name="type" defaultValue="text" className={field}>{BLOCK_TYPES.filter((t) => !(t === 'form' && hasForm)).map((t) => <option key={t} value={t}>{BLOCKS[t].label}: {BLOCKS[t].about}</option>)}</select></label><button type="submit" className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9')}><Plus className="h-4 w-4" aria-hidden /><span>Add</span></button></form> : null}
+          </Panel>
+          {can ? <Panel className="overflow-hidden"><PanelHead title="Title and language" /><PageDetailsForm id={page.id} title={page.title} language={page.language} languages={Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }))} /></Panel> : null}
+          {page.programme_id ? null : <p className="text-xs text-slate-600">{page.campaign?.centre_id ? 'Enquiries go to the hospital of the campaign.' : 'This page is for all hospitals: the form asks the patient which one is nearest, and the enquiry goes there.'}</p>}
         </div>
-
-        <section aria-label="How the page looks">
-          <h2 className="text-base font-semibold">How the page looks</h2>
-          <div className="mt-2 rounded-xl border border-slate-300 bg-slate-50 p-4" data-keep-words>
-            <p className="mb-4 text-2xl font-semibold text-brand">Health1 Hospitals</p>
-            <PageBlocks blocks={blocks} lang={page.language} form={<p className="rounded-xl border border-dashed border-slate-400 bg-white p-4 text-sm text-slate-600" data-words>{page.programme_id ? 'The registration form appears here.' : 'The enquiry form appears here.'}</p>} />
-          </div>
-        </section>
+        <section aria-label="How a phone shows it" className="lg:sticky lg:top-[72px]"><p className="mb-1.5 text-xs font-medium text-slate-600">How a phone shows it</p>
+          <div className="max-h-[46rem] overflow-y-auto rounded-[1.75rem] border-[6px] border-slate-800 bg-canvas" data-keep-words tabIndex={0} role="group" aria-label="Preview">
+            <div className="brand-bar h-1" aria-hidden />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="flex h-12 items-center border-b border-line bg-white px-4"><img src="/health1-logo.webp" alt="" className="h-8 w-auto" /></div>
+            <PageBlocks phone blocks={blocks} lang={page.language} form={<p className="rounded-lg border border-dashed border-slate-400 p-4 text-center text-base text-slate-600" data-words>{page.programme_id ? 'Here people register' : 'Here patients leave their name and number'}</p>} />
+          </div></section>
       </div>
-    </StaffShell>
+    </div>
   );
 }

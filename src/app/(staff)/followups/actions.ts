@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { afterCall } from '@/lib/next-call';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type FollowupState = { error?: string; saved?: boolean };
 
@@ -49,9 +50,7 @@ export async function makeOutcomeLink(_prev: OutcomeLinkState, formData: FormDat
   if (!id.success) return { error: 'Open the follow-up again and retry.' };
   const { data, error } = await createClient().schema('crm').rpc('outcome_link_issue', { p_followup: id.data });
   if (error || !data) return { error: error?.code === '42501' ? 'You are not allowed to do this for that centre.' : error ? clean(error.code, error.message) : 'Could not make the link.' };
-  const { headers } = await import('next/headers');
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/q/${data as string}`;
+  const url = `${siteOrigin()}/q/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
   return { url, qr };

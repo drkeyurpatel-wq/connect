@@ -1,85 +1,92 @@
-import Link from '@/components/shared/Link';
-import { headers } from 'next/headers';
+import { ExternalLink } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { createClient } from '@/lib/supabase/server';
+import { PatientRoad } from '@/components/hq/Campaign';
+import { ChangeBox, CodeBox, SpendBox, type CampaignFacts, type Spend } from '@/components/hq/CampaignTools';
+import { MoveMark } from '@/components/hq/Cockpit';
+import { Facts, type Fact } from '@/components/hq/List';
+import { NumTable } from '@/components/hq/NumTable';
+import { PeriodBar } from '@/components/hq/PeriodBar';
+import { Seg } from '@/components/hq/Seg';
+import { SubHead } from '@/components/hq/Table';
+import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import Link from '@/components/shared/Link';
+import { todayIST } from '@/lib/appointments';
+import { back, each, fairBefore, type CampaignData, type CampaignRow } from '@/lib/campaigns';
+import { show, type Kind } from '@/lib/cockpit';
+import { dayMonth } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { formatRupeesShort } from '@/lib/format';
+import { place } from '@/lib/line';
+import { CAMPAIGN_KIND } from '@/lib/marketing';
+import { partOf, sumBy, type NumCol } from '@/lib/num-table';
+import { addressOf } from '@/lib/paged';
+import { plusDays, readPeriod, type Period } from '@/lib/period';
+import { siteOrigin } from '@/lib/site';
 import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatRupees } from '@/lib/format';
-import { addDays, todayIST } from '@/lib/appointments';
-import { CAMPAIGN_KIND, costPer, type ReturnRow } from '@/lib/marketing';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { SpendForm } from '../MarketingForms';
+import { createClient } from '@/lib/supabase/server';
 
-type Campaign = { id: string; name: string; code: string; kind: string; short_code: string | null; target_url: string | null; budget_paise: number | null; starts_on: string | null; ends_on: string | null; note: string | null; active: boolean; created_at: string; source: { name: string } | null };
+type Campaign = CampaignFacts & { code: string; kind: string; short_code: string | null; created_at: string; source: { name: string } | null; centre: { name: string } | null; about: { name: string } | null };
+type Search = { by?: string; days?: string; from?: string; to?: string; sort?: string; up?: string };
 
-/** One campaign: its QR code and short link, what it has brought in, and the spend entered against it. */
-export default async function CampaignPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!permissions.has('marketing.view')) notFound();
-  const crm = createClient().schema('crm');
-  const { data } = await crm.from('campaign').select('id, name, code, kind, short_code, target_url, budget_paise, starts_on, ends_on, note, active, created_at, source:source_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle();
-  const { data: lp } = await crm.from('landing_page').select('id').eq('campaign_id', params.id).eq('status', 'published').is('deleted_at', null).limit(1).maybeSingle();
-  const livePage = !!lp;
-  const c = data as unknown as Campaign | null;
-  if (!c) notFound();
-  const today = todayIST();
-  const from = (c.starts_on ?? c.created_at.slice(0, 10)) < addDays(today, -365) ? addDays(today, -365) : (c.starts_on ?? c.created_at.slice(0, 10));
-  const [ret, spend] = await Promise.all([
-    crm.rpc('marketing_return', { p_from: from, p_to: today, p_centre: null }),
-    crm.from('offline_spend').select('id, spent_on, amount_paise, description').eq('campaign_id', c.id).is('deleted_at', null).order('spent_on', { ascending: false }).limit(1000),
-  ]);
-  const row = ((ret.data ?? []) as ReturnRow[]).find((r) => r.campaign_id === c.id);
-  const n = { clicks: Number(row?.clicks ?? 0), leads: Number(row?.leads ?? 0), contacted: Number(row?.contacted ?? 0), appointments: Number(row?.appointments ?? 0), visits: Number(row?.visits ?? 0), admissions: Number(row?.admissions ?? 0) };
-  const spends = (spend.data ?? []) as { id: string; spent_on: string; amount_paise: number; description: string | null }[];
-  const spent = spends.reduce((t, s) => t + Number(s.amount_paise), 0);
-  const h = headers();
-  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}`;
-  const link = c.short_code ? `${origin}/go/${c.short_code}` : null;
-  const qr = link ? await QRCode.toString(link, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' }) : null;
-
+/** One campaign: what came of it on the way from the enquiry to the bed, what it cost, and the code to print. */
+export default async function CampaignPage({ params, searchParams: s }: { params: { id: string }; searchParams: Search }) {
+  const { role, permissions } = await requireStaff(); if (!permissions.has('marketing.view') || !/^[0-9a-f-]{36}$/.test(params.id)) notFound();
+  const crm = createClient().schema('crm'); const today = todayIST(); const centre = role?.centre_id ?? getFilters().centre ?? null; const path = `/marketing/${params.id}`;
+  const [one, pageRow, spent, sp] = await Promise.all([
+    crm.from('campaign').select('id, name, code, kind, speciality_id, short_code, target_url, budget_paise, starts_on, ends_on, note, active, created_at, source:source_id(name), centre:centre_id(name), about:speciality_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle(),
+    crm.from('landing_page').select('id, slug, title, status').eq('campaign_id', params.id).is('deleted_at', null).order('status', { ascending: false }).limit(1).maybeSingle(),
+    crm.from('offline_spend').select('id, spent_on, amount_paise, description').eq('campaign_id', params.id).is('deleted_at', null).order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(400),
+    permissions.has('marketing.manage') ? crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name') : null]);
+  const c = one.data as unknown as Campaign | null; if (!c) notFound();
+  const lp = pageRow.data as { id: string; slug: string; title: string; status: string } | null; const live = lp?.status === 'published';
+  // A campaign is first looked at as a whole: from its first day, at most a year back.
+  const began = c.starts_on ?? c.created_at.slice(0, 10); const start = began > today ? today : began < plusDays(today, -366) ? plusDays(today, -366) : began; const whole = !s.from && !s.to && (!s.days || s.days === 'all');
+  const period: Period = whole ? { key: 'all', from: start, to: today } : readPeriod(s, today); const parts: Record<string, string> = whole ? {} : period.key === 'own' ? { from: period.from, to: period.to } : { days: period.key }; const days = { from: period.from, to: period.to };
+  const by = s.by === 'speciality' || (s.by === 'hospital' && !centre) ? s.by : centre || c.centre ? 'speciality' : 'hospital';
+  const { data, error } = await crm.rpc('campaigns', { p: { campaign: c.id, from: period.from, to: period.to, centre, by } }); const d = data as CampaignData | null; const names = permissions.has('lead.view');
+  const list = (step: string, key?: string) => (names ? addressOf('/marketing/leads', { campaign: c.id, step, key, by, ...days }) : null); const here = (extra: Record<string, string | null | false>) => addressOf(path, { by, ...parts, ...extra });
+  const link = c.short_code ? `${siteOrigin()}/go/${c.short_code}` : null; const [svg, png] = link ? await Promise.all([QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }), QRCode.toDataURL(link, { margin: 2, width: 1000, errorCorrectionLevel: 'M' })]) : [null, null];
+  const over = Boolean(c.ends_on && c.ends_on < today); const state = !c.active ? 'Stopped' : over ? 'Over' : began > today ? 'Not started yet' : 'Running';
+  const head = (
+    <SubHead back="Campaigns" backTo="/marketing" title={c.name} note={<><Chip tone={state === 'Running' ? 'good' : undefined}>{state}</Chip> <span>{CAMPAIGN_KIND[c.kind] ?? c.kind}</span>, <span>{c.source?.name}</span>, {c.about ? <><span>{c.about.name}</span>, </> : null}{c.centre ? <span data-keep-words>{place(c.centre.name)}</span> : <span>all hospitals</span>}, {c.ends_on ? <span data-keep-words>{dayMonth(began)} – {dayMonth(c.ends_on)}</span> : <><span>since</span> <span data-keep-words>{dayMonth(began)}</span></>}</>}>
+      <PeriodBar path={path} period={period} today={today} keep={{ by: s.by }} first={['all', 'Since it began']} />
+      {c.kind === 'camp' ? <Link href={`/camps/${c.id}`} className={cx(btn('main'), 'h-11 md:h-8')}>Screening at this camp</Link> : null}
+    </SubHead>);
+  const a = d?.all.now ?? null; const b = whole ? null : fairBefore(a, d?.all.before ?? null); const rows = d?.rows ?? [];
+  const fact = (label: string, kind: Kind, good: boolean | undefined, now: number | null | undefined, was: number | null | undefined, more: Partial<Fact> = {}): Fact => ({ label, value: <span className="flex items-baseline gap-2"><span data-keep-words>{show(kind, now)}</span><MoveMark m={{ kind, up: good }} now={now ?? null} before={was ?? null} /></span>, ...more });
+  const part = (t: typeof a, k: 'spoken' | 'came') => (t ? partOf(t[k] ?? 0, t.leads ?? 0) : null); const ret = back(a?.value, a?.spend);
+  const facts: Fact[] = [
+    fact('Opened', 'n', true, a?.opened ?? 0, b?.opened, { note: d?.whole === false && !c.centre ? 'in all hospitals' : 'link or code' }), fact('Enquiries', 'n', true, a?.leads ?? 0, b?.leads, { href: list('leads') ?? undefined }), fact('Spoken to', 'percent', true, part(a, 'spoken'), part(b, 'spoken'), { href: list('silent') ?? undefined, note: <><span data-keep-words>{((a?.leads ?? 0) - (a?.spoken ?? 0)).toLocaleString('en-IN')}</span> <span>never reached</span></> }),
+    fact('Admitted', 'n', true, a?.admitted ?? 0, b?.admitted, { href: list('admitted') ?? undefined, note: d?.money && a?.value ? <><span data-keep-words>{formatRupeesShort(a.value)}</span> <span>in estimates</span></> : undefined }), fact('Spent', 'rupees', undefined, a?.spend ?? 0, b?.spend, { note: d?.whole === false && !c.centre ? 'share of this hospital' : 'in these days' }),
+    fact('One enquiry costs', 'rupees', false, each(a?.spend, a?.leads), each(b?.spend, b?.leads)), fact('One admission costs', 'rupees', false, each(a?.spend, a?.admitted), each(b?.spend, b?.admitted)), ...(d?.money && ret !== null ? [{ label: 'Back for ₹1', value: <span data-keep-words>₹{ret.toLocaleString('en-IN')}</span>, note: 'in estimates, not bills' }] : []),
+  ];
+  const n = (key: 'leads' | 'booked' | 'came' | 'advised' | 'admitted', label: string, more: Partial<NumCol<CampaignRow>> = {}): NumCol<CampaignRow> => ({ key, label, v: (r) => r[key], href: (r) => list(key, r.key), ...more });
+  const cols: NumCol<CampaignRow>[] = [
+    { key: 'name', label: by === 'hospital' ? 'Hospital' : 'Speciality', v: (r) => (by === 'hospital' ? place(r.name) : r.name) }, n('leads', 'Enquiries', { bar: true }), { key: 'spoken', label: 'Spoken to', kind: 'percent', v: (r) => partOf(r.spoken, r.leads), href: (r) => list('spoken', r.key), total: (x) => partOf(sumBy(x, (r) => r.spoken), sumBy(x, (r) => r.leads)), bad: (r) => r.leads >= 20 && (partOf(r.spoken, r.leads) ?? 100) < 70 },
+    n('booked', 'Booked', { desk: true }), n('came', 'Came'), n('advised', 'Advised', { help: 'Surgery or admission advised' }), n('admitted', 'Admitted'), ...(by === 'hospital' ? [{ key: 'one', label: 'One admission', kind: 'rupees' as const, v: (r: CampaignRow) => each(r.spend, r.admitted), total: (x: CampaignRow[]) => each(sumBy(x, (r) => r.spend), sumBy(x, (r) => r.admitted)) }] : []),
+    ...(d?.money ? [{ key: 'value', label: 'Estimates', kind: 'rupees' as const, help: 'Of those admitted, not bills', v: (r: CampaignRow) => r.value }] : []),
+  ];
+  const may = permissions.has('marketing.manage');
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/marketing" className="text-sm font-medium text-brand">‹ Marketing</Link>
-      <section className="mt-2 card p-4">
-        <h1 className="break-words page-title">{c.name}</h1>
-        <p className="text-sm text-slate-700">{CAMPAIGN_KIND[c.kind] ?? c.kind} · leads counted under {c.source?.name}{c.starts_on ? ` · from ${formatDateIST(c.starts_on)}` : ''}{c.ends_on ? ` to ${formatDateIST(c.ends_on)}` : ''}</p>
-        {c.note ? <p className="mt-1 break-words text-sm text-slate-700">{c.note}</p> : null}
-        {c.kind === 'camp' ? <Link href={`/camps/${c.id}`} className="mt-3 inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">Screening at this camp</Link> : null}
-      </section>
-
-      {link && qr ? (
-        <section className="mt-4 card p-4">
-          <h2 className="text-base font-semibold">QR code and short link</h2>
-          <p className="mt-1 text-sm text-slate-700">Print this code on the hoarding, ad or banner. {livePage ? 'It opens this campaign\'s landing page.' : c.target_url ? 'It opens the page you chose.' : 'It opens the Health1 enquiry form.'} Every scan and every enquiry is counted for this campaign.</p>
-          <div className="mt-3 w-64 max-w-full rounded-lg border border-slate-200 bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} />
-          <p className="mt-2 break-all rounded-lg bg-slate-100 px-3 py-3 text-base font-medium">{link}</p>
-          <p className="mt-1 text-sm text-slate-600">To save the code, press and hold it on a phone, or right-click it on a computer.</p>
-        </section>
-      ) : null}
-
-      <section className="mt-4 card p-4">
-        <h2 className="text-base font-semibold">What it has brought in since {formatDateIST(from)}</h2>
-        <div className="mt-2 grid grid-cols-3 gap-3 text-sm">
-          {[['Opened', n.clicks], ['Leads', n.leads], ['Spoken to', n.contacted], ['Appointments', n.appointments], ['OPD visits', n.visits], ['Admissions', n.admissions]].map(([label, v]) => (
-            <div key={String(label)}><span className="block text-2xl font-semibold">{v}</span><span className="block text-slate-600">{label}</span></div>
-          ))}
+    <div>
+      {head}
+      {error || !d ? <div className="mt-3"><Failed /></div> : <Facts items={facts} />}
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        {error || !d ? <div /> : <div className="min-w-0">
+          <PatientRoad now={a} days={d.days} list={(step) => list(step)} />
+          {centre || c.centre ? null : <div className="mt-3"><Seg label="Compare by" current={by} items={[['hospital', 'Hospital'], ['speciality', 'Speciality']].map(([key, label]) => ({ key, label, href: addressOf(path, { by: key, ...parts }) }))} /></div>}
+          <NumTable title={by === 'hospital' ? 'Hospital by hospital' : 'What they asked about'} cols={cols} rows={rows.filter((r) => r.leads > 0 || (r.spend ?? 0) > 0)} keyOf={(r) => r.key} sort={cols.some((x) => x.key === s.sort) ? s.sort! : 'leads'} up={s.up === '1'} by={(key, u) => here({ sort: key, up: u && '1' })} none="No enquiry in these days." total="All together" names={by === 'hospital'} />
+        </div>}
+        <div className="min-w-0 space-y-3">
+          {link && svg && png ? <CodeBox svg={svg} png={png} link={link} name={c.name} opens={live ? 'Opens the landing page of this campaign.' : c.target_url ? 'Opens the page you chose.' : 'Opens the enquiry form of Health1.'} /> : null}
+          <Panel className="overflow-hidden"><PanelHead title="Landing page">{lp ? <Link href={`/marketing/pages/${lp.id}`} className={cx(btn(), 'max-lg:h-11')}>{may ? 'Change' : 'Look'}</Link> : may ? <Link href={`/marketing/pages/new?campaign=${c.id}`} className={cx(btn(), 'max-lg:h-11')}>Make one</Link> : null}</PanelHead>
+            <div className="p-3 text-grid">{lp ? <p className="flex flex-wrap items-center gap-2"><Chip tone={live ? 'good' : undefined}>{live ? 'Live' : 'Draft'}</Chip><span className="min-w-0 truncate font-medium" data-keep-words>{lp.title}</span>{live ? <a href={`/p/${lp.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-teal-800 hover:underline"><span>Open it</span><ExternalLink className="h-3.5 w-3.5" aria-hidden /></a> : null}</p> : <p className="text-slate-600">This campaign has no page of its own.</p>}</div></Panel>
+          <SpendBox id={c.id} today={today} rows={(spent.data ?? []) as Spend[]} ever={Number(d?.ever ?? sumBy((spent.data ?? []) as Spend[], (r) => Number(r.amount_paise)))} budget={c.budget_paise ? Number(c.budget_paise) : null} may={may} />
+          {may ? <ChangeBox c={c} page={live} specialities={(sp?.data ?? []) as { id: string; name: string }[]} /> : c.note ? <Panel className="overflow-hidden"><PanelHead title="Note" /><p className="p-3 text-grid" data-keep-words>{c.note}</p></Panel> : null}
         </div>
-        <p className="mt-3 text-sm text-slate-800">Spend {formatRupees(spent)}{c.budget_paise ? ` of ${formatRupees(Number(c.budget_paise))} budget` : ''} · per lead {costPer(spent, n.leads)} · per admission {costPer(spent, n.admissions)}</p>
-      </section>
-
-      <section className="mt-4 card p-4">
-        <h2 className="mb-3 text-base font-semibold">Spend</h2>
-        {permissions.has('marketing.manage') ? <SpendForm campaignId={c.id} today={today} /> : null}
-        {spends.length === 0 ? <p className="mt-3 text-sm text-slate-600">No spend entered yet.</p> : (
-          <ul className="mt-3 space-y-1 text-sm">
-            {spends.map((s) => (
-              <li key={s.id} className="flex justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2">
-                <span className="min-w-0 break-words">{formatDateIST(s.spent_on)}{s.description ? ` · ${s.description}` : ''}</span><span className="shrink-0 font-medium">{formatRupees(Number(s.amount_paise))}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </StaffShell>
+      </div>
+    </div>
   );
 }

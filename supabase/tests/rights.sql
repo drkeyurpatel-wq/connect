@@ -31,7 +31,7 @@ declare v uuid; begin
 end $$;
 
 do $$
-declare v_doc uuid; v_login uuid; v_c uuid; v_other uuid; s record; k record; j jsonb; n int; m int; t0 timestamptz; v_task uuid; v_person uuid; v_act record; v_txt text; v_mobile text; v_case uuid; v_role uuid;
+declare v_doc uuid; v_login uuid; v_c uuid; v_other uuid; s record; k record; j jsonb; n int; m int; t0 timestamptz; v_task uuid; v_person uuid; v_act record; v_txt text; v_mobile text; v_case uuid; v_role uuid; v_name text;
 begin
   select s1.id, c.id, s1.centre_id into v_login, v_doc, v_c from crm.staff s1 join crm.consultant c on c.staff_id = s1.id where s1.mobile = '+919000000092';
   select id into v_other from crm.centre where deleted_at is null and id <> v_c order by display_order limit 1;
@@ -210,6 +210,24 @@ begin
   perform pg_temp.act_as('95'); perform pg_temp.refused('call centre: a death of somebody who is in a bed', format('select crm.person_died(%L, crm_private.today_ist())', v_person)); perform pg_temp.refused('call centre: takes a death back', format('select crm.person_alive(%L)', v_person));
   perform pg_temp.act_as('92'); perform pg_temp.refused('doctor: writes down a death of a colleague''s patient', format('select crm.person_died(%L, crm_private.today_ist())', v_person));
   perform pg_temp.ok('nobody runs what happens after a death or after leaving by hand', not has_function_privilege('authenticated', 'crm_private.person_died(uuid, date)', 'execute') and not has_function_privilege('authenticated', 'crm_private.stay_over(uuid)', 'execute'));
+
+  -- The managers' screens: only for managers, only their hospitals, and nobody's names without the right to them.
+  foreach v_name in array array['cockpit', 'leakage', 'campaigns', 'campaign_patients', 'behind'] loop
+    perform pg_temp.act_as('91'); perform pg_temp.refused('front desk: ' || v_name, format('select crm.%I(%L::jsonb)', v_name, jsonb_build_object('of', 'home', 'from', crm_private.today_ist() - 29, 'to', crm_private.today_ist())));
+    perform pg_temp.act_as('93'); perform pg_temp.refused('unit head: ' || v_name || ' of another hospital', format('select crm.%I(%L::jsonb)', v_name, jsonb_build_object('of', 'home', 'centre', v_other, 'from', crm_private.today_ist() - 29, 'to', crm_private.today_ist())));
+  end loop;
+  foreach v_name in array array['huddle', 'brief'] loop
+    perform pg_temp.act_as('91'); perform pg_temp.refused('front desk: ' || v_name, format('select crm.%I(null)', v_name)); perform pg_temp.act_as('92'); perform pg_temp.refused('doctor: ' || v_name, format('select crm.%I(null)', v_name));
+    perform pg_temp.act_as('93'); perform pg_temp.refused('unit head: ' || v_name || ' of another hospital', format('select crm.%I(%L)', v_name, v_other));
+  end loop;
+  perform pg_temp.act_as('92'); perform pg_temp.refused('doctor: patients of the campaigns', format('select crm.campaign_patients(%L::jsonb)', jsonb_build_object('from', crm_private.today_ist() - 29, 'to', crm_private.today_ist())));
+  perform pg_temp.act_as('93'); perform pg_temp.refused('unit head: gives an action to another hospital', format('select crm.action_give(%L, ''Do this now'', %L, now() + interval ''1 hour'', null)', v_other, (select id from crm.staff where mobile = '+919000000091')));
+  -- What people without a sign-in may call is a short, known list; every other function of the app is closed to them.
+  reset role;
+  perform pg_temp.ok('without a sign-in: only the public pages, the forms, the webhooks and signing in', v_open = array['api_campaign_click', 'api_document_fetch', 'api_document_list', 'api_education_page', 'api_enquiry', 'api_enquiry_form', 'api_family_page', 'api_landing_page', 'api_lead_intake', 'api_loyalty_card',
+    'api_outcome_page', 'api_outcome_submit', 'api_patient_bedside', 'api_patient_request', 'api_patient_survey', 'api_patient_survey_open', 'api_public_enquiry', 'api_public_programme_register', 'api_referrer_page', 'api_referrer_send', 'api_teleconsult_join', 'api_teleconsult_page', 'api_visitor_pass',
+    'api_webhook_lead', 'api_whatsapp_inbound', 'staff_set_pin', 'staff_sign_in'], array_to_string(v_open, ', ')) from (select array_agg(distinct p.proname::text order by p.proname::text) as v_open from pg_proc p where p.pronamespace = 'crm'::regnamespace and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')) x;
+  perform pg_temp.ok('nobody runs the counting of the managers'' screens directly', not has_function_privilege('authenticated', 'crm_private.campaign_rows(uuid[], date, date, uuid)', 'execute') and not has_function_privilege('authenticated', 'crm_private.lead_intake(jsonb)', 'execute') and not has_function_privilege('anon', 'crm_private.word_in(text, text)', 'execute'));
 
   -- Values that only keep the database busy.
   perform pg_temp.act_as('93'); t0 := clock_timestamp();

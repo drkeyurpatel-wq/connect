@@ -1,69 +1,25 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
-import { addCampaign, addSpend, type MarketingState } from './actions';
+import { Act, Field, field, Go } from '@/components/hq/step-parts';
+import { addCampaign, type MarketingState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
+export const KINDS: [string, string][] = [['online', 'Online ad'], ['hoarding', 'Hoarding or banner'], ['print', 'Newspaper or print'], ['radio', 'Radio'], ['camp', 'Camp'], ['sponsorship', 'Sponsorship'], ['other', 'Other']];
 
-function Go({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg disabled:opacity-60">{pending ? '…' : label}</button>;
-}
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>;
-}
-
-export function CampaignForm({ sources, centres, kind }: { sources: Option[]; centres: Option[]; kind?: string }) {
-  const [state, action] = useFormState<MarketingState, FormData>(addCampaign, {});
-  const v = state.values ?? {};
+/** A new campaign. After saving it has its own code and link, and everything that comes through them is counted for it. */
+export function CampaignForm({ sources, centres, specialities, kind, all }: { sources: Option[]; centres: Option[]; specialities: Option[]; kind?: string; /** Whether the reader may make campaigns for all hospitals. */ all: boolean }) {
   return (
-    <form action={action} className="mt-4 space-y-4 card p-4">
-      <Field label="Name"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} placeholder="For example: SG Highway hoarding, December" className={control} /></Field>
-      <Field label="Kind">
-        <select name="kind" defaultValue={v.kind ?? kind ?? 'hoarding'} className={control}>
-          <option value="hoarding">Hoarding or banner</option><option value="print">Newspaper or print</option><option value="radio">Radio</option>
-          <option value="camp">Camp</option><option value="sponsorship">Sponsorship</option><option value="online">Online</option><option value="other">Other</option>
-        </select>
-      </Field>
-      <Field label="Count its leads under">
-        <select name="source_id" required defaultValue={v.source_id ?? ''} className={control}>
-          <option value="" disabled>Pick a source</option>
-          {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Centre">
-        <select name="centre_id" defaultValue={v.centre_id ?? ''} className={control}>
-          <option value="">All centres</option>
-          {centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Budget in rupees (optional)"><input name="budget" inputMode="numeric" defaultValue={v.budget ?? ''} className={control} /></Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Starts (optional)"><input type="date" name="starts_on" defaultValue={v.starts_on ?? ''} className={control} /></Field>
-        <Field label="Ends (optional)"><input type="date" name="ends_on" defaultValue={v.ends_on ?? ''} className={control} /></Field>
-      </div>
-      <Field label="Page the QR code opens (optional)"><input name="target_url" maxLength={500} defaultValue={v.target_url ?? ''} placeholder="Leave empty to open the Health1 enquiry form" className={control} /></Field>
-      <Field label="Note (optional)"><input name="note" maxLength={500} defaultValue={v.note ?? ''} className={control} /></Field>
-      <Go label="Add campaign and make its QR code" />
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-    </form>
-  );
-}
-
-export function SpendForm({ campaignId, today }: { campaignId: string; today: string }) {
-  const [state, action] = useFormState<MarketingState, FormData>(addSpend, {});
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="campaign_id" value={campaignId} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Date"><input type="date" name="spent_on" required defaultValue={today} max={today} className={control} /></Field>
-        <Field label="Amount in rupees"><input name="amount" required inputMode="numeric" className={control} /></Field>
-      </div>
-      <Field label="What for (optional)"><input name="description" maxLength={200} className={control} /></Field>
-      <Go label="Add spend" />
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-      {state.saved ? <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Spend added.</p> : null}
-    </form>
+    <Act<MarketingState> action={addCampaign} className="grid gap-3 p-4 sm:grid-cols-2">{(state) => { const v = state.values ?? {}; return <>
+      <div className="sm:col-span-2"><Field label="Name"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} placeholder={kind === 'camp' ? 'For example: Bopal society health camp' : 'For example: Knee pain, walk again'} className={field} autoFocus /></Field></div>
+      <Field label="Kind"><select name="kind" defaultValue={v.kind ?? kind ?? 'online'} className={field}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      <Field label="Counts as enquiries from"><select name="source_id" required defaultValue={v.source_id ?? ''} className={field}><option value="" disabled>Choose</option>{sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+      <Field label="Hospital"><select name="centre_id" defaultValue={v.centre_id ?? (all ? '' : centres[0]?.value)} className={field}>{all ? <option value="">All hospitals</option> : null}{centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></Field>
+      <Field label="About"><select name="speciality_id" defaultValue={v.speciality_id ?? ''} className={field}><option value="">Not one speciality</option>{specialities.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></Field>
+      <Field label="Budget in rupees (if there is one)"><input name="budget" inputMode="numeric" defaultValue={v.budget ?? ''} className={field} /></Field>
+      <Field label="First day (empty: today)"><input type="date" name="starts_on" defaultValue={v.starts_on ?? ''} className={field} /></Field>
+      <Field label="Last day (empty: until you stop it)"><input type="date" name="ends_on" defaultValue={v.ends_on ?? ''} className={field} /></Field>
+      <div className="sm:col-span-2"><Field label="Page the code opens (empty: the enquiry form of Health1)"><input name="target_url" maxLength={500} defaultValue={v.target_url ?? ''} placeholder="https://" className={field} /></Field></div>
+      <div className="sm:col-span-2"><Field label="Note"><input name="note" maxLength={500} defaultValue={v.note ?? ''} className={field} /></Field></div>
+      <div className="sm:col-span-2"><Go>Save and make its code</Go></div></>; }}</Act>
   );
 }

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
+import { siteOrigin } from '@/lib/site';
 
 export type NetState = { error?: string; saved?: boolean; values?: Record<string, string> };
 const uuid = z.string().uuid();
@@ -153,9 +154,7 @@ export async function makeReferrerLink(_prev: ReferrerLinkState, formData: FormD
   }
   const { data, error } = await crm.rpc('referrer_link_issue', { p_referrer: id.data });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
-  const { headers } = await import('next/headers');
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/r/${data as string}`;
+  const url = `${siteOrigin()}/r/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
   revalidatePath(`/network/referrers/${id.data}`);

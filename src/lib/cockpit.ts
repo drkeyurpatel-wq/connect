@@ -58,7 +58,7 @@ export const METRICS: Metric[] = [
   { key: 'advised', group: 'Surgery and admission', label: 'Surgery or admission advised', short: 'Advised', kind: 'n', up: true, list: 'advised' },
   { key: 'yes', group: 'Surgery and admission', label: 'Said yes', short: 'Said yes', kind: 'percent', up: true, help: 'Of those who decided' },
   { key: 'admitted', group: 'Surgery and admission', label: 'Admitted', short: 'Admitted', kind: 'n', up: true, list: 'admitted' },
-  { key: 'value', group: 'Surgery and admission', label: 'Value of the admissions', short: 'Value', kind: 'rupees', up: true, list: 'converted', help: 'From estimates, not bills' },
+  { key: 'value', group: 'Surgery and admission', label: 'Value of the admissions', short: 'Value', kind: 'rupees', up: true, list: 'admitted', help: 'From estimates, not bills' },
   { key: 'operated', group: 'Surgery and admission', label: 'Operations', short: 'Operated', kind: 'n', up: true, list: 'operated' },
   { key: 'cancelled', group: 'Surgery and admission', label: 'Operations cancelled', short: 'Cancelled', kind: 'percent', up: false, list: 'cancelled' },
   { key: 'beds', group: 'Stay', label: 'Beds in use', short: 'Beds', kind: 'percent', href: '/beds', help: 'Of all bed-days' },

@@ -7,7 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { stepHere } from '@/app/(staff)/queue-actions';
 import type { DoState } from '@/app/(staff)/do/actions';
-import { btn, cx } from './ui';
+import { btn, cx, field } from './ui';
 
 /** A form that does one step and then lets the list move on. */
 export function Do({ what, id, children, onDone, className }: { what: string; id: string; children: React.ReactNode; onDone: () => void; className?: string }) {
@@ -33,7 +33,7 @@ export function More({ href, children }: { href: string; children: React.ReactNo
 }
 
 /** A field with its label, as large as a finger on the phone and one line high on a computer. */
-export const field = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base xl:h-9 xl:text-grid';
+export { field };
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>{children}</label>;
 }

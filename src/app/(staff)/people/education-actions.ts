@@ -1,10 +1,10 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type EduState = { error?: string; url?: string; qr?: string };
 
@@ -18,8 +18,7 @@ export async function sendEducation(_p: EduState, f: FormData): Promise<EduState
   if (items.length > 10) return { error: 'Up to 10 at a time.' };
   const { data, error } = await createClient().schema('crm').rpc('education_send', { p_person: person.data, p_items: items, p_language: language.data });
   if (error || !data) return { error: error?.code === '42501' ? 'Your role cannot send leaflets to this patient.' : error ? clean(error.code, error.message) : 'Could not send.' };
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/e/${data as string}`;
+  const url = `${siteOrigin()}/e/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 240, errorCorrectionLevel: 'M' });
   revalidatePath(`/people/${person.data}`);

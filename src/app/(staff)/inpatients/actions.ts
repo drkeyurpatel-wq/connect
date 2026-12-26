@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { everyRow } from '@/lib/paged';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type StayState = { error?: string; saved?: boolean };
 
@@ -125,9 +126,7 @@ export async function makePatientLink(_prev: LinkState, formData: FormData): Pro
   if (!parsed.success) return { error: 'Open the patient again and retry.' };
   const { data, error } = await createClient().schema('crm').rpc('patient_link_issue', { p_admission: parsed.data.id, p_purpose: parsed.data.purpose, p_moment: parsed.data.moment || null });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
-  const { headers } = await import('next/headers');
-  const h = headers();
-  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}`;
+  const origin = siteOrigin();
   const url = `${origin}/${parsed.data.purpose === 'bedside' ? 'b' : 's'}/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });

@@ -67,3 +67,6 @@ export function Face({ name, size = 'sm' }: { name: string; size?: 'xs' | 'sm' |
 const BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-offset-1 disabled:opacity-50';
 export const btn = (kind: 'main' | 'plain' | 'quiet' | 'ai' = 'plain', size: 'sm' | 'md' = 'sm') => cx(BTN, size === 'sm' ? 'h-10 px-3 text-head md:h-8 md:px-2.5 md:text-grid' : 'h-11 px-3.5 text-head md:h-10',
   kind === 'main' && 'bg-brand text-white hover:bg-teal-800', kind === 'plain' && 'border border-slate-300 bg-white text-slate-800 hover:border-brand hover:bg-teal-50', kind === 'quiet' && 'text-teal-800 hover:bg-teal-50', kind === 'ai' && 'bg-ai-700 text-white hover:bg-ai-800');
+
+/** The look of a field in a form: tall on a phone, dense on a computer. */
+export const field = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base xl:h-9 xl:text-grid';

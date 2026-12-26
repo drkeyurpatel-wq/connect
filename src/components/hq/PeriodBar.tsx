@@ -5,11 +5,11 @@ import { Seg } from './Seg';
 import { btn, cx } from './ui';
 
 /** The usual periods side by side, and any other days behind one button. `keep` stays in the address. */
-export function PeriodBar({ path, period, today, keep = {} }: { path: string; period: Period; today: string; keep?: Record<string, string | null | undefined> }) {
+export function PeriodBar({ path, period, today, keep = {}, first }: { path: string; period: Period; today: string; keep?: Record<string, string | null | undefined>; /** One more period in front, that only this page knows. */ first?: [key: string, label: string] }) {
   const box = 'h-11 rounded-md border border-slate-300 bg-white px-2 text-base md:h-8 md:text-grid';
   return (
     <div className="contents">
-      <Seg label="Days" current={period.key} items={PERIOD_KEYS.map(([key, label]) => ({ key, label, href: addressOf(path, { ...keep, days: key }) }))} />
+      <Seg label="Days" current={period.key} items={[...(first ? [first] : []), ...PERIOD_KEYS].map(([key, label]) => ({ key, label, href: addressOf(path, { ...keep, days: key }) }))} />
       <details className="group relative">
         <summary className={cx(btn(), 'h-11 cursor-pointer list-none md:h-8 [&::-webkit-details-marker]:hidden', period.key === 'own' && 'border-brand bg-teal-50 font-semibold text-teal-900')}><CalendarRange className="h-3.5 w-3.5" aria-hidden /><span>Other days</span></summary>
         <form action={path} className="absolute left-0 z-20 mt-1 flex w-64 md:left-auto md:right-0 flex-col gap-2 rounded-lg border border-line bg-white p-3 shadow-lg">

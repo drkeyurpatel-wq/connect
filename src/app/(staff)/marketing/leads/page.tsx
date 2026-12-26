@@ -1,60 +1,41 @@
-import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
+import { Download } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { Bar, Find, Pager } from '@/components/hq/List';
+import { PeriodBar } from '@/components/hq/PeriodBar';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, SubHead, Table, type TCol } from '@/components/hq/Table';
+import { btn, Chip, cx } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import { todayIST } from '@/lib/appointments';
+import { isBy, REACHED, stepOf, STEPS, type CampaignPatient, type CampaignPatients } from '@/lib/campaigns';
+import { clock, dayMonth } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
-import { formatDateIST, formatDateTimeIST } from '@/lib/format';
-import { readDay, todayIST } from '@/lib/appointments';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { place, plain, sexAge } from '@/lib/line';
+import { addressOf, pageOf, textOf } from '@/lib/paged';
+import { periodParts, readPeriod } from '@/lib/period';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
-const STEPS: Record<string, string> = { leads: 'Leads', contacted: 'Spoken to', appointments: 'Appointments', visits: 'OPD visits', admissions: 'Admissions' };
-const uuidRe = /^[0-9a-f-]{36}$/i;
-type Lead = { id: string; full_name: string; health1_id: string; mobile_masked: string | null; source_name: string; centre_name: string; stage_name: string; owner_name: string | null; created_at: string };
-
-/** The leads behind one number on the Marketing screen. */
-export default async function MarketingLeads({ searchParams }: { searchParams: { from?: string; to?: string; campaign?: string; source?: string; step?: string; name?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const filters = getFilters();
-  const today = todayIST();
-  const to = searchParams.to ? readDay(searchParams.to) : today;
-  const from = searchParams.from ? readDay(searchParams.from) : to;
-  const step = searchParams.step && searchParams.step in STEPS ? searchParams.step : 'leads';
-  const campaign = searchParams.campaign && uuidRe.test(searchParams.campaign) ? searchParams.campaign : null;
-  const source = searchParams.source && uuidRe.test(searchParams.source) ? searchParams.source : null;
-  const crm = createClient().schema('crm');
-  let rows: Lead[] = [];
-  let total = 0;
-  if (permissions.has('marketing.view')) {
-    const { data: ids } = await crm.rpc('marketing_leads', { p_from: from, p_to: to, p_centre: filters.centre ?? null, p_campaign: campaign, p_source: source, p_step: step });
-    const list = ((ids ?? []) as { lead_id: string }[]).map((x) => x.lead_id);
-    total = list.length;
-    if (list.length > 0) {
-      const { data } = await crm.from('lead_live').select('id, full_name, health1_id, mobile_masked, source_name, centre_name, stage_name, owner_name, created_at').in('id', list.slice(0, 200)).order('created_at', { ascending: false });
-      rows = (data ?? []) as Lead[];
-    }
-  }
-  const back = `/marketing?from=${from}&to=${to}`;
+/** The patients behind one number of the campaigns: the same enquiries the number was counted from, each with how far it got. */
+export default async function CampaignPatientsPage({ searchParams: s }: { searchParams: { step?: string; key?: string; by?: string; campaign?: string; days?: string; from?: string; to?: string; q?: string; page?: string } }) {
+  const { role, permissions } = await requireStaff(); if (!permissions.has('marketing.view') || !permissions.has('lead.view')) notFound();
+  const today = todayIST(); const period = readPeriod(s, today); const parts = periodParts(period); const [step, , title] = stepOf(s.step); const key = s.key && /^[csph]:[0-9a-z-]{4,40}$/.test(s.key) ? s.key : null; const by = isBy(s.by) ? s.by : null; const one = s.campaign && /^[0-9a-f-]{36}$/.test(s.campaign) ? s.campaign : null; const q = textOf(s.q); const page = pageOf(s.page); const centre = role?.centre_id ?? getFilters().centre ?? null;
+  const { data, error } = await createClient().schema('crm').rpc('campaign_patients', { p: { from: period.from, to: period.to, centre, campaign: one, key, by, step, q, page } }); const d = data as CampaignPatients | null; const keep = { campaign: one, key, by, step };
+  const at = (extra: Record<string, string | number | null>) => addressOf('/marketing/leads', { ...keep, ...parts, q: q || null, ...extra });
+  const cols: TCol<CampaignPatient>[] = [
+    { key: 'who', label: 'Patient', w: 220, cell: (r) => <PatientCell name={plain(r.name)} h1={r.h1} age={sexAge(r.age, r.sex)} /> }, { key: 'what', label: 'Asked about', cell: (r) => (r.what ? <span className="line-clamp-2" data-keep-words title={r.what}>{r.what}</span> : null) },
+    { key: 'reached', label: 'Got as far as', w: 190, cell: (r) => <><Chip tone={REACHED[r.reached]?.tone}>{REACHED[r.reached]?.label ?? r.reached}</Chip><span className="mt-0.5 block text-xs text-slate-600">{r.lost ? <><span>Closed</span>: <span>{r.lost}</span></> : r.coming ? <span>The visit is still ahead</span> : r.reached === 'silent' ? <><span data-keep-words>{r.tries}</span> <span>{r.tries === 1 ? 'call made' : 'calls made'}</span></> : r.reached_at ? <span data-keep-words>{dayMonth(r.reached_at)}</span> : null}</span></> }, ...(one || key?.startsWith('c:') ? [] : [{ key: 'from', label: 'Came from', w: 200, cell: (r: CampaignPatient) => (r.source ? <span data-keep-words>{r.source}</span> : null) }]),
+    { key: 'with', label: 'With', w: 160, cell: (r) => (r.with ? <span data-keep-words>{plain(r.with)}</span> : r.lost || r.reached === 'admitted' ? null : <span className="font-semibold text-red-700">Nobody</span>) }, ...(centre ? [] : [{ key: 'place', label: 'Hospital', w: 120, cell: (r: CampaignPatient) => <span data-keep-words>{place(r.place)}</span> }]),
+    { key: 'at', label: 'Asked on', w: 140, right: true, cell: (r) => <span data-keep-words>{dayMonth(r.at)}, {clock(r.at)}</span> },
+  ];
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={back} className="text-sm font-medium text-brand">‹ Marketing</Link>
-      <h1 className="mt-2 break-words page-title">{STEPS[step]}: {(searchParams.name ?? '').slice(0, 120) || 'all campaigns and sources'}</h1>
-      <p className="mt-1 text-sm text-slate-700">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)} · {total} {total === 1 ? 'lead' : 'leads'}{total > rows.length ? ` · showing ${rows.length} you may see` : ''}. Practice records are left out.</p>
-      {!permissions.has('marketing.view') ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include marketing numbers.</p>
-      ) : rows.length === 0 ? (
-        <p className="mt-4 card p-4 text-sm text-slate-600">No leads here for these days.</p>
-      ) : (
-        <ul className="mt-4 space-y-2">
-          {rows.map((l) => (
-            <li key={l.id}>
-              <Link href={`/leads/${l.id}`} className="block card p-4 hover:border-brand">
-                <span className="block break-words text-base font-semibold">{l.full_name}</span>
-                <span className="block text-sm text-slate-600">{l.health1_id}{l.mobile_masked ? ` · ${l.mobile_masked}` : ''} · {l.centre_name}</span>
-                <span className="block text-sm text-slate-800">{l.stage_name} · {l.source_name} · came {formatDateTimeIST(l.created_at)}{l.owner_name ? ` · with ${l.owner_name}` : ''}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </StaffShell>
+    <div>
+      <SubHead back={one ? d?.campaign ?? 'Campaign' : 'Campaigns'} backTo={one ? addressOf(`/marketing/${one}`, parts) : addressOf('/marketing', { by: by === 'campaign' ? null : by, ...parts })} title={title} note={<span data-keep-words>{[d?.name, d ? `${d.found.toLocaleString('en-IN')} ${d.found === 1 ? 'patient' : 'patients'}` : null, `${dayMonth(period.from)} – ${dayMonth(period.to)}`].filter(Boolean).join(', ')}</span>}>
+        <PeriodBar path="/marketing/leads" period={period} today={today} keep={{ ...keep, q: q || null }} />
+        {permissions.has('export.bulk') ? <a href={addressOf('/marketing/leads/export', { ...keep, ...parts, q: q || null })} className={cx(btn(), 'h-11 md:h-8')}><Download className="h-3.5 w-3.5" aria-hidden /><span>Download</span></a> : null}
+      </SubHead>
+      <Bar><Seg label="How far" current={step} items={STEPS.map(([k, label]) => ({ key: k, label, href: at({ step: k }) }))} /><Find path="/marketing/leads" q={q} label="Name, number or words" keep={{ ...keep, ...parts }} /></Bar>
+      {error || !d ? <div className="mt-3"><Failed /></div> : <><Table cols={cols} rows={d.rows} href={(r) => `/leads/${r.id}`} none={q ? 'Nobody fits this search.' : 'Nobody in these days.'} /><Pager page={d.page} size={d.size} total={d.found} to={(p) => at({ page: p > 1 ? p : null })} /></>}
+    </div>
   );
 }

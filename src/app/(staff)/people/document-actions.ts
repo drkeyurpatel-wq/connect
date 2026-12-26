@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { DOCUMENT_KINDS, safeFileName } from '@/lib/documents';
+import { siteOrigin } from '@/lib/site';
 
 const uuid = z.string().uuid();
 function plain(code: string | undefined, message: string): string {
@@ -64,9 +65,7 @@ export async function makeDocumentLink(_prev: DocLinkState, formData: FormData):
   }
   const { data, error } = await crm.rpc('document_link_issue', { p_person: person.data });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
-  const { headers } = await import('next/headers');
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/d/${data as string}`;
+  const url = `${siteOrigin()}/d/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 260, errorCorrectionLevel: 'M' });
   revalidatePath(`/people/${person.data}`);

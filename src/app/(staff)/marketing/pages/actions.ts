@@ -19,21 +19,20 @@ function plain(code: string | undefined, message: string): string {
 
 /** Makes a new page from a template. The page starts as a draft. */
 export async function createPage(_prev: PageState, formData: FormData): Promise<PageState> {
-  const keys = ['title', 'slug', 'centre_id', 'template', 'language', 'programme_id'];
+  const keys = ['title', 'slug', 'centre_id', 'template', 'language', 'programme_id', 'campaign_id'];
   const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
   const parsed = z.object({
-    title: z.string().trim().min(3).max(120), slug: z.string().trim().max(60), centre_id: uuid.or(z.literal('')), programme_id: uuid.or(z.literal('')),
+    title: z.string().trim().min(3).max(120), slug: z.string().trim().max(60), centre_id: uuid.or(z.literal('')), programme_id: uuid.or(z.literal('')), campaign_id: uuid.or(z.literal('')),
     template: z.string().refine((t) => t in TEMPLATES), language: z.enum(LANGS),
   }).safeParse(values);
   if (!parsed.success) return { error: 'Enter a title and pick the kind of page.', values };
   const d = parsed.data;
-  if (!d.centre_id && !d.programme_id) return { error: 'Pick the centre.', values };
   if (d.template === 'event' && !d.programme_id) return { error: 'Pick the event this page is for.', values };
   const slug = slugFrom(d.slug || d.title);
   if (slug.length < 3) return { error: 'Type a page address using English letters or numbers, for example knee-care.', values };
   const template = d.programme_id ? 'event' : d.template;
   const { data, error } = await createClient().schema('crm').rpc('landing_page_create', { p: {
-    title: d.title, slug, centre_id: d.centre_id, programme_id: d.programme_id, template, language: d.language, blocks: templateBlocks(template, d.title),
+    title: d.title, slug, centre_id: d.centre_id, programme_id: d.programme_id, campaign_id: d.campaign_id, template, language: d.language, blocks: templateBlocks(template, d.title),
   } });
   if (error) return { error: plain(error.code, error.message), values };
   revalidatePath('/marketing/pages');

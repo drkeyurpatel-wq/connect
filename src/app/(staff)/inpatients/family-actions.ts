@@ -1,10 +1,10 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type FamilyState = { error?: string; saved?: string; url?: string; qr?: string; stamp?: number };
 const uuid = z.string().uuid();
@@ -45,8 +45,7 @@ export async function makeFamilyLink(_p: FamilyState, f: FormData): Promise<Fami
   if (!p.success) return { error: 'Refresh and try again.' };
   const { data, error } = await createClient().schema('crm').rpc('family_link_issue', { p_admission: p.data.stay, p_language: p.data.language });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the link.') };
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/f/${data as string}`;
+  const url = `${siteOrigin()}/f/${data as string}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 240, errorCorrectionLevel: 'M' });
   done(p.data.stay);

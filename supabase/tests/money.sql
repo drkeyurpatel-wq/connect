@@ -25,7 +25,8 @@ create or replace function pg_temp.money_in(p jsonb) returns table (path text, v
       select o.key, o.value from jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v else '{}'::jsonb end) o
       union all select null, a.value from jsonb_array_elements(case when jsonb_typeof(t.v) = 'array' then t.v else '[]'::jsonb end) a) e)
   select t.path, max(left(t.v #>> '{}', 60)) from t
-  where t.path not in ('$.today[].value') and t.key !~ '^(feedback_|estimates$)' -- counts and scores, not money
+  where t.path not in ('$.today[].value') and t.key !~ '^(feedback|estimates$)' -- counts and scores, not money
+    and not (t.key in ('spend', 'budget') and t.path ~ '^\$\.(all|rows)') -- what an ad costs is not a patient's money
     and ((jsonb_typeof(t.v) = 'number' and t.key ~ '(paise|amount|price|fee|estimate|spend|budget|value|worth)' and (t.v #>> '{}')::numeric <> 0)
       or (jsonb_typeof(t.v) = 'string' and ((t.v #>> '{}') ~ '₹' or (t.key ~ 'paise' and (t.v #>> '{}') ~ '^[1-9]'))))
   group by 1
@@ -72,8 +73,10 @@ begin
     'report_lost_reasons', 'report_opd', 'report_opd_outcomes', 'report_outcomes', 'report_referrers', 'report_stays', 'report_tasks', 'report_theatre', 'report_theatre_reasons', 'staff_scoreboard']) f;
   insert into call (name, q) values ('consultant_grid', format('(select jsonb_agg(to_jsonb(x)) from crm.consultant_grid(%L, %L, %L, null, null) x)', d1, d2, v_c));
   insert into call (name, q) select 'leakage ' || coalesce(l, 'all') || ' ' || pt, format('crm.leakage(jsonb_build_object(''days'', 90, ''centre'', %L, ''link'', %L, ''part'', %L))', v_c, l, pt) from unnest(array[null, 'enquiry', 'appointment', 'tests', 'surgery', 'review', 'calls']) l, unnest(array['open', 'lost', 'done']) pt where l is not null or pt = 'open';
-  insert into call (name, q) values ('cockpit', format('crm.cockpit(jsonb_build_object(''from'', %L, ''to'', %L, ''centre'', %L))', d1, d2, v_c)), ('huddle', format('crm.huddle(%L)', v_c));
+  insert into call (name, q) values ('cockpit', format('crm.cockpit(jsonb_build_object(''from'', %L, ''to'', %L, ''centre'', %L))', d1, d2, v_c)), ('huddle', format('crm.huddle(%L)', v_c)), ('brief', format('crm.brief(%L)', v_c));
   insert into call (name, q) select 'behind ' || o, format('crm.behind(jsonb_build_object(''of'', %L, ''from'', %L, ''to'', %L, ''centre'', %L))', o, d1, d2, v_c) from unnest(array['advised', 'converted', 'deciding', 'lost', 'open', 'old', 'admitted', 'home', 'leads', 'opd']) o;
+  insert into call (name, q) select 'campaigns by ' || b, format('crm.campaigns(jsonb_build_object(''from'', %L, ''to'', %L, ''centre'', %L, ''by'', %L))', d1, d2, v_c, b) from unnest(array['campaign', 'source', 'speciality', 'hospital']) b;
+  insert into call (name, q) select 'campaign patients ' || st, format('crm.campaign_patients(jsonb_build_object(''from'', %L, ''to'', %L, ''centre'', %L, ''step'', %L))', d1, d2, v_c, st) from unnest(array['leads', 'advised', 'undecided', 'admitted']) st;
   insert into call (name, q) select 'launch_scorecard', format('crm.launch_scorecard(%L)', id) from crm.consultant_launch limit 1;
   -- The tables and views themselves, straight through the database API.
   insert into call (name, q) select 'table ' || t.table_name, format('(select jsonb_agg(to_jsonb(x)) from (select * from crm.%I limit 3000) x)', t.table_name)

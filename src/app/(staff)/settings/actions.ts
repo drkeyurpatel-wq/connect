@@ -1,12 +1,12 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile, parseRupees } from '@/lib/format';
 import { codeFrom, getList, isShortCode, type Field } from '@/lib/admin/lists';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type SaveState = { error?: string; values?: Record<string, string> };
 
@@ -135,10 +135,7 @@ export async function makePinLink(_prev: PinLinkState, formData: FormData): Prom
   if (!uuid.test(staffId)) return { error: 'Save the staff member first.' };
   const { data, error } = await createClient().schema('crm').rpc('staff_issue_pin_link', { p_staff: staffId });
   if (error || !data) return { error: friendly(error?.code, error?.message ?? 'The link could not be made.') };
-  const h = headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const proto = h.get('x-forwarded-proto') ?? 'https';
-  return { link: `${proto}://${host}/set-pin?token=${data as string}` };
+  return { link: `${siteOrigin()}/set-pin?token=${data as string}` };
 }
 
 export type ApiKeyState = { error?: string; key?: string; name?: string };

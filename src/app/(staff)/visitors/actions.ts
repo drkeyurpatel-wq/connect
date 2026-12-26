@@ -1,10 +1,10 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
+import { siteOrigin } from '@/lib/site';
 
 export type PassState = { error?: string; url?: string; qr?: string; code?: string; name?: string };
 export type GateResult = { result: string; name?: string; kind?: string; relation?: string | null; patient?: string; ward?: string | null; bed?: string | null; slots?: string | null };
@@ -18,8 +18,7 @@ export async function issuePass(_p: PassState, f: FormData): Promise<PassState> 
   const { data, error } = await createClient().schema('crm').rpc('visit_pass_issue', { p_admission: p.data.stay, p_kind: p.data.kind, p_name: p.data.name, p_mobile: p.data.mobile || null, p_relation: p.data.relation || null });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'Could not make the pass.') };
   const out = data as { token: string; code: string };
-  const h = headers();
-  const url = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host') ?? ''}/g/${out.token}`;
+  const url = `${siteOrigin()}/g/${out.token}`;
   const QRCode = (await import('qrcode')).default;
   const qr = await QRCode.toString(url, { type: 'svg', margin: 2, width: 240, errorCorrectionLevel: 'M' });
   revalidatePath(`/inpatients/${p.data.stay}`);
