@@ -178,8 +178,9 @@ body {
   .cells {
     @apply overflow-hidden;
   }
+  /* Every cell draws the line on its left and above it, so a last row that is not full stays clean. */
   .cells > * {
-    box-shadow: 1px 0 0 0 theme('colors.line'), 0 1px 0 0 theme('colors.line');
+    box-shadow: -1px 0 0 0 theme('colors.line'), 0 -1px 0 0 theme('colors.line');
   }
   /* The painted line, large: down the page on a phone, across it from a tablet up. Each stop paints the stretch to the next one. */
   .floor-line {

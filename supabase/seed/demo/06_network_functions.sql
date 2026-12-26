@@ -2,6 +2,30 @@
 -- Patients get numbers H1-9xxxxxxx, so the real numbering is not used up, and mobiles that start with 55500, which cannot be dialled.
 create or replace function crm_private.demo_pick(p anyarray) returns anyelement language sql volatile as $$ select p[1 + floor(random() * cardinality(p))::int] $$;
 
+-- What a patient of this speciality comes for, in the words the desk would write down. The same seed gives the same words.
+CREATE OR REPLACE FUNCTION crm_private.demo_words(p_speciality text, p_seed text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  select w[1 + abs(hashtext(p_seed)) % array_length(w, 1)] from (select case
+    when p_speciality ~* 'joint|ortho' then array['Knee pain for two years, worse on the stairs', 'Both knees swollen in the morning', 'Hip pain after a fall', 'Shoulder pain, cannot lift the arm', 'Knee gave way while walking', 'Heel pain for three months', 'Wrist pain after a fall', 'Wants an opinion on a knee replacement']
+    when p_speciality ~* 'spine|neurosurg' then array['Back pain going down the left leg', 'Neck pain with numb fingers', 'Cannot walk far because of back pain', 'Old disc problem, pain is back']
+    when p_speciality ~* 'cardio' then array['Chest pain on walking', 'Breathless when climbing stairs', 'High blood pressure, not under control', 'Heart beats fast at night', 'Check after a stent', 'Family history of heart attack, wants a check']
+    when p_speciality ~* 'neurolog' then array['Headache for one month', 'Weak left arm since last week', 'Fits, on medicines', 'Dizzy when standing up', 'Hands shake']
+    when p_speciality ~* 'gyn' then array['Heavy bleeding every month', 'Lower belly pain', 'Expecting, 28 weeks', 'Wants a child for three years', 'Fibroid seen on the scan']
+    when p_speciality ~* 'gastro|gi surg|general surg' then array['Pain in the upper belly after food', 'Swelling in the groin', 'Gall stones on the scan', 'Piles, bleeding', 'Burning in the chest at night', 'Lump on the back, growing']
+    when p_speciality ~* 'onco' then array['Lump in the breast, biopsy done', 'Mouth ulcer for two months', 'Second opinion before chemotherapy', 'Check after treatment']
+    when p_speciality ~* 'urolog|nephro' then array['Stone in the kidney, pain since Monday', 'Passes urine often at night', 'Creatinine is high', 'Blood in the urine']
+    when p_speciality ~* 'pulmo' then array['Cough for three weeks', 'Asthma, worse at night', 'Breathless since winter began']
+    when p_speciality ~* 'pedia' then array['Fever for four days', 'Does not eat well', 'Vaccine due', 'Cough and cold again and again']
+    when p_speciality ~* 'ophthal' then array['Blurred vision in the right eye', 'Cataract, wants the operation', 'Red eye since yesterday']
+    when p_speciality ~* 'ent' then array['Blocked nose for months', 'Hears less on the left side', 'Throat pain and fever']
+    else array['Fever for five days', 'Tired all the time', 'Sugar is high', 'Wants a full check', 'Blood pressure follow-up'] end as w) x
+$function$;
+revoke execute on function crm_private.demo_words(text, text) from public, anon, authenticated;
+
 create or replace function crm_private.demo_people(p_centre uuid, p_at timestamptz[], p_spec text[]) returns uuid[] language plpgsql set search_path = '' as $fn$
 declare v_ids uuid[]; v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_code text := (select code from crm.centre where id = p_centre); t text[];
   m text[] := array['Rajesh','Mahesh','Suresh','Ramesh','Dinesh','Jignesh','Nilesh','Hitesh','Bhavesh','Paresh','Kamlesh','Mukesh','Alpesh','Kalpesh','Rakesh','Naresh','Haresh','Ashok','Vinod','Pravin','Jayesh','Manoj','Sanjay','Vijay','Ajay','Chetan','Ketan','Ravi','Amit','Sunil','Anil','Bharat','Girish','Harshad','Jagdish','Kanu','Laxman','Mansukh','Narendra','Prakash','Raman','Shailesh','Tushar','Umesh','Vipul','Yogesh','Arvind','Babubhai','Chandu','Dilip','Govind','Hasmukh','Ishwar','Kantilal','Maganlal','Natvar','Popatlal','Rohit','Samir','Imran','Salim','Yusuf','Iqbal','Arjun','Dhruv','Harsh','Parth','Karan','Nirav','Kunal','Darshan','Vishal','Hardik','Mitesh','Pratik','Sagar'];
@@ -38,7 +62,7 @@ declare
   v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); v_run int := nextval('crm_private.demo_no')::int;
   v_jd uuid := (select id from crm.journey_definition where subject_type = 'lead' and active and deleted_at is null limit 1);
   v_docs uuid[]; v_specs uuid[]; v_codes text[]; v_src uuid[]; v_ins uuid[]; v_pm uuid := (select id from crm.payer where code = 'PMJAY'); v_corp uuid[]; v_scheme uuid[];
-  v_agents uuid[]; v_couns uuid[]; v_fup uuid[]; v_people uuid[]; v_at timestamptz[]; v_c text[]; v_ot uuid[]; v_cath uuid[]; v_tt crm.task_type; v_plan uuid; j jsonb := '{}'; n int;
+  v_agents uuid[]; v_front uuid[]; v_couns uuid[]; v_fup uuid[]; v_people uuid[]; v_at timestamptz[]; v_c text[]; v_ot uuid[]; v_cath uuid[]; v_tt crm.task_type; v_plan uuid; j jsonb := '{}'; n int;
   c_surgical text[] := array['joint_replacement','orthopedics','spine_surgery','cardiology','general_surgery','gi_surgery','gynecology','urology','neurosurgery','surgical_oncology','ent','ophthalmology'];
 begin
   select array_agg(x.id), array_agg(x.speciality_id), array_agg(x.code) into v_docs, v_specs, v_codes from (
@@ -49,6 +73,7 @@ begin
   select array_agg(y.id) into v_ins from (values ('TPA_MEDI_ASSIST', 10), ('INS_STAR', 8), ('INS_HDFC_ERGO', 5), ('INS_CARE', 5), ('INS_NIVA_BUPA', 5), ('INS_ICICI_LOMBARD', 4), ('TPA_MDINDIA', 5), ('TPA_HERITAGE', 3), ('TPA_VIDAL', 3), ('INS_NEW_INDIA', 4), ('INS_BAJAJ', 3), ('TPA_PARAMOUNT', 2)) x(code, w) join crm.payer y on y.code = x.code cross join lateral generate_series(1, x.w);
   select array_agg(id) into v_corp from crm.payer where payer_type = 'corporate' and deleted_at is null; select array_agg(id) into v_scheme from crm.payer where payer_type = 'other_scheme' and deleted_at is null;
   select array_agg(sr.staff_id) into v_agents from crm.staff_role sr join crm.role r on r.id = sr.role_id where r.code = 'call_centre_agent' and sr.centre_id = p_centre and sr.active and sr.deleted_at is null;
+  select array_agg(sr.staff_id) into v_front from crm.staff_role sr join crm.role r on r.id = sr.role_id where r.code = 'front_desk' and sr.centre_id = p_centre and sr.active and sr.deleted_at is null;
   select array_agg(sr.staff_id) into v_couns from crm.staff_role sr join crm.role r on r.id = sr.role_id where r.code = 'counsellor' and sr.centre_id = p_centre and sr.active and sr.deleted_at is null;
   select array_agg(sr.staff_id) into v_fup from crm.staff_role sr join crm.role r on r.id = sr.role_id where r.code = 'followup_desk' and sr.centre_id = p_centre and sr.active and sr.deleted_at is null;
   select array_agg(id) into v_ot from crm.theatre where centre_id = p_centre and kind = 'ot' and active and deleted_at is null; select array_agg(id) into v_cath from crm.theatre where centre_id = p_centre and kind = 'cath_lab' and active and deleted_at is null;
@@ -110,9 +135,9 @@ begin
   from pg_temp.demo_v v join crm.lead l on l.id = v.lead where v.run = v_run;
 
   -- Appointments: kept, and some missed or cancelled before
-  insert into crm.appointment (id, centre_id, person_id, lead_id, consultant_id, speciality_id, appointment_type_id, slot_start, slot_end, status, booked_via, rescheduled_count, confirmed_at, created_at, created_by)
+  insert into crm.appointment (id, centre_id, person_id, lead_id, consultant_id, speciality_id, appointment_type_id, slot_start, slot_end, status, booked_via, rescheduled_count, confirmed_at, note, created_at, created_by)
   select v.appt, p_centre, v.person, v.lead, v.doc, v.spec, (select t.id from crm.appointment_type t where t.code = case when v.is_new then 'NEW' else 'FOLLOW_UP' end and t.deleted_at is null limit 1), v.slot, v.slot + interval '15 minutes', 'completed',
-    case when v.r7 < 0.70 then 'staff' when v.r7 < 0.82 then 'whatsapp' when v.r7 < 0.93 then 'website' else 'landing_page' end, case when v.r8 > 0.9 then 1 else 0 end, case when v.r8 < 0.7 then v.slot - interval '18 hours' end, coalesce(v.lead_at + interval '20 minutes', v.slot - make_interval(mins => 60 + floor(v.r6 * 4500)::int)), v_demo
+    case when v.r7 < 0.70 then 'staff' when v.r7 < 0.82 then 'whatsapp' when v.r7 < 0.93 then 'website' else 'landing_page' end, case when v.r8 > 0.9 then 1 else 0 end, case when v.r8 < 0.7 then v.slot - interval '18 hours' end, crm_private.demo_words((select sp.name from crm.speciality sp where sp.id = v.spec), v.person::text), coalesce(v.lead_at + interval '20 minutes', v.slot - make_interval(mins => 60 + floor(v.r6 * 4500)::int)), case when v.lead is not null or v.r7 < 0.35 then v.agent else coalesce(crm_private.demo_pick(v_front), v_demo) end
   from pg_temp.demo_v v where v.run = v_run and v.appt is not null;
   get diagnostics n = row_count; j := j || jsonb_build_object('appointments', n);
   insert into crm.appointment (centre_id, person_id, consultant_id, speciality_id, appointment_type_id, slot_start, slot_end, status, booked_via, cancelled_at, cancel_reason_id, created_at, created_by)
@@ -121,17 +146,17 @@ begin
   from pg_temp.demo_v v cross join lateral (select v.slot - make_interval(days => 1 + floor(v.r3 * 4)::int) as at) x where v.run = v_run and ((v.kind = 'V' and v.r7 > 0.86) or (v.kind = 'L' and v.r7 > 0.8));
 
   -- OPD visits
-  insert into crm.opd_visit (id, centre_id, person_id, appointment_id, lead_id, consultant_id, speciality_id, visit_date, token_no, is_walk_in, status, arrived_at, vitals_at, called_at, consult_ended_at, billing_done_at, left_at, outcome_id, outcome_by, outcome_at, created_at, created_by)
+  insert into crm.opd_visit (id, centre_id, person_id, appointment_id, lead_id, consultant_id, speciality_id, visit_date, token_no, is_walk_in, status, arrived_at, vitals_at, called_at, consult_ended_at, billing_done_at, left_at, outcome_id, outcome_by, outcome_at, reason, created_at, created_by)
   select v.visit, p_centre, v.person, v.appt, v.lead, v.doc, v.spec, v.day, 40 + coalesce((select max(o.token_no) from crm.opd_visit o where o.consultant_id = v.doc and o.visit_date = v.day), 0) + row_number() over (partition by v.doc, v.day order by v.slot, v.no), v.appt is null, 'left',
-    x.a, x.a + interval '6 minutes', x.a + x.w, x.a + x.w + interval '11 minutes', x.a + x.w + interval '16 minutes', x.a + x.w + interval '24 minutes', oc.id, null, x.a + x.w + interval '11 minutes', x.a, v_demo
-  from pg_temp.demo_v v cross join lateral (select v.slot - make_interval(mins => floor(v.r6 * 20)::int) as a, make_interval(mins => 9 + floor(power(v.r5, 2) * 62)::int) as w) x left join crm.visit_outcome oc on oc.code = v.outcome and oc.deleted_at is null where v.run = v_run and v.kind = 'V';
+    x.a, x.a + interval '6 minutes', x.a + x.w, x.a + x.w + interval '11 minutes', x.a + x.w + interval '16 minutes', x.a + x.w + interval '24 minutes', oc.id, null, x.a + x.w + interval '11 minutes', crm_private.demo_words((select sp.name from crm.speciality sp where sp.id = v.spec), v.person::text), x.a, v_demo
+  from pg_temp.demo_v v cross join lateral (select v.slot - make_interval(mins => floor(v.r6 * 20)::int) as a, make_interval(mins => ((9 + floor(power(v.r5, 2) * 62)) * (0.65 + (abs(hashtext(p_centre::text)) % 8) * 0.12))::int) as w) x left join crm.visit_outcome oc on oc.code = v.outcome and oc.deleted_at is null where v.run = v_run and v.kind = 'V';
   get diagnostics n = row_count; j := j || jsonb_build_object('visits', n);
 
   -- Tests asked for, and done
   insert into crm.care_order (centre_id, person_id, order_kind, test_item_id, test_name, status, place, opd_visit_id, consultant_id, planned_on, started_at, taken_at, reported_at, seen_at, next_step, told_at, closed_at, decline_reason_id, created_at, created_by)
   select p_centre, v.person, t.order_kind, t.id, t.name, case when t.q < 0.88 then 'closed' else 'declined' end, case when t.q between 0.82 and 0.88 then 'outside' else 'here' end, v.visit, v.doc, v.day, x.at, case when t.q < 0.88 then x.at + interval '35 minutes' end, case when t.q < 0.88 then x.at + interval '4 hours' end, case when t.q < 0.88 then x.at + interval '7 hours' end,
     case when t.q < 0.88 then 'fine' end, case when t.q < 0.88 then x.at + interval '9 hours' end, case when t.q < 0.88 then x.at + interval '9 hours' else x.at + interval '1 day' end,
-    case when t.q >= 0.88 then (select r.id from crm.choice_reason r where r.code = case when t.q < 0.94 then 'COST' else 'ELSEWHERE' end and r.deleted_at is null limit 1) end, x.at, v_demo
+    case when t.q >= 0.88 then (select r.id from crm.decline_reason r where r.code = (array['COST', 'COST', 'ELSEWHERE', 'BETTER', 'FAR', 'FEAR', 'FAMILY', 'NOT_REACHED'])[1 + floor((t.q - 0.88) / 0.12 * 7.99)::int] and r.deleted_at is null limit 1) end, x.at, v_demo
   from pg_temp.demo_v v cross join lateral (select v.slot + interval '40 minutes' as at) x
   cross join lateral (select i.*, ('x' || substr(md5(i.id::text || v.no::text), 1, 7))::bit(28)::int / 268435456.0 as q from crm.test_item i where i.active and i.deleted_at is null and (i.speciality_id = v.spec or i.speciality_id is null) order by (i.speciality_id is null)::int * 0.45 + ('x' || substr(md5(v.no::text || i.name), 1, 6))::bit(24)::int / 16777216.0 limit 1 + floor(v.r7 * 2.6)::int) t
   where v.run = v_run and v.kind = 'V' and (v.outcome = 'INVESTIGATIONS' or v.r8 > 0.94);
@@ -162,6 +187,10 @@ begin
     x.s + x.l - interval '22 minutes', x.s + x.l, x.s + x.l + interval '8 minutes', x.s + x.l + interval '20 minutes', x.s + x.l + make_interval(mins => 20 + (v.mins * 0.85)::int), x.s + x.l + make_interval(mins => 38 + (v.mins * 0.85)::int), case when v.r5 < 0.15 then 'icu' else 'ward' end, x.s - interval '1 day', v_demo
   from pg_temp.demo_v v cross join lateral (select ((v.adm_day + case when v.r3 < 0.6 then 0 else 1 end)::timestamp + make_interval(mins => 600 + floor(v.r2 * 30)::int * 15)) at time zone 'Asia/Kolkata' as s, make_interval(mins => floor(power(v.r8, 3) * 45)::int) as l) x where v.run = v_run and v.adm is not null and v.theatre;
   get diagnostics n = row_count; j := j || jsonb_build_object('operations', n);
+  -- About one booking in fifteen was taken off the list before, for a reason
+  insert into crm.ot_booking (centre_id, theatre_id, person_id, admission_case_id, consultant_id, anaesthetist, procedure_text, slot_start, duration_minutes, slot_end, is_emergency, implant_needed, status, cancel_reason_id, cancelled_at, created_at, created_by)
+  select p_centre, crm_private.demo_pick(v_ot), v.person, v.case_id, v.doc, 'Dr Mital Shah', v.proc, x.s, v.mins, x.s + make_interval(mins => v.mins), false, false, 'cancelled', (select r.id from crm.ot_reason r where r.active and r.deleted_at is null and r.code not in ('DIED', 'WENT_HOME') and (r.centre_id is null or r.centre_id = p_centre) order by md5(r.code || v.no::text) limit 1), x.s - interval '3 hours', x.s - interval '2 days', v_demo
+  from pg_temp.demo_v v cross join lateral (select (v.adm_day::timestamp - interval '1 day' + make_interval(mins => 600 + floor(v.r3 * 30)::int * 15)) at time zone 'Asia/Kolkata' as s) x where v.run = v_run and v.adm is not null and v.theatre and v.kind <> 'E' and v.r9 < 0.04 + (abs(hashtext(p_centre::text)) % 6) * 0.012 and x.s < now();
   insert into crm.discharge_case (id, centre_id, admission_id, person_id, discharge_type, payer_group, status, planned_on, fit_at, left_at, target_minutes, created_at, created_by)
   select v.dis, p_centre, v.adm, v.person, case when v.r4 > 0.97 then 'against_advice' else 'routine' end, case when v.payer = 'cash' then 'cash' else 'cashless' end, 'left', v.dis_day, a.discharged_at - make_interval(mins => case when v.payer = 'cash' then 90 else 170 end + floor(v.r2 * 160)::int), a.discharged_at, case when v.payer = 'cash' then 120 else 240 end, a.discharged_at - interval '5 hours', v_demo
   from pg_temp.demo_v v join crm.admission a on a.id = v.adm where v.run = v_run;

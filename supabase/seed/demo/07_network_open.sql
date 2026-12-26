@@ -85,9 +85,9 @@ begin
   select count(*) into n from pg_temp.demo_o o where o.run = v_run and o.kind = 'lead'; j := j || jsonb_build_object('leads', n);
 
   -- Booked visits ahead, and people who did not come
-  insert into crm.appointment (id, centre_id, person_id, lead_id, consultant_id, speciality_id, appointment_type_id, slot_start, slot_end, status, booked_via, rescheduled_count, confirmed_at, created_at, created_by)
+  insert into crm.appointment (id, centre_id, person_id, lead_id, consultant_id, speciality_id, appointment_type_id, slot_start, slot_end, status, booked_via, rescheduled_count, note, confirmed_at, created_at, created_by)
   select o.no_id, p_centre, o.person, o.lead, o.doc, o.spec, (select t.id from crm.appointment_type t where t.code = case when o.r3 < 0.62 then 'NEW' else 'FOLLOW_UP' end and t.deleted_at is null limit 1), o.slot, o.slot + interval '15 minutes', case when o.kind = 'miss' then 'no_show' else 'booked' end, case when o.r7 < 0.70 then 'staff' when o.r7 < 0.82 then 'whatsapp' when o.r7 < 0.93 then 'website' else 'landing_page' end,
-    case when o.r8 > 0.93 then 2 when o.r8 > 0.82 then 1 else 0 end, case when o.kind = 'appt' and ((o.plan_on = v_today + 1 and o.r5 < 0.55) or (o.plan_on = v_today + 2 and o.r5 < 0.2)) then now() - make_interval(mins => 10 + floor(o.r6 * 200)::int) end, least(now() - interval '30 minutes', coalesce(o.lead_at + interval '40 minutes', o.slot - make_interval(mins => 1500 + floor(o.r6 * 6000)::int))), v_demo
+    case when o.r8 > 0.93 then 2 when o.r8 > 0.82 then 1 else 0 end, crm_private.demo_words((select sp.name from crm.speciality sp where sp.id = o.spec), o.person::text), case when o.kind = 'appt' and ((o.plan_on = v_today + 1 and o.r5 < 0.55) or (o.plan_on = v_today + 2 and o.r5 < 0.2)) then now() - make_interval(mins => 10 + floor(o.r6 * 200)::int) end, least(now() - interval '30 minutes', coalesce(o.lead_at + interval '40 minutes', o.slot - make_interval(mins => 1500 + floor(o.r6 * 6000)::int))), v_demo
   from (select z.*, gen_random_uuid() as no_id from pg_temp.demo_o z where z.run = v_run and z.kind in ('appt', 'miss')) o;
   get diagnostics n = row_count; j := j || jsonb_build_object('bookings', n);
   insert into crm.task (centre_id, task_type_id, title, person_id, subject_type, subject_id, owner_role_id, owner_staff_id, sla_policy_id, started_at, warn_at, due_at, status, attempts, created_at, created_by)
@@ -97,9 +97,9 @@ begin
   where o.run = v_run and (o.kind = 'miss' or (o.kind = 'appt' and o.plan_on = v_today + 1 and a.confirmed_at is null));
 
   -- The visits behind tests, surgery and stays
-  insert into crm.opd_visit (id, centre_id, person_id, lead_id, consultant_id, speciality_id, visit_date, token_no, is_walk_in, status, arrived_at, vitals_at, called_at, consult_ended_at, billing_done_at, left_at, outcome_id, outcome_at, created_at, created_by)
+  insert into crm.opd_visit (id, centre_id, person_id, lead_id, consultant_id, speciality_id, visit_date, token_no, is_walk_in, status, arrived_at, vitals_at, called_at, consult_ended_at, billing_done_at, left_at, outcome_id, outcome_at, reason, created_at, created_by)
   select o.visit, p_centre, o.person, o.lead, o.doc, o.spec, x.day, 200 + coalesce((select max(v.token_no) from crm.opd_visit v where v.consultant_id = o.doc and v.visit_date = x.day), 0) + row_number() over (partition by o.doc, x.day order by o.visit_at, o.no), false, 'left', o.visit_at - interval '25 minutes', o.visit_at - interval '18 minutes', o.visit_at, o.visit_at + interval '12 minutes', o.visit_at + interval '18 minutes', o.visit_at + interval '27 minutes',
-    oc.id, o.visit_at + interval '12 minutes', o.visit_at - interval '25 minutes', v_demo
+    oc.id, o.visit_at + interval '12 minutes', crm_private.demo_words((select sp.name from crm.speciality sp where sp.id = o.spec), o.person::text), o.visit_at - interval '25 minutes', v_demo
   from pg_temp.demo_o o cross join lateral (select (o.visit_at at time zone 'Asia/Kolkata')::date as day) x join crm.visit_outcome oc on oc.code = case when o.kind = 'test' then 'INVESTIGATIONS' else 'ADMISSION_ADVISED' end and oc.deleted_at is null where o.run = v_run and o.visit is not null;
 
   -- Tests

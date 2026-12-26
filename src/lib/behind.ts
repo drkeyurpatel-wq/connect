@@ -1,0 +1,26 @@
+import { addressOf } from './paged';
+
+/**
+ * The lists behind the numbers of the cockpit, the doctors' table and the reports. `now`: the number is a picture of this moment, not of the days
+ * chosen. The words are the heads of the columns.
+ */
+export const BEHIND: Record<string, { title: string; one: string; many: string; now?: boolean; what: string; state: string; when: string }> = {
+  leads: { title: 'New enquiries', one: 'enquiry', many: 'enquiries', what: 'Asked about', state: 'Came through', when: 'Asked' },
+  opd: { title: 'OPD visits', one: 'visit', many: 'visits', what: 'Came for', state: 'Ended in', when: 'Came' }, new_patients: { title: 'New patients in OPD', one: 'patient', many: 'patients', what: 'Came for', state: 'Ended in', when: 'Came' }, walk_ins: { title: 'Came without an appointment', one: 'visit', many: 'visits', what: 'Came for', state: 'Ended in', when: 'Came' }, no_outcome: { title: 'OPD visits without an outcome', one: 'visit', many: 'visits', what: 'Came for', state: 'Outcome', when: 'Came' },
+  appointments: { title: 'Appointments that are over', one: 'appointment', many: 'appointments', what: 'For', state: 'Came?', when: 'Time' }, missed: { title: 'Did not come', one: 'appointment', many: 'appointments', what: 'For', state: 'Came?', when: 'Time' },
+  advised: { title: 'Surgery or admission advised', one: 'patient', many: 'patients', what: 'Advised', state: 'Now', when: 'Advised on' }, converted: { title: 'Advised, and admitted', one: 'patient', many: 'patients', what: 'Advised', state: 'Now', when: 'Advised on' }, deciding: { title: 'Advised in these days, still deciding', one: 'patient', many: 'patients', what: 'Advised', state: 'Now', when: 'Advised on' }, lost: { title: 'Advised, and lost', one: 'patient', many: 'patients', what: 'Advised', state: 'Why', when: 'Advised on' },
+  open: { title: 'Still deciding', one: 'patient', many: 'patients', now: true, what: 'Advised', state: 'Now', when: 'Advised on' }, old: { title: 'Still deciding after 7 days', one: 'patient', many: 'patients', now: true, what: 'Advised', state: 'Now', when: 'Advised on' },
+  admitted: { title: 'Admitted', one: 'patient', many: 'patients', what: 'For', state: 'Now', when: 'Admitted' }, inside: { title: 'In bed now', one: 'patient', many: 'patients', now: true, what: 'For', state: 'Bed', when: 'Admitted' }, long: { title: 'In bed longer than planned', one: 'patient', many: 'patients', now: true, what: 'For', state: 'Bed', when: 'Admitted' },
+  operated: { title: 'Operations', one: 'operation', many: 'operations', what: 'Operation', state: 'Theatre', when: 'Started' }, emergencies: { title: 'Emergency operations', one: 'operation', many: 'operations', what: 'Operation', state: 'Theatre', when: 'Started' }, cancelled: { title: 'Operations cancelled', one: 'operation', many: 'operations', what: 'Operation', state: 'Why', when: 'Was booked for' },
+  home: { title: 'Went home', one: 'patient', many: 'patients', what: 'Was here for', state: 'Stay', when: 'Left' }, longer: { title: 'Stayed longer than planned', one: 'patient', many: 'patients', what: 'Was here for', state: 'Stay', when: 'Left' }, died: { title: 'Died in hospital', one: 'patient', many: 'patients', what: 'Was here for', state: 'Outcome', when: 'Died' }, came_back: { title: 'Came back within 30 days', one: 'patient', many: 'patients', what: 'For', state: 'Marked as', when: 'Came back' },
+  feedback: { title: 'Feedback of patients', one: 'answer', many: 'answers', what: 'In their words', state: 'Score', when: 'Asked' }, low: { title: 'Low scores', one: 'answer', many: 'answers', what: 'In their words', state: 'Score', when: 'Asked' },
+  complaints: { title: 'Complaints', one: 'complaint', many: 'complaints', what: 'Complaint', state: 'Now', when: 'Received' }, complaints_open: { title: 'Complaints still open', one: 'complaint', many: 'complaints', now: true, what: 'Complaint', state: 'Now', when: 'Received' },
+  unreached: { title: 'Could not be reached at home', one: 'call', many: 'calls', what: 'Call', state: 'Result', when: 'Due' }, concerns: { title: 'Reported a problem after going home', one: 'call', many: 'calls', what: 'Call', state: 'Problem', when: 'Due' }, day1_open: { title: 'First-day calls not done', one: 'call', many: 'calls', what: 'Call', state: 'Result', when: 'Due' },
+};
+export type BehindRow = { id: string; kind: string; pid: string | null; name: string | null; h1: string | null; age: number | null; sex: string | null; what: string | null; state: string | null; doctor: string | null; place: string; at: string; money: number | null };
+export type BehindData = { of: string; from: string; to: string; found: number; page: number; size: number; money: boolean; doctor: string | null; place: string | null; theatre: string | null; rows: BehindRow[] };
+
+/** The address of the list behind a number. `tab`: the report it stands on, to find the way back. */
+export function behind(of: string, o: { days: Record<string, string>; centre?: string | null; doctor?: string | null; theatre?: string | null; tab?: string | null }): string {
+  const { days, ...rest } = o; return addressOf('/cockpit/list', { of, ...rest, ...(BEHIND[of]?.now ? {} : days) });
+}

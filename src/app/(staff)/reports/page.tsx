@@ -1,446 +1,132 @@
-import { ChartsBlock } from '@/components/charts/ChartsBlock';
+import { Download } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { MoveMark, Trends } from '@/components/hq/Cockpit';
+import { Facts, ListHead, type Fact } from '@/components/hq/List';
+import { NumTable, Reasons } from '@/components/hq/NumTable';
+import { PeriodBar } from '@/components/hq/PeriodBar';
+import { Seg } from '@/components/hq/Seg';
+import { btn, cx, Panel } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
+import { todayIST } from '@/lib/appointments';
+import { behind } from '@/lib/behind';
+import { metricOf, openLink, show, type CockpitData, type Kind } from '@/lib/cockpit';
+import { dayMonth } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
-import { formatDateIST, formatRupeesShort } from '@/lib/format';
-import { readDay, todayIST } from '@/lib/appointments';
-import { minutes, openLink, percent } from '@/lib/cockpit';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { FilterBar } from '@/components/shared/FilterBar';
-import { Block, DayRange, Num } from '../cockpit/Parts';
-import { compare, previousDays, REPORT_TABS, type Change } from '@/lib/reports';
-import { formatDateIST as day } from '@/lib/format';
+import { formatRupeesShort } from '@/lib/format';
+import { place, plain } from '@/lib/line';
+import { partOf, sumBy, type NumCol } from '@/lib/num-table';
+import { addressOf } from '@/lib/paged';
+import { daysIn, periodParts, plusDays, readPeriod } from '@/lib/period';
+import { REPORT_TABS } from '@/lib/reports';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
-const TABS: Record<string, string> = { calls: 'Call centre', opd: 'OPD', conversion: 'OPD to admission', beds: 'Beds and stay', theatre: 'Theatre', discharge: 'Discharge steps', experience: 'Patient experience', followup: 'Follow-up', outcomes: 'Outcome scores', network: 'Referring doctors', tasks: 'Work done in time', quality: 'Things to tidy' };
-const QUALITY: Record<string, { label: string; to: string }> = {
-  leads_unowned: { label: 'Open leads given to nobody', to: '/leads?view=nobody' },
-  leads_no_first_call: { label: 'Leads older than a day with no first call', to: '/leads?stage=new&view=late' },
-  appointments_not_closed: { label: 'Past appointments still marked as booked', to: '/appointments' },
-  visits_no_outcome: { label: 'OPD visits from earlier days with no outcome', to: '/opd' },
-  cases_no_estimate: { label: 'Admissions advised over a day ago with no estimate', to: '/cases' },
-  stays_no_discharge_date: { label: 'In-patients with no expected discharge date', to: '/inpatients' },
+const TABS: [string, string][] = [['opd', 'OPD'], ['conversion', 'Surgery'], ['calls', 'Call centre'], ['beds', 'Beds and stay'], ['theatre', 'Theatre'], ['discharge', 'Going home'], ['followup', 'Follow-up'], ['experience', 'Experience'], ['outcomes', 'Outcomes'], ['network', 'Referring doctors'], ['tasks', 'Work in time'], ['quality', 'To tidy']];
+/** Which numbers are drawn day by day above a report. */
+const CHART: Record<string, string[]> = { opd: ['leads', 'opd', 'advised'], conversion: ['advised', 'admitted', 'operated'], calls: ['leads', 'opd'], beds: ['admitted', 'home'], theatre: ['operated', 'admitted'], discharge: ['home', 'admitted'] };
+const QUALITY: Record<string, { label: string; to: string; why: string }> = {
+  leads_unowned: { label: 'Open enquiries given to nobody', to: '/leads?view=nobody', why: 'Nobody calls them.' }, leads_no_first_call: { label: 'Enquiries older than a day without a first call', to: '/leads?stage=new&view=late', why: 'Most have gone elsewhere by now.' },
+  appointments_not_closed: { label: 'Past appointments still marked as booked', to: '/appointments?stage=not_here', why: 'Nobody knows whether they came.' }, visits_no_outcome: { label: 'OPD visits of earlier days without an outcome', to: '/opd?stage=old', why: 'What the doctor advised is not followed up.' },
+  cases_no_estimate: { label: 'Admissions advised over a day ago without a cost', to: '/cases?stage=advised', why: 'The family cannot decide.' }, stays_no_discharge_date: { label: 'In-patients without a planned day to go home', to: '/inpatients', why: 'Beds cannot be promised.' },
 };
-type Opd = { consultant_id: string; consultant_name: string; centre_id: string; visits: number; new_patients: number; walk_ins: number; no_outcome: number; median_wait_minutes: number | null; appointments: number; no_shows: number };
-type Conv = { consultant_id: string; consultant_name: string; centre_id: string; advised: number; converted: number; lost: number; deciding: number; value_advised: number; value_converted: number; value_lost: number; median_days_to_admit: number | null };
-type Step = { step_name: string; done: number; median_minutes: number | null; p90_minutes: number | null; late: number };
-type Agent = { staff_name: string; calls_out: number; calls_in: number; connected: number; talk_minutes: number; appointments: number };
-type CallSum = { leads: number; first_response_median_minutes: number | null; answered_in_5_minutes: number; missed_calls: number; missed_returned: number; return_median_minutes: number | null };
-type Ward = { ward_id: string; ward_name: string; centre_id: string; beds: number; occupied: number; cleaning: number; ready: number; held_or_blocked: number; cleans: number; clean_median_minutes: number | null };
-type Stay = { centre_id: string; centre_name: string; went_home: number; average_stay_days: number | null; average_expected_days: number | null; stayed_longer: number; inpatients_now: number; long_stay_now: number };
-type Theatre = { theatre_id: string; theatre_name: string; centre_id: string; cases: number; cancelled: number; emergencies: number; first_cases: number; first_cases_on_time: number; turnaround_median_minutes: number | null; used_minutes: number };
-type Exp = { centre_id: string; centre_name: string; rounds: number; doctor: number | null; nursing: number | null; room: number | null; food: number | null; billing: number | null; complaints_opened: number; complaints_closed: number; complaints_closed_in_time: number; complaints_open_now: number; discharge_score: number | null; discharge_answers: number; day30_score: number | null; day30_answers: number; low_scores: number; review_rating: number | null; reviews: number };
-type Follow = { centre_id: string; centre_name: string; day1_due: number; day1_done: number; visits_due: number; visits_booked: number; missed: number; concerns: number; recalls_due: number; recalls_booked: number; went_home: number; came_back_in_30_days: number };
-type Ref = { referrer_id: string; referrer_name: string; area: string | null; tier: string; referred: number; seen: number; admitted: number; visits: number };
-const score = (v: number | null, of: number) => (v === null ? '—' : `${Number(v).toFixed(1)} of ${of}`);
-type Outcome = { consultant_id: string; consultant_name: string; centre_id: string; questionnaire_name: string; day_offset: number; answers: number; average_score: number | null; best_score: number | null; worst_score: number | null };
-type Work = { role_name: string; staff_name: string; closed: number; in_time: number; late_closed: number; open_late: number };
+const some = (n: number | null, word: string) => `${(n ?? 0).toLocaleString('en-IN')} ${word}${n === 1 ? '' : 's'}`;
+type Row = Record<string, string | number | null>; const num = (r: Row, k: string) => (r[k] === null || r[k] === undefined ? null : Number(r[k])); const txt = (r: Row, k: string) => String(r[k] ?? '');
+type Search = { tab?: string; days?: string; from?: string; to?: string; sort?: string; up?: string; all?: string };
 
-type ChartKey = 'leads' | 'appointments' | 'opd' | 'advised' | 'admitted' | 'discharged' | 'theatre';
-/** The trend shown above each report: from the first day chosen up to today. */
-const REPORT_CHART: Record<string, { keys: ChartKey[]; title: string; extras?: ('funnel' | 'source' | 'payer' | 'speciality' | 'doctor')[] } | undefined> = {
-  opd: { keys: ['appointments', 'opd'], title: 'Appointments and OPD visits by day', extras: ['doctor'] },
-  conversion: { keys: ['advised', 'admitted'], title: 'Admissions advised and admitted by day', extras: ['funnel', 'payer'] },
-  discharge: { keys: ['admitted', 'discharged'], title: 'Admissions and discharges by day' },
-  beds: { keys: ['admitted', 'discharged'], title: 'Admissions and discharges by day', extras: ['speciality'] },
-  theatre: { keys: ['theatre'], title: 'Theatre cases by day' },
-  calls: { keys: ['leads', 'appointments'], title: 'Enquiries and appointments by day', extras: ['source', 'funnel'] },
-};
+/** Reports for the days chosen: the numbers of one department against the days before, day by day, and compared person by person or place by place. */
+export default async function ReportsPage({ searchParams: s }: { searchParams: Search }) {
+  const { role, permissions } = await requireStaff(); if (!permissions.has('cockpit.view')) notFound();
+  const tab = TABS.some(([k]) => k === s.tab) ? (s.tab as string) : 'opd'; const today = todayIST(); const period = readPeriod(s, today); const parts = periodParts(period); const centre = role?.centre_id ?? getFilters().centre ?? null; const many = !centre;
+  const crm = createClient().schema('crm'); const n = daysIn(period); const before = { from: plusDays(period.from, -n), to: plusDays(period.from, -1) }; let failed = false;
+  const get = async (fn: string, days: { from: string; to: string } | null = period): Promise<Row[]> => { const { data, error } = await crm.rpc(fn, days ? { p_from: days.from, p_to: days.to, p_centre: centre } : { p_centre: centre }); if (error) failed = true; return (data ?? []) as Row[]; };
+  // What the cockpit counts too is taken from the cockpit, so the same thing never has two numbers.
+  const wants = CHART[tab]; const board = REPORT_TABS[tab]?.dated ? await crm.rpc('cockpit', { p: { from: period.from, to: period.to, centre } }) : null; const d = (board?.data ?? null) as CockpitData | null; if (board?.error) failed = true;
+  const here = (extra: Record<string, string | null | false> = {}) => addressOf('/reports', { tab, ...parts, ...extra }); const by = (k: string, u: boolean) => here({ sort: k, up: u && '1', all: s.all ?? null }); const up = s.up === '1';
+  const sortOr = (usual: string, cols: NumCol<Row>[]) => (cols.some((c) => c.key === s.sort) ? (s.sort as string) : usual); const most = s.all === '1' ? undefined : 25; const all = here({ sort: s.sort ?? null, up: up && '1', all: '1' });
+  const centreNames = many ? new Map(((await crm.from('centre').select('id, name')).data ?? []).map((c: { id: string; name: string }) => [c.id, place(c.name)])) : null; const at = (r: Row) => (centreNames ? centreNames.get(txt(r, 'centre_id')) ?? null : null);
+  // Every number opens the patients it was counted from: all of them, those of a doctor, a hospital or a theatre.
+  const list = (of: string) => behind(of, { days: parts, tab }); const doc = (of: string) => (r: Row) => behind(of, { days: parts, tab, doctor: txt(r, 'consultant_id') }); const hosp = (of: string) => (r: Row) => behind(of, { days: parts, tab, centre: txt(r, 'centre_id') }); const room = (of: string) => (r: Row) => behind(of, { days: parts, tab, centre: txt(r, 'centre_id'), theatre: txt(r, 'theatre_id') }); const screen = (to: string) => (r: Row) => openLink(to, { centre: txt(r, 'centre_id') });
+  const sum = (rows: Row[], k: string) => sumBy(rows, (r) => num(r, k)); const c = (key: string, label: string, more: Partial<NumCol<Row>> = {}): NumCol<Row> => ({ key, label, v: (r) => num(r, key), ...more });
+  const pct = (key: string, label: string, a: string, b: string, more: Partial<NumCol<Row>> = {}): NumCol<Row> => ({ key, label, kind: 'percent', v: (r) => partOf(num(r, a) ?? 0, num(r, b) ?? 0), total: (rows) => partOf(sum(rows, a), sum(rows, b)), ...more });
+  const fact = (label: string, kind: Kind, good: boolean | undefined, now: number | null, was: number | null, more: Partial<Fact> = {}): Fact => ({ label, value: <span className="flex items-baseline gap-2"><span data-keep-words>{show(kind, now)}</span><MoveMark m={{ kind, up: good }} now={now} before={was} /></span>, note: was === null ? undefined : <><span data-keep-words>{show(kind, was)}</span> <span>before</span></>, ...more });
+  const same = (key: string, label?: string, more: Partial<Fact> = {}): Fact => { const m = metricOf(key); return fact(label ?? m.label, m.kind, m.up, d?.all.now[key] ?? null, d?.all.before[key] ?? null, { href: m.list ? list(m.list) : m.href, ...more }); }; const all1 = (key: string) => () => d?.all.now[key] ?? null; const rest = (v: number | null | undefined) => (v === null || v === undefined ? null : 100 - v);
+  const doctorName: NumCol<Row> = { key: 'name', label: 'Doctor', v: (r) => plain(txt(r, 'consultant_name')), sub: at, href: (r) => addressOf(`/cockpit/consultants/${txt(r, 'consultant_id')}`, parts) }; const hospital: NumCol<Row> = { key: 'name', label: 'Hospital', v: (r) => place(txt(r, 'centre_name')) };
+  let facts: Fact[] = []; let body: React.ReactNode = null; let side: React.ReactNode = null;
 
-/** Reports for the days chosen. Counts open the list behind them, set to that centre and doctor. */
-export default async function ReportsPage({ searchParams }: { searchParams: { tab?: string; from?: string; to?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('cockpit.view');
-  const filters = getFilters();
-  const tab = searchParams.tab && searchParams.tab in TABS ? searchParams.tab : 'opd';
-  const today = todayIST();
-  const to = searchParams.to ? readDay(searchParams.to) : today;
-  const from = searchParams.from ? readDay(searchParams.from) : `${to.slice(0, 8)}01`;
-  const crm = createClient().schema('crm');
-  const args = { p_from: from, p_to: to, p_centre: filters.centre ?? null };
-  const get = async <T,>(fn: string, a: Record<string, unknown> = args): Promise<T[]> => (can ? (((await crm.rpc(fn, a)).data ?? []) as T[]) : []);
-  const days = `from=${from}&to=${to}`;
-  const card = 'card p-4';
-  const none = (text: string) => <p className="mt-4 card p-4 text-sm text-slate-600">{text}</p>;
-
-  // The headline numbers of this tab against the same number of days just before.
-  const prev = previousDays(from, to);
-  const headline = REPORT_TABS[tab]?.headline;
-  let changes: Change[] = [];
-  if (can && headline) {
-    const [nowRows, beforeRows] = await Promise.all([
-      get<Record<string, unknown>>(headline.fn),
-      get<Record<string, unknown>>(headline.fn, { p_from: prev.from, p_to: prev.to, p_centre: filters.centre ?? null }),
-    ]);
-    changes = compare(headline, nowRows, beforeRows);
-  }
-
-  let body: React.ReactNode = null;
   if (tab === 'opd') {
-    const [rows, mix] = await Promise.all([get<Opd>('report_opd'), get<{ outcome_name: string; visits: number }>('report_opd_outcomes')]);
-    const total = mix.reduce((t, m) => t + m.visits, 0);
-    body = rows.length === 0 ? none('No OPD visits or appointments in these days.') : (
-      <>
-        <section className={`mt-4 ${card}`}>
-          <h2 className="text-base font-semibold">What the visits ended in ({total})</h2>
-          <ul className="mt-2 space-y-1">
-            {mix.map((m) => <li key={m.outcome_name} className="flex justify-between gap-3 text-sm"><span>{m.outcome_name}</span><span className="font-semibold">{m.visits} · {percent(m.visits, total)}</span></li>)}
-          </ul>
-        </section>
-        <ul className="mt-3 space-y-3">
-          {rows.map((r) => {
-            const go = (path: string) => openLink(path, { centre: r.centre_id, consultant: r.consultant_id });
-            return (
-              <li key={r.consultant_id} className={card}>
-                <p className="break-words text-base font-semibold">{r.consultant_name}</p>
-                <Block title="OPD">
-                  <Num n={r.visits} label="Visits" href={go('/opd')} />
-                  <Num n={r.new_patients} label="New patients" />
-                  <Num n={r.visits - r.new_patients} label="Came before" />
-                  <Num n={r.walk_ins} label="Walk-ins" />
-                  <Num n={minutes(r.median_wait_minutes)} label="Usual wait to be called" />
-                  <Num n={r.no_outcome} label="No outcome recorded" href={go('/opd')} warn={r.no_outcome > 0} />
-                  <Num n={r.appointments} label="Appointments" href={go('/appointments')} />
-                  <Num n={r.no_shows} label="Did not come" href={go('/appointments')} warn={r.no_shows > 0} />
-                  <Num n={percent(r.no_shows, r.appointments)} label="No-show share" />
-                </Block>
-              </li>
-            );
-          })}
-        </ul>
-      </>
-    );
+    const [now, was, mix] = await Promise.all([get('report_opd'), get('report_opd', before), get('report_opd_outcomes')]);
+    facts = [same('opd', 'Visits'), fact('New patients', 'n', true, sum(now, 'new_patients'), sum(was, 'new_patients'), { href: list('new_patients') }), fact('Came without an appointment', 'percent', undefined, partOf(sum(now, 'walk_ins'), sum(now, 'visits')), partOf(sum(was, 'walk_ins'), sum(was, 'visits')), { href: list('walk_ins') }), fact('Did not come', 'percent', false, rest(d?.all.now.came), rest(d?.all.before.came), { href: list('missed') }), fact('No outcome written', 'n', false, sum(now, 'no_outcome'), sum(was, 'no_outcome'), { tone: sum(now, 'no_outcome') > 0 ? 'bad' : undefined, href: list('no_outcome') })];
+    const cols = [doctorName, c('visits', 'Visits', { bar: true, href: doc('opd') }), c('new_patients', 'New', { help: 'First time at Health1', href: doc('new_patients') }), pct('walk', 'Walk-ins', 'walk_ins', 'visits', { href: doc('walk_ins') }), c('median_wait_minutes', 'Usual wait', { kind: 'minutes', help: 'From arriving until called in, the middle of all', bad: (r) => (num(r, 'median_wait_minutes') ?? 0) > 45, total: all1('opd_wait') }), c('appointments', 'Appointments', { help: 'Those that are over', href: doc('appointments') }), pct('missed', 'Did not come', 'no_shows', 'appointments', { href: doc('missed'), total: () => rest(d?.all.now.came), sub: (r) => (num(r, 'no_shows') ? some(num(r, 'no_shows'), 'patient') : null) }), c('no_outcome', 'No outcome', { bad: (r) => (num(r, 'no_outcome') ?? 0) > 0, href: doc('no_outcome') })];
+    body = <NumTable title="Doctor by doctor" cols={cols} rows={now} keyOf={(r) => txt(r, 'consultant_id')} sort={sortOr('visits', cols)} up={up} by={by} most={most} all={all} total="All doctors" none="No OPD visits or appointments in these days." />;
+    side = <Reasons title="What the visits ended in" rows={mix.map((m) => ({ name: txt(m, 'outcome_name'), n: num(m, 'visits') ?? 0 }))} />;
   } else if (tab === 'conversion') {
-    const [rows, reasons] = await Promise.all([get<Conv>('report_conversion'), get<{ reason_name: string; cases: number; value_paise: number }>('report_lost_reasons')]);
-    body = rows.length === 0 && reasons.length === 0 ? none('No admission was advised in these days.') : (
-      <>
-        {reasons.length > 0 ? (
-          <section className={`mt-4 ${card}`}>
-            <h2 className="text-base font-semibold">Why patients were lost</h2>
-            <ul className="mt-2 space-y-1">
-              {reasons.map((m) => <li key={m.reason_name} className="flex justify-between gap-3 text-sm"><span>{m.reason_name}</span><span className="font-semibold">{m.cases} · {formatRupeesShort(Number(m.value_paise))}</span></li>)}
-            </ul>
-          </section>
-        ) : null}
-        <ul className="mt-3 space-y-3">
-          {rows.map((r) => {
-            const go = openLink('/cases', { centre: r.centre_id, consultant: r.consultant_id });
-            return (
-              <li key={r.consultant_id} className={card}>
-                <p className="break-words text-base font-semibold">{r.consultant_name}</p>
-                <Block title="Admissions advised in these days">
-                  <Num n={r.advised} label="Advised" href={go} />
-                  <Num n={r.converted} label="Admitted" href={go} />
-                  <Num n={percent(r.converted, r.advised)} label="Converted" />
-                  <Num n={r.deciding} label="Still deciding" href={go} />
-                  <Num n={r.lost} label="Lost" href={go} warn={r.lost > 0} />
-                  <Num n={r.median_days_to_admit === null ? '—' : `${Number(r.median_days_to_admit)} days`} label="Usual days to admit" />
-                  <Num n={formatRupeesShort(Number(r.value_advised))} label="Estimates advised" />
-                  <Num n={formatRupeesShort(Number(r.value_converted))} label="Estimates admitted" />
-                  <Num n={formatRupeesShort(Number(r.value_lost))} label="Estimates lost" />
-                </Block>
-              </li>
-            );
-          })}
-        </ul>
-      </>
-    );
-  } else if (tab === 'discharge') {
-    const rows = await get<Step>('report_discharge_steps');
-    body = rows.length === 0 ? none('No discharge step was finished in these days.') : (
-      <ul className="mt-4 space-y-3">
-        {rows.map((r) => (
-          <li key={r.step_name} className={card}>
-            <p className="break-words text-base font-semibold">{r.step_name}</p>
-            <Block title="Time taken">
-              <Num n={r.done} label="Times done" />
-              <Num n={minutes(r.median_minutes)} label="Usual time" />
-              <Num n={minutes(r.p90_minutes)} label="Slow cases (9 in 10 are faster)" />
-              <Num n={r.late} label="Over the time allowed" warn={r.late > 0} />
-              <Num n={percent(r.done - r.late, r.done)} label="Within the time allowed" />
-            </Block>
-          </li>
-        ))}
-      </ul>
-    );
-  } else if (tab === 'tasks') {
-    const rows = await get<Work>('report_tasks');
-    const desks = Array.from(new Set(rows.map((r) => r.role_name)));
-    body = rows.length === 0 ? none('No work was finished in these days and nothing is late.') : (
-      <ul className="mt-4 space-y-3">
-        {desks.map((desk) => {
-          const people = rows.filter((r) => r.role_name === desk);
-          const sum = people.reduce((t, r) => ({ closed: t.closed + r.closed, in_time: t.in_time + r.in_time, open_late: t.open_late + r.open_late }), { closed: 0, in_time: 0, open_late: 0 });
-          return (
-            <li key={desk} className={card}>
-              <p className="break-words text-base font-semibold">{desk}</p>
-              <Block title="The desk">
-                <Num n={sum.closed} label="Finished" />
-                <Num n={percent(sum.in_time, sum.closed)} label="Finished in time" />
-                <Num n={sum.open_late} label="Late and still open" href="/cockpit/late" warn={sum.open_late > 0} />
-              </Block>
-              <ul className="mt-3 space-y-1">
-                {people.map((r) => <li key={r.staff_name} className="flex justify-between gap-3 text-sm"><span className="break-words">{r.staff_name}</span><span className="shrink-0 font-semibold">{r.closed} finished · {percent(r.in_time, r.closed)} in time{r.open_late > 0 ? ` · ${r.open_late} late` : ''}</span></li>)}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
-    );
+    const [now, was, why] = await Promise.all([get('report_conversion'), get('report_conversion', before), get('report_lost_reasons')]); const money = now.some((r) => r.value_advised !== null);
+    facts = [same('advised', 'Advised'), fact('Of them admitted', 'n', true, sum(now, 'converted'), sum(was, 'converted'), { href: list('converted') }), fact('Still deciding', 'n', undefined, sum(now, 'deciding'), null, { href: list('deciding'), tone: 'warn' }), fact('Lost', 'percent', false, partOf(sum(now, 'lost'), sum(now, 'advised')), null, { href: list('lost'), note: <><span data-keep-words>{show('n', sum(now, 'lost'))}</span> <span>patients</span></> }), ...(money ? [fact('Estimates still open', 'rupees', undefined, sum(now, 'value_advised') - sum(now, 'value_converted') - sum(now, 'value_lost'), null), fact('Estimates lost', 'rupees', false, sum(now, 'value_lost'), null, { tone: 'bad' })] : [])];
+    const cols = [doctorName, c('advised', 'Advised', { bar: true, href: doc('advised') }), pct('yes', 'Admitted', 'converted', 'advised', { href: doc('converted'), sub: (r) => some(num(r, 'converted') ?? 0, 'patient') }), c('deciding', 'Deciding', { href: doc('deciding') }), pct('gone', 'Lost', 'lost', 'advised', { href: doc('lost'), sub: (r) => (num(r, 'lost') ? some(num(r, 'lost'), 'patient') : null), bad: (r) => (partOf(num(r, 'lost') ?? 0, num(r, 'advised') ?? 0) ?? 0) >= 40 && (num(r, 'advised') ?? 0) >= 5 }), c('median_days_to_admit', 'Days to admit', { kind: 'days', help: 'From the advice to the bed, the middle of all' }), ...(money ? [c('value_advised', 'Estimates', { kind: 'rupees' as const }), c('value_converted', 'Of them admitted', { kind: 'rupees' as const }), c('value_lost', 'Of them lost', { kind: 'rupees' as const })] : [])];
+    body = <NumTable title="Doctor by doctor" note="Patients who were advised surgery or admission in these days" cols={cols} rows={now} keyOf={(r) => txt(r, 'consultant_id')} sort={sortOr('advised', cols)} up={up} by={by} most={most} all={all} total="All doctors" none="No admission was advised in these days." />;
+    side = <Reasons title="Why patients were lost" rows={why.map((m) => ({ name: txt(m, 'reason_name'), n: num(m, 'cases') ?? 0, more: num(m, 'value_paise') ? formatRupeesShort(num(m, 'value_paise')) : null }))} />;
   } else if (tab === 'calls') {
-    const [agents, sums] = await Promise.all([get<Agent>('report_calls'), get<CallSum>('report_calls_summary')]);
-    const t = sums[0];
-    body = (
-      <>
-        {t ? (
-          <section className={`mt-4 ${card}`}>
-            <Block title="Leads in these days">
-              <Num n={t.leads} label="Leads" />
-              <Num n={minutes(t.first_response_median_minutes)} label="Usual time to first call" />
-              <Num n={percent(t.answered_in_5_minutes, t.leads)} label="First call within 5 minutes" />
-            </Block>
-            <Block title="Missed calls">
-              <Num n={t.missed_calls} label="Missed" href="/calls" warn={t.missed_calls > t.missed_returned} />
-              <Num n={t.missed_returned} label="Called back" />
-              <Num n={minutes(t.return_median_minutes)} label="Usual time to call back" />
-            </Block>
-          </section>
-        ) : null}
-        {agents.length === 0 ? none('No calls or bookings by any agent in these days.') : (
-          <ul className="mt-3 space-y-3">
-            {agents.map((a) => (
-              <li key={a.staff_name} className={card}>
-                <p className="break-words text-base font-semibold">{a.staff_name}</p>
-                <Block title="Calls">
-                  <Num n={a.calls_out} label="Calls made" />
-                  <Num n={a.calls_in} label="Calls taken" />
-                  <Num n={percent(a.connected, a.calls_out + a.calls_in)} label="Connected" />
-                  <Num n={`${a.talk_minutes} min`} label="Talk time" />
-                  <Num n={a.appointments} label="Appointments booked" />
-                </Block>
-              </li>
-            ))}
-          </ul>
-        )}
-      </>
-    );
+    const [people, sn, sw] = await Promise.all([get('report_calls'), get('report_calls_summary'), get('report_calls_summary', before)]); const a = sn[0] ?? {}; const b = sw[0] ?? {};
+    facts = [same('leads'), same('first_call'), fact('Called within 5 minutes', 'percent', true, partOf(num(a, 'answered_in_5_minutes') ?? 0, num(a, 'leads') ?? 0), partOf(num(b, 'answered_in_5_minutes') ?? 0, num(b, 'leads') ?? 0)), fact('Missed calls', 'n', false, num(a, 'missed_calls'), num(b, 'missed_calls'), { href: '/calls' }), fact('Called back', 'percent', true, partOf(num(a, 'missed_returned') ?? 0, num(a, 'missed_calls') ?? 0), partOf(num(b, 'missed_returned') ?? 0, num(b, 'missed_calls') ?? 0)), fact('Time to call back', 'minutes', false, num(a, 'return_median_minutes'), num(b, 'return_median_minutes'))];
+    const calls = (r: Row) => (num(r, 'calls_out') ?? 0) + (num(r, 'calls_in') ?? 0); const cols: NumCol<Row>[] = [{ key: 'name', label: 'Agent', v: (r) => plain(txt(r, 'staff_name')) }, c('calls_out', 'Calls made', { bar: true }), c('calls_in', 'Calls taken'), { key: 'reached', label: 'Reached', kind: 'percent', v: (r) => partOf(num(r, 'connected') ?? 0, calls(r)), total: (rows) => partOf(sum(rows, 'connected'), sumBy(rows, calls)) }, c('talk_minutes', 'Talk time', { kind: 'minutes', total: (rows) => sum(rows, 'talk_minutes') }), c('appointments', 'Booked', { bar: true })];
+    body = <NumTable title="Agent by agent" cols={cols} rows={people} keyOf={(r) => txt(r, 'staff_name')} sort={sortOr('calls_out', cols)} up={up} by={by} most={most} all={all} total="All agents" none="No calls or bookings by anybody in these days." />;
   } else if (tab === 'beds') {
-    const [wards, stays] = await Promise.all([get<Ward>('report_beds'), get<Stay>('report_stays')]);
-    body = (
-      <>
-        <ul className="mt-4 space-y-3">
-          {stays.map((c) => (
-            <li key={c.centre_id} className={card}>
-              <p className="text-base font-semibold">{c.centre_name}</p>
-              <Block title="Stays">
-                <Num n={c.inpatients_now} label="In-patients now" href={openLink('/inpatients', { centre: c.centre_id })} />
-                <Num n={c.long_stay_now} label="Staying longer than expected" href={openLink('/inpatients', { centre: c.centre_id })} warn={c.long_stay_now > 0} />
-                <Num n={c.went_home} label="Went home, days chosen" />
-                <Num n={c.average_stay_days === null ? '—' : `${Number(c.average_stay_days)} days`} label="Average stay" />
-                <Num n={c.average_expected_days === null ? '—' : `${Number(c.average_expected_days)} days`} label="Average expected" />
-                <Num n={c.stayed_longer} label="Stayed longer than expected" warn={c.stayed_longer > 0} />
-              </Block>
-            </li>
-          ))}
-        </ul>
-        {wards.length === 0 ? none('No wards are set up yet. Add wards and beds under Settings.') : (
-          <ul className="mt-3 space-y-3">
-            {wards.map((w) => (
-              <li key={w.ward_id} className={card}>
-                <p className="break-words text-base font-semibold">{w.ward_name}</p>
-                <Block title="Beds now">
-                  <Num n={`${w.occupied} of ${w.beds}`} label="In use" href={openLink('/beds', { centre: w.centre_id })} />
-                  <Num n={percent(w.occupied, w.beds)} label="Occupancy" />
-                  <Num n={w.ready} label="Ready" />
-                  <Num n={w.cleaning} label="Being cleaned" />
-                  <Num n={w.held_or_blocked} label="Held or blocked" />
-                  <Num n={w.cleans > 0 ? minutes(w.clean_median_minutes) : '—'} label={`Usual cleaning time (${w.cleans})`} warn={(w.clean_median_minutes ?? 0) > 30} />
-                </Block>
-              </li>
-            ))}
-          </ul>
-        )}
-      </>
-    );
+    const [wards, now, was] = await Promise.all([get('report_beds'), get('report_stays'), get('report_stays', before)]); const mean = (rows: Row[], k: string) => { const w = rows.filter((r) => num(r, k) !== null && (num(r, 'went_home') ?? 0) > 0); const t = sum(w, 'went_home'); return t > 0 ? Math.round((10 * sumBy(w, (r) => (num(r, k) ?? 0) * (num(r, 'went_home') ?? 0))) / t) / 10 : null; };
+    facts = [fact('In bed now', 'n', undefined, sum(now, 'inpatients_now'), null, { href: list('inside') }), fact('Longer than planned', 'n', false, sum(now, 'long_stay_now'), null, { href: list('long'), tone: sum(now, 'long_stay_now') > 0 ? 'bad' : undefined }), same('home'), same('stay', 'Average stay'), fact('Stayed longer than planned', 'percent', false, partOf(sum(now, 'stayed_longer'), sum(now, 'went_home')), partOf(sum(was, 'stayed_longer'), sum(was, 'went_home')), { href: list('longer') })]; facts.push(fact('Died in hospital', 'n', undefined, d?.all.now.died ?? null, d?.all.before.died ?? null, { href: list('died') }));
+    const h = [hospital, c('inpatients_now', 'In bed now', { bar: true, href: hosp('inside') }), c('long_stay_now', 'Longer than planned', { href: hosp('long'), bad: (r) => (num(r, 'long_stay_now') ?? 0) > 3 }), c('went_home', 'Went home', { href: hosp('home') }), c('average_stay_days', 'Average stay', { kind: 'days', total: all1('stay') }), c('average_expected_days', 'Planned stay', { kind: 'days', total: (rows) => mean(rows, 'average_expected_days') }), pct('longer', 'Stayed longer', 'stayed_longer', 'went_home', { href: hosp('longer') })];
+    const w = [{ key: 'name', label: 'Ward', v: (r: Row) => txt(r, 'ward_name'), sub: at }, pct('used', 'In use', 'occupied', 'beds', { sub: (r) => `${num(r, 'occupied')} of ${num(r, 'beds')}`, href: screen('/beds'), bad: (r) => (num(r, 'beds') ?? 0) > 0 && num(r, 'occupied') === num(r, 'beds') }), c('beds', 'Beds'), c('ready', 'Ready'), c('cleaning', 'Being cleaned'), c('held_or_blocked', 'Held or blocked'), c('cleans', 'Times cleaned'), c('clean_median_minutes', 'Usual cleaning', { kind: 'minutes', bad: (r) => (num(r, 'clean_median_minutes') ?? 0) > 60 })] as NumCol<Row>[];
+    body = <>{many ? <NumTable title="Hospital by hospital" cols={h} rows={now} keyOf={(r) => txt(r, 'centre_id')} sort={sortOr('inpatients_now', h)} up={up} by={by} total="All hospitals" none="No hospital to show." /> : null}<NumTable title="Ward by ward" note="The beds as they are now; the cleaning in the days chosen" cols={w} rows={wards} keyOf={(r) => txt(r, 'ward_id')} sort={sortOr('used', w)} up={up} by={by} most={most} all={all} total="All wards" none="No wards are set up yet. Add wards and beds in Settings." /></>;
   } else if (tab === 'theatre') {
-    const [rows, reasons] = await Promise.all([get<Theatre>('report_theatre'), get<{ kind: string; reason_name: string; cases: number }>('report_theatre_reasons')]);
-    body = rows.length === 0 ? none('No theatres are set up yet. Add them under Settings.') : (
-      <>
-        <ul className="mt-4 space-y-3">
-          {rows.map((r) => (
-            <li key={r.theatre_id} className={card}>
-              <p className="break-words text-base font-semibold">{r.theatre_name}</p>
-              <Block title="Cases in these days">
-                <Num n={r.cases} label="Cases" href={openLink('/ot', { centre: r.centre_id })} />
-                <Num n={r.emergencies} label="Emergencies" />
-                <Num n={r.cancelled} label="Cancelled" warn={r.cancelled > 0} />
-                <Num n={percent(r.first_cases_on_time, r.first_cases)} label={`First case on time (${r.first_cases} days)`} />
-                <Num n={minutes(r.turnaround_median_minutes)} label="Usual gap between cases" />
-                <Num n={minutes(r.used_minutes)} label="Time in use" />
-              </Block>
-            </li>
-          ))}
-        </ul>
-        {reasons.length > 0 ? (
-          <section className={`mt-3 ${card}`}>
-            <h2 className="text-base font-semibold">Why cases were late or cancelled</h2>
-            <ul className="mt-2 space-y-1">
-              {reasons.map((m) => <li key={`${m.kind}-${m.reason_name}`} className="flex justify-between gap-3 text-sm"><span>{m.kind === 'cancelled' ? 'Cancelled' : 'Late'}: {m.reason_name}</span><span className="font-semibold">{m.cases}</span></li>)}
-            </ul>
-          </section>
-        ) : null}
-      </>
-    );
-  } else if (tab === 'experience') {
-    const rows = await get<Exp>('report_experience');
-    body = rows.length === 0 ? none('No centre to show.') : (
-      <ul className="mt-4 space-y-3">
-        {rows.map((c) => {
-          const go = (path: string) => openLink(path, { centre: c.centre_id });
-          return (
-            <li key={c.centre_id} className={card}>
-              <p className="text-base font-semibold">{c.centre_name}</p>
-              <Block title={`Bedside rounds (${c.rounds})`}>
-                <Num n={score(c.doctor, 5)} label="Doctor" /><Num n={score(c.nursing, 5)} label="Nursing" /><Num n={score(c.room, 5)} label="Room" />
-                <Num n={score(c.food, 5)} label="Food" /><Num n={score(c.billing, 5)} label="Billing clarity" />
-              </Block>
-              <Block title="Complaints">
-                <Num n={c.complaints_opened} label="Opened, days chosen" />
-                <Num n={percent(c.complaints_closed_in_time, c.complaints_opened)} label="Closed in time" />
-                <Num n={c.complaints_open_now} label="Open now" href={go('/inpatients')} warn={c.complaints_open_now > 0} />
-              </Block>
-              <Block title="Feedback and reviews">
-                <Num n={score(c.discharge_score, 10)} label={`At discharge (${c.discharge_answers})`} href={c.discharge_answers > 0 ? go('/surveys') : undefined} />
-                <Num n={score(c.day30_score, 10)} label={`At day 30 (${c.day30_answers})`} href={c.day30_answers > 0 ? go('/surveys') : undefined} />
-                <Num n={c.low_scores} label="Scores of 6 or lower" href={c.low_scores > 0 ? go('/surveys') : undefined} warn={c.low_scores > 0} />
-                <Num n={c.review_rating === null ? '—' : `${Number(c.review_rating).toFixed(1)} ★`} label={`Public reviews (${c.reviews})`} href={c.reviews > 0 ? go('/marketing/reviews') : undefined} />
-              </Block>
-            </li>
-          );
-        })}
-      </ul>
-    );
+    const [now, was, why] = await Promise.all([get('report_theatre'), get('report_theatre', before), get('report_theatre_reasons')]);
+    facts = [same('operated'), fact('Emergencies', 'n', undefined, sum(now, 'emergencies'), sum(was, 'emergencies'), { href: list('emergencies') }), same('cancelled', 'Cancelled'), fact('First case on time', 'percent', true, partOf(sum(now, 'first_cases_on_time'), sum(now, 'first_cases')), partOf(sum(was, 'first_cases_on_time'), sum(was, 'first_cases'))), fact('Hours in use', 'n', true, Math.round(sum(now, 'used_minutes') / 60), Math.round(sum(was, 'used_minutes') / 60))];
+    const cols: NumCol<Row>[] = [{ key: 'name', label: 'Theatre', v: (r) => txt(r, 'theatre_name'), sub: at }, c('cases', 'Operations', { bar: true, href: room('operated') }), c('emergencies', 'Emergencies', { href: room('emergencies') }), pct('off', 'Cancelled', 'cancelled', 'cases', { href: room('cancelled'), v: (r) => partOf(num(r, 'cancelled') ?? 0, (num(r, 'cases') ?? 0) + (num(r, 'cancelled') ?? 0)), total: all1('cancelled'), sub: (r) => (num(r, 'cancelled') ? some(num(r, 'cancelled'), 'booking') : null) }), pct('first', 'First case on time', 'first_cases_on_time', 'first_cases', { sub: (r) => (num(r, 'first_cases') ? `of ${some(num(r, 'first_cases'), 'day')}` : null) }), c('turnaround_median_minutes', 'Gap between cases', { kind: 'minutes', bad: (r) => (num(r, 'turnaround_median_minutes') ?? 0) > 60 }), { key: 'hours', label: 'Hours in use', v: (r) => Math.round((num(r, 'used_minutes') ?? 0) / 60), bar: true }, { key: 'day', label: 'Hours a day', kind: 'score', help: 'Over all days chosen', v: (r) => Math.round(((num(r, 'used_minutes') ?? 0) / 60 / n) * 10) / 10 }];
+    body = <NumTable title="Theatre by theatre" cols={cols} rows={now} keyOf={(r) => txt(r, 'theatre_id')} sort={sortOr('cases', cols)} up={up} by={by} most={most} all={all} total="All theatres" none="No theatres are set up yet. Add them in Settings." />;
+    side = <Reasons title="Why late or cancelled" rows={why.map((m) => ({ name: `${m.kind === 'cancelled' ? 'Cancelled' : 'Late'}: ${txt(m, 'reason_name')}`, n: num(m, 'cases') ?? 0 }))} />;
+  } else if (tab === 'discharge') {
+    const [now, was] = await Promise.all([get('report_discharge_steps'), get('report_discharge_steps', before)]);
+    facts = [fact('Steps finished', 'n', undefined, sum(now, 'done'), sum(was, 'done')), fact('In the time allowed', 'percent', true, partOf(sum(now, 'done') - sum(now, 'late'), sum(now, 'done')), partOf(sum(was, 'done') - sum(was, 'late'), sum(was, 'done'))), fact('Took too long', 'n', false, sum(now, 'late'), sum(was, 'late'))];
+    const cols: NumCol<Row>[] = [{ key: 'step_order', label: 'Step', v: (r) => txt(r, 'step_name') }, c('done', 'Times done', { bar: true }), c('median_minutes', 'Usual time', { kind: 'minutes' }), c('p90_minutes', 'Slow cases', { kind: 'minutes', help: 'Nine of ten are faster than this' }), c('late', 'Took too long', { bad: (r) => (num(r, 'late') ?? 0) * 3 > (num(r, 'done') ?? 0) }), { key: 'intime', label: 'In time', kind: 'percent', v: (r) => partOf((num(r, 'done') ?? 0) - (num(r, 'late') ?? 0), num(r, 'done') ?? 0), total: (rows) => partOf(sum(rows, 'done') - sum(rows, 'late'), sum(rows, 'done')) }];
+    body = <NumTable title="Step by step" note="From fit to go home until the patient has left" cols={cols} rows={now} keyOf={(r) => txt(r, 'step_name')} sort={sortOr('late', cols)} up={up} by={by} total="All steps" names={false} none="No step of going home was finished in these days." />;
   } else if (tab === 'followup') {
-    const rows = await get<Follow>('report_followup');
-    body = rows.length === 0 ? none('No centre to show.') : (
-      <ul className="mt-4 space-y-3">
-        {rows.map((c) => {
-          const go = openLink('/followups', { centre: c.centre_id });
-          return (
-            <li key={c.centre_id} className={card}>
-              <p className="text-base font-semibold">{c.centre_name}</p>
-              <Block title="Follow-ups due in these days">
-                <Num n={`${c.day1_done} of ${c.day1_due}`} label="Day 1 calls done" href={go} />
-                <Num n={percent(c.day1_done, c.day1_due)} label="Day 1 calls done" warn={c.day1_due > 0 && c.day1_done / c.day1_due < 0.9} />
-                <Num n={`${c.visits_booked} of ${c.visits_due}`} label="Follow-up visits booked" href={go} />
-                <Num n={c.missed} label="Missed" href={go} warn={c.missed > 0} />
-                <Num n={c.concerns} label="Patients with a concern" href={go} warn={c.concerns > 0} />
-                <Num n={`${c.recalls_booked} of ${c.recalls_due}`} label="Recalls booked" href={go} />
-              </Block>
-              <Block title="Coming back">
-                <Num n={c.went_home} label="Went home, days chosen" />
-                <Num n={c.came_back_in_30_days} label="Came back within 30 days" warn={c.came_back_in_30_days > 0} />
-                <Num n={percent(c.came_back_in_30_days, c.went_home)} label="Share who came back" />
-              </Block>
-            </li>
-          );
-        })}
-      </ul>
-    );
+    const [now, was] = await Promise.all([get('report_followup'), get('report_followup', before)]); const p = (rows: Row[], a: string, b: string) => partOf(sum(rows, a), sum(rows, b));
+    facts = [fact('First-day calls done', 'percent', true, p(now, 'day1_done', 'day1_due'), p(was, 'day1_done', 'day1_due'), { href: list('day1_open') }), fact('Follow-up visits booked', 'percent', true, p(now, 'visits_booked', 'visits_due'), p(was, 'visits_booked', 'visits_due')), fact('Not reached', 'n', false, sum(now, 'missed'), sum(was, 'missed'), { href: list('unreached') }), fact('Reported a problem', 'n', undefined, sum(now, 'concerns'), sum(was, 'concerns'), { href: list('concerns') }), fact('Came back in 30 days', 'percent', false, p(now, 'came_back_in_30_days', 'went_home'), p(was, 'came_back_in_30_days', 'went_home'), { href: list('came_back') })];
+    const cols = [hospital, pct('d1', 'First-day calls', 'day1_done', 'day1_due', { sub: (r) => `${num(r, 'day1_done')} of ${num(r, 'day1_due')}`, href: hosp('day1_open'), bad: (r) => (num(r, 'day1_due') ?? 0) > 0 && (partOf(num(r, 'day1_done') ?? 0, num(r, 'day1_due') ?? 0) ?? 0) < 90 }), pct('vis', 'Visits booked', 'visits_booked', 'visits_due', { sub: (r) => `${num(r, 'visits_booked')} of ${num(r, 'visits_due')}` }), c('missed', 'Not reached', { href: hosp('unreached') }), c('concerns', 'With a problem', { href: hosp('concerns') }), pct('rec', 'Yearly recalls booked', 'recalls_booked', 'recalls_due', { sub: (r) => (num(r, 'recalls_due') ? `${num(r, 'recalls_booked')} of ${num(r, 'recalls_due')}` : null) }), c('went_home', 'Went home', { href: hosp('home') }), pct('back', 'Came back in 30 days', 'came_back_in_30_days', 'went_home', { href: hosp('came_back'), sub: (r) => (num(r, 'came_back_in_30_days') ? some(num(r, 'came_back_in_30_days'), 'patient') : null) })];
+    body = <NumTable title="Hospital by hospital" cols={cols} rows={now} keyOf={(r) => txt(r, 'centre_id')} sort={sortOr('went_home', cols)} up={up} by={by} total={many ? 'All hospitals' : undefined} none="No hospital to show." />;
+  } else if (tab === 'experience') {
+    const [now, was] = await Promise.all([get('report_experience'), get('report_experience', before)]); const w = (rows: Row[], k: string, by2: string) => { const r = rows.filter((x) => num(x, k) !== null && (num(x, by2) ?? 0) > 0); const t = sum(r, by2); return t > 0 ? Math.round((10 * sumBy(r, (x) => (num(x, k) ?? 0) * (num(x, by2) ?? 0))) / t) / 10 : null; };
+    facts = [fact('Feedback on leaving', 'score', true, w(now, 'discharge_score', 'discharge_answers'), w(was, 'discharge_score', 'discharge_answers'), { href: list('feedback') }), fact('Low scores', 'n', false, sum(now, 'low_scores'), sum(was, 'low_scores'), { href: list('low') }), same('complaints'), fact('Solved in time', 'percent', true, partOf(sum(now, 'complaints_closed_in_time'), sum(now, 'complaints_opened')), partOf(sum(was, 'complaints_closed_in_time'), sum(was, 'complaints_opened'))), same('rating'), fact('Bedside rounds', 'n', true, sum(now, 'rounds'), sum(was, 'rounds'))];
+    const mark = (k: string, label: string) => c(k, label, { kind: 'score', group: 'Bedside rounds, out of 5', bad: (r) => num(r, k) !== null && (num(r, k) ?? 5) < 3.5, total: (rows) => w(rows, k, 'rounds') });
+    const cols = [hospital, c('rounds', 'Rounds', { group: 'Bedside rounds, out of 5' }), mark('doctor', 'Doctor'), mark('nursing', 'Nursing'), mark('room', 'Room'), mark('food', 'Food'), mark('billing', 'Billing'), c('complaints_opened', 'New', { group: 'Complaints', href: hosp('complaints') }), pct('closed', 'Solved in time', 'complaints_closed_in_time', 'complaints_opened', { group: 'Complaints' }), c('complaints_open_now', 'Open now', { group: 'Complaints', href: hosp('complaints_open') }), c('discharge_score', 'On leaving', { group: 'Feedback, out of 10', kind: 'score', sub: (r) => (num(r, 'discharge_answers') ? `${num(r, 'discharge_answers')} asked` : null), href: hosp('feedback'), total: (rows) => w(rows, 'discharge_score', 'discharge_answers') }), c('day30_score', 'After 30 days', { group: 'Feedback, out of 10', kind: 'score', sub: (r) => (num(r, 'day30_answers') ? `${num(r, 'day30_answers')} asked` : null), total: (rows) => w(rows, 'day30_score', 'day30_answers') }), c('low_scores', 'Low', { group: 'Feedback, out of 10', help: 'Six or less', href: hosp('low') }), c('review_rating', 'Reviews', { group: 'Feedback, out of 10', kind: 'stars', sub: (r) => (num(r, 'reviews') ? `${num(r, 'reviews')} written` : null), href: screen('/marketing/reviews'), total: all1('rating') })];
+    body = <NumTable title="Hospital by hospital" cols={cols} rows={now} keyOf={(r) => txt(r, 'centre_id')} sort={sortOr('rounds', cols)} up={up} by={by} total={many ? 'All hospitals' : undefined} none="No hospital to show." />;
   } else if (tab === 'outcomes') {
-    const rows = await get<Outcome>('report_outcomes');
-    const byDoctor = rows.reduce<Record<string, Outcome[]>>((m, r) => ({ ...m, [r.consultant_id]: [...(m[r.consultant_id] ?? []), r] }), {});
-    body = rows.length === 0 ? none('No outcome answers were taken in these days. They are asked at 90, 180 and 365 days after discharge from the follow-up list.') : (
-      <ul className="mt-4 space-y-3">
-        {Object.values(byDoctor).map((list) => (
-          <li key={list[0].consultant_id} className={card}>
-            <p className="text-base font-semibold">{list[0].consultant_name}</p>
-            <ul className="mt-2 divide-y divide-slate-100">
-              {list.map((r) => (
-                <li key={`${r.questionnaire_name}-${r.day_offset}`} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
-                  <span>{r.questionnaire_name} · day {r.day_offset}</span>
-                  <span><span className="text-lg font-semibold">{r.average_score ?? '—'}</span> average · {r.answers} answer{r.answers === 1 ? '' : 's'} · best {r.best_score ?? '—'}, worst {r.worst_score ?? '—'}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-xs text-slate-600">Scores are on each questionnaire&apos;s own scale. Compare a doctor with the same questions on the same day, not across questionnaires.</p>
-          </li>
-        ))}
-      </ul>
-    );
+    const now = await get('report_outcomes');
+    const cols: NumCol<Row>[] = [doctorName, { key: 'q', label: 'Questions', kind: 'text', v: (r) => txt(r, 'questionnaire_name') }, c('day_offset', 'Day after going home'), c('answers', 'Answers', { bar: true }), c('average_score', 'Average', { kind: 'score' }), c('best_score', 'Best', { kind: 'score' }), c('worst_score', 'Lowest', { kind: 'score' })];
+    body = <NumTable title="Doctor by doctor" note="Every set of questions has its own scale: compare the same questions on the same day" cols={cols} rows={now} keyOf={(r) => `${txt(r, 'consultant_id')}${txt(r, 'questionnaire_name')}${txt(r, 'day_offset')}`} sort={sortOr('answers', cols)} up={up} by={by} most={most} all={all} none="No outcome answers in these days. They are asked 90, 180 and 365 days after going home, from the follow-up list." />;
   } else if (tab === 'network') {
-    const rows = await get<Ref>('report_referrers');
-    const sum = rows.reduce((t, r) => ({ referred: t.referred + r.referred, admitted: t.admitted + r.admitted }), { referred: 0, admitted: 0 });
-    body = rows.length === 0 ? none('No referring doctors yet. Add them under Network.') : (
-      <>
-        <p className="mt-4 text-sm">{sum.referred} {sum.referred === 1 ? 'patient' : 'patients'} referred in these days, {sum.admitted} admitted. No fee or payout is recorded anywhere.</p>
-        <ul className="mt-3 space-y-3">
-          {rows.map((r) => (
-            <li key={r.referrer_id} className={card}>
-              <Link href={`/network/referrers/${r.referrer_id}`} className="break-words text-base font-semibold text-brand underline">{r.referrer_name}</Link>
-              <p className="text-sm text-slate-600">{[r.tier, r.area].filter(Boolean).join(' · ')}</p>
-              <Block title="In these days">
-                <Num n={r.referred} label="Patients sent" /><Num n={r.seen} label="Seen in OPD" /><Num n={r.admitted} label="Admitted" /><Num n={r.visits} label="Visits by our team" />
-              </Block>
-            </li>
-          ))}
-        </ul>
-      </>
-    );
+    const [now, was] = await Promise.all([get('report_referrers'), get('report_referrers', before)]);
+    facts = [fact('Patients sent', 'n', true, sum(now, 'referred'), sum(was, 'referred'), { href: '/network' }), fact('Seen in OPD', 'percent', true, partOf(sum(now, 'seen'), sum(now, 'referred')), partOf(sum(was, 'seen'), sum(was, 'referred'))), fact('Admitted', 'percent', true, partOf(sum(now, 'admitted'), sum(now, 'referred')), partOf(sum(was, 'admitted'), sum(was, 'referred'))), fact('Visits by our team', 'n', true, sum(now, 'visits'), sum(was, 'visits'))];
+    const cols: NumCol<Row>[] = [{ key: 'name', label: 'Referring doctor', v: (r) => plain(txt(r, 'referrer_name')), sub: (r) => [r.tier, r.area].filter(Boolean).join(', '), href: (r) => `/network/referrers/${txt(r, 'referrer_id')}` }, c('referred', 'Patients sent', { bar: true }), c('seen', 'Seen in OPD', { sub: (r) => (num(r, 'referred') ? `${partOf(num(r, 'seen') ?? 0, num(r, 'referred') ?? 0)}%` : null) }), c('admitted', 'Admitted', { sub: (r) => (num(r, 'referred') ? `${partOf(num(r, 'admitted') ?? 0, num(r, 'referred') ?? 0)}%` : null) }), c('visits', 'Visits by our team')];
+    body = <NumTable title="Referring doctor by referring doctor" note="No fee or payout is recorded anywhere." cols={cols} rows={now} keyOf={(r) => txt(r, 'referrer_id')} sort={sortOr('referred', cols)} up={up} by={by} most={most} all={all} total="All" none="No referring doctors yet. Add them under Referring doctors." />;
+  } else if (tab === 'tasks') {
+    const [now, was] = await Promise.all([get('report_tasks'), get('report_tasks', before)]); const desks = Array.from(new Set(now.map((r) => txt(r, 'role_name')))).map((d): Row => { const r = now.filter((x) => txt(x, 'role_name') === d); return { role_name: d, people: r.length, closed: sum(r, 'closed'), in_time: sum(r, 'in_time'), late_closed: sum(r, 'late_closed'), open_late: sum(r, 'open_late') }; });
+    facts = [fact('Steps finished', 'n', true, sum(now, 'closed'), sum(was, 'closed')), same('in_time', 'In time', { href: undefined }), fact('Late and still open', 'n', false, sum(now, 'open_late'), null, { tone: sum(now, 'open_late') > 0 ? 'bad' : undefined, href: '/cockpit/late' })];
+    const nums = [c('closed', 'Finished', { bar: true }), { key: 'intime', label: 'In time', kind: 'percent' as const, v: (r: Row) => partOf(num(r, 'in_time') ?? 0, (num(r, 'in_time') ?? 0) + (num(r, 'late_closed') ?? 0)), total: all1('in_time'), bad: (r: Row) => (num(r, 'closed') ?? 0) >= 5 && (partOf(num(r, 'in_time') ?? 0, (num(r, 'in_time') ?? 0) + (num(r, 'late_closed') ?? 0)) ?? 100) < 60 }, c('open_late', 'Late, still open', { href: () => '/cockpit/late', bad: (r) => (num(r, 'open_late') ?? 0) > 20 })];
+    const d = [{ key: 'name', label: 'Desk', v: (r: Row) => txt(r, 'role_name') }, c('people', 'People'), ...nums] as NumCol<Row>[]; const p = [{ key: 'name', label: 'Person', v: (r: Row) => plain(txt(r, 'staff_name')), sub: (r: Row) => txt(r, 'role_name') }, ...nums] as NumCol<Row>[];
+    body = <div className="grid items-start gap-x-3 xl:grid-cols-2"><NumTable title="Desk by desk" cols={d} rows={desks} keyOf={(r) => txt(r, 'role_name')} sort={sortOr('closed', d)} up={up} by={by} total="All desks" names={false} none="No work was finished in these days and nothing is late." /><NumTable title="Person by person" cols={p} rows={now} keyOf={(r) => `${txt(r, 'role_name')}${txt(r, 'staff_name')}`} sort={sortOr('closed', p)} up={up} by={by} most={most} all={all} none="Nobody finished work in these days." /></div>;
   } else {
-    const rows = await get<{ code: string; items: number }>('report_data_quality', { p_centre: filters.centre ?? null });
-    const total = rows.reduce((t, r) => t + r.items, 0);
-    body = (
-      <>
-        <p className="mt-4 text-sm">{total === 0 ? 'Nothing needs tidying.' : `${total} ${total === 1 ? 'record needs' : 'records need'} tidying. Tap a line to open the list.`} This list is as of now, not for the days chosen.</p>
-        <ul className="mt-3 space-y-2">
-          {rows.map((r) => {
-            const q = QUALITY[r.code]; if (!q) return null;
-            const inner = <><span className={`text-xl font-semibold ${r.items > 0 ? 'text-red-700 underline' : ''}`}>{r.items}</span><span className="ml-3 text-base">{q.label}</span></>;
-            return <li key={r.code}>{r.items > 0 ? <Link href={q.to} className={`flex items-center ${card}`}>{inner}</Link> : <div className={`flex items-center ${card}`}>{inner}</div>}</li>;
-          })}
-        </ul>
-      </>
-    );
+    const rows = (await get('report_data_quality', null)).filter((r) => QUALITY[txt(r, 'code')]); const total = sum(rows, 'items');
+    body = <Panel className="mt-3 overflow-hidden"><p className="border-b border-line px-3 py-2 text-grid text-slate-600">{total === 0 ? 'Nothing needs tidying.' : 'Records with a gap, as they are now. Each line opens its list.'}</p><ul className="divide-y divide-line">{rows.map((r) => { const q = QUALITY[txt(r, 'code')]; const v = num(r, 'items') ?? 0; const inner = <><b className={cx('w-16 shrink-0 text-right text-num font-semibold tabular-nums', v > 0 ? 'text-red-700' : 'text-slate-400')} data-keep-words>{show('n', v)}</b><span className="min-w-0"><span className="block text-grid font-semibold">{q.label}</span><span className="block text-xs text-slate-600">{q.why}</span></span></>; return <li key={txt(r, 'code')}>{v > 0 ? <Link href={q.to} className="flex items-center gap-4 px-3 py-2 hover:bg-slate-50">{inner}</Link> : <div className="flex items-center gap-4 px-3 py-2">{inner}</div>}</li>; })}</ul></Panel>;
   }
-
+  const dated = REPORT_TABS[tab]?.dated !== false;
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/cockpit?${days}`} className="text-sm font-medium text-brand">‹ Cockpit</Link>
-      <h1 className="mt-2 page-title">Reports</h1>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include reports.</p> : (
-        <>
-          <div className="mt-3"><FilterBar fields={['centre']} path="/reports" /></div>
-          <nav className="mt-3 flex flex-wrap gap-2" aria-label="Which report">
-            {Object.entries(TABS).map(([k, label]) => <Link key={k} href={`/reports?tab=${k}&${days}`} className={`flex h-11 items-center rounded-lg border px-4 text-sm font-medium ${tab === k ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>{label}</Link>)}
-          </nav>
-          <DayRange from={from} to={to} today={today}><input type="hidden" hidden name="tab" value={tab} /></DayRange>
-          <p className="mt-3 text-sm">{formatDateIST(`${from}T12:00:00+05:30`)} to {formatDateIST(`${to}T12:00:00+05:30`)}. Practice records are left out.</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <a href={`/reports/export?tab=${tab}&${days}`} className="flex h-11 items-center rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Download for Excel</a>
-            <span className="text-xs text-slate-500">The same days and centre as on screen. Each download is written to the log.</span>
-          </div>
-          {changes.length > 0 ? (
-            <section className={`mt-3 ${card}`}>
-              <h2 className="text-base font-semibold">Against the {prev.days === 1 ? 'day' : `${prev.days} days`} before</h2>
-              <p className="text-xs text-slate-500">{day(prev.from)}{prev.from !== prev.to ? ` to ${day(prev.to)}` : ''}</p>
-              <ul className="mt-2 divide-y divide-slate-100">
-                {changes.map((c) => (
-                  <li key={c.label} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0">{c.label}</span>
-                    <span className="shrink-0 text-right">
-                      <span className="font-semibold">{c.now}</span> <span className="text-slate-500">was {c.before}</span>{' '}
-                      <span className={`font-semibold ${c.tone === 'good' ? 'text-emerald-700' : c.tone === 'bad' ? 'text-red-700' : 'text-slate-600'}`}>{c.text}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {REPORT_CHART[tab] ? <div className="mt-4"><ChartsBlock keys={REPORT_CHART[tab]!.keys} title={REPORT_CHART[tab]!.title} days={Math.min(120, Math.max(7, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400000) + 1))} extras={REPORT_CHART[tab]!.extras} /></div> : null}
-          {body}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <ListHead title="Reports" note={dated ? <span data-keep-words>{centre ? null : <span data-words>All hospitals, </span>}{dayMonth(period.from)} – {dayMonth(period.to)} <span data-words>against</span> {dayMonth(before.from)} – {dayMonth(before.to)}</span> : undefined}>{dated ? <PeriodBar path="/reports" period={period} today={today} keep={{ tab }} /> : null}<a href={`/reports/export?tab=${tab}&from=${period.from}&to=${period.to}`} className={cx(btn(), 'h-11 md:h-8')}><Download className="h-3.5 w-3.5" aria-hidden /><span>Download</span></a></ListHead>
+      <div className="mt-3 min-w-0"><Seg label="Report" current={tab} items={TABS.map(([key, label]) => ({ key, label, href: addressOf('/reports', { tab: key, ...parts }) }))} /></div>
+      {failed ? <div className="mt-3"><Failed /></div> : <>
+        {facts.length > 0 ? <Facts items={facts} /> : null}
+        {d && wants ? <Trends d={d} only={wants} days={parts} tab={tab} /> : null}
+        {side ? <div className="grid items-start gap-x-3 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="min-w-0">{body}</div><div>{side}</div></div> : body}</>}
+    </div>
   );
 }

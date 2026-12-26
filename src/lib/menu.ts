@@ -152,6 +152,9 @@ const TOOLS: Record<string, string[]> = {
 };
 const BOSS = new Set(['cmd', 'unit_head', 'medical_director', 'team_lead']);
 
+/** The cockpit of a doctor holds only the doctor's own numbers. */
+export const nameOf = (s: Screen, role: string | null): string => (s.key === 'cockpit' && role === 'consultant' ? 'My numbers' : s.label);
+
 /** The menu in its groups: where the person starts, the line of the patient, and the tools of the desk. Everything else is under All screens. */
 export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGroup[] {
   const home = homeOf(role, isDoctor); const screen = (key: string) => { const s = SCREENS.find((x) => x.key === key); return s && s.show(has, role) ? s : null; }; const boss = Boolean(role && BOSS.has(role));
@@ -163,7 +166,7 @@ export function navFor(role: string | null, has: Has, isDoctor: boolean): NavGro
   if (screen('ai')) top.push({ key: 'ai', href: '/ai', label: 'AI desk', icon: 'ai' });
   const line = STOPS.filter((s) => (!role || !LINE_FOR[role] || LINE_FOR[role].includes(s.key)) && screen(s.key === 'bed' && role && PATIENTS_FIRST.has(role) ? 'ward' : SCREEN_OF[s.key]))
     .map((s): NavItem => (s.key === 'bed' ? { key: 'bed', href: role && PATIENTS_FIRST.has(role) ? '/inpatients' : '/beds', also: role && PATIENTS_FIRST.has(role) ? '/beds' : '/inpatients', label: role && PATIENTS_FIRST.has(role) ? 'In bed' : 'Beds', icon: s.icon, stop: true } : { key: s.key, href: s.href, label: s.label, icon: s.icon, stop: true }));
-  const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, label: s.label, icon: s.icon }));
+  const pick = (keys: string[]) => keys.map(screen).filter((s): s is Screen => Boolean(s)).map((s): NavItem => ({ key: s.key, href: s.href, label: nameOf(s, role), icon: s.icon }));
   const groups: NavGroup[] = [{ key: 'top', label: null, items: top }, { key: 'line', label: 'Patient line', items: line }];
   if (boss) groups.push({ key: 'numbers', label: 'Insight', items: pick(['leaks', 'huddle', 'cockpit', 'reports']) }, { key: 'growth', label: 'Growth and set-up', items: pick(['marketing', 'network', 'grievances', 'settings']) });
   else if (role && TOOLS[role]) groups.push({ key: 'tools', label: 'Tools', items: pick(TOOLS[role]) });

@@ -63,3 +63,30 @@ describe.skipIf(!DB)('who may look after a referring doctor', () => {
       `select count(*) from unnest(string_to_array(current_setting('t.ids'), ',')) o(id) where not exists (select 1 from crm.staff_role sr join crm.role_permission rp on rp.role_id = sr.role_id join crm.permission p on p.id = rp.permission_id where sr.staff_id = o.id::uuid and p.code in ('network.view', 'network.manage'));`)).toEqual(['0']);
   });
 });
+
+describe.skipIf(!DB)('where we lose patients', () => {
+  const PARTS = ['done', 'open', 'lost', 'elsewhere'];
+  for (const [who, where] of [['94', 'all hospitals'], ['93', 'one hospital']] as const) {
+    it(`has the same number on the overview, on the page of the step and in its list: ${where}`, () => {
+      const wrong = lines(who, `with o as (select crm.leakage('{"days": 30}') as v), k as (select l ->> 'link' as link, l from o, jsonb_array_elements(o.v -> 'links') l),
+        x as (select k.link, p.part, (k.l ->> p.part)::int as n, crm.leakage(jsonb_build_object('days', 30, 'link', k.link, 'part', p.part)) as d from k cross join unnest(array['${PARTS.join("','")}']) p(part))
+        select x.link || ' ' || x.part || ': ' || x.n || ', ' || (x.d -> 'one' ->> x.part) || ', ' || (x.d ->> 'found') from x where x.n <> (x.d -> 'one' ->> x.part)::int or x.n <> (x.d ->> 'found')::int or jsonb_array_length(x.d -> 'rows') <> least(x.n, 50);`);
+      expect(wrong).toEqual([]);
+    });
+  }
+  it('counts what the command centre and the older report count', () => {
+    expect(lines('94', `select l ->> 'link' from jsonb_array_elements(crm.leakage('{"days": 30}') -> 'links') l join jsonb_array_elements(crm.leaks(${day} - 29, ${day}) -> 'links') b on b ->> 'link' = l ->> 'link' where (l ->> 'total', l ->> 'done', l ->> 'lost', l ->> 'open') is distinct from (b ->> 'total', b ->> 'done', b ->> 'lost', b ->> 'open');`)).toEqual([]);
+  });
+  it('a doctor, a hospital and a reason lead to exactly the patients counted for them', () => {
+    const wrong = lines('94', `with d as (select crm.leakage('{"days": 30, "link": "surgery", "part": "lost"}') as v),
+      c as (select k.key as by, e ->> 'id' as id, (e ->> 'lost')::int as n from d, jsonb_each(d.v -> 'by') k, jsonb_array_elements(k.value) with ordinality z(e, pos) where z.pos <= 5),
+      f as (select c.*, (crm.leakage(jsonb_build_object('days', 30, 'link', 'surgery', 'part', 'lost', c.by, c.id)) ->> 'found')::int + (crm.leakage(jsonb_build_object('days', 30, 'link', 'surgery', 'part', 'elsewhere', c.by, c.id)) ->> 'found')::int as found from c),
+      r as (select 'reason' as by, e ->> 'name' as id, (e ->> 'n')::int as n, (crm.leakage(jsonb_build_object('days', 30, 'link', 'surgery', 'part', e ->> 'part', 'reason', e ->> 'name')) ->> 'found')::int as found from d, jsonb_array_elements(d.v -> 'reasons') e)
+      select x.by || ' ' || x.id || ': ' || x.n || ' but ' || x.found from (select * from f union all select * from r) x where x.n <> x.found;`);
+    expect(wrong).toEqual([]);
+  });
+  it('shows no amounts to a role that may not see money, and nothing at all without the right', () => {
+    expect(lines('62', `select count(*) from jsonb_path_query(crm.leakage('{"days": 30}'), '$.**.lost_money ? (@ != null)') x;`, `select count(*) from jsonb_path_query(crm.leakage('{"days": 30, "link": "surgery"}'), '$.**.money ? (@ != null && @ != false)') x;`)).toEqual(['0', '0']);
+    let said = ''; try { lines('91', `select crm.leakage('{}');`); } catch (e) { said = String((e as { stderr?: Buffer }).stderr); } expect(said).toMatch(/not allowed/);
+  });
+});

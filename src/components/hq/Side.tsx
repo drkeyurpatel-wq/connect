@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
-import { ArrowRight, BrainCircuit, Check, ChevronRight, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
+import { ArrowRight, BrainCircuit, Check, ChevronRight, ClipboardList, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
 import { KbBody } from '@/components/staff/KbBody';
@@ -11,6 +11,7 @@ import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from 
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, stopOf, type Here, type QueueRow } from '@/lib/line';
+import { WATCH_AT } from '@/lib/watch';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
@@ -30,7 +31,7 @@ type Reason = { code: string; text: string; points: number; advice: string | nul
 export type SideData = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null; died_on?: string | null; /** In the hospital at this moment. */ here?: (Here & { status?: string; ward?: string }) | null } | null; /** Desks that want to speak to a patient who is in the OPD or in a bed. */ calls?: { desk: string; staff: string | null }[] | null;
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
-  task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
+  task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null; /** For work without a patient: which warning it answers, and who gave it. */ about?: string | null; by?: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; doctor?: string | null; token?: number | null; plan_on: string | null; at: string | null }[];
   ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces; /** Another step of this person for the same patient, for after a save. */ go_on?: string | null;
 } & Facts;
@@ -58,7 +59,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
     return () => { on = false; };
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
-  const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
+  const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; /** Work that is about no patient: an action of the meeting, a contract, a bed to clean. */ const nobody = !name && (d ? !d.person && Boolean(d.task) : Boolean(row && !row.pid)); const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
   const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
   const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
@@ -67,15 +68,15 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
     <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line'}>
       {bare ? null : (
       <div className="flex items-start gap-3 border-b border-line p-3">
-        <Face name={name || '?'} size="lg" />
-        <div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{name || row?.type}</h2>
+        {nobody ? <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-teal-50 text-brand" aria-hidden><ClipboardList className="h-5 w-5" /></span> : <Face name={name || '?'} size="lg" />}
+        <div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words={nobody ? undefined : ''}>{nobody ? <WorkTitle title={d?.task?.title ?? row?.title ?? row?.type ?? ''} /> : name || row?.type}</h2>
           <p className="text-xs text-slate-600" data-keep-words>{[sexAge(pe?.age ?? row?.age, pe?.sex ?? row?.sex), pe?.h1 ?? row?.h1, place(d?.row?.centre ?? row?.centre)].filter(Boolean).join(', ')}</p>
           <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600">{pe?.died_on ? <span className="font-semibold text-slate-900"><span>Died on</span> <span data-keep-words>{dayMonth(pe.died_on)}</span></span> : null}{(pe?.lang ?? row?.lang) ? <span>{LANG[(pe?.lang ?? row?.lang) as string]}</span> : null}{pe?.area || pe?.city ? <span data-keep-words>{[pe.area, pe.city].filter(Boolean).join(', ')}</span> : null}</p></div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 xl:h-7 xl:w-7"><X className="h-4 w-4" aria-hidden /></button>
       </div>)}
       {gone ? <div className="p-4 text-head text-slate-700"><p>{gone}</p><button type="button" onClick={() => onSaved()} className={cx(btn(), 'mt-3')}>Load the list again</button></div> : (
         <>
-          {bare ? null : (
+          {bare || (nobody && !act?.href) ? null : (
           <div className="flex gap-2 border-b border-line p-3">
             {phone ? <a href={`tel:${phone}`} className={cx(btn('main', 'md'), 'flex-1')}><Phone className="h-4 w-4" aria-hidden /><span className="tabular-nums" data-keep-words>{phoneText(phone)}</span></a> : act?.href ? <Link href={act.href} className={cx(btn('main', 'md'), 'flex-1')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : <span className={cx(btn('plain', 'md'), 'flex-1 text-slate-500')} data-keep-words>{pe ? pe.masked ?? <span data-words>No number</span> : ' '}</span>}
             {phone ? <a href={wa(phone)} target="_blank" rel="noreferrer" className={cx(btn('plain', 'md'), 'px-2.5')} aria-label="WhatsApp"><MessageCircle className="h-4 w-4" aria-hidden /></a> : null}
@@ -83,7 +84,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
           </div>)}
           {pe?.here && !IN_HOUSE.has(d?.row?.kind ?? '') && !all ? <HereBar h={pe.here} talk={Boolean(call) || d?.task?.code === 'CASE_ESTIMATE'} /> : null}
           {d?.calls?.length ? <Wanted calls={d.calls} className="border-b border-teal-200" /> : null}
-          {!room && !alone && (d?.row || row) ? <div className="border-b border-line px-3 py-2.5">
+          {!room && !alone && !nobody && (d?.row || row) ? <div className="border-b border-line px-3 py-2.5">
             <p className="text-head font-semibold leading-snug">{d?.home || row?.id.startsWith('home:') ? <><span>Going home</span>{d?.row?.what ?? row?.what ? <>: <span>{plain(d?.row?.what ?? row?.what)}</span></> : null}</> : <span>{plain(d?.row?.what ?? row?.what ?? row?.type)}</span>}</p>
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer === d?.row?.what ? null : d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
             {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
@@ -99,8 +100,10 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <div className={cx(wait && had.current && 'pointer-events-none opacity-50')} aria-busy={wait}>
               {call && !all ? <CallBox key={call.task.id} card={call} run={run} onSaved={save} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over && !paper ? (
-                <div className="border-b border-line p-3"><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} /></p>
+                <div className="border-b border-line p-3">{nobody ? <p className="text-grid font-semibold">{d.task.type}</p> : <><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} /></p></>}
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
+                  {d.task.by ? <p className="text-xs text-slate-600"><span>Given by</span> <span data-keep-words>{plain(d.task.by)}</span></p> : null}
+                  {d.task.about && WATCH_AT[d.task.about] ? <Link href={WATCH_AT[d.task.about]} className={cx(btn('plain', 'md'), 'mt-2 w-full')}><span>Open these patients</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
                   {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{d.task.code === 'CASE_ESTIMATE' ? 'Write the cost' : act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
               {paper ? desk : null}

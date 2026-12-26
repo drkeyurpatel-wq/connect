@@ -7,6 +7,7 @@ import { clock, span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
 import { createClient } from '@/lib/supabase/server';
+import { grouped, untilWhen, WATCH_AT, type Warning, type Watch } from '@/lib/watch';
 import { HospitalRow } from './HospitalRow';
 import { NetworkLine } from './Line';
 import { CapacityBars, Spark } from './Spark';
@@ -14,7 +15,6 @@ import { btn, Chip, cx, Delta, Face, Meter, Panel, PanelHead, Risk, type Tone } 
 
 type N = { n: number; late: number; value?: number | null };
 type Hospital = { id: string; name: string; enquiry: N; opd: N; tests: N; undated: N; insurance: N; followup: N; late: number; first_call: number | null; opd_wait: number | null; beds: { total: number; taken: number; cleaning: number }; theatre: { total: number; done: number; running: number; late: number }; lost: number | null; trend: (number | null)[] };
-type Watch = { code: string; centre_id: string; centre: string; n: number; value: number | null; text: string; advice: string; x: number; name: string; serious: boolean };
 type Risky = { id: string; pid: string; name: string; age: number | null; sex: string | null; what: string | null; centre: string; stop: string; risk: number; why: string | null; value: number | null };
 type Goal = { code: string; name: string; unit: 'count' | 'minutes' | 'percent'; more: boolean; value: number | null; usual: number | null; target: number | null };
 type Desk = { code: string; name: string; n: number; late: number; people: number; oldest: string | null };
@@ -23,11 +23,6 @@ export type CommandData = {
   prepared: Record<string, number> | null; desks: Desk[] | null; desks_open: boolean; hospitals: Hospital[]; watch: Watch[]; risky: Risky[]; beds: { day: string; cap: number; stays: number; planned: number; usual: number }[]; today: Goal[];
 };
 
-/** Where a warning is dealt with. */
-const WATCH_AT: Record<string, string> = {
-  CRITICAL_UNSEEN: '/diagnostics?stage=doctor', PROBLEM_AT_HOME: '/followups?stage=problem', ICU_FULL: '/beds', THEATRE_LATE: '/ot', HOME_STUCK: '/discharge?view=late', SURGERY_QUIET: '/cases?view=high', INSURER_SLOW: '/cashless?stage=sent&view=late', TEST_WAITING: '/diagnostics?view=late',
-  OPD_WAITING: '/opd', FIRST_CALL_SLOW: '/leads?stage=new&view=late', BED_DIRTY: '/beds',
-};
 /** Rows of the targets list that only colour the table; they are not a result of the day. */
 const LIMITS = new Set(['LOST', 'BEDS_TAKEN', 'THEATRE_LATE']);
 /** How much loss between two stops is usual before it is drawn in red, in per cent. */
@@ -36,16 +31,6 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dayLabel = (d: string, i: number) => (i === 0 ? 'Today' : `${DAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${Number(d.slice(8))}`);
 const mins = (v: number) => (v < 90 ? `${v} min` : `${(v / 60).toFixed(1).replace(/\.0$/, '')} h`);
 const goalText = (g: Goal, v: number | null) => (v === null ? '–' : g.unit === 'minutes' ? mins(v) : g.unit === 'percent' ? `${v}%` : v.toLocaleString('en-IN'));
-
-/** The same warning at several hospitals is one line, with the worst places named. */
-function grouped(watch: Watch[]) {
-  const by = new Map<string, Watch[]>(); for (const w of watch) by.set(w.code, [...(by.get(w.code) ?? []), w]);
-  return Array.from(by.values()).map((rows) => {
-    const low = /only \{n\}/i.test(rows[0].name); const worst = [...rows].sort((a, b) => (low ? a.n - b.n : b.n - a.n)); const n = rows.reduce((a, r) => a + r.n, 0); const value = rows.reduce((a, r) => a + (r.value ?? 0), 0);
-    const text = rows.length === 1 ? rows[0].text : low ? worst[0].text : rows[0].name.replace('{n}', n.toLocaleString('en-IN')).replace('{x}', String(rows[0].x));
-    return { code: rows[0].code, text, advice: rows[0].advice, serious: rows[0].serious, value: value || null, places: worst.map((r) => ({ name: place(r.centre), n: r.n })), low, n };
-  });
-}
 
 /** Everything the network has open, what is late, who is about to be lost, and whether tomorrow has enough beds. One screen, every number opens its patients. */
 export async function Command({ centre, name, wall, money }: { centre: string | null; name: string; wall?: boolean; money: boolean }) {
@@ -104,7 +89,7 @@ export async function Command({ centre, name, wall, money }: { centre: string | 
           {watch.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing is off its limit right now.</p> : <ul className={cx('divide-y divide-line overflow-y-auto', one ? 'max-h-[32rem]' : 'max-h-[23rem]')}>{watch.map((w) => (
             <li key={w.code}>{(() => { const body = (
               <><span className="flex items-start gap-2 text-grid font-semibold leading-snug"><span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', w.serious ? 'bg-red-600' : 'bg-amber-500')} aria-hidden /><span className="min-w-0 flex-1">{w.text}{w.value && money ? <span className="font-normal text-slate-600" data-keep-words>, {formatRupeesShort(w.value)}</span> : null}</span>{wall ? null : <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />}</span>
-                <span className="block pl-4 text-xs leading-snug text-slate-600">{w.places.length > 1 || !one ? <span className="font-medium text-slate-800" data-keep-words>{w.places.slice(0, 3).map((x) => (w.low ? x.name : `${x.name} ${x.n}`)).join(', ')}{w.places.length > 3 ? ` +${w.places.length - 3}` : ''}. </span> : null}<span>{w.advice}</span></span></>); return wall ? <div className="px-3 py-2">{body}</div> : <Link href={WATCH_AT[w.code] ?? '/slipping'} className="block px-3 py-2 hover:bg-ai-50">{body}</Link>; })()}</li>))}</ul>}
+                <span className="block pl-4 text-xs leading-snug text-slate-600">{w.places.length > 1 || !one ? <span className="font-medium text-slate-800" data-keep-words>{w.places.slice(0, 3).map((x) => [x.name, x.says].filter(Boolean).join(' ')).join(', ')}{w.places.length > 3 ? ` +${w.places.length - 3}` : ''}. </span> : null}<span>{w.advice}</span></span></>); return wall ? <div className="px-3 py-2">{body}</div> : <Link href={WATCH_AT[w.code] ?? '/slipping'} className="block px-3 py-2 hover:bg-ai-50">{body}</Link>; })()}<InHandLine w={w} one={Boolean(one)} wall={wall} now={now} /></li>))}</ul>}
         </Panel>
       </div>
 
@@ -152,6 +137,13 @@ function Big({ v, what, red, href }: { v: string; what: string; red?: boolean; h
 }
 
 /** The same figures for one hospital, as a row of tiles instead of a table with one line. */
+/** Who has this warning. For one hospital it can be given to somebody from here. */
+function InHandLine({ w, one, wall, now }: { w: Warning; one: boolean; wall?: boolean; now: number }) {
+  const has = w.places.filter((p) => p.given);
+  if (has.length === 0) return one && !wall ? <p className="-mt-1 pb-2 pl-7 pr-3"><Link href={`/huddle?about=${w.code}`} className="text-xs font-medium text-teal-800 hover:underline">Give to somebody</Link></p> : null;
+  return <p className="-mt-1 pb-2 pl-7 pr-3 text-xs font-medium text-emerald-800">{one ? <><span>In hand</span>: <span data-keep-words>{plain(has[0].given?.who ?? '')}, {untilWhen(has[0].given?.due ?? null, now)}</span></> : <><span>In hand at</span> <span data-keep-words>{has.map((p) => p.name).join(', ')}</span></>}</p>;
+}
+
 function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: { call: number; opd: number; beds: number; lost: number; ot: number } }) {
   const full = h.beds.total ? (h.beds.taken / h.beds.total) * 100 : 0; const trend = h.trend.filter((x): x is number => x !== null);
   const t: { l: string; v: string; s: React.ReactNode; tone?: Tone; href: string }[] = [

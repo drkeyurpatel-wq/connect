@@ -2,8 +2,8 @@ import { ArrowLeft } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { cx, Panel } from './ui';
 
-/** `act`: the cell holds a button of its own, which stays above the link of the row. `main`: this cell heads the card on a phone (the first one does, if none says so). */
-export type TCol<R> = { key: string; label: string; w?: number; right?: boolean; act?: boolean; main?: boolean; cell: (r: R) => React.ReactNode };
+/** `desk`: only on a computer. `act`: the cell holds a button of its own, which stays above the link of the row. `main`: this cell heads the card on a phone (the first one does, if none says so). */
+export type TCol<R> = { key: string; label: string; w?: number; right?: boolean; act?: boolean; main?: boolean; desk?: boolean; cell: (r: R) => React.ReactNode };
 /**
  * A plain table for finished work and comparisons: the look of the queue without its machinery. The first cell carries the link, so the
  * whole row can be pressed. On a phone each row becomes a short card with the names of the columns.
@@ -19,7 +19,7 @@ export function Table<R extends { id: string }>({ id, cols, rows, href, none }: 
           const to = href?.(r) ?? null;
           return (
             <tr key={r.id} className="relative flex flex-col border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => (
-              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
+              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : c.desk ? 'hidden' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
                 {i !== head && c.label ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{i === head && to ? <Link href={to} className="after:absolute after:inset-0">{c.cell(r)}</Link> : <span className={c.act ? 'relative z-10 ml-auto inline-block' : cx('min-w-0 text-right md:contents', !c.right && 'md:text-left')}>{c.cell(r)}</span>}</td>))}</tr>);
         })}</tbody>
       </table>
@@ -39,5 +39,5 @@ export function SubHead({ back, backTo, title, note, children }: { back: string;
 
 /** Patient in two lines, as in the queue. */
 export function PatientCell({ name, h1, age }: { name: string; h1: string; age?: string }) {
-  return <span className="block" data-keep-words><b className="font-semibold">{name}</b> {age ? <span className="text-xs text-slate-500">{age}</span> : null}<span className="block text-xs text-slate-500">{h1}</span></span>;
+  return <span className="block" data-keep-words><b className="font-semibold">{name}</b><span className="block whitespace-nowrap text-xs text-slate-500">{age ? `${age}, ${h1}` : h1}</span></span>;
 }

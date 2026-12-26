@@ -8,7 +8,7 @@ import { ScreenWords } from '@/components/staff/ScreenWords';
 import { RightsProvider } from '@/components/shared/Rights';
 import { getFilters } from '@/lib/filters';
 import { getSay, getScreenWords } from '@/lib/labels';
-import { AREAS, navFor, SCREENS } from '@/lib/menu';
+import { AREAS, nameOf, navFor, SCREENS } from '@/lib/menu';
 import { IDLE_MINUTES, requireStaff, roleLabel } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 
@@ -28,7 +28,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ]);
   const has = (p: string) => permissions.has(p); const groups = navFor(role?.role_code ?? null, has, Boolean(consultantId)).map((g) => ({ ...g, label: g.label ? say(g.label) : null, items: g.items.map((i) => ({ ...i, label: say(i.label), short: i.short ? say(i.short) : undefined })) }));
   const initials = profile.full_name.replace(/^(dr|mr|mrs|ms|prof)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'H1';
-  const finder = AREAS.flatMap((a) => SCREENS.filter((s) => s.area === a.key && s.show(has, role?.role_code ?? null))).map((s) => ({ href: s.href, label: say(s.label), help: say(s.help) }));
+  const finder = AREAS.flatMap((a) => SCREENS.filter((s) => s.area === a.key && s.show(has, role?.role_code ?? null))).map((s) => ({ href: s.href, label: say(nameOf(s, role?.role_code ?? null)), help: say(s.help) }));
 
   return (
     <RightsProvider codes={Array.from(permissions)} model={claudeReady()}>

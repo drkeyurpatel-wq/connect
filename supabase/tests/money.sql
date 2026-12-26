@@ -71,6 +71,9 @@ begin
   insert into call (name, q) select f, format('(select jsonb_agg(to_jsonb(x)) from crm.%I(%L, %L, %L) x)', f, d1, d2, v_c) from unnest(array['centre_cockpit', 'report_beds', 'report_calls', 'report_calls_summary', 'report_conversion', 'report_discharge_steps', 'report_experience', 'report_followup',
     'report_lost_reasons', 'report_opd', 'report_opd_outcomes', 'report_outcomes', 'report_referrers', 'report_stays', 'report_tasks', 'report_theatre', 'report_theatre_reasons', 'staff_scoreboard']) f;
   insert into call (name, q) values ('consultant_grid', format('(select jsonb_agg(to_jsonb(x)) from crm.consultant_grid(%L, %L, %L, null, null) x)', d1, d2, v_c));
+  insert into call (name, q) select 'leakage ' || coalesce(l, 'all') || ' ' || pt, format('crm.leakage(jsonb_build_object(''days'', 90, ''centre'', %L, ''link'', %L, ''part'', %L))', v_c, l, pt) from unnest(array[null, 'enquiry', 'appointment', 'tests', 'surgery', 'review', 'calls']) l, unnest(array['open', 'lost', 'done']) pt where l is not null or pt = 'open';
+  insert into call (name, q) values ('cockpit', format('crm.cockpit(jsonb_build_object(''from'', %L, ''to'', %L, ''centre'', %L))', d1, d2, v_c)), ('huddle', format('crm.huddle(%L)', v_c));
+  insert into call (name, q) select 'behind ' || o, format('crm.behind(jsonb_build_object(''of'', %L, ''from'', %L, ''to'', %L, ''centre'', %L))', o, d1, d2, v_c) from unnest(array['advised', 'converted', 'deciding', 'lost', 'open', 'old', 'admitted', 'home', 'leads', 'opd']) o;
   insert into call (name, q) select 'launch_scorecard', format('crm.launch_scorecard(%L)', id) from crm.consultant_launch limit 1;
   -- The tables and views themselves, straight through the database API.
   insert into call (name, q) select 'table ' || t.table_name, format('(select jsonb_agg(to_jsonb(x)) from (select * from crm.%I limit 3000) x)', t.table_name)
