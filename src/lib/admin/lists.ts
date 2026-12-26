@@ -606,7 +606,7 @@ export const LISTS: ListDef[] = [
     fields: [
       { name: 'name', label: 'Rule', type: 'text', required: true },
       { name: 'reason', label: 'What staff read as the reason', type: 'text', help: '{n} is replaced by the number, for example days or calls. Empty: the points count, but no reason is shown.' },
-      { name: 'advice', label: 'What to do about it', type: 'text' }, { name: 'for_callers', label: 'It is a call to the patient', type: 'boolean', help: 'Yes: only desks that may see phone numbers read what to do about it.' },
+      { name: 'advice', label: 'What to do about it', type: 'text' }, { name: 'advice_doctor', label: 'What the doctor reads instead', type: 'text', help: 'Only where the words above speak about the doctor. Empty: the doctor reads the same.' }, { name: 'for_callers', label: 'It is a call to the patient', type: 'boolean', help: 'Yes: only desks that may see phone numbers read what to do about it.' },
       { name: 'points', label: 'Points for each', type: 'number', required: true, decimals: true, min: -60, max: 60, help: 'For each day, hour, minute or call named in the rule. A rule without a number gives them once.' },
       { name: 'start_at', label: 'Starts counting after', type: 'number', required: true, decimals: true, min: 0, max: 1000, help: 'For example 20: the first 20 minutes give no points.' },
       { name: 'max_points', label: 'Never more points than', type: 'number', required: true, decimals: true, min: 0, max: 60 }, order, active,

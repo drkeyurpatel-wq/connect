@@ -3,7 +3,7 @@ import type { RoomPerson } from '@/components/hq/Room';
 /** The patient's own phone during and after a stay: the code beside the bed, and the feedback page. As crm.stay_links_page gives it. */
 export type StayLink = { id: string; purpose: 'bedside' | 'survey'; moment: string | null; at: string; until: string; live: boolean; used: string | null; uses: number; by: string | null };
 export type StayLinks = {
-  id: string; status: string; head: Omit<RoomPerson, 'mobile'>; practice: boolean; mobile: string | null; bed: string | null; ward: string | null; doctor: string | null; what: string | null; came: string; day: number; goes: string | null; left: string | null; may: { ask: boolean; mark: boolean };
+  id: string; status: string; head: Omit<RoomPerson, 'mobile'>; practice: boolean; mobile: string | null; bed: string | null; ward: string | null; doctor: string | null; what: string | null; came: string; day: number; goes: string | null; left: string | null; may: { ask: boolean; mark: boolean }; /** The patient has died: the family is not asked for a mark. */ died?: boolean;
   links: StayLink[]; requests: { n: number; open: number; last: string | null }; marks: { id: string; moment: string; score: number; at: string }[]; /** Moments for which feedback is there already. */ given: string[];
 };
 export const LINK_KIND: Record<string, string> = { bedside: 'Code beside the bed', survey: 'Feedback page' };

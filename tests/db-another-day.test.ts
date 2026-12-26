@@ -56,3 +56,13 @@ describe.skipIf(!DB)('a patient who is booked for another day and comes today', 
   });
   it('a desk that may not check in cannot do it this way either', () => { expect(tx(START, BOOK, checkIn(EARLY).replace(as('91'), as('95'))).join()).toMatch(/not allowed/); });
 });
+
+describe.skipIf(!DB)('a patient who comes twice on one day (0201)', () => {
+  const list = `select 'last ' || coalesce((select ((x ->> 'last_on')::date - crm_private.today_ist())::text from jsonb_array_elements(crm_private.doctor_day() -> 'opd') x where x ->> 'person_id' = (select pid::text from t_w) order by (x ->> 'since') desc limit 1), 'none');`;
+  const doctor = as('92').replace(' set local role authenticated;', ''); const FIRST = `update crm.opd_visit set status = 'left', left_at = now() - interval '1 hour', arrived_at = now() - interval '3 hours' where id = (select visit from t_w);`;
+  const NEW = `update t_w set pid = (select p.id from crm.person p where p.centre_id = '${SHILAJ}' and p.deleted_at is null and p.merged_into_id is null and p.died_on is null and not exists (select 1 from crm.opd_visit v where v.person_id = p.id) and not exists (select 1 from crm.appointment a where a.person_id = p.id) order by p.id limit 1);`;
+  it('is new the first time, and was here today the second time', () => {
+    expect(tx(START, NEW, checkIn(`'{}'::jsonb`), doctor, list)).toEqual(['last none']);
+    expect(tx(START, NEW, checkIn(`'{}'::jsonb`), FIRST, checkIn(`'{}'::jsonb`), doctor, list)).toEqual(['last 0']);
+  });
+});

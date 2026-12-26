@@ -3,10 +3,11 @@ import { ConciergeBell, Smile } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayWords, RoomBack, RoomHead, Stat } from '@/components/hq/Room';
 import { Table } from '@/components/hq/Table';
-import { Chip, INK, Panel, PanelHead } from '@/components/hq/ui';
+import { btn, Chip, INK, Panel, PanelHead } from '@/components/hq/ui';
 import { clock, dayMonth, daysFrom, dayWord } from '@/lib/due';
 import { scoreLook } from '@/lib/feedback';
 import { plain } from '@/lib/line';
+import { mayOpen } from '@/lib/rights';
 import { LINK_KIND, MOMENT_WORD, type StayLink, type StayLinks } from '@/lib/stay-links';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
@@ -32,7 +33,7 @@ export default async function PatientLinks({ params }: { params: { id: string } 
         <Panel><PanelHead title="Code beside the bed" icon={ConciergeBell} /><div className="space-y-3 p-3"><p className="text-grid text-slate-600">The patient scans it to ask for cleaning, a nurse, food or a repair, or about the bill. It stops when the patient goes home.</p>{state(live('bedside'))}
           {a.may.ask ? <LinkForm admissionId={a.id} purpose="bedside" label="Make the code" again={Boolean(live('bedside'))} phone={a.mobile} language={a.head.language} /> : <p className="text-grid">{inBed ? 'The ward makes this.' : 'The patient is not in bed any more.'}</p>}</div></Panel>
         <Panel><PanelHead title="Feedback page" icon={Smile} /><div className="space-y-3 p-3"><p className="text-grid text-slate-600">The patient gives a mark from 0 to 10. When it is 6 or less, the unit head is asked to call. It works for 14 days.</p>{state(live('survey'))}
-          {a.may.mark ? <LinkForm admissionId={a.id} purpose="survey" label="Make the page" given={a.given} again={Boolean(live('survey'))} phone={a.mobile} language={a.head.language} /> : <p className="text-grid">The patient coordinator makes this.</p>}
+          {a.died ? <><p className="text-grid">The patient has died. The family is not asked for a mark. If they are unhappy about something, write it down as a grievance.</p>{mayOpen('/grievances/new', has) ? <Link href={`/grievances/new?person=${a.head.id}`} className={btn('plain')}>Write down a grievance</Link> : null}</> : a.may.mark ? <LinkForm admissionId={a.id} purpose="survey" label="Make the page" given={a.given} again={Boolean(live('survey'))} phone={a.mobile} language={a.head.language} /> : <p className="text-grid">The patient coordinator makes this.</p>}
           {a.marks.length > 0 ? <ul className="divide-y divide-line border-t border-line text-grid">{a.marks.map((m) => <li key={m.id} className="flex items-center gap-3 py-1.5"><span className="flex-1">{MOMENT_WORD[m.moment] ?? m.moment}</span><Link href={`/surveys/${m.id}`} className="font-medium text-teal-800 underline-offset-4 hover:underline"><span className={INK[scoreLook(m.score)]} data-keep-words>{m.score} / 10</span></Link><span className="text-xs text-slate-600" data-keep-words>{dayMonth(m.at)}</span></li>)}</ul> : null}</div></Panel>
       </div>
       {a.links.length > 0 ? <div className="mt-3"><Table none="" rows={a.links} cols={[

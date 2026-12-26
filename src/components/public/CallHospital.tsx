@@ -18,3 +18,14 @@ export async function CallHospital({ centre, lang }: { centre: string; lang: str
     </span>
   );
 }
+
+/** Every hospital with its number, for a page that belongs to none of them. Nothing is shown while no number is set. */
+export async function CallAny({ lang, title }: { lang: string; title: string }) {
+  const all = await numbers().catch(() => [] as Numbers); const w = W[lang] ?? W.en; if (all.length === 0) return null; const at = lang === 'gu' ? 1 : lang === 'hi' ? 2 : 0;
+  return (
+    <section className="mt-5"><h2 className="text-lg font-semibold">{title}</h2><ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-white">{all.map((n) => (
+      <li key={n.names[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2"><span className="min-w-0 flex-1 basis-32 text-base font-medium">{(n.names[at] ?? n.names[0]).replace(/^Health1 /, '')}</span>
+        {n.phone ? <a href={dial(n.phone)} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-teal-800"><Phone className="h-5 w-5" aria-hidden /><span className="sr-only">{w.call}</span><span className="tabular-nums">{n.phone}</span></a> : null}
+        {n.emergency ? <a href={dial(n.emergency)} className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-red-800"><Siren className="h-5 w-5" aria-hidden /><span>{w.emergency}</span><span className="tabular-nums">{n.emergency}</span></a> : null}</li>))}</ul></section>
+  );
+}

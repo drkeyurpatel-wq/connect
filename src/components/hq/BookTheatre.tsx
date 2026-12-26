@@ -76,7 +76,7 @@ export function BookTheatre({ first }: { first: Plan }) {
           <PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>operations</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
           {theatres.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No theatre is set up here yet. An admin adds them in Settings.</p> : (
             <>
-              <div className="hidden overflow-x-auto md:block"><div className="min-w-[52rem]">
+              <div className="hidden overflow-x-auto md:block" tabIndex={pe ? undefined : 0}><div className="min-w-[48rem]">
                 <div className="flex border-b border-line text-tiny text-slate-500"><span className="w-[116px] shrink-0" /><div className="relative h-6 flex-1">{hours.map((h) => <span key={h} className="absolute top-1" style={{ left: `${x(h)}%` }}>{hour(h)}</span>)}</div></div>
                 {pe?.doctor ? (
                   <div className="flex border-b border-line bg-ai-50"><div className="flex w-[116px] shrink-0 flex-col justify-center border-r border-line px-2.5"><span className="truncate text-xs font-semibold" data-keep-words>{plain(pe.doctor)}</span><span className="text-tiny text-ai-800">{d.opd.length > 0 ? <><span>OPD</span>: <span data-keep-words>{d.opd.length}</span> <span>booked</span></> : 'The surgeon'}</span></div>

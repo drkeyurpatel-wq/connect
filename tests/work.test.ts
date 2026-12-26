@@ -34,6 +34,10 @@ describe('the answers on a call', () => {
       expect(new Set(list.map((a) => a.key)).size, c).toBe(list.length); for (const a of list) { expect(a.label.length, c).toBeGreaterThan(1); if (!a.href) expect(a.after.length, `${c} ${a.key}`).toBeGreaterThan(5); }
     }
   });
+  it('the call before an admission says today when it is made on the day itself', () => {
+    const on = (days: number) => new Date(Date.now() + 330 * 60_000 + days * 86_400_000).toISOString().slice(0, 10); const says = (days: number) => answersFor(card('PREOP_CALL', 'admission_case', { case: { open: true, planned_on: on(days) } }))[0].label;
+    expect(says(0)).toBe('Ready, coming today'); expect(says(1)).toBe('Ready, coming tomorrow');
+  });
   it('shows a number the way people read it out', () => { expect(phoneText('+919825012345')).toBe('98250 12345'); expect(phoneText('12')).toBe('12'); });
 });
 

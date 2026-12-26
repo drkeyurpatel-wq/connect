@@ -21,8 +21,9 @@ export async function logFollowup(_prev: FollowupState, formData: FormData): Pro
     p_followup: parsed.data.id, p_outcome: parsed.data.outcome, p_note: parsed.data.note || null, p_visit_on: parsed.data.visit || null,
   });
   if (error) return { error: error.code === '42501' ? 'You are not allowed to do this for that centre.' : clean(error.code, error.message) };
+  // The page stays and shows what came out, like after every other step.
   revalidatePath('/followups', 'layout'); revalidatePath('/');
-  redirect('/followups');
+  return { saved: true };
 }
 
 /** Saves the answers to a day 90, 180 or 365 outcome follow-up. The score is worked out in the database. */

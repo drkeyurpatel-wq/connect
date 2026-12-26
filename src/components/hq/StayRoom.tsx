@@ -25,7 +25,7 @@ import { Timeline } from './Timeline';
 import { btn, Chip, cx, Panel, PanelHead } from './ui';
 
 /** Which other screens this reader may open from here. */
-export type StayMay = { chart: boolean; case: boolean; bookOt: boolean; bed: boolean; tests: boolean; care: boolean; links: boolean };
+export type StayMay = { /** The reader is the doctor of the patient. */ doctor: boolean; chart: boolean; case: boolean; bookOt: boolean; bed: boolean; tests: boolean; care: boolean; links: boolean };
 const LABEL: Partial<Record<StayPart, string>> = { insurance: 'Open the request', opinions: 'Read the question', needs: 'Open the requests', family: 'Tell the family', home: 'Open the steps' };
 const area = cx(field, 'h-auto py-2 xl:h-auto');
 
@@ -152,7 +152,7 @@ function Tests({ r, may, over, onDone }: Shared) {
   const line = (t: StayTest) => { const [w, tone] = TEST[t.status] ?? ['Open', 'none']; return (
     <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5"><span className="min-w-0 flex-1 basis-48"><span className="font-medium" data-keep-words>{t.name}</span><span className="block text-xs text-slate-600"><span data-keep-words>{dayMonth(t.at)}, {clock(t.at)}</span>{t.note ? <span data-keep-words>. {t.note}</span> : null}</span></span>
       {t.critical ? <Chip tone="bad"><span>Critical</span></Chip> : t.urgency !== 'routine' && t.status === 'ordered' ? <Chip tone="warn"><span>{t.urgency === 'stat' ? 'At once' : 'Urgent'}</span></Chip> : null}<Chip tone={tone}><span>{w}</span></Chip>
-      {t.status === 'reported' && r.can.see ? <Do what="test_seen" id={t.id} onDone={onDone}><input type="hidden" hidden name="step" value="fine" /><Go small wide={false}>The doctor has seen it</Go></Do> : null}
+      {t.status === 'reported' && r.can.see ? <Do what="test_seen" id={t.id} onDone={onDone}><input type="hidden" hidden name="step" value="fine" /><Go small wide={false}>{may.doctor ? 'I have seen it' : 'The doctor has seen it'}</Go></Do> : null}
       {t.status === 'ordered' && (r.can.orders || r.can.order) ? <Act action={orderStep} fields={{ order_id: t.id, step: 'cancelled' }} onDone={onDone}><Go small wide={false} kind="plain">Cancel it</Go></Act> : null}
       {may.tests ? <Link href={`/diagnostics?open=order:${t.id}`} className="text-xs font-medium text-teal-800 underline-offset-4 hover:underline">Open</Link> : null}</li>); };
   return (

@@ -8,7 +8,7 @@ export type Mark = { head: Bit[]; facts: [string, Bit[]][]; open: OpenItem[]; lo
 
 const OF: Record<string, StopKey> = {
   enquiry: 'enquiry', call: 'enquiry', booked: 'appointment', missed: 'appointment', appt_cancelled: 'appointment', visit: 'opd', opinion: 'opd', session_done: 'opd', session_missed: 'opd', check_done: 'opd', check_missed: 'opd', report: 'tests', test_declined: 'tests',
-  advised: 'surgery', lost: 'surgery', cost: 'surgery', counselling: 'surgery', follow_up: 'surgery', consultant_callback: 'surgery', insurer_sent: 'insurance', insurer_asked: 'insurance', insurer_approved: 'insurance', insurer_partly_approved: 'insurance', insurer_refused: 'insurance',
+  advised: 'surgery', lost: 'surgery', cost: 'surgery', counselling: 'surgery', follow_up: 'surgery', consultant_callback: 'surgery', insurer_sent: 'insurance', insurer_asked: 'insurance', insurer_approved: 'insurance', insurer_partly_approved: 'insurance', insurer_refused: 'insurance', insurer_withdrawn: 'insurance',
   emergency: 'bed', emergency_missed: 'bed', admitted: 'bed', operated: 'theatre', op_cancelled: 'theatre', went_home: 'home', left: 'home', moved_on: 'home', died: 'home', followup: 'followup', survey: 'followup', home_visit: 'followup', complaint: 'followup',
 };
 const INSURER: Record<string, string> = { to_send: 'Request not sent yet', sent: 'With the insurer', query: 'The insurer has a question', approved: 'Approved', partly_approved: 'Partly approved', refused: 'Refused', withdrawn: 'Taken back' };

@@ -57,6 +57,17 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 - On a phone: the calling page, the emergency page and the page editor fit the screen, and no field hides behind the Save bar when the keyboard is open.
 - `docs/DEMO-JOURNEY.md` and `docs/DEMO.md` are written from that walk.
 
+**The last walks through every desk** (`0201` to `0206`)
+- A doctor reads advice a doctor can follow: "Look at the report now." where every other desk reads "Call the doctor now."; the words stand in Settings, "What raises the risk of losing a patient". The buttons say "I have seen it". A patient who was sent for an X-ray and comes back the same day is no "first visit" any more (`0201`).
+- A day-care session nobody came to leaves one piece of work, the call for a new day; the call "confirm tomorrow's day-care" beside it is closed (`0202`).
+- After a death the family is not asked for a mark from 0 to 10, nor the questions 90, 180 and 365 days later: those links stop, and the desk is sent to the grievance register. Until now a low mark reached nobody (`0202`).
+- "Clean the bed" says which bed in every list.
+- Of several patients with the same risk the one whose time comes first stands first: with five emergencies on their way, the one at the door in four minutes is on top (`0203`).
+- On a phone, a day-care session or an operation that began earlier or later than planned shows the real time, with the plan below it. A follow-up call written down before its day stays on its page and shows what came out.
+- **An old advertisement still brings the patient.** Whoever taps an ad whose page was taken down, scans a code nobody knows or types `/enquire` finds "Ask us to call you" in the language of the phone, with the numbers of the hospitals, instead of a staff page with a sign-in button. The enquiry goes to the call centre with a call due in 5 minutes, and keeps the campaign of the page when there was one (`0204`).
+- A paper of the checklist that is set back always has a piece of work on somebody's list, by hand or by the app (`0205`). A request that is taken back from the insurer stands in the patient's history with the reason (`0206`).
+- At 200 % zoom every page fits and every button works; the choice of other days in the cockpit opened outside the screen before. All pages without a sign-in and 55 staff pages were scanned for accessibility at two widths; two scrolling lists that a keyboard could not reach are fixed.
+
 **Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.

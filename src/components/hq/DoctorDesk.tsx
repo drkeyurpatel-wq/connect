@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BedDouble, Check, ChevronLeft, FileCheck2, FlaskConical, HeartPulse, PenLine, Stethoscope, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { opensWith, visitKind, type Coming, type Day, type InOpd, type InTheatre } from '@/lib/doctor-day';
-import { clock, dayMonth, dayWord, dueOf, span } from '@/lib/due';
+import { clock, dayWord, dueOf, span } from '@/lib/due';
 import { plain, sexAge, type QueueRow } from '@/lib/line';
 import { OT_STATUS } from '@/lib/ot';
 import { CallIn, Consult } from './Consult';
@@ -85,7 +85,7 @@ export function DoctorDesk({ first, open: openAt }: { first: Day; open: string |
 const Group = ({ title, n }: { title: string; n?: number }) => <p className="flex items-center gap-1.5 border-t border-line bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 first:rounded-t-lg first:border-t-0 xl:sticky xl:top-0 xl:z-[1]"><span>{title}</span>{n !== undefined ? <span data-keep-words>{n}</span> : null}</p>;
 const Mark = ({ n, bad, quiet, pr }: { n: number; bad?: boolean; quiet?: boolean; pr?: boolean }) => <span className={cx('mt-0.5 grid h-7 min-w-[28px] shrink-0 place-items-center rounded-md px-1 text-grid font-bold tabular-nums', bad ? 'bg-red-100 text-red-900' : pr ? 'bg-brand text-white' : quiet ? 'bg-slate-100 text-slate-600' : 'bg-slate-100 text-slate-900')} data-keep-words>{n}</span>;
 /** Why the patient is here, or whether they have been here before when nobody wrote it down. */
-const Why = ({ why, last, type }: { why: string | null; last: string | null; type: string | null }) => <><span className="block truncate text-xs text-slate-700">{why ? <span data-keep-words>{why.replace(/^Come back to see .*?(?=Report to discuss)/, '')}</span> : last ? 'Comes again' : type ?? 'New visit'}</span><span className="block truncate text-xs text-slate-500">{last ? <><span>Last visit</span> <span data-keep-words>{dayMonth(last)}</span></> : 'First visit'}</span></>;
+const Why = ({ why, last, type }: { why: string | null; last: string | null; type: string | null }) => <><span className="block truncate text-xs text-slate-700">{why ? <span data-keep-words>{why.replace(/^Come back to see .*?(?=Report to discuss)/, '')}</span> : last ? 'Comes again' : type ?? 'New visit'}</span><span className="block truncate text-xs text-slate-500">{last ? <><span>Last visit</span> <span data-keep-words>{dayWord(last)}</span></> : 'First visit'}</span></>;
 
 function Here({ v, now, on, draft, onPick, call }: { v: InOpd; now: number; on: boolean; draft?: boolean; onPick: () => void; call?: React.ReactNode }) {
   const m = Math.max(0, now - Date.parse(v.since)); const inside = v.status === 'in_consult' || v.status === 'consult_done'; const bad = !inside && m > 45 * 60_000;

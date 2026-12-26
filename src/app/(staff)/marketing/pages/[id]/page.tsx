@@ -44,7 +44,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
               <select name="type" defaultValue="text" className={field}>{BLOCK_TYPES.filter((t) => !(t === 'form' && hasForm)).map((t) => <option key={t} value={t}>{BLOCKS[t].label}: {BLOCKS[t].about}</option>)}</select></label><button type="submit" className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9')}><Plus className="h-4 w-4" aria-hidden /><span>Add</span></button></form> : null}
           </Panel>
           {can ? <Panel className="overflow-hidden"><PanelHead title="Title and language" /><PageDetailsForm id={page.id} title={page.title} language={page.language} languages={Object.entries(LANGUAGES).map(([value, label]) => ({ value, label }))} /></Panel> : null}
-          {page.programme_id ? null : <p className="text-xs text-slate-600">{page.campaign?.centre_id ? 'Enquiries go to the hospital of the campaign.' : 'This page is for all hospitals: the form asks the patient which one is nearest, and the enquiry goes there.'}</p>}
+          {page.programme_id ? null : <p className="text-xs text-slate-600">{page.campaign?.centre_id ? 'Enquiries go to the hospital of the campaign.' : 'This page is for all hospitals: the form asks the patient which one is nearest, and the enquiry goes there.'}{live ? ' When you take the page down, whoever opens its old address still finds the form.' : ''}</p>}
         </div>
         <section aria-label="How a phone shows it" className="lg:sticky lg:top-[72px]"><p className="mb-1.5 text-xs font-medium text-slate-600">How a phone shows it</p>
           <div className="max-h-[46rem] overflow-y-auto rounded-[1.75rem] border-[6px] border-slate-800 bg-canvas" data-keep-words tabIndex={0} role="group" aria-label="Preview">

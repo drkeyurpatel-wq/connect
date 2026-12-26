@@ -31,6 +31,11 @@ describe.skipIf(!DB)('day-care', () => {
     const again = (d: number) => `select crm.daycare_book(jsonb_build_object('person_id', person, 'chair_id', chair, 'purpose', 'Practice course', 'day', crm_private.today_ist() + ${d}, 'start', '14:00', 'minutes', 60, 'cycles', 1, 'again', (select id from t_c))) is not null from t_x;`;
     expect(tx(CHAIRS, as('91'), COURSE, `create temporary table t_c as select ${nth(2)} as id;`, `select crm.daycare_step((select id from t_c), 'cancel', 'Fever');`, again(9), again(10)).join()).toMatch(/booked again already/);
   });
+  it('a session nobody came to leaves one piece of work: a new day, not also the call to confirm the day that is over (0202)', () => {
+    expect(tx(CHAIRS, as('91'), COURSE, `create temporary table t_c as select ${nth(2)} as id;`, `update crm.daycare_session set starts_at = starts_at - interval '9 days', ends_at = ends_at - interval '9 days' where id = (select id from t_c);`,
+      `select crm_private.create_task((select id from crm.task_type where code = 'DAYCARE_CONFIRM'), centre_id, person_id, null, 'daycare_session', id, null, null) is not null from crm.daycare_session where id = (select id from t_c);`, `select ${task('DAYCARE_CONFIRM', '(select id from t_c)')};`,
+      'select crm_private.daycare_daily() is not null;', `select ${task('DAYCARE_CONFIRM', '(select id from t_c)')} || '|' || ${task('DAYCARE_MISSED', '(select id from t_c)')} || '|' || (select status from crm.daycare_session where id = (select id from t_c));`)).toEqual(['1', '0|1|no_show']);
+  });
   it('stopping the course calls nobody', () => {
     expect(tx(CHAIRS, as('91'), COURSE, `create temporary table t_c as select ${nth(2)} as id;`, `select crm.daycare_step((select id from t_c), 'cancel_rest', 'Treatment changed');`, `select ${task('DAYCARE_MISSED', '(select id from t_c)')} || '|' || ${days};`)).toEqual(['0|1']);
   });

@@ -27,6 +27,13 @@ describe.skipIf(!DB)('an emergency is announced', () => {
       as('96'), `select (count(*) filter (where z ->> 'name' = 'Zz Emergency Test' and z ->> 'stage' = 'coming') = 1 and min(n) filter (where z ->> 'stage' <> 'coming') > max(n) filter (where z ->> 'stage' = 'coming'))::text from jsonb_array_elements((select crm.queue(jsonb_build_object('stop', 'arrivals', 'centre', '${SHILAJ}', 'sort', 'flow', 'size', 100)) -> 'rows')) with ordinality x(z, n);`))
       .toEqual(['coming|ambulance|Chest pain since morning|30', 'EMERGENCY_COMING open', 'emergency bed coming', 'admission_desk|Emergency on the way: Chest pain since morning|45', 'true']);
   });
+  it('of several with the same risk the one who arrives first stands first (0203)', () => {
+    const FOUR = `create temporary table t_m as select id, n, (array[34, 6, 20, 12])[n] as minutes from (select id, row_number() over (order by id)::int as n from (select p.id from crm.person p where p.centre_id = '${SHILAJ}' and p.health1_id like 'H1-9%' and p.deleted_at is null and p.died_on is null and p.merged_into_id is null
+      and not exists (select 1 from crm.admission a where a.person_id = p.id and a.status in ('arrived', 'admitted')) and not exists (select 1 from crm.task k where k.person_id = p.id and k.status = 'open') and not exists (select 1 from crm.line_row l where l.person_id = p.id and l.open) order by p.id limit 4) x) y;`;
+    const out = tx(FOUR, as('95'), `select crm.emergency_announce(jsonb_build_object('person_id', id, 'centre_id', '${SHILAJ}', 'what', 'Chest pain', 'minutes', minutes, 'came_by', 'own')) is not null from t_m;`, `select crm_private.line_refresh((select array_agg(id) from t_m)) is null;`, as('96'),
+      `select 'minutes ' || string_agg(m.minutes::text, ',' order by x.n) from jsonb_array_elements(crm.queue(jsonb_build_object('stop', 'mine', 'role', (select id from crm.role where code = 'admission_desk'), 'size', 50)) -> 'rows') with ordinality x(r, n) join t_m m on m.id = (x.r ->> 'pid')::uuid;`);
+    expect(out[out.length - 1]).toBe('minutes 6,12,20,34');
+  });
   it('announced again, the new time and the new words count, and it stays one patient', () => {
     expect(tx(CALLER, COMES(), COMES('{"minutes": 90, "what": "Chest pain, sweating"}'), state, tasks, `select count(*) from crm.emergency_coming where person_id = (select person from t_e);`)).toEqual(['coming|ambulance|Chest pain, sweating|90', 'EMERGENCY_COMING open', '1']);
   });

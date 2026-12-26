@@ -1,5 +1,6 @@
 /**
  * Papers after the patient has come in (0199): the bed the patient lies in ticks the paper "bed kept"; a missing photo ID, insurance card, deposit or approval keeps its desk until the patient leaves; and what is past is let go.
+ * A paper that is set back has its work again, also when it had none (0205); a request that is taken back from the insurer is told in the history (0206).
  * Needs the test copy with practice data (docs/LOCAL_TEST_COPY.md); skipped without it. Every try is taken back.
  */
 import { execFileSync } from 'node:child_process';
@@ -52,6 +53,17 @@ describe.skipIf(!DB)('papers after the patient has come in', () => {
     expect(tx(START, COME('b1'), op, theatre)).toEqual(['theatre doing IMPLANT_READY=done THEATRE_BOOKED=done THEATRE_TEAM=done']);
     // Not here yet: an operation before the day of coming is still a mistake.
     expect(tx(START, op, theatre)).toEqual(['theatre doing IMPLANT_READY=pending THEATRE_BOOKED=pending THEATRE_TEAM=pending']);
+  });
+  it('a paper that was written down as done at once gets its work when it is set back, by the desk or by the app (0205)', () => {
+    const item = (code: string) => `(select ci.id from t_w t join crm.checklist_instance n on n.admission_case_id = t.c join crm.checklist_item ci on ci.checklist_instance_id = n.id join crm.checklist_item_template x on x.id = ci.item_template_id and x.auto_code = '${code}')`;
+    const bare = (code: string, by: boolean) => `update crm.task set status = 'cancelled', deleted_at = now() where id = (select task_id from crm.checklist_item where id = ${item(code)}); update crm.checklist_item set status = 'done', by_app = ${by}, done_at = now(), task_id = null where id = ${item(code)};`;
+    const work = (code: string) => `select concat_ws(' | ', ci.status, k.status, r.code, k.title = ci.name, k.due_at > now()) from crm.checklist_item ci left join crm.task k on k.id = ci.task_id left join crm.role r on r.id = k.owner_role_id where ci.id = ${item(code)};`;
+    expect(tx(START, bare('APPROVAL_ASKED', false), as('63'), `select crm.checklist_item_set(${item('APPROVAL_ASKED')}, 'pending', null);`, `reset role;`, work('APPROVAL_ASKED'))).toEqual(['pending | open | cashless_desk | t | t']);
+    expect(tx(START, bare('BED_HELD', true), `select crm_private.papers_auto(c) > 0 from t_w;`, work('BED_HELD'))).toEqual(['pending | open | room_coordinator | t | t']);
+  });
+  it('a request that is taken back from the insurer is told in the history, with the reason (0206)', () => {
+    expect(tx(START, as('63'), `update t_w set q = crm.insurance_request_create(jsonb_build_object('admission_case_id', c, 'kind', 'preauth', 'payer_id', (select id from crm.payer where active and deleted_at is null and payer_type = 'insurance' order by name limit 1), 'requested_paise', 5000000));`, `select crm.insurance_request_update(q, 'sent', '{}') is null from t_w;`, `select crm.insurance_request_update(q, 'withdrawn', '{"note":"Wrong insurer"}') is null from t_w;`,
+      `select string_agg(x ->> 'kind' || coalesce(' ' || (x ->> 'note'), ''), ', ' order by x ->> 'kind') from jsonb_array_elements((select to_jsonb(crm.chart(pid)) -> 'log' from t_w)) x where x ->> 'kind' like 'insurer%';`)).toEqual(['insurer_sent, insurer_withdrawn Wrong insurer']);
   });
   it('the call of the day before stands once in what happened, on the chart and on the page of the case', () => {
     const call = `${as('96')} select crm.preop_call(c, 'ready', 'Knows about the empty stomach') from t_w; reset role;`; const count = (who: string, sql: string) => `${as(who)} select ${sql} from t_w; reset role;`;

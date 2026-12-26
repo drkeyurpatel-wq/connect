@@ -1,11 +1,11 @@
 import { cache } from 'react';
 import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
 import { Phone } from 'lucide-react';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { formatDateIST } from '@/lib/format';
 import { nameIn, PUBLIC_WORDS, readBlocks, type Lang } from '@/lib/pages';
 import { EnquiryForm, type PublicCentre } from '@/app/enquire/[code]/EnquiryForm';
+import { AskUs } from '@/components/public/AskUs';
 import { JumpBar } from '@/components/public/JumpBar';
 import { PageBlocks, phoneOf } from '@/components/public/PageBlocks';
 import { PublicFrame } from '@/components/public/PublicFrame';
@@ -28,14 +28,14 @@ const load = cache(async (slug: string): Promise<Live | null> => {
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const page = await load(params.slug.toLowerCase());
-  return { title: page ? `${page.title} | Health1 Hospitals` : 'Health1 Hospitals' };
+  return page ? { title: `${page.title} | Health1 Hospitals` } : { title: 'Health1 Hospitals: ask us to call you', robots: { index: false } };
 }
 
-/** A public landing page. No sign-in. Only pages that are live can be opened. */
-export default async function LandingPage({ params }: { params: { slug: string } }) {
+/** A public landing page. No sign-in. Only pages that are live can be read; at the address of one that was taken down, or never was, the patient still finds the form. */
+export default async function LandingPage({ params, searchParams }: { params: { slug: string }; searchParams: { l?: string } }) {
   const slug = params.slug.toLowerCase();
   const page = await load(slug);
-  if (!page) notFound();
+  if (!page) return <AskUs self={`/p/${encodeURIComponent(slug)}`} picked={searchParams.l} gone />;
   const lang: Lang = page.language in PUBLIC_WORDS ? page.language : 'en';
   const w = PUBLIC_WORDS[lang];
   const ev = page.programme;

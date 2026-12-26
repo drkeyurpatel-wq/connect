@@ -107,7 +107,7 @@ export function answersFor(card: Card): Answer[] {
       { key: 'lost', label: 'Not going ahead', after: 'It is closed, with the reason.', fields: ['reason'] },
     ] : [{ key: 'told', label: 'Told the patient', after: 'This is finished.' }];
     case 'PREOP_CALL': return [
-      { key: 'ready', label: 'Ready, coming tomorrow', after: 'The admission desk and the ward will expect the patient.' },
+      { key: 'ready', label: card.case?.planned_on && daysFrom(card.case.planned_on) === 0 ? 'Ready, coming today' : 'Ready, coming tomorrow', after: 'The admission desk and the ward will expect the patient.' },
       { key: 'problem', label: 'Something is not ready', after: 'The counsellor is asked at once. This call comes back in 2 hours.', note: 'What is not ready?' },
       { key: 'date', label: 'Wants another day', after: 'Every desk sees the new day.', fields: ['on'], day: { label: 'Which day?', from: 'tomorrow' } },
     ];

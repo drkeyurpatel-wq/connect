@@ -335,6 +335,8 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - A family with a fixed date is not called "silent" before five days.
 - Work that a desk cannot do at night waits for the morning: office desks 8 am to 8 pm, wards, theatre, tests and the admission desk day and night. Both in Settings.
 - **Work that is given with a limit of a few hours belongs to today's list until midnight, in the evening for the next eight hours.** Only a day that somebody picked puts work under "Later".
+- **A rule of the AI layer may have words of its own for the doctor.** The reasons and the points are the same for everybody; only the advice changes, and only where it spoke about the doctor. An empty field means the same words for all.
+- **After a death the family is asked for no mark and no answers about the treatment.** The code beside the bed goes on until the family has left. Whatever the family is unhappy about goes into the grievance register, where it has an owner and a limit; it is not turned into a grievance by itself, because a number from 0 to 10 says too little.
 - **A patient who is booked for another day and comes today: the app asks what becomes of the booking**, and proposes "Comes today instead" for the same doctor. The other booking is moved, not cancelled, so nothing counts as "did not come".
 - **Papers about identity and money stay with their desk until the patient goes home; papers about the room and the instructions are past once the patient lies in bed**, those for the operation once it has begun. Closed that way they read "not needed", never "done".
 - Work for a doctor who has no login goes to the desk beside the doctor, with the doctor's name after the action.
@@ -396,6 +398,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - **The app proposes the speciality from the caller's own words** by a list of words in three languages (`crm.speciality_word`). It proposes, a person decides. Words that can mean an emergency ask a question first. The Medical Director has to check the list.
 - Booking starts with the doctor's first free time in the week of the wish; a time that is already given says so before saving. One doctor, one time, one patient, except where the calendar allows more.
 - **An enquiry says what it is about in this order**: the patient's own words, the speciality, the page or campaign the patient answered to, and only then where it came from.
+- **Our own addresses never turn a patient away** (`0204`). An address under `/p` whose page is closed, and a code that is not known, show the enquiry form. The enquiry is taken without a campaign code; the only gate is the pace of 30 a minute, as for a campaign, and the field that only robots fill in. A page that was never live is not mentioned.
 - A closed enquiry needs a reason. "Only a question" is one of them and does not count as lost.
 - The campaign counts everyone who came through its page. Its value is the estimates of those patients and needs the right to see amounts.
 

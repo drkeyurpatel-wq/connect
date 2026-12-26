@@ -23,7 +23,7 @@ export function PanelHead({ title, note, children, icon: Icon, tone }: { title: 
     <header className={cx('flex min-h-10 items-center gap-2 border-b border-line px-3 py-1.5', tone === 'ai' && 'rounded-t-lg border-ai-100 bg-ai-50', tone === 'bad' && 'rounded-t-lg border-red-200 bg-red-50')}>
       {Icon ? <Icon className={cx('h-4 w-4 shrink-0', tone === 'ai' ? 'text-ai-700' : tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /> : null}
       <h2 className={cx('whitespace-nowrap text-head font-semibold max-md:whitespace-normal max-md:leading-tight', tone === 'ai' && 'text-ai-800', tone === 'bad' && 'text-red-900')}>{title}</h2>
-      {note ? <span className="min-w-0 shrink-[99] truncate text-xs text-slate-500">{note}</span> : null}
+      {note ? <span className="min-w-0 shrink-[9999] truncate text-xs text-slate-500">{note}</span> : null}
       {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
     </header>
   );

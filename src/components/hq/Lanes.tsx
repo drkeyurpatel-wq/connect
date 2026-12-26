@@ -34,6 +34,9 @@ export type Ghost = { lane: string; from: number; to: number; bad: boolean; name
 /** The colours of the blocks in words. */
 export const Legend = ({ items }: { items: readonly (readonly [string, string])[] }) => <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-3 py-2 text-xs text-slate-600">{items.map(([k, c]) => <span key={k} className="flex items-center gap-1.5"><span className={cx('h-3 w-4 rounded-sm border', c)} aria-hidden /><span>{k}</span></span>)}</div>;
 
+/** It has begun, and at another time than planned: the list on a phone shows when it was, and the plan below. */
+const otherTime = (b: Block) => ['going', 'over', 'out'].includes(b.look) && Math.abs(Date.parse(b.from) - Date.parse(b.at)) >= 15 * 60_000;
+
 /** One day of rooms or chairs: a row for each, a block for every patient, and the red line is now. On a phone the same as a list, room by room. */
 export function DayLanes({ day, now, lanes, open, onOpen, network, low, first = 8, last = 20, none, ghost, onPress }: { day: string; now: number | null; lanes: Lane[]; open: string | null; onOpen: (b: Block) => void; network: boolean; /** Lower rows, where there are many of them. */ low?: boolean; first?: number; last?: number; none: string; ghost?: Ghost | null; /** An empty place was pressed: the lane and the quarter of an hour. */ onPress?: (lane: string, at: number) => void }) {
   const all = lanes.flatMap((l) => l.blocks); const from = Math.max(0, Math.floor(Math.min(first, ghost?.from ?? first, ...all.map((b) => hourOf(b.from, day))))); const to = Math.min(28, Math.ceil(Math.max(last, ghost?.to ?? last, ...all.map((b) => hourOf(b.to, day)))));
@@ -60,7 +63,7 @@ export function DayLanes({ day, now, lanes, open, onOpen, network, low, first = 
               </div>); })}</div>))}
       </div></div>
       <div className="md:hidden">{lanes.filter((l) => l.blocks.length > 0).map((l) => <section key={l.id}><h2 className="border-b border-line bg-slate-50 px-3 py-1.5 text-grid font-semibold" data-keep-words>{network ? `${place(l.centre)}, ${l.name}` : l.name}</h2>
-        <ul className="divide-y divide-line border-b border-line">{l.blocks.map((b) => <li key={b.id}><button type="button" disabled={!b.open && !b.href} onClick={() => onOpen(b)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left"><span className="w-[62px] shrink-0 text-grid font-semibold tabular-nums" data-keep-words>{clock(b.at)}</span>
+        <ul className="divide-y divide-line border-b border-line">{l.blocks.map((b) => <li key={b.id}><button type="button" disabled={!b.open && !b.href} onClick={() => onOpen(b)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left"><span className="w-[62px] shrink-0 text-grid font-semibold tabular-nums"><span data-keep-words>{clock(otherTime(b) ? b.from : b.at)}</span>{otherTime(b) ? <span className="block text-xs font-normal text-slate-600"><span>planned</span> <span data-keep-words>{clock(b.at)}</span></span> : null}</span>
           <span className="min-w-0 flex-1"><span className="block truncate text-name font-semibold" data-keep-words>{who(b)}</span><span className="block truncate text-head text-slate-700" data-keep-words>{b.what}</span><span className="block truncate text-xs text-slate-600" data-keep-words>{plain(b.doctor)}</span></span>
           <span className={cx('shrink-0 rounded border px-1.5 py-0.5 text-xs', LOOK[b.look])}><span>{b.note}</span>{b.was ? <span data-keep-words> {b.was}</span> : null}</span></button></li>)}</ul></section>)}{all.length === 0 ? <p className="px-4 py-10 text-center text-head font-semibold">{none}</p> : null}</div>
     </>

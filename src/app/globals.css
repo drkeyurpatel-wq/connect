@@ -62,6 +62,8 @@ body {
   .grid > * {
     min-width: 0;
   }
+  /* The framework puts hidden fields of its own at the start of a form that saves on the server. They take no part in the spacing: without this the first field stands lower when the page was opened by its address. */
+  form[class*='space-y-'] > :nth-child(1 of :not([hidden], input[type='hidden'])) { margin-top: 0; }
   /* A strip that runs on to the side brings the button that has the keyboard fully into view. */
   .overflow-x-auto {
     scroll-padding-inline: 16px;
