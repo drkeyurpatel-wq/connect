@@ -8,7 +8,8 @@ export type BoardCard = {
   colour?: 'green' | 'amber' | 'red' | 'none';
   badge?: string;
 };
-export type BoardColumn = { id: string; title: string; cards: BoardCard[] };
+/** `count`: how many are in the stage, when not all of them are shown. */
+export type BoardColumn = { id: string; title: string; count?: number; cards: BoardCard[] };
 
 const edge: Record<NonNullable<BoardCard['colour']>, string> = {
   green: 'border-l-emerald-500', amber: 'border-l-amber-500', red: 'border-l-red-600', none: 'border-l-slate-300',
@@ -23,7 +24,7 @@ export function Board({ columns, empty }: { columns: BoardColumn[]; empty: strin
           <section key={col.id} className="w-64 shrink-0 rounded-xl bg-slate-100 p-3">
             <h2 className="flex items-baseline justify-between text-sm font-semibold">
               <span>{col.title}</span>
-              <span className="text-slate-600">{col.cards.length}</span>
+              <span className="text-slate-600">{(col.count ?? col.cards.length).toLocaleString('en-IN')}</span>
             </h2>
             {col.cards.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">{empty}</p>
@@ -41,6 +42,7 @@ export function Board({ columns, empty }: { columns: BoardColumn[]; empty: strin
                 })}
               </ul>
             )}
+            {(col.count ?? 0) > col.cards.length ? <p className="mt-3 text-xs text-slate-600">The {col.cards.length} longest waiting are shown.</p> : null}
           </section>
         ))}
       </div>

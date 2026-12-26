@@ -9,7 +9,7 @@ type Item = { id: string; title: string; kind: string; stage: string; speciality
 export async function EducationBox({ personId, centreId, language, canSend }: { personId: string; centreId: string; language: string; canSend: boolean }) {
   const crm = createClient().schema('crm');
   const [it, sent, ap, adm] = await Promise.all([
-    crm.from('education_item').select('id, title, kind, stage, speciality_id, reviewed, display_order, centre_id').eq('active', true).is('deleted_at', null).order('display_order').limit(100),
+    crm.from('education_item').select('id, title, kind, stage, speciality_id, reviewed, display_order, centre_id').eq('active', true).is('deleted_at', null).order('display_order').limit(1000),
     crm.from('education_link').select('id, item_ids, uses, created_at, language').eq('person_id', personId).order('created_at', { ascending: false }).limit(5),
     crm.from('appointment').select('speciality_id').eq('person_id', personId).is('deleted_at', null).order('slot_start', { ascending: false }).limit(1).maybeSingle(),
     crm.from('admission').select('discharged_at').eq('person_id', personId).is('deleted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),

@@ -1,121 +1,64 @@
+import { notFound } from 'next/navigation';
+import { Plus } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
+import { Bar, Facts, Find, ListHead, Pager } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, Table } from '@/components/hq/Table';
+import { btn } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import { todayIST } from '@/lib/appointments';
+import { dayMonth } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
-import { formatDateIST, formatRupees } from '@/lib/format';
+import { formatRupeesShort } from '@/lib/format';
 import { tierStyle } from '@/lib/loyalty';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { FilterBar } from '@/components/shared/FilterBar';
+import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
-type Card = {
-  id: string; card_no: string; status: string; ends_on: string; days_left: number; holder_person_id: string; holder_name: string; holder_health1_id: string;
-  tier_code: string; tier_name: string; tier_colour: string; members: number; points: number; spend_12m_paise: number; saved_paise: number; centre_id: string;
-};
+type Card = { id: string; card_no: string; ends_on: string; days_left: number; holder_name: string; holder_health1_id: string; tier_name: string; tier_colour: string; members: number; max_members: number; points: number };
+type Numbers = { live: number; due: number; ended: number; tiers: Record<string, number>; members: number; saved: number };
+const plus = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** Loyalty cards: how many families hold each tier, which cards end soon, and every card with its use. */
-export default async function LoyaltyPage({ searchParams }: { searchParams: { tier?: string; show?: string; q?: string } }) {
+/** Loyalty cards: how many families hold each tier, which cards end soon, and every card. The database counts and searches. */
+export default async function LoyaltyPage({ searchParams }: { searchParams: { tier?: string; show?: string; q?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('loyalty.view');
-  const canManage = permissions.has('loyalty.manage');
-  const filters = getFilters();
-  const q = (searchParams.q ?? '').trim().slice(0, 60);
-  let cards: Card[] = [];
-  let tiers: { code: string; name: string; colour: string }[] = [];
-  if (can) {
-    const crm = createClient().schema('crm');
-    let cq = crm.from('loyalty_card_live')
-      .select('id, card_no, status, ends_on, days_left, holder_person_id, holder_name, holder_health1_id, tier_code, tier_name, tier_colour, members, points, spend_12m_paise, saved_paise, centre_id')
-      .neq('status', 'cancelled').order('ends_on').limit(1000);
-    if (filters.centre) cq = cq.eq('centre_id', filters.centre);
-    const [c, t] = await Promise.all([cq, crm.from('loyalty_tier').select('code, name, colour').eq('active', true).is('deleted_at', null).order('rank')]);
-    cards = (c.data ?? []) as Card[];
-    tiers = (t.data ?? []) as { code: string; name: string; colour: string }[];
-    if (cards.length > 0) await crm.rpc('log_read', { p_table: 'loyalty_card', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-  }
-  const live = cards.filter((c) => c.status === 'active' && c.days_left >= 0);
-  const dueSoon = live.filter((c) => c.days_left <= 30);
-  const expired = cards.filter((c) => c.status === 'expired' || c.days_left < 0);
-  let shown = searchParams.show === 'due' ? dueSoon : searchParams.show === 'expired' ? expired : live;
-  if (searchParams.tier) shown = shown.filter((c) => c.tier_code === searchParams.tier);
-  if (q) { const n = q.toLowerCase(); shown = shown.filter((c) => c.holder_name.toLowerCase().includes(n) || c.card_no.toLowerCase().includes(n) || c.holder_health1_id.toLowerCase().includes(n)); }
-  const heading = searchParams.show === 'due' ? 'Ending in the next 30 days' : searchParams.show === 'expired' ? 'Ended, not renewed' : 'Cards in use';
-  const tile = 'card block p-4 hover:border-brand';
+  if (!permissions.has('loyalty.view')) notFound();
+  const centre = role?.centre_id ?? getFilters().centre ?? null; const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page); const crm = createClient().schema('crm'); const today = todayIST();
+  const show = searchParams.show === 'due' || searchParams.show === 'expired' ? searchParams.show : 'live';
+  let list = crm.from('loyalty_card_live').select('id, card_no, ends_on, days_left, holder_name, holder_health1_id, tier_name, tier_colour, members, max_members, points', { count: 'exact' }).order('ends_on').order('card_no').range(from, to);
+  list = show === 'expired' ? list.neq('status', 'cancelled').or(`status.eq.expired,ends_on.lt.${today}`) : list.eq('status', 'active').gte('ends_on', today);
+  if (show === 'due') list = list.lte('ends_on', plus(today, 30));
+  if (centre) list = list.eq('centre_id', centre);
+  if (searchParams.tier) list = list.eq('tier_code', searchParams.tier);
+  if (q) list = list.or(anyHas(['holder_name', 'card_no', 'holder_health1_id'], q));
+  const [found, numbers, kinds] = await Promise.all([list, crm.rpc('loyalty_numbers', { p_centre: centre }), crm.from('loyalty_tier').select('code, name, colour').eq('active', true).is('deleted_at', null).order('rank'),
+    crm.rpc('log_read', { p_table: 'loyalty_card', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const n = (numbers.data ?? { live: 0, due: 0, ended: 0, tiers: {}, members: 0, saved: 0 }) as Numbers; const tiers = (kinds.data ?? []) as { code: string; name: string; colour: string }[]; const rows = (found.data ?? []) as Card[]; const tier = tiers.find((t) => t.code === searchParams.tier)?.code ?? null;
+  const at = (x: { show?: string; tier?: string | null; page?: number }) => addressOf('/loyalty', { show: (x.show ?? show) === 'live' ? null : x.show ?? show, tier: x.tier === undefined ? tier : x.tier, q, page: x.page });
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Loyalty cards</h1>
-        {canManage ? <Link href="/loyalty/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Issue a card</Link> : null}
-      </div>
-      {!can ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include loyalty cards.</p>
-      ) : (
-        <>
-          <div className="mt-3"><FilterBar fields={['centre']} path="/loyalty" /></div>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {tiers.map((t) => (
-              <Link key={t.code} href={`/loyalty?tier=${t.code}`} className={tile}>
-                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${tierStyle(t.colour).badge}`}>{t.name}</span>
-                <span className="mt-1 block text-3xl font-semibold">{live.filter((c) => c.tier_code === t.code).length}</span>
-                <span className="block text-sm text-slate-600">families</span>
-              </Link>
-            ))}
-            <Link href="/loyalty?show=due" className={tile}>
-              <span className="block text-sm font-medium text-slate-700">Ending in 30 days</span>
-              <span className={`mt-1 block text-3xl font-semibold ${dueSoon.length ? 'text-amber-700' : ''}`}>{dueSoon.length}</span>
-              <span className="block text-sm text-slate-600">to renew</span>
-            </Link>
-            <Link href="/loyalty?show=expired" className={tile}>
-              <span className="block text-sm font-medium text-slate-700">Ended</span>
-              <span className="mt-1 block text-3xl font-semibold">{expired.length}</span>
-              <span className="block text-sm text-slate-600">not renewed</span>
-            </Link>
-            <Link href="/loyalty" className={tile}>
-              <span className="block text-sm font-medium text-slate-700">Members covered</span>
-              <span className="mt-1 block text-3xl font-semibold">{live.reduce((s, c) => s + c.members, 0)}</span>
-              <span className="block text-sm text-slate-600">people</span>
-            </Link>
-            <Link href="/loyalty" className={tile}>
-              <span className="block text-sm font-medium text-slate-700">Saved by families</span>
-              <span className="mt-1 block text-2xl font-semibold">{formatRupees(live.reduce((s, c) => s + Number(c.saved_paise), 0))}</span>
-              <span className="block text-sm text-slate-600">discounts and points</span>
-            </Link>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-end gap-3">
-            <h2 className="text-base font-semibold">{heading}{searchParams.tier ? ` · ${tiers.find((t) => t.code === searchParams.tier)?.name ?? ''}` : ''} ({shown.length})</h2>
-            {searchParams.tier || searchParams.show ? <Link href="/loyalty" className="text-sm font-medium text-brand">Show all cards in use</Link> : null}
-            <form className="ml-auto flex w-full gap-2 sm:w-auto">
-              {searchParams.show ? <input type="hidden" hidden name="show" value={searchParams.show} /> : null}
-              {searchParams.tier ? <input type="hidden" hidden name="tier" value={searchParams.tier} /> : null}
-              <input name="q" defaultValue={q} placeholder="Name, Health1 ID or card number" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base sm:w-72" />
-              <button type="submit" className="h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Find</button>
-            </form>
-          </div>
-          {shown.length === 0 ? (
-            <p className="mt-2 card p-4 text-sm text-slate-600">
-              {cards.length === 0 ? <>No loyalty cards yet. {canManage ? <>Open a patient and tap <span className="font-medium">Give a loyalty card</span>, or use <Link href="/loyalty/new" className="font-medium text-brand">Issue a card</Link>.</> : null}</> : 'No cards match.'}
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {shown.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/loyalty/${c.id}`} className="card flex flex-wrap items-center gap-x-3 gap-y-1 p-3 hover:border-brand">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tierStyle(c.tier_colour).badge}`}>{c.tier_name}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-base font-semibold">{c.holder_name}</span>
-                      <span className="block text-sm text-slate-600">{c.card_no} · {c.holder_health1_id} · {c.members} on card · {c.points} points</span>
-                    </span>
-                    <span className={`text-sm ${c.days_left < 0 ? 'font-semibold text-red-700' : c.days_left <= 30 ? 'font-semibold text-amber-700' : 'text-slate-600'}`}>
-                      {c.days_left < 0 ? `Ended ${formatDateIST(`${c.ends_on}T12:00:00+05:30`)}` : `Till ${formatDateIST(`${c.ends_on}T12:00:00+05:30`)}`}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <ListHead title="Loyalty cards" note={<><span data-keep-words>{n.members.toLocaleString('en-IN')}</span> <span>people on the cards in use</span></>}>
+        {permissions.has('loyalty.manage') ? <Link href="/loyalty/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Issue a card</span></Link> : null}
+      </ListHead>
+      <Facts items={[
+        ...tiers.map((t) => ({ label: t.name, value: (n.tiers[t.code] ?? 0).toLocaleString('en-IN'), note: 'families', href: at({ show: 'live', tier: tier === t.code ? null : t.code }), on: tier === t.code })),
+        { label: 'Ending in 30 days', value: n.due.toLocaleString('en-IN'), note: 'to renew', tone: n.due > 0 ? 'warn' as const : undefined, href: at({ show: 'due', tier: null }), on: show === 'due' && !tier },
+        ...(permissions.has('financial.view') ? [{ label: 'Saved by families', value: formatRupeesShort(Number(n.saved)), note: 'discounts and points' }] : []),
+      ]} />
+      <Bar>
+        <Seg label="Cards" current={show} items={[{ key: 'live', label: 'In use', href: at({ show: 'live' }), n: n.live }, { key: 'due', label: 'Ending in 30 days', href: at({ show: 'due' }), n: n.due }, { key: 'expired', label: 'Ended', href: at({ show: 'expired' }), n: n.ended }]} />
+        <Find path="/loyalty" q={q} label="Name, Health1 ID or card number" keep={{ show: show === 'live' ? null : show, tier }} />
+      </Bar>
+      {found.error && page === 0 ? <Failed /> : (
+        <Table rows={rows} href={(c) => `/loyalty/${c.id}`} none={q || tier || show !== 'live' ? 'No card fits.' : 'No loyalty cards yet. Open a patient and choose “Give a loyalty card”.'} cols={[
+          { key: 'p', label: 'Family', cell: (c) => <PatientCell name={c.holder_name} h1={c.holder_health1_id} /> },
+          { key: 't', label: 'Card', cell: (c) => <span className="inline-flex items-center gap-2"><span className={`rounded px-1.5 py-px text-xs font-medium ${tierStyle(c.tier_colour).badge}`}>{c.tier_name}</span><span className="text-slate-600" data-keep-words>{c.card_no}</span></span> },
+          { key: 'm', label: 'On the card', right: true, cell: (c) => <span data-keep-words>{c.members} / {c.max_members}</span> },
+          { key: 'o', label: 'Points', right: true, cell: (c) => c.points.toLocaleString('en-IN') },
+          { key: 'e', label: 'Valid until', right: true, cell: (c) => <span className={c.days_left < 0 ? 'font-semibold text-red-700' : c.days_left <= 30 ? 'font-semibold text-amber-800' : ''}><span data-keep-words>{dayMonth(c.ends_on)}</span>{c.days_left < 0 ? <span className="block text-xs">Ended</span> : null}</span> },
+        ]} />)}
+      <Pager page={page} size={SIZE} total={found.count ?? 0} to={(p) => at({ page: p })} />
+    </div>
   );
 }

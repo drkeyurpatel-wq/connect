@@ -1,3 +1,4 @@
+import { everyRow } from '@/lib/paged';
 import { createClient } from '@/lib/supabase/server';
 import type { ListDef } from './lists';
 
@@ -9,8 +10,8 @@ export async function loadOptions(list: ListDef): Promise<Options> {
   const out: Options = {};
   await Promise.all(list.fields.filter((f) => f.type === 'lookup' && f.lookup).map(async (f) => {
     const { table, label, by } = f.lookup!;
-    const { data } = await crm.from(table).select(`${by ?? 'id'}, ${label}`).is('deleted_at', null).order(label).limit(1000);
-    out[f.name] = ((data ?? []) as unknown as Record<string, string>[]).map((r) => ({ value: r[by ?? 'id'], label: r[label] }));
+    const { rows } = await everyRow<Record<string, string>>((from, to) => crm.from(table).select(`${by ?? 'id'}, ${label}`).is('deleted_at', null).order(label).order('id').range(from, to));
+    out[f.name] = rows.map((r) => ({ value: r[by ?? 'id'], label: r[label] }));
   }));
   return out;
 }

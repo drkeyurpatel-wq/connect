@@ -1,52 +1,46 @@
+import { notFound } from 'next/navigation';
+import { Plus } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateTimeIST } from '@/lib/format';
+import { Bar, Find, ListHead, Pager } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, Table } from '@/components/hq/Table';
+import { btn, Chip, type Tone } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import { dayMonth, daysFrom } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { plain } from '@/lib/line';
 import { OPINION_STATUS } from '@/lib/opinion';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
 type Row = { id: string; ref: string; full_name: string; health1_id: string; speciality_name: string | null; consultant_name: string | null; status: string; question: string; created_at: string };
 const TABS = [['open', 'Open'], ['shared', 'Patient told'], ['cancelled', 'Cancelled']] as const;
+const OPEN = ['received', 'with_doctor', 'opinion_given']; const TONE: Record<string, Tone> = { received: 'warn', with_doctor: 'none', opinion_given: 'good' };
 
-/** Second-opinion requests: those still open first, oldest first, so none waits unseen. */
-export default async function OpinionsPage({ searchParams }: { searchParams: { show?: string } }) {
+/** Requests for a second opinion: open ones first, the oldest on top, so none waits unseen. */
+export default async function OpinionsPage({ searchParams }: { searchParams: { show?: string; q?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('opinion.view');
-  const show = TABS.some(([k]) => k === searchParams.show) ? searchParams.show! : 'open';
-  let rows: Row[] = [];
-  if (can) {
-    let q = createClient().schema('crm').from('second_opinion_live').select('id, ref, full_name, health1_id, speciality_name, consultant_name, status, question, created_at');
-    q = show === 'open' ? q.in('status', ['received', 'with_doctor', 'opinion_given']).order('created_at') : q.eq('status', show).order('created_at', { ascending: false });
-    const { data } = await q.limit(200);
-    rows = (data ?? []) as Row[];
-    if (rows.length) await createClient().schema('crm').rpc('log_read', { p_table: 'second_opinion', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-  }
+  if (!permissions.has('opinion.view')) notFound();
+  const centre = role?.centre_id ?? getFilters().centre ?? null; const show = TABS.find(([k]) => k === searchParams.show)?.[0] ?? 'open'; const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page); const crm = createClient().schema('crm');
+  let list = crm.from('second_opinion_live').select('id, ref, full_name, health1_id, speciality_name, consultant_name, status, question, created_at', { count: 'exact' }).order('created_at', { ascending: show === 'open' }).order('id').range(from, to);
+  list = show === 'open' ? list.in('status', OPEN) : list.eq('status', show); if (centre) list = list.eq('centre_id', centre); if (q) list = list.or(anyHas(['full_name', 'health1_id', 'ref', 'consultant_name', 'question'], q));
+  const [found] = await Promise.all([list, crm.rpc('log_read', { p_table: 'second_opinion', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]); const at = (x: { show?: string; page?: number }) => addressOf('/opinions', { show: (x.show ?? show) === 'open' ? null : x.show ?? show, q: x.show ? null : q, page: x.page });
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Second opinions</h1>
-        {permissions.has('opinion.manage') ? <Link href="/opinions/new" className="ml-auto inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">New request</Link> : null}
-      </div>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include second opinions.</p> : (
-        <>
-          <nav className="mt-3 flex gap-2">{TABS.map(([k, l]) => <Link key={k} href={`/opinions?show=${k}`} className={`inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium ${show === k ? 'bg-brand text-brand-fg' : 'border border-slate-300 bg-white'}`}>{l}</Link>)}</nav>
-          {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">Nothing here.</p> : (
-            <ul className="mt-4 space-y-2">
-              {rows.map((r) => {
-                const st = OPINION_STATUS[r.status] ?? { label: r.status, tone: '' };
-                return (
-                  <li key={r.id}><Link href={`/opinions/${r.id}`} className="card block p-4 hover:border-brand">
-                    <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-base font-semibold">{r.full_name}</span><span className="text-sm text-slate-600">{r.ref} · {formatDateTimeIST(r.created_at)}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.tone}`}>{st.label}</span></span>
-                    <span className="mt-1 block text-sm text-slate-700">{[r.speciality_name, r.consultant_name].filter(Boolean).join(' · ') || 'No doctor yet'}</span>
-                    <span className="mt-1 block line-clamp-2 text-sm text-slate-600">{r.question}</span>
-                  </Link></li>
-                );
-              })}
-            </ul>
-          )}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <ListHead title="Second opinions" note={<><span data-keep-words>{(found.count ?? 0).toLocaleString('en-IN')}</span> <span>{show === 'open' ? 'open' : 'found'}</span></>}>
+        {permissions.has('opinion.manage') ? <Link href="/opinions/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>New request</span></Link> : null}
+      </ListHead>
+      <Bar><Seg label="Second opinions" current={show} items={TABS.map(([key, label]) => ({ key, label, href: at({ show: key }) }))} /><Find path="/opinions" q={q} label="Patient, doctor or words" keep={{ show: show === 'open' ? null : show }} /></Bar>
+      {found.error && page === 0 ? <Failed /> : (
+        <Table rows={(found.data ?? []) as Row[]} href={(r) => `/opinions/${r.id}`} none={q ? 'No request fits.' : show === 'open' ? 'No request is open.' : 'Nothing here yet.'} cols={[
+          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> },
+          { key: 'q', label: 'The question', cell: (r) => <span className="line-clamp-2 break-words" data-keep-words>{r.question}</span> },
+          { key: 'd', label: 'Doctor', cell: (r) => <span>{r.consultant_name ? <span data-keep-words>{plain(r.consultant_name)}</span> : <span className="font-medium text-amber-800">Nobody yet</span>}<span className="block text-xs text-slate-500">{r.speciality_name}</span></span> },
+          { key: 's', label: 'State', cell: (r) => <Chip tone={TONE[r.status] ?? 'none'}>{OPINION_STATUS[r.status]?.label ?? r.status}</Chip> },
+          { key: 't', label: 'Asked', right: true, cell: (r) => <span className={OPEN.includes(r.status) && daysFrom(r.created_at) < -2 ? 'font-semibold text-red-700' : ''} data-keep-words>{dayMonth(r.created_at)}<span className="block text-xs font-normal text-slate-500">{r.ref}</span></span> },
+        ]} />)}
+      <Pager page={page} size={SIZE} total={found.count ?? 0} to={(p) => at({ page: p })} />
+    </div>
   );
 }

@@ -6,7 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Field, field, Go, Pick } from '@/components/hq/step-parts';
 import { btn, cx } from '@/components/hq/ui';
 import { formatRupees } from '@/lib/format';
-import { caseLists, decideDiscount, requestDiscount, saveAdvice, shareEstimate, takeCase, type CaseLists, type CaseState } from './actions';
+import { caseLists, decideDiscount, packsOf, requestDiscount, saveAdvice, shareEstimate, takeCase, type CaseLists, type CaseState, type Pack } from './actions';
 
 const PAYERS: [string, string][] = [['cash', 'Self-pay'], ['insurance', 'Insurance'], ['corporate', 'Company'], ['pmjay', 'PMJAY'], ['other_scheme', 'Other scheme']];
 const COMES_FOR: [string, string][] = [['true', 'Operation or procedure'], ['false', 'Treatment, no operation']];
@@ -20,7 +20,7 @@ function useSaved(action: (prev: CaseState, form: FormData) => Promise<CaseState
   return [state, run] as const;
 }
 
-/** Package prices, kinds of room and operations of this hospital: fetched when a form is opened, not with every page. */
+/** Kinds of room and operations of this hospital: fetched when a form is opened, not with every page. */
 function useLists(caseId: string): CaseLists | null {
   const [d, setD] = useState<CaseLists | null>(null);
   useEffect(() => { let on = true; void caseLists(caseId).then((x) => { if (on) setD(x); }); return () => { on = false; }; }, [caseId]);
@@ -59,31 +59,34 @@ export function EstimateForm({ caseId, start, room: startRoom, payer: startPayer
   caseId: string; start: { label: string; amount: string }[]; room: string; payer: string; procedureId: string; hasEarlier: boolean; onDone: () => void; onClose?: () => void;
 }) {
   const [state, action] = useSaved(shareEstimate, onDone); const d = useLists(caseId);
-  const [lines, setLines] = useState(start.length ? start : [{ label: '', amount: '' }]); const [room, setRoom] = useState(startRoom); const [payer, setPayer] = useState(startPayer); const [pack, setPack] = useState('');
+  const [lines, setLines] = useState(start.length ? start : [{ label: '', amount: '' }]); const [room, setRoom] = useState(startRoom); const [payer, setPayer] = useState(startPayer); const [picked, setPicked] = useState<Pack | null>(null);
+  const [op, setOp] = useState(procedureId); const [packs, setPacks] = useState<Pack[] | null>(procedureId ? null : []);
+  useEffect(() => { let on = true; if (!op) { setPacks([]); return; } setPacks(null); void packsOf(caseId, op).then((x) => { if (on) setPacks(x); }); return () => { on = false; }; }, [caseId, op]);
   if (!d) return <Loading />;
   const total = lines.reduce((sum, l) => sum + (Number(l.amount.replace(/[₹,\s]/g, '')) || 0), 0);
-  const set = (i: number, key: 'label' | 'amount', value: string) => { setPack(''); setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l))); };
-  const mine = d.packs.filter((p) => p.procedure_id === procedureId); const others = d.packs.filter((p) => p.procedure_id !== procedureId); const picked = d.packs.find((p) => p.id === pack);
-  const take = (id: string) => { const p = d.packs.find((x) => x.id === id); setPack(p ? id : ''); if (!p) return; setLines([{ label: `${p.name}, ${p.room}`, amount: String(p.amount / 100) }]); setRoom(p.room); if (!payer) setPayer(p.payer); };
+  const set = (i: number, key: 'label' | 'amount', value: string) => { setPicked(null); setLines(lines.map((l, n) => (n === i ? { ...l, [key]: value } : l))); };
+  // Prices of whoever pays. With no price for that payer, or nobody named yet, every price is shown with its payer.
+  const fit = packs?.filter((p) => p.payer === payer) ?? []; const shown = fit.length > 0 ? fit : packs ?? []; const naming = fit.length === 0;
+  const take = (p: Pack) => { setPicked(p); setLines([{ label: `${p.name}, ${p.room}`, amount: String(p.amount / 100) }]); setRoom(p.room); if (!payer) setPayer(p.payer); };
   return (
     <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="kind" value={pack ? 'package' : 'itemised'} /><input type="hidden" hidden name="tariff_package_id" value={pack} />
-      {mine.length > 0 ? (
-        <fieldset><legend className="mb-1 text-xs font-medium text-slate-600">Package prices for this operation</legend>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{mine.map((p) => <button key={p.id} type="button" aria-pressed={pack === p.id} onClick={() => take(p.id)} className={cx('rounded-md border px-2.5 py-1.5 text-left', pack === p.id ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white hover:border-brand hover:bg-teal-50')}><span className="block text-head font-semibold tabular-nums" data-keep-words>{formatRupees(p.amount)}</span><span className="block text-xs">{p.room}</span></button>)}</div></fieldset>
-      ) : null}
+      <input type="hidden" hidden name="case_id" value={caseId} /><input type="hidden" hidden name="kind" value={picked ? 'package' : 'itemised'} /><input type="hidden" hidden name="tariff_package_id" value={picked?.id ?? ''} />
       <div className="grid gap-2 sm:grid-cols-3">
-        {others.length > 0 ? <Field label={mine.length > 0 ? 'Another package' : 'Take a package price'}><select value={others.some((p) => p.id === pack) ? pack : ''} onChange={(e) => take(e.target.value)} className={field} data-keep-words><option value="" data-words>Choose</option>{others.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.room}, {formatRupees(p.amount)}</option>)}</select></Field> : null}
         <Field label="Who pays?"><select name="payer_type" value={payer} onChange={(e) => setPayer(e.target.value)} className={field}><option value="">Not known yet</option>{PAYERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
         <Room rooms={d.rooms} value={room} onChange={setRoom} />
+        {d.procedures.length > 0 ? <Field label="Package prices of"><select value={op} onChange={(e) => { setOp(e.target.value); setPicked(null); }} className={field} data-keep-words><option value="" data-words>Choose the operation</option>{d.procedures.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field> : null}
       </div>
+      {op && packs === null ? <div className="h-14 animate-pulse rounded-md bg-slate-100" aria-busy="true" /> : shown.length > 0 ? (
+        <fieldset><legend className="mb-1 text-xs font-medium text-slate-600">{payer && naming ? 'No package price for this payer. These are the prices of others:' : 'Package prices, tap one to take it'}</legend>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{shown.map((p) => <button key={p.id} type="button" aria-pressed={picked?.id === p.id} onClick={() => take(p)} className={cx('rounded-md border px-2.5 py-1.5 text-left', picked?.id === p.id ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white hover:border-brand hover:bg-teal-50')}><span className="block text-head font-semibold tabular-nums" data-keep-words>{formatRupees(p.amount)}</span><span className="block text-xs"><span>{p.room}</span>{naming ? <>, <span>{PAYERS.find(([k]) => k === p.payer)?.[1] ?? p.payer}</span></> : null}</span></button>)}</div></fieldset>
+      ) : op ? <p className="text-grid text-slate-600">No package price for this operation. Write the cost line by line.</p> : null}
       {picked?.includes ? <p className="text-grid text-slate-600"><span>It includes</span>: <span data-keep-words>{picked.includes}</span></p> : null}
       <fieldset><legend className="mb-1 text-xs font-medium text-slate-600">What it costs, in rupees</legend>
         <div className="space-y-1.5">{lines.map((l, i) => (
           <div key={i} className="flex gap-1.5">
             <input name="line_label" aria-label={`Line ${i + 1}, what for`} placeholder="Operation, stay, implant" value={l.label} onChange={(e) => set(i, 'label', e.target.value)} maxLength={120} autoComplete="off" className={cx(field, 'min-w-0 flex-1')} />
             <span className="w-32 shrink-0"><input name="line_amount" aria-label={`Line ${i + 1}, rupees`} placeholder="₹" inputMode="decimal" value={l.amount} onChange={(e) => set(i, 'amount', e.target.value)} autoComplete="off" className={cx(field, 'text-right tabular-nums')} /></span>
-            <button type="button" disabled={lines.length === 1} onClick={() => { setPack(''); setLines(lines.filter((_, n) => n !== i)); }} aria-label={`Take line ${i + 1} away`} className="grid h-11 w-9 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-30 xl:h-9"><Minus className="h-4 w-4" aria-hidden /></button>
+            <button type="button" disabled={lines.length === 1} onClick={() => { setPicked(null); setLines(lines.filter((_, n) => n !== i)); }} aria-label={`Take line ${i + 1} away`} className="grid h-11 w-9 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-30 xl:h-9"><Minus className="h-4 w-4" aria-hidden /></button>
           </div>))}</div>
         <div className="mt-1.5 flex items-center gap-2"><button type="button" onClick={() => setLines([...lines, { label: '', amount: '' }])} className={btn('quiet')}><Plus className="h-4 w-4" aria-hidden /><span>Add a line</span></button><p className="ml-auto pr-11 text-head font-semibold tabular-nums"><span className="mr-3 font-normal text-slate-600">Total</span><span data-keep-words>{formatRupees(Math.round(total * 100))}</span></p></div></fieldset>
       <Field label={hasEarlier ? 'Note (needed when it is over 10% more than before)' : 'Note, if any'}><input name="note" maxLength={500} autoComplete="off" className={field} /></Field>

@@ -11,7 +11,7 @@ export default async function ReferrerEdit({ params }: { params: { id: string } 
   const { profile, role, permissions } = await requireStaff();
   const { data } = await createClient().schema('crm').from('referrer').select('id, centre_id, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_staff_id, notes, active').eq('id', params.id).is('deleted_at', null).maybeSingle();
   if (!data) notFound();
-  const { centres, staff } = await networkOptions();
+  const { centres, staff } = await networkOptions((data as { owner_staff_id: string | null }).owner_staff_id);
   const current = asFormValues(data as Record<string, unknown>);
   current.mobile = current.mobile.replace(/^\+91/, '');
   return (

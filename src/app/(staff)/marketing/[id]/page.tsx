@@ -26,7 +26,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
   const from = (c.starts_on ?? c.created_at.slice(0, 10)) < addDays(today, -365) ? addDays(today, -365) : (c.starts_on ?? c.created_at.slice(0, 10));
   const [ret, spend] = await Promise.all([
     crm.rpc('marketing_return', { p_from: from, p_to: today, p_centre: null }),
-    crm.from('offline_spend').select('id, spent_on, amount_paise, description').eq('campaign_id', c.id).is('deleted_at', null).order('spent_on', { ascending: false }).limit(200),
+    crm.from('offline_spend').select('id, spent_on, amount_paise, description').eq('campaign_id', c.id).is('deleted_at', null).order('spent_on', { ascending: false }).limit(1000),
   ]);
   const row = ((ret.data ?? []) as ReturnRow[]).find((r) => r.campaign_id === c.id);
   const n = { clicks: Number(row?.clicks ?? 0), leads: Number(row?.leads ?? 0), contacted: Number(row?.contacted ?? 0), appointments: Number(row?.appointments ?? 0), visits: Number(row?.visits ?? 0), admissions: Number(row?.admissions ?? 0) };

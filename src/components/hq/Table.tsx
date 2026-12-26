@@ -19,7 +19,7 @@ export function Table<R extends { id: string }>({ id, cols, rows, href, none }: 
           const to = href?.(r) ?? null;
           return (
             <tr key={r.id} className="relative flex flex-col border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => (
-              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:text-right', c.act && 'md:text-right')}>
+              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
                 {i !== head && c.label ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{i === head && to ? <Link href={to} className="after:absolute after:inset-0">{c.cell(r)}</Link> : <span className={c.act ? 'relative z-10 ml-auto inline-block' : cx('min-w-0 text-right md:contents', !c.right && 'md:text-left')}>{c.cell(r)}</span>}</td>))}</tr>);
         })}</tbody>
       </table>

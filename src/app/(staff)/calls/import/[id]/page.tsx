@@ -20,18 +20,16 @@ export default async function CallImportResultPage({ params, searchParams }: { p
     id: string; file_name: string; created_at: string; rows_total: number; rows_new: number; rows_repeat: number; rows_seen_before: number; rows_refused: number;
     problems: { row: string; why: string }[]; finished_at: string | null; is_training: boolean; centre: { name: string } | null;
   };
-  const { data: calls } = await crm.from('call_live').select('match_status, waiting_for_call_back, staff_id').eq('import_batch_id', b.id).limit(20000);
-  const rows = (calls ?? []) as { match_status: string; waiting_for_call_back: boolean; staff_id: string | null }[];
-  const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
+  const { data: counted } = await crm.rpc('call_log_numbers', { p_batch: b.id }); const n = (counted ?? { waiting: 0, several: 0, no_agent: 0 }) as { waiting: number; several: number; no_agent: number };
   const skippedCount = Number(searchParams.skipped ?? 0) || 0;
   const skipped = (searchParams.first ?? '').split('|').filter(Boolean).slice(0, 50).map((s) => { const i = s.indexOf(':'); return { row: s.slice(0, i), why: s.slice(i + 1).slice(0, 120) }; })
     .filter((s) => /^[0-9]+$/.test(s.row));
   const numbers: [string, number, string][] = [
     ['Calls added', b.rows_new, 'Each is attached to its patient or lead where the number is known.'],
     ['New leads from unknown callers', b.rows_repeat, 'Named "Caller" with the last four digits until an agent adds the name.'],
-    ['Missed calls still waiting for a call back', count((r) => r.waiting_for_call_back), 'Each has a task on the call centre list.'],
-    ['More than one person on the number', count((r) => r.match_status === 'several'), 'Attached to the most recently active person; worth a look.'],
-    ['Calls with no agent matched', count((r) => !r.staff_id), 'Add each agent\'s telephony name under Settings → Staff.'],
+    ['Missed calls still waiting for a call back', n.waiting, 'Each has a task on the call centre list.'],
+    ['More than one person on the number', n.several, 'Attached to the most recently active person; worth a look.'],
+    ['Calls with no agent matched', n.no_agent, 'Add each agent\'s telephony name under Settings → Staff.'],
     ['Uploaded before', b.rows_seen_before, 'Nothing was added again.'],
   ];
 
@@ -43,9 +41,9 @@ export default async function CallImportResultPage({ params, searchParams }: { p
         {formatDateTimeIST(b.created_at)} · {b.centre?.name ?? ''}{b.is_training ? ' · practice' : ''}{b.finished_at ? '' : ' · not finished: upload the same file again to carry on'}
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-        {numbers.map(([label, n, note]) => (
+        {numbers.map(([label, value, note]) => (
           <li key={label} className="card p-4">
-            <div className="text-2xl font-semibold">{n.toLocaleString('en-IN')}</div>
+            <div className="text-2xl font-semibold">{value.toLocaleString('en-IN')}</div>
             <div className="text-base font-medium">{label}</div>
             <div className="text-sm text-slate-600">{note}</div>
           </li>

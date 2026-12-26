@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { formatDateTimeIST } from '@/lib/format';
 import { csvCell, csvFile } from '@/lib/csv';
+import { everyRow } from '@/lib/paged';
 import { G_CATEGORY, G_CHANNEL, G_RELATION, G_SEVERITY, G_STATUS } from '@/lib/grievance';
 
 export const dynamic = 'force-dynamic';
@@ -24,12 +25,11 @@ export async function GET(request: Request) {
   const centre = /^[0-9a-f-]{36}$/i.test(url.searchParams.get('centre') ?? '') ? url.searchParams.get('centre') : null;
   const from = month ? `${month}-01` : null;
   const to = month ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10) : null;
-  const { data, error } = await createClient().schema('crm').rpc('grievance_export', { p_centre: centre, p_from: from, p_to: to });
+  const crm = createClient().schema('crm'); const { rows, error } = await everyRow<Record<string, unknown>>((a, b) => crm.rpc('grievance_export', { p_centre: centre, p_from: from, p_to: to }).order('received_at').order('id').range(a, b));
   if (error) {
     return new NextResponse(error.code === '42501' ? 'Your role is not allowed to download the register. Ask the unit head.' : 'The register could not be made. Go back and try again.',
       { status: error.code === '42501' ? 403 : 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
-  const rows = (data ?? []) as Record<string, unknown>[];
   const body = rows.map((r) => COLUMNS.map(([key]) => {
     const v = r[key];
     if (DATES.has(key)) return csvCell(v ? formatDateTimeIST(String(v)) : null);

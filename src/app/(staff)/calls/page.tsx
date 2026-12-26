@@ -8,7 +8,9 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { Seg } from '@/components/hq/Seg';
 import { PatientCell, SubHead, Table } from '@/components/hq/Table';
 import { btn, Chip } from '@/components/hq/ui';
-import { ListFilter } from '@/components/line/ListFilter';
+import { Bar, Find, Pager } from '@/components/hq/List';
+import { Failed } from '@/components/line/Slip';
+import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
 import { plain, place } from '@/lib/line';
 
 const VIEWS = [
@@ -24,32 +26,33 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OUTCOME: Record<string, string> = { answered: 'Spoke', missed: 'Missed', not_answered: 'No answer', failed: 'Did not connect' };
 
 /** Every call, newest first. Agents see their own; the call centre head and unit heads see all. */
-export default async function CallsPage({ searchParams }: { searchParams: { view?: string; upload?: string } }) {
+export default async function CallsPage({ searchParams }: { searchParams: { view?: string; upload?: string; q?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   const canView = permissions.has('lead.view') || permissions.has('call.view_all');
   const seesAll = permissions.has('call.view_all');
   const view: View = VIEWS.find((v) => v.key === searchParams.view)?.key ?? 'all';
   const upload = searchParams.upload && uuid.test(searchParams.upload) ? searchParams.upload : null;
-  const filters = getFilters();
-  let rows: Row[] = [];
-  let failed = false;
+  const filters = getFilters(); const centre = role?.centre_id ?? filters.centre ?? null;
+  const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page);
+  let rows: Row[] = []; let total = 0; let missed = 0; let failed = false;
   if (canView) {
     const crm = createClient().schema('crm');
     let query = crm.from('call_live')
-      .select('id, full_name, health1_id, person_id, lead_id, staff_name, agent_ref, direction, status, started_at, duration_seconds, party_masked, match_status, waiting_for_call_back, centre_name, provider, has_recording, score_total, score_critical')
-      .order('started_at', { ascending: false }).limit(300);
+      .select('id, full_name, health1_id, person_id, lead_id, staff_name, agent_ref, direction, status, started_at, duration_seconds, party_masked, match_status, waiting_for_call_back, centre_name, provider, has_recording, score_total, score_critical', { count: 'exact' })
+      .order('started_at', { ascending: false }).order('id').range(from, to);
+    let waiting = crm.from('call_live').select('id', { count: 'exact', head: true }).eq('waiting_for_call_back', true);
     if (view === 'waiting') query = query.eq('waiting_for_call_back', true);
     if (view === 'in' || view === 'out') query = query.eq('direction', view);
-    if (upload) query = query.eq('import_batch_id', upload);
-    if (filters.centre) query = query.eq('centre_id', filters.centre);
-    if (filters.from) query = query.gte('started_at', `${filters.from}T00:00:00+05:30`);
-    if (filters.to) query = query.lte('started_at', `${filters.to}T23:59:59+05:30`);
-    const { data, error } = await query;
-    failed = Boolean(error);
-    rows = (data ?? []) as Row[];
-    if (rows.length > 0) await crm.rpc('log_read', { p_table: 'call', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
+    if (upload) { query = query.eq('import_batch_id', upload); waiting = waiting.eq('import_batch_id', upload); }
+    if (centre) { query = query.eq('centre_id', centre); waiting = waiting.eq('centre_id', centre); }
+    if (filters.from) { query = query.gte('started_at', `${filters.from}T00:00:00+05:30`); waiting = waiting.gte('started_at', `${filters.from}T00:00:00+05:30`); }
+    if (filters.to) { query = query.lte('started_at', `${filters.to}T23:59:59+05:30`); waiting = waiting.lte('started_at', `${filters.to}T23:59:59+05:30`); }
+    if (q) query = query.or(anyHas(['full_name', 'health1_id', 'party_masked', 'staff_name', 'agent_ref'], q));
+    const [found, back] = await Promise.all([query, waiting]);
+    failed = Boolean(found.error) && page === 0; rows = (found.data ?? []) as Row[]; total = found.count ?? 0; missed = back.count ?? 0;
+    if (rows.length > 0) await crm.rpc('log_read', { p_table: 'call', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id });
   }
-  const link = (v: View) => `/calls?view=${v}${upload ? `&upload=${upload}` : ''}`;
+  const link = (v: View, p?: number) => addressOf('/calls', { view: v === 'all' ? null : v, upload, q, page: p });
 
   return (
     <StaffShell profile={profile} activeRole={role}>
@@ -61,15 +64,15 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include calls.</p>
       ) : (
         <>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Seg label="Calls" current={view} items={VIEWS.map((v) => ({ key: v.key, label: v.label, href: link(v.key) }))} />
-            {upload ? <Link href={`/calls?view=${view}`} className={btn('quiet')}>Show all uploads</Link> : null}
-          </div>
-          <div className="mt-3"><FilterBar fields={['centre', 'from', 'to']} path="/calls" /></div>
-          {failed ? <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">The list could not be loaded. Try again.</p> : (
+          <div className="mt-3"><FilterBar fields={['from', 'to']} path="/calls" /></div>
+          <Bar>
+            <Seg label="Calls" current={view} items={VIEWS.map((v) => ({ key: v.key, label: v.label, href: link(v.key), n: v.key === 'waiting' ? missed : v.key === view ? total : undefined, late: v.key === 'waiting' }))} />
+            {upload ? <Link href={addressOf('/calls', { view: view === 'all' ? null : view })} className={btn('quiet')}>Show all uploads</Link> : null}
+            <Find path="/calls" q={q} label="Name, number or agent" keep={{ view: view === 'all' ? null : view, upload }} />
+          </Bar>
+          {failed ? <Failed /> : (
             <>
-              {rows.length > 8 ? <ListFilter list="calls" label="Name, number or agent" /> : null}
-              <Table id="calls" rows={rows} href={(r) => `/calls/${r.id}`} none={view === 'waiting' ? 'No missed call is waiting for a call back.' : 'No calls here yet. Calls appear when an agent logs one, or when the call log is uploaded.'} cols={[
+              <Table rows={rows} href={(r) => `/calls/${r.id}`} none={q ? 'No call fits.' : view === 'waiting' ? 'No missed call is waiting for a call back.' : 'No calls here yet. Calls appear when an agent logs one, or when the call log is uploaded.'} cols={[
                 { key: 'p', label: 'Patient or number', cell: (r) => <PatientCell name={r.full_name ?? 'Number not on record'} h1={r.health1_id ?? r.party_masked ?? ''} /> },
                 { key: 'w', label: 'When', cell: (r) => <span data-keep-words>{formatDateTimeIST(r.started_at)}<span className="block text-xs text-slate-500">{place(r.centre_name)}</span></span> },
                 { key: 'd', label: 'Direction', cell: (r) => (r.direction === 'in' ? 'Incoming' : 'Outgoing') },
@@ -79,6 +82,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
                 { key: 's', label: 'Score', right: true, cell: (r) => (r.score_total === null ? '–' : <span className={r.score_critical || r.score_total < 60 ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'}>{r.score_total}</span>) },
                 { key: 'c', label: '', act: true, cell: (r) => (r.waiting_for_call_back ? <Chip tone="bad">Call back</Chip> : null) },
               ]} />
+              <Pager page={page} size={SIZE} total={total} to={(p) => link(view, p)} />
             </>)}
         </>
       )}

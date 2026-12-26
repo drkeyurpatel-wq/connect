@@ -11,7 +11,7 @@ export default async function NewLaunchPage() {
   const can = permissions.has('marketing.manage') || permissions.has('cockpit.view');
   let doctors: { id: string; label: string }[] = [];
   if (can) {
-    let q = createClient().schema('crm').from('consultant').select('id, full_name, speciality:speciality_id(name)').is('deleted_at', null).order('full_name').limit(300);
+    let q = createClient().schema('crm').from('consultant').select('id, full_name, speciality:speciality_id(name)').is('deleted_at', null).order('full_name').limit(1000);
     if (role?.centre_id) q = q.eq('centre_id', role.centre_id);
     const { data } = await q;
     doctors = ((data ?? []) as unknown as { id: string; full_name: string; speciality: { name: string } | null }[]).map((d) => ({ id: d.id, label: `${d.full_name}${d.speciality ? ` · ${d.speciality.name}` : ''}` }));

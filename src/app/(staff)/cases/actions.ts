@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { everyRow } from '@/lib/paged';
 import { createClient } from '@/lib/supabase/server';
 import { parseRupees } from '@/lib/format';
 import { clean } from '@/lib/plain-error';
@@ -21,19 +22,25 @@ function done(id: string, notice: string): CaseState {
   return { notice, stamp: Date.now() };
 }
 
-export type CaseLists = { packs: { id: string; procedure_id: string; name: string; room: string; payer: string; amount: number; includes: string | null }[]; rooms: string[]; procedures: { id: string; name: string }[] };
+export type CaseLists = { rooms: string[]; procedures: { id: string; name: string }[] };
+export type Pack = { id: string; name: string; room: string; payer: string; amount: number; includes: string | null };
 
-/** What the forms of an operation offer to pick from: the hospital's package prices, its kinds of room, and the operations. */
+/** What the forms of an operation offer to pick from: the hospital's kinds of room, and the operations. */
 export async function caseLists(id: string): Promise<CaseLists> {
-  const none: CaseLists = { packs: [], rooms: [], procedures: [] }; const c = uuid.safeParse(id); if (!c.success) return none;
+  const none: CaseLists = { rooms: [], procedures: [] }; const c = uuid.safeParse(id); if (!c.success) return none;
   const crm = createClient().schema('crm'); const { data: k } = await crm.from('admission_case').select('centre_id').eq('id', c.data).maybeSingle(); const centre = (k as { centre_id: string } | null)?.centre_id; if (!centre) return none;
-  const [prices, beds, ops] = await Promise.all([
-    crm.from('package_catalogue').select('id, procedure_id, procedure_name, room_type, payer_type, amount_paise, inclusions').eq('centre_id', centre).order('procedure_name').order('amount_paise').limit(1000),
-    crm.from('bed').select('room_type').eq('centre_id', centre).eq('active', true).is('deleted_at', null).limit(1000), crm.from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').limit(1000)]);
-  return {
-    packs: ((prices.data ?? []) as { id: string; procedure_id: string; procedure_name: string; room_type: string; payer_type: string; amount_paise: number; inclusions: string | null }[]).map((p) => ({ id: p.id, procedure_id: p.procedure_id, name: p.procedure_name, room: p.room_type, payer: p.payer_type, amount: Number(p.amount_paise), includes: p.inclusions })),
-    rooms: Array.from(new Set(((beds.data ?? []) as { room_type: string | null }[]).map((b) => b.room_type).filter((r): r is string => Boolean(r)))).sort(), procedures: (ops.data ?? []) as { id: string; name: string }[],
-  };
+  const [beds, ops] = await Promise.all([
+    crm.from('bed').select('room_type').eq('centre_id', centre).eq('active', true).is('deleted_at', null).limit(1000),
+    everyRow<{ id: string; name: string }>((from, to) => crm.from('procedure').select('id, name').eq('active', true).is('deleted_at', null).order('name').order('id').range(from, to))]);
+  return { rooms: Array.from(new Set(((beds.data ?? []) as { room_type: string | null }[]).map((b) => b.room_type).filter((r): r is string => Boolean(r)))).sort(), procedures: ops.rows };
+}
+
+/** The package prices of one operation in the hospital of this case. */
+export async function packsOf(id: string, procedure: string): Promise<Pack[]> {
+  const c = uuid.safeParse(id); const p = uuid.safeParse(procedure); if (!c.success || !p.success) return [];
+  const crm = createClient().schema('crm'); const { data: k } = await crm.from('admission_case').select('centre_id').eq('id', c.data).maybeSingle(); const centre = (k as { centre_id: string } | null)?.centre_id; if (!centre) return [];
+  const { data } = await crm.from('package_catalogue').select('id, procedure_name, room_type, payer_type, amount_paise, inclusions').eq('centre_id', centre).eq('procedure_id', p.data).order('amount_paise').order('id').limit(1000);
+  return ((data ?? []) as { id: string; procedure_name: string; room_type: string; payer_type: string; amount_paise: number; inclusions: string | null }[]).map((x) => ({ id: x.id, name: x.procedure_name, room: x.room_type, payer: x.payer_type, amount: Number(x.amount_paise), includes: x.inclusions }));
 }
 
 /** Saves what was advised: procedure, urgency, stay, room, special items, payer. */

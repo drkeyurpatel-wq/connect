@@ -11,7 +11,7 @@ export default async function KnowledgePage({ searchParams }: { searchParams: { 
   const { profile, role, permissions } = await requireStaff();
   const q = (searchParams.q ?? '').trim().slice(0, 60);
   const kind = Object.keys(KB_KIND).includes(searchParams.kind ?? '') ? searchParams.kind! : '';
-  let query = createClient().schema('crm').from('kb_article').select('id, kind, desk, title, situation, reviewed').eq('active', true).is('deleted_at', null).order('display_order').limit(200);
+  let query = createClient().schema('crm').from('kb_article').select('id, kind, desk, title, situation, reviewed').eq('active', true).is('deleted_at', null).order('display_order').limit(1000);
   if (kind) query = query.eq('kind', kind);
   if (q.length >= 2) { const s = q.replace(/[%_,()]/g, ' '); query = query.or(`title.ilike.%${s}%,body.ilike.%${s}%,situation.ilike.%${s}%`); }
   if (role?.centre_id) query = query.or(`centre_id.is.null,centre_id.eq.${role.centre_id}`);

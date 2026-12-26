@@ -1,42 +1,40 @@
+import { notFound } from 'next/navigation';
+import { Plus } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
+import { ListHead, Pager } from '@/components/hq/List';
+import { Table } from '@/components/hq/Table';
+import { btn, Chip } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import { dayMonth } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { place, plain } from '@/lib/line';
+import { addressOf, pageOf, SIZE } from '@/lib/paged';
 import { requireStaff } from '@/lib/staff';
-import { formatDateIST } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 
-type Camp = { id: string; name: string; starts_on: string | null; ends_on: string | null; active: boolean; centre: { name: string } | null };
+type Camp = { id: string; name: string; starts_on: string | null; active: boolean; centre_name: string | null; screened: number; needs_doctor: number; came: number; admitted: number };
+const share = (n: number, of: number) => (of > 0 ? `${Math.round((100 * n) / of)}%` : '');
 
-/** Health camps: pick the camp you are at and start screening. Camps are added under Marketing as a campaign of kind "Camp". */
-export default async function CampsPage() {
-  const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('camp.screen') || permissions.has('marketing.view');
-  let camps: Camp[] = [];
-  if (can) {
-    const { data } = await createClient().schema('crm').from('campaign').select('id, name, starts_on, ends_on, active, centre:centre_id(name)')
-      .eq('kind', 'camp').is('deleted_at', null).order('starts_on', { ascending: false, nullsFirst: false }).limit(100);
-    camps = (data ?? []) as unknown as Camp[];
-  }
-  const day = (d: string | null) => (d ? formatDateIST(`${d}T12:00:00+05:30`) : null);
+/** Health camps, newest first: how many people were screened, how many should see a doctor, and how many came. */
+export default async function CampsPage({ searchParams }: { searchParams: { page?: string } }) {
+  const { role, permissions } = await requireStaff();
+  if (!permissions.has('camp.screen') && !permissions.has('marketing.view')) notFound();
+  const centre = role?.centre_id ?? getFilters().centre ?? null; const page = pageOf(searchParams.page);
+  const { data, error } = await createClient().schema('crm').rpc('camp_list', { p_centre: centre, p_page: page, p_size: SIZE }); const list = (data ?? { total: 0, rows: [] }) as { total: number; rows: Camp[] };
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <h1 className="page-title">Health camps</h1>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include health camps.</p> : (
-        <>
-          <p className="mt-1 text-sm text-slate-600">Pick the camp you are at to screen people. {permissions.has('marketing.manage') ? <>New camps are added under <Link href="/marketing/new" className="font-medium text-brand">Marketing → Add campaign</Link> with the kind “Camp”.</> : 'New camps are added by the marketing team.'}</p>
-          {camps.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No camps yet.</p> : (
-            <ul className="mt-4 space-y-2">
-              {camps.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/camps/${c.id}`} className="card flex flex-wrap items-baseline gap-x-3 p-4 hover:border-brand">
-                    <span className="text-base font-semibold">{c.name}</span>
-                    <span className="text-sm text-slate-600">{[c.centre?.name, day(c.starts_on), c.active ? null : 'finished'].filter(Boolean).join(' · ')}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <ListHead title="Health camps" note={<span>Open the camp you are at to screen people.</span>}>
+        {permissions.has('marketing.manage') ? <Link href="/marketing/new?kind=camp" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Add a camp</span></Link> : null}
+      </ListHead>
+      {error ? <Failed /> : (
+        <Table rows={list.rows} href={(c) => `/camps/${c.id}`} none="No camps yet. The marketing team adds them." cols={[
+          { key: 'n', label: 'Camp', cell: (c) => <span className="block"><b className="font-semibold" data-keep-words>{plain(c.name)}</b>{c.active ? null : <> <Chip>Finished</Chip></>}<span className="block text-xs text-slate-500" data-keep-words>{[c.starts_on ? dayMonth(c.starts_on) : null, centre ? null : place(c.centre_name)].filter(Boolean).join(', ')}</span></span> },
+          { key: 's', label: 'Screened', right: true, cell: (c) => c.screened.toLocaleString('en-IN') },
+          { key: 'd', label: 'To see a doctor', right: true, cell: (c) => <span className={c.needs_doctor > 0 ? 'font-semibold text-amber-800' : ''}>{c.needs_doctor.toLocaleString('en-IN')}</span> },
+          { key: 'o', label: 'Came to OPD', right: true, cell: (c) => <span>{c.came.toLocaleString('en-IN')}<span className="block text-xs text-slate-500" data-keep-words>{share(c.came, c.screened)}</span></span> },
+          { key: 'a', label: 'Admitted', right: true, cell: (c) => c.admitted.toLocaleString('en-IN') },
+        ]} />)}
+      <Pager page={page} size={SIZE} total={list.total} to={(p) => addressOf('/camps', { page: p })} />
+    </div>
   );
 }

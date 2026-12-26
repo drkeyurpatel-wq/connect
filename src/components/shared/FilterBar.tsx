@@ -44,9 +44,9 @@ export async function FilterBar({ fields, path }: { fields: FilterKey[]; path: s
     <form action={saveFilters} className="rounded-lg border border-line bg-white p-3 md:p-2">
       <input type="hidden" hidden name="_shown" value={shown.join(',')} />
       <input type="hidden" hidden name="_path" value={path} />
-      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end md:items-center">
+      <div className={shown.length === 1 ? 'flex items-end gap-2 md:items-center' : 'grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end md:items-center'}>
         {shown.map((key) => (
-          <label key={key} className="block sm:w-44 md:flex md:w-auto md:items-center md:gap-2">
+          <label key={key} className={`${shown.length === 1 ? 'min-w-0 flex-1 sm:flex-none' : ''} block sm:w-44 md:flex md:w-auto md:items-center md:gap-2`}>
             <span className="mb-1 block text-xs font-medium text-slate-600 md:mb-0">{LABELS[key]}</span>
             {key === 'from' || key === 'to' ? (
               <input type="date" name={key} defaultValue={current[key] ?? ''} className={control} />
@@ -58,8 +58,8 @@ export async function FilterBar({ fields, path }: { fields: FilterKey[]; path: s
             )}
           </label>
         ))}
-        <div className="col-span-2 flex gap-2 sm:col-span-1">
-          <button type="submit" className="h-11 flex-1 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg sm:flex-none md:h-8 md:px-3 md:text-grid">Show</button>
+        <div className={`${shown.length === 1 ? 'shrink-0' : 'col-span-2 sm:col-span-1'} flex gap-2`}>
+          <button type="submit" className="h-11 flex-1 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold hover:bg-slate-50 sm:flex-none md:h-8 md:px-3 md:text-grid">Show</button>
           {active ? (
             <button type="submit" name="_clear" value="1" className="h-11 flex-1 rounded-md border border-slate-300 px-4 text-sm font-medium sm:flex-none md:h-8 md:px-3 md:text-grid">
               Clear

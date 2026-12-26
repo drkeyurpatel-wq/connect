@@ -13,7 +13,7 @@ import { ActionForm } from './ActionForm';
 
 export const dynamic = 'force-dynamic';
 
-type LateRow = { owner_role_name: string | null };
+type LateDesk = { id: string | null; desk: string | null; n: number };
 type Action = { id: string; title: string; status: string; due_at: string | null; colour: string; seconds_left: number | null; owner_staff_id: string | null; completed_at: string | null };
 
 const day = (d: string) => formatDateIST(`${d}T12:00:00+05:30`);
@@ -56,7 +56,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
   let ready = false; let centreName = '';
   let y: CentreRow | null = null; let b: CentreRow | null = null; let now: CentreRow | null = null;
   let admitsToday = 0; let otToday = 0; let opdToday = 0; let escalations = 0;
-  let lateByDesk: [string, number][] = [];
+  let lateByDesk: LateDesk[] = [];
   let actions: Action[] = [];
   let people: { staff_id: string; full_name: string; role_names: string }[] = [];
   const ownerName = new Map<string, string>();
@@ -71,7 +71,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
       crm.from('ot_board_live').select('id', { count: 'exact', head: true }).eq('centre_id', centre).eq('slot_date', today).neq('status', 'cancelled').eq('is_training', false),
       crm.from('appointment_live').select('id', { count: 'exact', head: true }).eq('centre_id', centre).neq('status', 'cancelled').eq('is_training', false)
         .gte('slot_start', `${today}T00:00:00+05:30`).lte('slot_start', `${today}T23:59:59+05:30`),
-      crm.from('task_live').select('owner_role_name').eq('centre_id', centre).eq('status', 'open').eq('colour', 'red').limit(2000),
+      crm.rpc('late_by_desk', { p_centre: centre }),
       crm.from('escalation').select('id', { count: 'exact', head: true }).eq('centre_id', centre).is('closed_at', null),
       crm.from('task_live').select('id, title, status, due_at, colour, seconds_left, owner_staff_id, completed_at').eq('centre_id', centre).eq('task_type_code', 'HUDDLE_ACTION')
         .gte('created_at', `${addDays(today, -7)}T00:00:00+05:30`).order('created_at', { ascending: false }).limit(100),
@@ -80,9 +80,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
     y = ((cy.data ?? []) as CentreRow[])[0] ?? null; b = ((cb.data ?? []) as CentreRow[])[0] ?? null; now = ((cn.data ?? []) as CentreRow[])[0] ?? null;
     centreName = now?.centre_name ?? y?.centre_name ?? '';
     admitsToday = cases.count ?? 0; otToday = ot.count ?? 0; opdToday = appts.count ?? 0; escalations = esc.count ?? 0;
-    const counts = new Map<string, number>();
-    for (const r of (late.data ?? []) as LateRow[]) counts.set(r.owner_role_name ?? 'Nobody named', (counts.get(r.owner_role_name ?? 'Nobody named') ?? 0) + 1);
-    lateByDesk = Array.from(counts.entries()).sort((a, c) => c[1] - a[1]);
+    lateByDesk = (late.data ?? []) as LateDesk[];
     // Open actions from the last week, and those finished today.
     actions = ((acts.data ?? []) as Action[]).filter((a) => a.status === 'open' || (a.completed_at && a.completed_at >= `${today}T00:00:00+05:30`));
     people = (ppl.data ?? []) as typeof people;
@@ -91,7 +89,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
   }
 
   const go = (path: string) => (centre ? openLink(path, { centre }) : path);
-  const lateTotal = lateByDesk.reduce((a, [, n]) => a + n, 0);
+  const lateTotal = lateByDesk.reduce((a, x) => a + x.n, 0);
   const red = lateTotal + escalations + (now?.open_complaints ?? 0) + (now?.long_stay ?? 0) + (now?.low_reviews_waiting ?? 0);
 
   const body = !can ? (
@@ -138,7 +136,7 @@ export default async function HuddlePage({ searchParams }: { searchParams: { wal
           <div className="mt-3 border-t border-slate-100 pt-3">
             <h3 className={`font-semibold text-slate-700 ${wall ? 'text-lg' : 'text-sm'}`}>Late tasks by desk</h3>
             <ul className={`mt-1 flex flex-wrap gap-2 ${wall ? 'text-lg' : 'text-sm'}`}>
-              {lateByDesk.map(([desk, n]) => <li key={desk} className="rounded-full bg-red-50 px-3 py-1 text-red-900">{desk}: {n}</li>)}
+              {lateByDesk.map((x) => { const body = <><span>{x.desk ?? 'Nobody named'}</span>: <span data-keep-words>{x.n}</span></>; return <li key={x.id ?? 'nobody'}>{wall || !x.id ? <span className="inline-block rounded-md bg-red-50 px-3 py-1 text-red-900">{body}</span> : <Link href={`/cockpit/late?desk=${x.id}`} className="inline-block rounded-md bg-red-50 px-3 py-1 text-red-900 hover:bg-red-100">{body}</Link>}</li>; })}
             </ul>
           </div>
         ) : null}

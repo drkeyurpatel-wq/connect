@@ -11,7 +11,7 @@ export function Seg({ label, items, current }: { label: string; items: SegItem[]
           const on = i.key === current;
           return (
             <Link key={i.key} href={i.href} aria-current={on ? 'page' : undefined} className={cx('flex h-11 items-center gap-1.5 whitespace-nowrap px-3 text-head md:h-8 md:text-grid', on ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-700 hover:bg-slate-50')}>
-              <span>{i.label}</span>{i.n === undefined ? null : <span className={cx('tabular-nums', i.late && i.n > 0 ? 'font-semibold text-red-700' : 'text-slate-500')}>{i.n}</span>}
+              <span>{i.label}</span>{i.n === undefined ? null : <span className={cx('tabular-nums', i.late && i.n > 0 ? 'font-semibold text-red-700' : 'text-slate-500')}>{i.n.toLocaleString('en-IN')}</span>}
             </Link>);
         })}
       </div>

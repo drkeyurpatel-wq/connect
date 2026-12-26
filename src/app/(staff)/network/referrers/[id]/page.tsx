@@ -1,99 +1,73 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatDateTimeIST, maskMobile } from '@/lib/format';
+import Link from '@/components/shared/Link';
+import { Facts, Pager } from '@/components/hq/List';
+import { PatientCell, SubHead, Table } from '@/components/hq/Table';
+import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
 import { todayIST } from '@/lib/appointments';
+import { clock, dayMonth } from '@/lib/due';
+import { maskMobile } from '@/lib/format';
+import { place, plain } from '@/lib/line';
 import { REFERRER_KIND } from '@/lib/network';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { addressOf, pageOf, rowsOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { ReferralForm, VisitForm } from '../../NetForms';
 import { ReferrerLinkForm } from '../../ReferrerLinkForm';
 
 type R = { id: string; centre_name: string; kind: string; full_name: string; clinic_name: string | null; speciality_text: string | null; area: string | null; city: string | null; mobile: string | null; clinic_timings: string | null; tier: string; owner_name: string | null; notes: string | null; active: boolean; last_visit_at: string | null; next_visit_on: string | null; visit_due: boolean; referrals: number; referrals_90_days: number; stopped_sending: boolean };
 type Visit = { id: string; visited_at: string; notes: string; next_visit_on: string | null; latitude: number | null; longitude: number | null; by: { full_name: string } | null };
 type Sent = { id: string; person_id: string; full_name: string; health1_id: string; note: string | null; referred_on: string; share_status: boolean; seen_on: string | null; admitted_at: string | null; discharged_at: string | null; is_training: boolean };
-const day = (d: string | null) => (d ? formatDateIST(`${d.slice(0, 10)}T12:00:00+05:30`) : '');
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const SIZE = 25;
 
-/** One referrer: details, visits, and the patients they sent with where each has reached. */
-export default async function ReferrerPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const crm = createClient().schema('crm');
+/** One referring doctor: the details, the visits to them, and the patients they sent with how far each has come. */
+export default async function ReferrerPage({ params, searchParams }: { params: { id: string }; searchParams: { page?: string } }) {
+  const { permissions } = await requireStaff();
+  if (!uuid.test(params.id) || (!permissions.has('network.view') && !permissions.has('network.manage'))) notFound();
+  const crm = createClient().schema('crm'); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page, SIZE);
   const { data } = await crm.from('referrer_live').select('id, centre_name, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_name, notes, active, last_visit_at, next_visit_on, visit_due, referrals, referrals_90_days, stopped_sending').eq('id', params.id).maybeSingle();
-  const r = data as R | null;
-  if (!r) notFound();
+  const r = data as R | null; if (!r) notFound();
   const [v, s, lk] = await Promise.all([
-    crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, by:visited_by(full_name)').eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(50),
-    crm.from('referral_live').select('id, person_id, full_name, health1_id, note, referred_on, share_status, seen_on, admitted_at, discharged_at, is_training').eq('referrer_id', r.id).order('referred_on', { ascending: false }).limit(200),
+    crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, by:visited_by(full_name)', { count: 'exact' }).eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(20),
+    crm.from('referral_live').select('id, person_id, full_name, health1_id, note, referred_on, share_status, seen_on, admitted_at, discharged_at, is_training', { count: 'exact' }).eq('referrer_id', r.id).order('referred_on', { ascending: false }).order('id').range(from, to),
     crm.from('referrer_link').select('created_at, last_used_at, uses, expires_at').eq('referrer_id', r.id).is('revoked_at', null).is('deleted_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const live = lk.data as { created_at: string; last_used_at: string | null; uses: number; expires_at: string } | null;
-  const visits = (v.data ?? []) as unknown as Visit[]; const sent = (s.data ?? []) as Sent[];
-  const can = permissions.has('network.manage');
-  const reached = (x: Sent) => (x.discharged_at ? `Went home ${day(x.discharged_at)}` : x.admitted_at ? `Admitted ${day(x.admitted_at)}` : x.seen_on ? `Seen in OPD ${day(x.seen_on)}` : 'Not seen yet');
+  const live = lk.data as { created_at: string; last_used_at: string | null; uses: number; expires_at: string } | null; const visits = (v.data ?? []) as unknown as Visit[]; const can = permissions.has('network.manage');
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/network" className="text-sm font-medium text-brand">‹ Network</Link>
-      <section className={`mt-2 rounded-xl border bg-white p-4 ${r.visit_due || r.stopped_sending ? 'border-red-300' : 'border-slate-200'}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-words page-title">{r.full_name}</h1>
-          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">{r.tier}</span>
-          {!r.active ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">No longer in touch</span> : null}
-          {r.visit_due ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Visit due</span> : null}
-          {r.stopped_sending ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Stopped sending</span> : null}
+    <div>
+      <SubHead back="Referring doctors" backTo="/network" title={plain(r.full_name)} note={<span>{[r.speciality_text ?? REFERRER_KIND[r.kind], r.clinic_name, r.area].filter(Boolean).join(', ')}</span>}>
+        {r.active ? null : <Chip>No longer in touch</Chip>}{can ? <Link href={`/network/referrers/${r.id}/edit`} className={btn()}>Change details</Link> : null}
+      </SubHead>
+      <Facts items={[
+        { label: 'Sent in 90 days', value: r.referrals_90_days, note: r.stopped_sending ? <span className="font-semibold text-red-700">stopped sending</span> : 'patients' }, { label: 'Sent in all', value: r.referrals, note: 'patients' },
+        { label: 'Last visit', value: r.last_visit_at ? dayMonth(r.last_visit_at) : 'Never' }, { label: 'Next visit', value: r.next_visit_on ? dayMonth(r.next_visit_on) : '–', tone: r.visit_due ? 'bad' : undefined, note: r.visit_due ? 'due' : undefined },
+        { label: 'Importance', value: r.tier, note: 'A is highest' },
+      ]} />
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-3">
+          <section>
+            <h2 className="text-head font-semibold"><span>Patients sent</span> <span className="font-normal text-slate-500" data-keep-words>{(s.count ?? 0).toLocaleString('en-IN')}</span></h2>
+            <Table rows={(s.data ?? []) as Sent[]} href={(x) => `/people/${x.person_id}`} none="No patient recorded yet." cols={[
+              { key: 'p', label: 'Patient', cell: (x) => <span><PatientCell name={x.full_name} h1={x.health1_id} />{x.is_training ? <Chip>Practice</Chip> : null}</span> },
+              { key: 's', label: 'Sent', cell: (x) => <span data-keep-words>{dayMonth(x.referred_on)}{x.note ? <span className="line-clamp-2 text-xs text-slate-500">{x.note}</span> : null}</span> },
+              { key: 'w', label: 'How far', cell: (x) => (x.discharged_at ? <span><span>Went home</span> <span data-keep-words>{dayMonth(x.discharged_at)}</span></span> : x.admitted_at ? <span className="font-medium text-emerald-700"><span>Admitted</span> <span data-keep-words>{dayMonth(x.admitted_at)}</span></span> : x.seen_on ? <span><span>Seen in OPD</span> <span data-keep-words>{dayMonth(x.seen_on)}</span></span> : <span className="font-medium text-amber-800">Not seen yet</span>) },
+              { key: 't', label: 'May the doctor be told?', cell: (x) => (x.share_status ? 'Yes' : <span className="text-slate-500">No</span>) },
+            ]} />
+            <Pager page={page} size={SIZE} total={s.count ?? 0} to={(p) => addressOf(`/network/referrers/${r.id}`, { page: p })} />
+          </section>
+          {can ? <Panel><PanelHead title="Add a patient they sent" /><div className="p-3"><ReferralForm referrerId={r.id} referrerName={r.full_name} /></div></Panel> : null}
         </div>
-        <p className="mt-1 text-sm text-slate-700">{[REFERRER_KIND[r.kind], r.speciality_text, r.clinic_name].filter(Boolean).join(' · ')}</p>
-        <p className="text-sm text-slate-700">{[r.area, r.city, r.centre_name].filter(Boolean).join(' · ')}{r.mobile ? ` · ${permissions.has('contact.view') ? r.mobile : maskMobile(r.mobile)}` : ''}</p>
-        {r.clinic_timings ? <p className="text-sm text-slate-700">Timings: {r.clinic_timings}</p> : null}
-        <p className="mt-2 text-sm">{r.referrals} referred in all, {r.referrals_90_days} in the last 90 days · {r.last_visit_at ? `last visited ${day(r.last_visit_at)}` : 'never visited'}{r.next_visit_on ? ` · next visit ${day(r.next_visit_on)}` : ''}{r.owner_name ? ` · looked after by ${r.owner_name}` : ''}</p>
-        {r.notes ? <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{r.notes}</p> : null}
-        {can ? <Link href={`/network/referrers/${r.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change details</Link> : null}
-      </section>
-
-
-      {can && r.active ? (
-        <section className="mt-4 card p-4">
-          <h2 className="text-base font-semibold">The doctor’s own link</h2>
-          <p className="mt-1 text-sm text-slate-700">A page the doctor opens on their phone without signing in, to send a patient with a note and see how patients they sent are doing (only where the patient agreed).</p>
-          <p className="mt-1 text-sm text-slate-600">{live ? `Link working since ${formatDateTimeIST(live.created_at)}, until ${day(live.expires_at)} · ${live.uses ? `opened ${live.uses} times, last ${formatDateTimeIST(live.last_used_at ?? live.created_at)}` : 'not opened yet'}` : 'No link working now.'}</p>
-          <div className="mt-3 max-w-md"><ReferrerLinkForm referrerId={r.id} live={live} /></div>
-        </section>
-      ) : null}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="card p-4">
-          <h2 className="text-base font-semibold">Visits ({visits.length})</h2>
-          {can ? <div className="mt-3"><VisitForm referrerId={r.id} today={todayIST()} /></div> : null}
-          {visits.length === 0 ? <p className="mt-3 text-sm text-slate-600">No visit logged yet.</p> : (
-            <ul className="mt-4 space-y-2">
-              {visits.map((x) => (
-                <li key={x.id} className="rounded-lg border border-slate-200 p-3">
-                  <span className="block text-sm font-semibold">{formatDateTimeIST(x.visited_at)}{x.by ? ` · ${x.by.full_name}` : ''}</span>
-                  <span className="block whitespace-pre-line break-words text-sm">{x.notes}</span>
-                  <span className="block text-sm text-slate-600">{x.next_visit_on ? `Next visit ${day(x.next_visit_on)} · ` : ''}{x.latitude !== null && x.longitude !== null
-                    ? <a href={`https://www.google.com/maps?q=${x.latitude},${x.longitude}`} target="_blank" rel="noopener noreferrer" className="text-brand underline">Logged from this place</a> : 'No location'}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="card p-4">
-          <h2 className="text-base font-semibold">Patients sent ({sent.length})</h2>
-          {can ? <div className="mt-3"><ReferralForm referrerId={r.id} referrerName={r.full_name} /></div> : null}
-          {sent.length === 0 ? <p className="mt-3 text-sm text-slate-600">No patient recorded yet.</p> : (
-            <ul className="mt-4 space-y-2">
-              {sent.map((x) => (
-                <li key={x.id}>
-                  <Link href={`/people/${x.person_id}`} className="block rounded-lg border border-slate-200 p-3 hover:border-brand">
-                    <span className="block break-words text-sm font-semibold">{x.full_name} · {x.health1_id}{x.is_training ? ' · practice' : ''}</span>
-                    <span className="block text-sm">{reached(x)} · sent {day(x.referred_on)}</span>
-                    <span className="block text-sm text-slate-600">{x.note ? `${x.note} · ` : ''}{x.share_status ? 'May be told the status' : 'Do not share the status'}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <aside className="space-y-3">
+          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Mobile', r.mobile ? (permissions.has('contact.view') ? r.mobile : maskMobile(r.mobile)) : null], ['Timings', r.clinic_timings], ['City', r.city], ['Hospital', place(r.centre_name)], ['With', plain(r.owner_name)]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <div key={k} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{k}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{r.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{r.notes}</p> : null}</Panel>
+          <Panel><PanelHead title="Visits" note={<span data-keep-words>{(v.count ?? 0).toLocaleString('en-IN')}</span>} />
+            {can ? <div className="border-b border-line p-3"><VisitForm referrerId={r.id} today={todayIST()} /></div> : null}
+            {visits.length === 0 ? <p className="p-3 text-grid text-slate-600">No visit noted yet.</p> : <ul className="divide-y divide-line text-grid">{visits.map((x) => (
+              <li key={x.id} className="px-3 py-2"><b className="font-semibold" data-keep-words>{dayMonth(x.visited_at)}, {clock(x.visited_at)}</b>{x.by ? <span className="text-slate-600" data-keep-words>, {plain(x.by.full_name)}</span> : null}<span className="block whitespace-pre-line break-words" data-keep-words>{x.notes}</span>
+                <span className="block text-xs text-slate-600">{x.next_visit_on ? <><span>Next visit</span> <span data-keep-words>{dayMonth(x.next_visit_on)}</span>. </> : null}{x.latitude !== null && x.longitude !== null ? <a href={`https://www.google.com/maps?q=${x.latitude},${x.longitude}`} target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline">Where it was noted</a> : null}</span></li>))}</ul>}
+            {(v.count ?? 0) > visits.length ? <p className="border-t border-line px-3 py-2 text-xs text-slate-500"><span>The last</span> <span data-keep-words>{visits.length}</span> <span>are shown.</span></p> : null}</Panel>
+          {can && r.active ? <Panel><PanelHead title="The doctor’s own link" /><div className="space-y-2 p-3 text-grid"><p className="text-slate-700">A page the doctor opens on the phone without signing in: to send a patient with a note, and to see how the patients are doing where they agreed.</p>
+            <p className="text-slate-600">{live ? <><span>Works until</span> <span data-keep-words>{dayMonth(live.expires_at)}</span>. {live.uses ? <><span>Opened</span> <span data-keep-words>{live.uses}</span> <span>times, last on</span> <span data-keep-words>{dayMonth(live.last_used_at ?? live.created_at)}</span>.</> : <span>Not opened yet.</span>}</> : <span>No link working now.</span>}</p><ReferrerLinkForm referrerId={r.id} live={live} /></div></Panel> : null}
+        </aside>
       </div>
-    </StaffShell>
+    </div>
   );
 }

@@ -1,84 +1,64 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatDateTimeIST, maskMobile } from '@/lib/format';
+import Link from '@/components/shared/Link';
+import { Facts, Pager } from '@/components/hq/List';
+import { PatientCell, SubHead, Table } from '@/components/hq/Table';
+import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
+import { dayMonth, todayHere } from '@/lib/due';
+import { maskMobile } from '@/lib/format';
+import { place, plain } from '@/lib/line';
 import { ACCOUNT_KIND } from '@/lib/network';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { addressOf, pageOf, rowsOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { ContractForm, CorporateLeadForm } from '../../NetForms';
 
 type A = { id: string; centre_name: string; kind: string; name: string; contact_name: string | null; contact_mobile: string | null; contact_email: string | null; employee_count: number | null; credit_days: number | null; owner_name: string | null; notes: string | null; active: boolean; contract_ends_on: string | null; contract_ended: boolean; contract_ending_soon: boolean; leads: number; admissions: number };
 type Contract = { id: string; title: string; starts_on: string; ends_on: string; tariff_note: string | null };
 type Lead = { id: string; full_name: string; health1_id: string; stage_name: string; created_at: string; is_training: boolean };
-const day = (d: string | null) => (d ? formatDateIST(`${d.slice(0, 10)}T12:00:00+05:30`) : '');
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const SIZE = 25;
 
-/** One corporate account: contact, contracts with their dates, and the enquiries that came through it. */
-export default async function AccountPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const crm = createClient().schema('crm');
+/** One company: its contact, its contracts with their dates, and the enquiries that came through it. */
+export default async function AccountPage({ params, searchParams }: { params: { id: string }; searchParams: { page?: string } }) {
+  const { permissions } = await requireStaff();
+  if (!uuid.test(params.id) || (!permissions.has('network.view') && !permissions.has('network.manage'))) notFound();
+  const crm = createClient().schema('crm'); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page, SIZE);
   const { data } = await crm.from('corporate_live').select('id, centre_name, kind, name, contact_name, contact_mobile, contact_email, employee_count, credit_days, owner_name, notes, active, contract_ends_on, contract_ended, contract_ending_soon, leads, admissions').eq('id', params.id).maybeSingle();
-  const a = data as A | null;
-  if (!a) notFound();
+  const a = data as A | null; if (!a) notFound();
   const [k, l] = await Promise.all([
     crm.from('corporate_contract').select('id, title, starts_on, ends_on, tariff_note').eq('corporate_account_id', a.id).is('deleted_at', null).order('ends_on', { ascending: false }),
-    crm.from('lead').select('id').eq('corporate_account_id', a.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(200),
+    crm.from('lead').select('id', { count: 'exact' }).eq('corporate_account_id', a.id).is('deleted_at', null).order('created_at', { ascending: false }).order('id').range(from, to),
   ]);
-  const contracts = (k.data ?? []) as Contract[];
-  const ids = ((l.data ?? []) as { id: string }[]).map((x) => x.id);
+  const contracts = (k.data ?? []) as Contract[]; const ids = ((l.data ?? []) as { id: string }[]).map((x) => x.id);
   const { data: ll } = ids.length ? await crm.from('lead_live').select('id, full_name, health1_id, stage_name, created_at, is_training').in('id', ids).order('created_at', { ascending: false }) : { data: [] };
-  const leads = (ll ?? []) as Lead[];
-  const can = permissions.has('network.manage');
-  const today = new Date().toISOString().slice(0, 10);
+  const can = permissions.has('network.manage'); const today = todayHere();
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/network?tab=accounts" className="text-sm font-medium text-brand">‹ Network</Link>
-      <section className={`mt-2 rounded-xl border bg-white p-4 ${a.contract_ended || a.contract_ending_soon ? 'border-red-300' : 'border-slate-200'}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-words page-title">{a.name}</h1>
-          {!a.active ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold">Not active</span> : null}
-          {a.contract_ended ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-900">Contract ended</span> : a.contract_ending_soon ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Contract ends soon</span> : null}
+    <div>
+      <SubHead back="Companies" backTo="/network?tab=accounts" title={plain(a.name)} note={<span>{ACCOUNT_KIND[a.kind] ?? a.kind}</span>}>
+        {a.active ? null : <Chip>Not active</Chip>}{can ? <Link href={`/network/accounts/${a.id}/edit`} className={btn()}>Change details</Link> : null}
+      </SubHead>
+      <Facts items={[
+        { label: 'Contract until', value: a.contract_ends_on ? dayMonth(a.contract_ends_on) : '–', tone: a.contract_ended ? 'bad' : a.contract_ending_soon ? 'warn' : undefined, note: a.contract_ended ? 'ended' : a.contract_ending_soon ? 'ends soon' : undefined },
+        { label: 'Enquiries', value: a.leads.toLocaleString('en-IN') }, { label: 'Admitted', value: a.admissions.toLocaleString('en-IN') },
+        { label: 'Employees', value: a.employee_count === null ? '–' : a.employee_count.toLocaleString('en-IN') }, { label: 'Credit', value: a.credit_days === null ? '–' : a.credit_days, note: 'days' },
+      ]} />
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-3">
+          <section>
+            <h2 className="text-head font-semibold"><span>Enquiries through this company</span> <span className="font-normal text-slate-500" data-keep-words>{(l.count ?? 0).toLocaleString('en-IN')}</span></h2>
+            <Table rows={(ll ?? []) as Lead[]} href={(x) => `/leads/${x.id}`} none="No enquiry recorded yet." cols={[
+              { key: 'p', label: 'Patient', cell: (x) => <span><PatientCell name={x.full_name} h1={x.health1_id} />{x.is_training ? <Chip>Practice</Chip> : null}</span> },
+              { key: 's', label: 'Where it stands', cell: (x) => x.stage_name }, { key: 'd', label: 'Came', right: true, cell: (x) => <span data-keep-words>{dayMonth(x.created_at)}</span> },
+            ]} />
+            <Pager page={page} size={SIZE} total={l.count ?? 0} to={(p) => addressOf(`/network/accounts/${a.id}`, { page: p })} />
+          </section>
+          {can ? <Panel><PanelHead title="Add an enquiry from this company" /><div className="p-3"><CorporateLeadForm accountId={a.id} /></div></Panel> : null}
         </div>
-        <p className="mt-1 text-sm text-slate-700">{ACCOUNT_KIND[a.kind]} · {a.centre_name}{a.employee_count !== null ? ` · ${a.employee_count.toLocaleString('en-IN')} employees` : ''}{a.credit_days !== null ? ` · ${a.credit_days} credit days` : ''}</p>
-        <p className="text-sm text-slate-700">{[a.contact_name, a.contact_mobile ? (permissions.has('contact.view') ? a.contact_mobile : maskMobile(a.contact_mobile)) : null, a.contact_email].filter(Boolean).join(' · ') || 'No contact entered'}</p>
-        <p className="mt-2 text-sm">{a.leads} {a.leads === 1 ? 'enquiry' : 'enquiries'} · {a.admissions} admitted{a.owner_name ? ` · looked after by ${a.owner_name}` : ''}. Practice records are left out of these counts.</p>
-        {a.notes ? <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{a.notes}</p> : null}
-        {can ? <Link href={`/network/accounts/${a.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change details</Link> : null}
-      </section>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="card p-4">
-          <h2 className="text-base font-semibold">Contracts ({contracts.length})</h2>
-          {contracts.length === 0 ? <p className="mt-2 text-sm text-slate-600">No contract entered yet.</p> : (
-            <ul className="mt-3 space-y-2">
-              {contracts.map((c) => (
-                <li key={c.id} className="rounded-lg border border-slate-200 p-3">
-                  <span className="block break-words text-sm font-semibold">{c.title}</span>
-                  <span className={`block text-sm ${c.ends_on < today ? 'text-red-700' : ''}`}>{day(c.starts_on)} to {day(c.ends_on)}{c.ends_on < today ? ' · ended' : ''}</span>
-                  {c.tariff_note ? <span className="block text-sm text-slate-600">{c.tariff_note}</span> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          {can ? <div className="mt-4"><ContractForm accountId={a.id} /></div> : null}
-        </section>
-
-        <section className="card p-4">
-          <h2 className="text-base font-semibold">Enquiries through this account ({leads.length})</h2>
-          {can ? <div className="mt-3"><CorporateLeadForm accountId={a.id} /></div> : null}
-          {leads.length === 0 ? <p className="mt-3 text-sm text-slate-600">No enquiry recorded yet.</p> : (
-            <ul className="mt-4 space-y-2">
-              {leads.map((x) => (
-                <li key={x.id}>
-                  <Link href={`/leads/${x.id}`} className="block rounded-lg border border-slate-200 p-3 hover:border-brand">
-                    <span className="block break-words text-sm font-semibold">{x.full_name} · {x.health1_id}{x.is_training ? ' · practice' : ''}</span>
-                    <span className="block text-sm text-slate-700">{x.stage_name} · came {formatDateTimeIST(x.created_at)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <aside className="space-y-3">
+          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Name', a.contact_name], ['Mobile', a.contact_mobile ? (permissions.has('contact.view') ? a.contact_mobile : maskMobile(a.contact_mobile)) : null], ['Email', a.contact_email], ['Hospital', place(a.centre_name)], ['With', plain(a.owner_name)]] as [string, string | null][]).filter(([, x]) => x).map(([key, x]) => <div key={key} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{key}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{a.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{a.notes}</p> : null}</Panel>
+          <Panel><PanelHead title="Contracts" />{contracts.length === 0 ? <p className="p-3 text-grid text-slate-600">No contract entered yet.</p> : <ul className="divide-y divide-line text-grid">{contracts.map((c) => <li key={c.id} className="px-3 py-2"><b className="block break-words font-semibold" data-keep-words>{c.title}</b><span className={c.ends_on < today ? 'text-red-700' : ''}><span data-keep-words>{dayMonth(c.starts_on)} – {dayMonth(c.ends_on)}</span>{c.ends_on < today ? <>, <span>ended</span></> : null}</span>{c.tariff_note ? <span className="block text-xs text-slate-600" data-keep-words>{c.tariff_note}</span> : null}</li>)}</ul>}
+            {can ? <div className="border-t border-line p-3"><ContractForm accountId={a.id} /></div> : null}</Panel>
+        </aside>
       </div>
-    </StaffShell>
+    </div>
   );
 }

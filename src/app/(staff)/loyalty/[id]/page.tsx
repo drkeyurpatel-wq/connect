@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { formatDateIST, formatDateTimeIST, formatRupees } from '@/lib/format';
 import { loyaltyArea, tierBlurb, tierStyle, type LoyaltySummary } from '@/lib/loyalty';
+import { Pager } from '@/components/hq/List';
+import { addressOf, pageOf, rowsOf } from '@/lib/paged';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { BillForm, CardLinkForm, ChangeForm } from '../LoyaltyForms';
 
@@ -21,20 +23,21 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const day = (d: string) => formatDateIST(`${d}T12:00:00+05:30`);
 
 /** One loyalty card: the card face, what is left this year, bills at the desk, family on the card, renew, change and cancel. */
-export default async function LoyaltyCardPage({ params, searchParams }: { params: { id: string }; searchParams: { new?: string } }) {
+export default async function LoyaltyCardPage({ params, searchParams }: { params: { id: string }; searchParams: { new?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
   if (!uuid.test(params.id) || !permissions.has('loyalty.view')) notFound();
   const crm = createClient().schema('crm');
   const { data: cardRow } = await crm.from('loyalty_card_live').select('*').eq('id', params.id).maybeSingle();
   if (!cardRow) notFound();
   const card = cardRow as Card;
+  const page = pageOf(searchParams.page); const USES = 25;
   const canManage = permissions.has('loyalty.manage');
   const canAdjust = canManage && permissions.has('financial.view');
   const [sum, mem, led, tiersRes, fam, link] = await Promise.all([
     crm.rpc('loyalty_summary', { p_card: card.id }),
     crm.from('loyalty_member').select('person_id, added_at, person:person_id(full_name, health1_id)').eq('card_id', card.id).is('removed_at', null).is('deleted_at', null).order('added_at'),
-    crm.from('loyalty_ledger').select('id, kind, area, bill_ref, amount_paise, discount_paise, free_used, points_redeemed, points_value_paise, payable_paise, points_earned, note, created_at, person:person_id(full_name)')
-      .eq('card_id', card.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(100),
+    crm.from('loyalty_ledger').select('id, kind, area, bill_ref, amount_paise, discount_paise, free_used, points_redeemed, points_value_paise, payable_paise, points_earned, note, created_at, person:person_id(full_name)', { count: 'exact' })
+      .eq('card_id', card.id).is('deleted_at', null).order('created_at', { ascending: false }).order('id').range(...rowsOf(page, USES)),
     crm.from('loyalty_tier').select('id, name, rank, yearly_fee_paise, max_members, opd_discount_pct, diagnostics_discount_pct, inpatient_discount_pct, pharmacy_discount_pct, free_consults, free_health_checks, points_per_100_rupees, priority_opd')
       .eq('active', true).is('deleted_at', null).order('rank'),
     card.household_id ? crm.from('person').select('id, full_name, health1_id').eq('household_id', card.household_id).is('deleted_at', null).is('merged_into_id', null) : Promise.resolve({ data: [] }),
@@ -126,6 +129,7 @@ export default async function LoyaltyCardPage({ params, searchParams }: { params
                 ))}
               </ul>
             )}
+            <Pager page={page} size={USES} total={led.count ?? 0} to={(p) => addressOf(`/loyalty/${card.id}`, { page: p })} />
           </section>
         </div>
 

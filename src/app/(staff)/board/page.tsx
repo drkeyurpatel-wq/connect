@@ -15,13 +15,14 @@ type Row = {
   stage_entered_at: string; started_at: string; open_tasks: number; colour: 'green' | 'amber' | 'red' | 'none';
 };
 
+const SHOWN = 50;
 const WAITING: Record<Row['colour'], string> = { green: 'on time', amber: 'due soon', red: 'late', none: '' };
 
 /** Board: every open journey as a card under its stage. ?wall=1 is the wall-screen view with names masked. */
 export default async function BoardPage({ searchParams }: { searchParams: { journey?: string; wall?: string } }) {
   const { profile, role } = await requireStaff();
   const wall = searchParams.wall === '1';
-  const filters = getFilters();
+  const filters = getFilters(); const centre = role?.centre_id ?? filters.centre ?? null;
   const crm = createClient().schema('crm');
 
   const { data: journeyRows } = await crm.from('journey_definition').select('id, name, is_training').eq('active', true).is('deleted_at', null).order('name');
@@ -31,31 +32,29 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
   let columns: BoardColumn[] = [];
   let total = 0;
   if (current) {
-    let query = crm.from('journey_board')
-      .select('id, stage_id, person_id, full_name, health1_id, stage_entered_at, started_at, open_tasks, colour')
-      .eq('journey_definition_id', current.id).order('stage_entered_at').limit(500);
-    if (filters.centre) query = query.eq('centre_id', filters.centre);
-    if (filters.from) query = query.gte('started_at', `${filters.from}T00:00:00+05:30`);
-    if (filters.to) query = query.lte('started_at', `${filters.to}T23:59:59+05:30`);
-    const [{ data: stageRows }, { data: rows }] = await Promise.all([
-      crm.from('stage').select('id, name, display_order, is_end').eq('journey_definition_id', current.id).is('deleted_at', null).order('display_order'),
-      query,
-    ]);
-    const cards = (rows ?? []) as Row[];
-    total = cards.length;
+    // Every column is counted in the database and shows its longest waiting; a hospital has more open journeys than a screen can hold.
+    const { data: stageRows } = await crm.from('stage').select('id, name, display_order, is_end').eq('journey_definition_id', current.id).is('deleted_at', null).order('display_order');
     const now = Date.now();
-    columns = ((stageRows ?? []) as Stage[]).filter((s) => !s.is_end).map((s) => ({
-      id: s.id,
-      title: s.name,
-      cards: cards.filter((c) => c.stage_id === s.id).map((c) => ({
-        id: c.id,
-        title: wall ? initials(c.full_name) : c.full_name ?? 'No name',
-        line: `${wall ? '' : `${c.health1_id ?? ''} · `}${formatDuration((now - new Date(c.stage_entered_at).getTime()) / 1000)} in this stage`,
-        href: wall || !c.person_id ? undefined : `/people/${c.person_id}`,
-        colour: c.colour,
-        badge: c.open_tasks > 0 ? `${c.open_tasks} ${c.open_tasks === 1 ? 'task' : 'tasks'} waiting, ${WAITING[c.colour]}` : undefined,
-      })),
+    columns = await Promise.all(((stageRows ?? []) as Stage[]).filter((s) => !s.is_end).map(async (s) => {
+      let query = crm.from('journey_board').select('id, stage_id, person_id, full_name, health1_id, stage_entered_at, started_at, open_tasks, colour', { count: 'exact' })
+        .eq('journey_definition_id', current.id).eq('stage_id', s.id).order('stage_entered_at').limit(SHOWN);
+      if (centre) query = query.eq('centre_id', centre);
+      if (filters.from) query = query.gte('started_at', `${filters.from}T00:00:00+05:30`);
+      if (filters.to) query = query.lte('started_at', `${filters.to}T23:59:59+05:30`);
+      const { data: rows, count } = await query;
+      return {
+        id: s.id, title: s.name, count: count ?? 0,
+        cards: ((rows ?? []) as Row[]).map((c) => ({
+          id: c.id,
+          title: wall ? initials(c.full_name) : c.full_name ?? 'No name',
+          line: `${wall ? '' : `${c.health1_id ?? ''} · `}${formatDuration((now - new Date(c.stage_entered_at).getTime()) / 1000)} in this stage`,
+          href: wall || !c.person_id ? undefined : `/people/${c.person_id}`,
+          colour: c.colour,
+          badge: c.open_tasks > 0 ? `${c.open_tasks} ${c.open_tasks === 1 ? 'task' : 'tasks'} waiting, ${WAITING[c.colour]}` : undefined,
+        })),
+      };
     }));
+    total = columns.reduce((n, c) => n + (c.count ?? 0), 0);
     if (!wall && total > 0) {
       await crm.rpc('log_read', { p_table: 'journey_instance', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
     }
@@ -63,10 +62,10 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
 
   const body = (
     <>
-      <AutoRefresh seconds={5} />
+      <AutoRefresh seconds={30} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title">{current ? current.name : 'Board'}</h1>
-        {current ? <span className="text-sm text-slate-600">{total} open</span> : null}
+        {current ? <span className="text-sm text-slate-600">{total.toLocaleString('en-IN')} open</span> : null}
         {current && !wall ? (
           <Link href={`/board?journey=${current.id}&wall=1`} className="ml-auto flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">
             Wall screen view
@@ -95,9 +94,9 @@ export default async function BoardPage({ searchParams }: { searchParams: { jour
               ))}
             </nav>
           ) : null}
-          {!wall ? <div className="mt-3"><FilterBar fields={['centre', 'from', 'to']} path="/board" /></div> : null}
+          {!wall ? <div className="mt-3"><FilterBar fields={['from', 'to']} path="/board" /></div> : null}
           <div className="mt-4"><Board columns={columns} empty="Nobody here" /></div>
-          {wall ? <p className="mt-3 text-xs text-slate-500">Names are hidden on this view. It refreshes every 5 seconds.</p> : null}
+          {wall ? <p className="mt-3 text-xs text-slate-500">Names are hidden on this view. It refreshes by itself.</p> : null}
         </>
       )}
     </>

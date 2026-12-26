@@ -32,8 +32,8 @@ export default async function MorningList() {
   const ready = new Map<string, { readiness_percent: number; items_late: number; items_blocked: number }>();
   if (can) {
     let sq = crm.from('inpatient_live').select('id, full_name, health1_id, bed_code, ward_name, consultant_name, day_of_stay, expected_stay_days, expected_discharge_on, long_stay, centre_name').eq('is_training', false).order('ward_order').order('bed_code').limit(1000);
-    let cq = crm.from('admission_case_live').select('id, full_name, health1_id, consultant_name, procedure_name, planned_admission_on').is('closed_at', null).eq('is_training', false).gte('planned_admission_on', today).lte('planned_admission_on', tomorrow).order('planned_admission_on').limit(200);
-    let kq = crm.from('complaint').select('id, admission_id, department, detail, created_at, person:person_id(full_name)').eq('status', 'open').is('deleted_at', null).order('created_at').limit(100);
+    let cq = crm.from('admission_case_live').select('id, full_name, health1_id, consultant_name, procedure_name, planned_admission_on').is('closed_at', null).eq('is_training', false).gte('planned_admission_on', today).lte('planned_admission_on', tomorrow).order('planned_admission_on').limit(1000);
+    let kq = crm.from('complaint').select('id, admission_id, department, detail, created_at, person:person_id(full_name)').eq('status', 'open').is('deleted_at', null).order('created_at').limit(1000);
     let tq = crm.from('task').select('id', { count: 'exact', head: true }).eq('status', 'open').is('deleted_at', null).lt('due_at', new Date().toISOString());
     if (filters.centre) { sq = sq.eq('centre_id', filters.centre); cq = cq.eq('centre_id', filters.centre); kq = kq.eq('centre_id', filters.centre); tq = tq.eq('centre_id', filters.centre); }
     const [s, c, k, t] = await Promise.all([sq, cq, kq, tq]);

@@ -1,74 +1,69 @@
+import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST } from '@/lib/format';
+import { Bar, Facts, Find, ListHead, Pager } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, Table } from '@/components/hq/Table';
+import { Panel } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
 import { todayIST } from '@/lib/appointments';
-import { HC_REQ_STATUS, serviceText } from '@/lib/homecare';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { dayMonth, dayWord } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { serviceText } from '@/lib/homecare';
+import { plain } from '@/lib/line';
+import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { VisitButtons } from './HomeForms';
 
-type Req = { id: string; full_name: string; services: string[]; address: string; start_on: string; visits_planned: number; visits_done: number; next_visit_on: string | null; status: string; owner_name: string | null };
-type Visit = { id: string; request_id: string; visit_no: number; visit_on: string; status: string; person_id: string };
+type Req = { id: string; full_name: string; health1_id: string; services: string[]; address: string; start_on: string; visits_planned: number; visits_done: number; next_visit_on: string | null; owner_name: string | null; done_at: string | null };
+type Visit = { id: string; request_id: string; visit_no: number; visit_on: string; person: { full_name: string; health1_id: string } | null; request: { services: string[]; address: string; visits_planned: number } | null };
+const SHOWS = ['visits', 'requested', 'active', 'done'] as const; type Show = (typeof SHOWS)[number];
 
-/** Home care: requests to accept, today's visits, and care going on. */
-export default async function HomeCarePage() {
+/** Care at home: the visits due today, requests nobody has accepted yet, and the care that is going on. */
+export default async function HomeCarePage({ searchParams }: { searchParams: { show?: string; q?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('followup.view') || permissions.has('discharge.work') || permissions.has('stay.plan');
-  const work = permissions.has('followup.work');
-  const today = todayIST();
-  let reqs: Req[] = []; let visits: Visit[] = [];
-  if (can) {
-    const crm = createClient().schema('crm');
-    let q = crm.from('home_care_live').select('id, full_name, services, address, start_on, visits_planned, visits_done, next_visit_on, status, owner_name').in('status', ['requested', 'active']).order('created_at').limit(200);
-    let v = crm.from('home_care_visit').select('id, request_id, visit_no, visit_on, status, person_id').eq('status', 'planned').lte('visit_on', today).is('deleted_at', null).order('visit_on').limit(200);
-    if (role?.centre_id) { q = q.eq('centre_id', role.centre_id); v = v.eq('centre_id', role.centre_id); }
-    const [a, b] = await Promise.all([q, v]);
-    reqs = (a.data ?? []) as Req[]; visits = (b.data ?? []) as Visit[];
-    if (reqs.length) await crm.rpc('log_read', { p_table: 'home_care_request', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-  }
-  const byId = new Map(reqs.map((r) => [r.id, r]));
-  const waiting = reqs.filter((r) => r.status === 'requested'); const going = reqs.filter((r) => r.status === 'active');
-  return (
-    <StaffShell profile={profile} activeRole={role}>
-      <h1 className="page-title">Home care</h1>
-      {!can ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include home care.</p> : (
-        <>
-          <p className="mt-1 text-sm text-slate-600">Arrange home care from the patient&apos;s stay page or their patient page.</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="card p-3"><span className={`block text-2xl font-semibold ${waiting.length ? 'text-amber-700' : ''}`}>{waiting.length}</span><span className="text-xs text-slate-600">to accept</span></div>
-            <div className="card p-3"><span className="block text-2xl font-semibold">{visits.length}</span><span className="text-xs text-slate-600">visits due today or late</span></div>
-            <div className="card p-3"><span className="block text-2xl font-semibold">{going.length}</span><span className="text-xs text-slate-600">care going on</span></div>
-          </div>
-          <section className="mt-4"><h2 className="text-base font-semibold">Visits due today</h2>
-            {visits.length === 0 ? <p className="mt-1 card p-4 text-sm text-slate-600">No visit due.</p> : (
-              <ul className="mt-2 space-y-2">{visits.map((v) => { const r = byId.get(v.request_id); return (
-                <li key={v.id} className="card space-y-2 p-4">
-                  <p><Link href={`/home-care/${v.request_id}`} className="text-base font-semibold text-brand">{r?.full_name ?? 'Patient'}</Link> <span className="text-sm text-slate-600">visit {v.visit_no}{r ? ` of ${r.visits_planned}` : ''}{v.visit_on < today ? ` · late, was due ${formatDateIST(`${v.visit_on}T12:00:00+05:30`)}` : ''}</span></p>
-                  {r ? <p className="text-sm text-slate-700">{serviceText(r.services)} · {r.address}</p> : null}
-                  {work ? <VisitButtons id={v.id} /> : null}
-                </li>); })}</ul>
-            )}
-          </section>
-          <section className="mt-4"><h2 className="text-base font-semibold">Waiting to be accepted</h2>
-            {waiting.length === 0 ? <p className="mt-1 text-sm text-slate-600">None.</p> : <List rows={waiting} />}
-          </section>
-          <section className="mt-4"><h2 className="text-base font-semibold">Care going on</h2>
-            {going.length === 0 ? <p className="mt-1 text-sm text-slate-600">None.</p> : <List rows={going} />}
-          </section>
-        </>
-      )}
-    </StaffShell>
-  );
-}
+  if (!permissions.has('followup.view') && !permissions.has('discharge.work') && !permissions.has('stay.plan')) notFound();
+  const centre = role?.centre_id ?? getFilters().centre ?? null; const today = todayIST(); const crm = createClient().schema('crm'); const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page); const show: Show = SHOWS.find((k) => k === searchParams.show) ?? 'visits';
+  const requests = (status: string) => { const x = crm.from('home_care_live').select('id', { count: 'exact', head: true }).eq('status', status); return centre ? x.eq('centre_id', centre) : x; };
+  let due = crm.from('home_care_visit').select('id, request_id, visit_no, visit_on, person:person_id(full_name, health1_id), request:request_id(services, address, visits_planned)', { count: 'exact' }).eq('status', 'planned').lte('visit_on', today).is('deleted_at', null).order('visit_on').order('id');
+  let late = crm.from('home_care_visit').select('id', { count: 'exact', head: true }).eq('status', 'planned').lt('visit_on', today).is('deleted_at', null);
+  let list = crm.from('home_care_live').select('id, full_name, health1_id, services, address, start_on, visits_planned, visits_done, next_visit_on, owner_name, done_at', { count: 'exact' }).eq('status', show).order(show === 'done' ? 'done_at' : 'created_at', { ascending: show !== 'done' }).order('id').range(from, to);
+  if (centre) { due = due.eq('centre_id', centre); late = late.eq('centre_id', centre); list = list.eq('centre_id', centre); } if (q) list = list.or(anyHas(['full_name', 'health1_id', 'address'], q));
+  const [visits, behind, asked, going, found] = await Promise.all([show === 'visits' ? due.range(from, to) : due.limit(1), late, requests('requested'), requests('active'), show === 'visits' ? Promise.resolve({ data: [], count: 0, error: null }) : list,
+    crm.rpc('log_read', { p_table: 'home_care_request', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const n = { visits: visits.count ?? 0, late: behind.count ?? 0, requested: asked.count ?? 0, active: going.count ?? 0 }; const at = (x: { show?: Show; page?: number }) => addressOf('/home-care', { show: (x.show ?? show) === 'visits' ? null : x.show ?? show, q: x.show ? null : q, page: x.page }); const work = permissions.has('followup.work');
 
-function List({ rows }: { rows: Req[] }) {
   return (
-    <ul className="mt-2 divide-y divide-slate-100 card">
-      {rows.map((r) => { const st = HC_REQ_STATUS[r.status]; return (
-        <li key={r.id}><Link href={`/home-care/${r.id}`} className="block min-h-12 px-4 py-3">
-          <span className="text-base font-semibold text-brand">{r.full_name}</span> <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.tone}`}>{st.label}</span>
-          <span className="block text-sm text-slate-700">{serviceText(r.services)} · {r.visits_done} of {r.visits_planned} visits{r.next_visit_on ? ` · next ${formatDateIST(`${r.next_visit_on}T12:00:00+05:30`)}` : ` · starts ${formatDateIST(`${r.start_on}T12:00:00+05:30`)}`}{r.owner_name ? ` · ${r.owner_name}` : ''}</span>
-        </Link></li>); })}
-    </ul>
+    <div>
+      <ListHead title="Home care" note={<span>Asked for from the page of the patient or of the hospital stay.</span>} />
+      <Facts items={[
+        { label: 'Visits due', value: n.visits.toLocaleString('en-IN'), note: n.late > 0 ? <span className="font-semibold text-red-700"><span data-keep-words>{n.late}</span> <span>late</span></span> : 'today', href: at({ show: 'visits' }), on: show === 'visits' },
+        { label: 'To accept', value: n.requested.toLocaleString('en-IN'), note: 'nobody has taken them yet', tone: n.requested > 0 ? 'warn' : undefined, href: at({ show: 'requested' }), on: show === 'requested' },
+        { label: 'Care going on', value: n.active.toLocaleString('en-IN'), note: 'patients at home', href: at({ show: 'active' }), on: show === 'active' },
+      ]} />
+      <Bar>
+        <Seg label="Home care" current={show} items={[{ key: 'visits', label: 'Visits due', href: at({ show: 'visits' }), n: n.visits, late: n.late > 0 }, { key: 'requested', label: 'To accept', href: at({ show: 'requested' }), n: n.requested, late: true }, { key: 'active', label: 'Going on', href: at({ show: 'active' }), n: n.active }, { key: 'done', label: 'Finished', href: at({ show: 'done' }) }]} />
+        {show === 'visits' ? null : <Find path="/home-care" q={q} label="Patient or address" keep={{ show }} />}
+      </Bar>
+      {((show === 'visits' ? visits.error : found.error) && page === 0) ? <Failed /> : show === 'visits' ? (
+        n.visits === 0 ? <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">No visit is due.</p></Panel> : (
+          <Panel className="mt-3"><ul className="divide-y divide-line text-grid">{((visits.data ?? []) as unknown as Visit[]).map((v) => (
+            <li key={v.id} className="grid items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[13rem_minmax(0,1fr)_7rem_minmax(0,24rem)]">
+              <Link href={`/home-care/${v.request_id}`} className="hover:text-teal-800"><PatientCell name={v.person?.full_name ?? 'Patient'} h1={v.person?.health1_id ?? ''} /></Link>
+              <span className="min-w-0"><span className="block font-medium">{v.request ? serviceText(v.request.services) : ''}</span><span className="block break-words text-xs text-slate-600" data-keep-words>{v.request?.address}</span></span>
+              <span className={v.visit_on < today ? 'font-semibold text-red-700' : ''}><span data-keep-words>{dayWord(v.visit_on)}</span><span className="block text-xs font-normal text-slate-500"><span>Visit</span> <span data-keep-words>{v.visit_no} / {v.request?.visits_planned ?? '–'}</span></span></span>
+              {work ? <VisitButtons id={v.id} /> : <span />}
+            </li>))}</ul></Panel>)
+      ) : (
+        <Table rows={(found.data ?? []) as unknown as Req[]} href={(r) => `/home-care/${r.id}`} none={q ? 'Nobody fits.' : show === 'requested' ? 'Every request is accepted.' : show === 'active' ? 'No care is going on.' : 'No care is finished yet.'} cols={[
+          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> },
+          { key: 'w', label: 'Care', cell: (r) => <span className="font-medium">{serviceText(r.services)}</span> },
+          { key: 'a', label: 'Address', cell: (r) => <span className="break-words" data-keep-words>{r.address}</span> },
+          { key: 'v', label: 'Visits done', right: true, cell: (r) => <span data-keep-words>{r.visits_done} / {r.visits_planned}</span> },
+          show === 'done' ? { key: 'd', label: 'Finished', right: true, cell: (r) => (r.done_at ? <span data-keep-words>{dayMonth(r.done_at)}</span> : '–') } : { key: 'n', label: show === 'requested' ? 'Starts' : 'Next visit', right: true, cell: (r) => { const d = r.next_visit_on ?? r.start_on; return <span className={d < today ? 'font-semibold text-red-700' : ''} data-keep-words>{dayMonth(d)}</span>; } },
+          { key: 'o', label: 'With', cell: (r) => (r.owner_name ? <span data-keep-words>{plain(r.owner_name)}</span> : <span className="font-medium text-amber-800">Nobody yet</span>) },
+        ]} />)}
+      <Pager page={page} size={SIZE} total={show === 'visits' ? n.visits : found.count ?? 0} to={(p) => at({ page: p })} />
+    </div>
   );
 }

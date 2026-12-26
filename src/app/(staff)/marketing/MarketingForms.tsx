@@ -14,14 +14,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>;
 }
 
-export function CampaignForm({ sources, centres }: { sources: Option[]; centres: Option[] }) {
+export function CampaignForm({ sources, centres, kind }: { sources: Option[]; centres: Option[]; kind?: string }) {
   const [state, action] = useFormState<MarketingState, FormData>(addCampaign, {});
   const v = state.values ?? {};
   return (
     <form action={action} className="mt-4 space-y-4 card p-4">
       <Field label="Name"><input name="name" required minLength={3} maxLength={120} defaultValue={v.name ?? ''} placeholder="For example: SG Highway hoarding, December" className={control} /></Field>
       <Field label="Kind">
-        <select name="kind" defaultValue={v.kind ?? 'hoarding'} className={control}>
+        <select name="kind" defaultValue={v.kind ?? kind ?? 'hoarding'} className={control}>
           <option value="hoarding">Hoarding or banner</option><option value="print">Newspaper or print</option><option value="radio">Radio</option>
           <option value="camp">Camp</option><option value="sponsorship">Sponsorship</option><option value="online">Online</option><option value="other">Other</option>
         </select>

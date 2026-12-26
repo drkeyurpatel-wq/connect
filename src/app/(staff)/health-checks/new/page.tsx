@@ -24,7 +24,7 @@ export default async function NewHealthCheckPage({ searchParams }: { searchParam
     if (person) {
       const [pl, ca] = await Promise.all([
         crm.from('health_plan').select('id, name, price_paise, for_gender, min_age, centre_id').eq('active', true).is('deleted_at', null).order('display_order'),
-        permissions.has('network.view') ? crm.from('corporate_account').select('id, name').is('deleted_at', null).order('name').limit(100) : Promise.resolve({ data: [] }),
+        permissions.has('network.view') ? crm.from('corporate_account').select('id, name').is('deleted_at', null).order('name').limit(1000) : Promise.resolve({ data: [] }),
       ]);
       const g = person.gender;
       plans = ((pl.data ?? []) as { id: string; name: string; price_paise: number; for_gender: string; min_age: number | null; centre_id: string | null }[])

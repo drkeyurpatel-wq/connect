@@ -11,7 +11,7 @@ export default async function AccountEdit({ params }: { params: { id: string } }
   const { profile, role, permissions } = await requireStaff();
   const { data } = await createClient().schema('crm').from('corporate_account').select('id, centre_id, kind, name, contact_name, contact_mobile, contact_email, employee_count, credit_days, owner_staff_id, notes, active').eq('id', params.id).is('deleted_at', null).maybeSingle();
   if (!data) notFound();
-  const { centres, staff } = await networkOptions();
+  const { centres, staff } = await networkOptions((data as { owner_staff_id: string | null }).owner_staff_id);
   const current = asFormValues(data as Record<string, unknown>);
   current.contact_mobile = current.contact_mobile.replace(/^\+91/, '');
   return (

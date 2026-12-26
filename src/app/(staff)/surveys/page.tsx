@@ -1,80 +1,63 @@
-import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { getFilters } from '@/lib/filters';
-import { formatDateTimeIST, formatDuration } from '@/lib/format';
-import { addDays, todayIST } from '@/lib/appointments';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { notFound } from 'next/navigation';
 import { FilterBar } from '@/components/shared/FilterBar';
+import { Bar, Facts, Find, ListHead, Pager } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { PatientCell, Table } from '@/components/hq/Table';
+import { Chip } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import { addDays, todayIST } from '@/lib/appointments';
+import { dayMonth, span } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { plain } from '@/lib/line';
+import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
-type Row = {
-  id: string; full_name: string; consultant_name: string | null; moment: string; score: number; tags: string[]; comment: string | null; taken_at: string;
-  recovery_status: string | null; recovery_open_seconds: number | null; is_training: boolean;
-};
-const MOMENT: Record<string, string> = { discharge: 'At discharge', day30: 'Day 30' };
+type Row = { id: string; full_name: string; health1_id: string; consultant_name: string | null; moment: string; score: number; tags: string[]; comment: string | null; taken_at: string; recovery_status: string | null; recovery_open_seconds: number | null };
+type Numbers = { taken: number; average: number | null; low: number; happy: number; waiting: number; waiting_late: number };
+const MOMENT: Record<string, string> = { discharge: 'When going home', day30: 'A month later' };
 
-function Card({ r, tagName }: { r: Row; tagName: (c: string) => string }) {
-  const low = r.score <= 6;
-  const late = (r.recovery_open_seconds ?? 0) > 86400;
-  return (
-    <Link href={`/surveys/${r.id}`} className={`flex gap-3 rounded-xl border p-4 ${r.recovery_status === 'open' ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-lg font-semibold ${low ? 'bg-red-100 text-red-900' : r.score >= 9 ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100'}`}>{r.score}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block break-words text-base font-medium">{r.full_name}{r.is_training ? <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs font-medium">Practice</span> : null}</span>
-        <span className="block text-sm text-slate-700">{MOMENT[r.moment]} · {formatDateTimeIST(r.taken_at)}{r.consultant_name ? ` · ${r.consultant_name}` : ''}</span>
-        {r.tags.length ? <span className="block break-words text-sm text-slate-700">{r.tags.map(tagName).join(', ')}</span> : null}
-        {r.comment ? <span className="block break-words text-sm text-slate-800">“{r.comment}”</span> : null}
-        {r.recovery_status === 'open' ? <span className={`block text-sm font-semibold ${late ? 'text-red-800' : 'text-red-900'}`}>Waiting for a call from the unit head · {formatDuration(r.recovery_open_seconds ?? 0)}{late ? ' · late' : ''}</span> : null}
-        {r.recovery_status === 'closed' ? <span className="block text-sm text-slate-600">Called and closed</span> : null}
-      </span>
-    </Link>
-  );
-}
-
-/** Feedback scores for the last 30 days, with the unhappy patients still waiting for a call on top. */
-export default async function SurveysPage() {
+/** What patients said: the last 30 days, with the unhappy patients who still wait for a call in front. */
+export default async function SurveysPage({ searchParams }: { searchParams: { show?: string; q?: string; page?: string } }) {
   const { profile, role, permissions } = await requireStaff();
-  const canView = permissions.has('survey.view');
-  const filters = getFilters();
-  let rows: Row[] = [];
-  let tagNames = new Map<string, string>();
-  if (canView) {
-    const crm = createClient().schema('crm');
-    let q = crm.from('survey_live').select('id, full_name, consultant_name, moment, score, tags, comment, taken_at, recovery_status, recovery_open_seconds, is_training')
-      .gte('taken_at', `${addDays(todayIST(), -30)}T00:00:00+05:30`).order('taken_at', { ascending: false }).limit(1000);
-    if (filters.centre) q = q.eq('centre_id', filters.centre);
-    if (filters.consultant) q = q.eq('consultant_id', filters.consultant);
-    const [{ data }, { data: tagRows }] = await Promise.all([q, crm.from('survey_reason_tag').select('code, name')]);
-    rows = (data ?? []) as Row[];
-    tagNames = new Map(((tagRows ?? []) as { code: string; name: string }[]).map((t) => [t.code, t.name]));
-    if (rows.length > 0) await crm.rpc('log_read', { p_table: 'survey_response', p_row_id: null, p_person_id: null, p_centre_id: role?.centre_id ?? profile.home_centre_id });
-  }
-  const tagName = (c: string) => tagNames.get(c) ?? c;
-  const open = rows.filter((r) => r.recovery_status === 'open');
-  const average = rows.length ? Math.round((10 * rows.reduce((n, r) => n + r.score, 0)) / rows.length) / 10 : null;
-  const low = rows.filter((r) => r.score <= 6).length;
+  if (!permissions.has('survey.view')) notFound();
+  const filters = getFilters(); const centre = role?.centre_id ?? filters.centre ?? null; const doctor = filters.consultant ?? null; const crm = createClient().schema('crm'); const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page);
+  const numbers = await crm.rpc('feedback_numbers', { p_centre: centre, p_consultant: doctor }); const n = (numbers.data ?? { taken: 0, average: null, low: 0, happy: 0, waiting: 0, waiting_late: 0 }) as Numbers;
+  // The unhappy patients who wait for a call open first, as long as there are any.
+  const show = ['waiting', 'low', 'happy', 'all'].includes(searchParams.show ?? '') ? searchParams.show! : n.waiting > 0 ? 'waiting' : 'all';
+  let list = crm.from('survey_live').select('id, full_name, health1_id, consultant_name, moment, score, tags, comment, taken_at, recovery_status, recovery_open_seconds', { count: 'exact' }).eq('is_training', false).order('taken_at', { ascending: show === 'waiting' }).order('id').range(from, to);
+  list = show === 'waiting' ? list.eq('recovery_status', 'open') : list.gte('taken_at', `${addDays(todayIST(), -30)}T00:00:00+05:30`);
+  if (show === 'low') list = list.lte('score', 6); if (show === 'happy') list = list.gte('score', 9);
+  if (centre) list = list.eq('centre_id', centre); if (doctor) list = list.eq('consultant_id', doctor);
+  if (q) list = list.or(anyHas(['full_name', 'health1_id', 'comment'], q));
+  const [found, tags] = await Promise.all([list, crm.from('survey_reason_tag').select('code, name'), crm.rpc('log_read', { p_table: 'survey_response', p_row_id: null, p_person_id: null, p_centre_id: centre ?? profile.home_centre_id })]);
+  const tagName = new Map(((tags.data ?? []) as { code: string; name: string }[]).map((t) => [t.code, t.name])); const at = (x: { show?: string; page?: number }) => addressOf('/surveys', { show: x.show ?? show, q, page: x.page });
 
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <h1 className="page-title">Feedback</h1>
-      {!canView ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include feedback scores.</p>
-      ) : (
-        <>
-          <div className="mt-3"><FilterBar fields={['centre', 'consultant']} path="/surveys" /></div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="card p-3"><span className="block text-2xl font-semibold">{average ?? '—'}</span><span className="block text-sm">Average of 10, last 30 days</span></div>
-            <div className="card p-3"><span className="block text-2xl font-semibold">{rows.length}</span><span className="block text-sm">Scores taken</span></div>
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3"><span className="block text-2xl font-semibold">{low}</span><span className="block text-sm">Scored 6 or lower</span></div>
-          </div>
-          <h2 className="mt-5 text-base font-semibold">Unhappy patients waiting for a call ({open.length})</h2>
-          {open.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">Nobody is waiting for a call.</p>
-            : <ul className="mt-2 space-y-2">{open.map((r) => <li key={r.id}><Card r={r} tagName={tagName} /></li>)}</ul>}
-          <h2 className="mt-6 text-base font-semibold">All feedback, newest first</h2>
-          {rows.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">No feedback in the last 30 days. It is taken at discharge and on the day 30 call.</p>
-            : <ul className="mt-2 space-y-2">{rows.map((r) => <li key={r.id}><Card r={r} tagName={tagName} /></li>)}</ul>}
-        </>
-      )}
-    </StaffShell>
+    <div>
+      <ListHead title="Feedback" note={<span>what patients said in the last 30 days</span>} />
+      <Facts items={[
+        { label: 'Waiting for a call', value: n.waiting.toLocaleString('en-IN'), note: n.waiting_late > 0 ? <span className="font-semibold text-red-700"><span data-keep-words>{n.waiting_late}</span> <span>longer than a day</span></span> : 'unhappy patients', tone: n.waiting > 0 ? 'bad' : undefined, href: at({ show: 'waiting' }), on: show === 'waiting' },
+        { label: 'Average score', value: n.average === null ? '–' : Number(n.average).toFixed(1), note: 'out of 10', href: at({ show: 'all' }) },
+        { label: 'Scored 6 or lower', value: n.low.toLocaleString('en-IN'), note: n.taken > 0 ? <span data-keep-words>{Math.round((100 * n.low) / n.taken)}%</span> : null, href: at({ show: 'low' }), on: show === 'low' },
+        { label: 'Scored 9 or 10', value: n.happy.toLocaleString('en-IN'), note: n.taken > 0 ? <span data-keep-words>{Math.round((100 * n.happy) / n.taken)}%</span> : null, href: at({ show: 'happy' }), on: show === 'happy' },
+        { label: 'Scores taken', value: n.taken.toLocaleString('en-IN'), note: 'in 30 days', href: at({ show: 'all' }), on: show === 'all' },
+      ]} />
+      <div className="mt-3"><FilterBar fields={['consultant']} path="/surveys" /></div>
+      <Bar>
+        <Seg label="Feedback" current={show} items={[{ key: 'waiting', label: 'Waiting for a call', href: at({ show: 'waiting' }), n: n.waiting, late: true }, { key: 'low', label: 'Unhappy', href: at({ show: 'low' }), n: n.low }, { key: 'happy', label: 'Happy', href: at({ show: 'happy' }), n: n.happy }, { key: 'all', label: 'All', href: at({ show: 'all' }), n: n.taken }]} />
+        <Find path="/surveys" q={q} label="Patient or words" keep={{ show }} />
+      </Bar>
+      {found.error && page === 0 ? <Failed /> : (
+        <Table rows={(found.data ?? []) as Row[]} href={(r) => `/surveys/${r.id}`} none={q ? 'No answer fits.' : show === 'waiting' ? 'Nobody waits for a call.' : 'No feedback in the last 30 days.'} cols={[
+          { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> },
+          { key: 's', label: 'Score', right: true, cell: (r) => <Chip tone={r.score <= 6 ? 'bad' : r.score >= 9 ? 'good' : 'none'}><span className="tabular-nums">{r.score}</span></Chip> },
+          { key: 'w', label: 'What they said', cell: (r) => <span>{r.tags.length > 0 ? <span className="block font-medium">{r.tags.map((t, i) => <span key={t}>{i > 0 ? ', ' : null}<span>{tagName.get(t) ?? t}</span></span>)}</span> : null}{r.comment ? <span className="line-clamp-2 break-words text-slate-700" data-keep-words>{r.comment}</span> : r.tags.length === 0 ? <span className="text-slate-500">–</span> : null}</span> },
+          { key: 'd', label: 'Doctor', cell: (r) => <span data-keep-words>{plain(r.consultant_name) || '–'}</span> },
+          { key: 'm', label: 'Asked', cell: (r) => <span><span data-keep-words>{dayMonth(r.taken_at)}</span><span className="block text-xs text-slate-500">{MOMENT[r.moment] ?? r.moment}</span></span> },
+          { key: 'r', label: 'Call', right: true, cell: (r) => (r.recovery_status === 'open' ? <span className={(r.recovery_open_seconds ?? 0) > 86_400 ? 'font-semibold text-red-700' : 'font-medium text-amber-800'}><span>Waits for</span> <span data-keep-words>{span((r.recovery_open_seconds ?? 0) * 1000)}</span></span> : r.recovery_status === 'closed' ? <span className="text-emerald-700">Called</span> : '–') },
+        ]} />)}
+      <Pager page={page} size={SIZE} total={found.count ?? 0} to={(p) => at({ page: p })} />
+    </div>
   );
 }

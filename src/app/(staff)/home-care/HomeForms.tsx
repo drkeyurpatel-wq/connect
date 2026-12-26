@@ -1,6 +1,7 @@
 'use client';
 
 import { useFormState, useFormStatus } from 'react-dom';
+import { btn, cx } from '@/components/hq/ui';
 import { HOME_SERVICES } from '@/lib/homecare';
 import { addHomeCare, stepHomeCare, stepVisit, type HomeState } from './actions';
 
@@ -47,14 +48,20 @@ export function HomeStepForm({ id, step, label, needNote, noteLabel, tone }: { i
   );
 }
 
+function VisitGo({ value, label }: { value: 'done' | 'missed'; label: string }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" name="step" value={value} disabled={pending} className={cx(btn(value === 'done' ? 'main' : 'plain'), 'h-11 md:h-8')}>{pending ? 'Saving' : label}</button>;
+}
+
+/** One visit at the patient's home: done, or missed with the reason. */
 export function VisitButtons({ id }: { id: string }) {
   const [s, action] = useFormState<HomeState, FormData>(stepVisit, {});
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} className="flex flex-wrap items-center gap-1.5">
       <input type="hidden" hidden name="id" value={id} />
-      <input name="note" maxLength={300} placeholder="Short note (needed if missed)" className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
-      <div className="flex flex-wrap gap-2"><Go name="step" value="done" label="Visit done" /><Go name="step" value="missed" label="Missed" tone="quiet" /></div>
-      <Msg s={s} />
+      <input name="note" maxLength={300} aria-label="Short note" placeholder="Note, needed if missed" className="h-11 min-w-0 flex-1 basis-40 rounded-md border border-slate-300 bg-white px-2 text-base md:h-8 md:text-grid" />
+      <VisitGo value="done" label="Visit done" /><VisitGo value="missed" label="Missed" />
+      {s.error ? <p role="alert" className="basis-full text-grid text-red-700">{s.error}</p> : s.saved ? <p role="status" className="basis-full text-grid text-emerald-700">{s.saved}</p> : null}
     </form>
   );
 }

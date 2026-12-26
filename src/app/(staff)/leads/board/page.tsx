@@ -36,7 +36,7 @@ export default async function LeadBoardPage({ searchParams }: { searchParams: { 
 
   const body = (
     <>
-      <AutoRefresh seconds={5} />
+      <AutoRefresh seconds={30} />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title">Lead board</h1>
         <span className="text-sm text-slate-600">{rows.length} open</span>
@@ -51,7 +51,7 @@ export default async function LeadBoardPage({ searchParams }: { searchParams: { 
         <>
           {!wall ? <div className="mt-3"><FilterBar fields={['centre', 'speciality', 'source', 'from', 'to']} path="/leads/board" /></div> : null}
           <div className="mt-4"><Board columns={columns} empty="Nobody here" /></div>
-          {wall ? <p className="mt-3 text-xs text-slate-500">Names are hidden on this view. It refreshes every 5 seconds.</p> : null}
+          {wall ? <p className="mt-3 text-xs text-slate-500">Names are hidden on this view. It refreshes by itself.</p> : null}
         </>
       )}
     </>
