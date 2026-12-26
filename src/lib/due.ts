@@ -19,6 +19,8 @@ export function lasts(minutes: number): string {
   const m = Math.max(0, Math.round(minutes)); const h = Math.floor(m / 60); const r = m % 60;
   return h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r} min`;
 }
+/** A time limit in words people use: "24 h", "3 days". */
+export const limit = (minutes: number): string => (minutes >= 2880 ? `${Math.round(minutes / 1440)} days` : lasts(minutes));
 
 /** "4:30 pm" in India time. */
 export function clock(iso: string | number): string {

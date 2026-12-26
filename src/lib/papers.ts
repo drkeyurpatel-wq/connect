@@ -6,6 +6,7 @@ export type PaperCount = { total: number; ok: number; late: number; stuck: numbe
 export type PapersPage = {
   case: { id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; practice: boolean; what: string | null; doctor: string | null; planned_on: string | null; lost: boolean; stay_id: string | null; stay: string | null };
   papers: PaperCount | null; items: Paper[]; places: { theatre: string | null; insurance: string | null; call: string | null };
+  head?: { id: string; name: string; h1: string | null; age: number | null; sex: string | null; language: string | null }; operation?: { at: string; theatre: string } | null; bed?: string | null;
   can: { work: boolean; view: boolean; case: boolean; theatre: boolean; insure: boolean; bed: boolean; admit: boolean };
 };
 

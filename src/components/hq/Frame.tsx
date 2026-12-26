@@ -17,6 +17,7 @@ import { pickCentre } from '@/components/shared/filter-actions';
 import { place, plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { IdleLock } from './IdleLock';
+import { SendKept } from './SendKept';
 import { isHot } from './Line';
 import { useNow } from './live';
 import { cx } from './ui';
@@ -28,8 +29,8 @@ type Found = { person_id: string; name: string; h1: string; age: number | null; 
 const NavIcon = ({ name, className }: { name: string; className: string }) => { const I = ICONS[name] ?? LayoutGrid; return <I className={className} aria-hidden />; };
 const under = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 /** Screens that use the whole width: lists, boards and the chart. Forms and settings keep a readable width. */
-const WIDE = new Set(['/', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/opd/walk-in', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/ot/new', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done', '/loyalty', '/network', '/inbox', '/surveys', '/marketing/reviews', '/visitors', '/camps', '/home-care', '/opinions', '/appointments/new', '/leads/new', '/people', '/people/new', '/admissions/direct', '/daycare/new', '/health-checks/new', '/cockpit/late', '/huddle', '/cockpit', '/cockpit/digest', '/cockpit/consultants', '/cockpit/list', '/reports', '/marketing', '/marketing/leads', '/marketing/pages', '/scoreboard', '/knowledge', '/daycare', '/health-checks', '/launches', '/events']);
-const isWide = (path: string) => WIDE.has(path) || path.startsWith('/settings') || /^\/opd\/[0-9a-f-]{36}$/.test(path) || /^\/(people|cases|inpatients|leads|appointments|beds|followups|camps|network\/referrers|network\/accounts|marketing|cockpit\/consultants|daycare|health-checks|knowledge|launches|loyalty|home-care|inbox|opinions|events)\/[0-9a-f-]{36}$/.test(path);
+const WIDE = new Set(['/', '/grievances/new', '/inpatients/handover', '/work', '/road', '/slipping', '/leads', '/appointments', '/opd', '/opd/walk-in', '/diagnostics', '/cases', '/cashless', '/beds', '/inpatients', '/ot', '/ot/new', '/discharge', '/followups', '/ai', '/leaks', '/admissions', '/packages', '/calls', '/grievances', '/complaints', '/cashless/answers', '/appointments/day', '/cases/lost', '/leads/closed', '/followups/done', '/diagnostics/done', '/loyalty', '/network', '/inbox', '/surveys', '/marketing/reviews', '/visitors', '/camps', '/home-care', '/opinions', '/appointments/new', '/leads/new', '/people', '/people/new', '/admissions/direct', '/daycare/new', '/health-checks/new', '/cockpit/late', '/huddle', '/cockpit', '/cockpit/digest', '/cockpit/consultants', '/cockpit/list', '/reports', '/marketing', '/marketing/leads', '/marketing/pages', '/scoreboard', '/knowledge', '/daycare', '/health-checks', '/launches', '/events', '/calls/agents']);
+const isWide = (path: string) => WIDE.has(path) || path.startsWith('/settings') || /^\/opd\/[0-9a-f-]{36}$/.test(path) || /^\/(cases\/[0-9a-f-]{36}\/checklist|beds\/keep\/[0-9a-f-]{36}|inpatients\/[0-9a-f-]{36}\/links|people\/[0-9a-f-]{36}\/journey)$/.test(path) || /^\/(people|cases|inpatients|leads|appointments|beds|followups|grievances|calls|surveys|camps|network\/referrers|network\/accounts|marketing|cockpit\/consultants|daycare|health-checks|knowledge|launches|loyalty|home-care|inbox|opinions|events|do)\/[0-9a-f-]{36}$/.test(path);
 
 /** One stop of the menu's line: the dot stands on it, red when something there is late. */
 function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first: boolean; last: boolean }) {
@@ -43,17 +44,18 @@ function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first:
 
 /** What cannot wait stands as a red line on every screen of the desk until somebody has dealt with it: an emergency on its way, one that never came, a critical result. */
 function Alerts({ rows, at }: { rows: Alert[]; at: string }) {
-  const now = useNow(at); const box = useRef<HTMLDivElement>(null);
+  const now = useNow(at); const box = useRef<HTMLDivElement>(null); /** A phone shows the most urgent line, and the others when asked. */ const [all, setAll] = useState(false);
   // Panels that stay in view while scrolling start below the red line, however many lines it has.
   useEffect(() => {
     const el = box.current; if (!el) return; const root = document.documentElement; const put = () => root.style.setProperty('--alerts', `${el.offsetHeight}px`); put(); const ro = new ResizeObserver(put); ro.observe(el);
     return () => { ro.disconnect(); root.style.removeProperty('--alerts'); };
   }, []);
   return (
-    <div ref={box} role="alert" className="sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden">{rows.map((a) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
-      <Link key={a.id} href={alertHref(a)} className="flex min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9">
+    <div ref={box} role="alert" className="sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden">{rows.map((a, i) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
+      <Link key={a.id} href={alertHref(a)} className={cx('min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9', i > 0 && !all ? 'hidden sm:flex' : 'flex')}>
         <Siren className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{a.practice ? <><span>Practice</span>: </> : null}<span>{w.head}</span>{w.rest ? <span data-keep-words>: {w.rest}</span> : null}</b><span data-keep-words>, {plain(a.name)}{a.ticket ? `, ${a.ticket}` : ''}</span></span>
-        <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{Math.abs(m) < 1 ? <span>now</span> : m > 0 ? <><span>in</span> <span data-keep-words>{span(m * 60_000)}</span></> : <><span data-keep-words>{span(-m * 60_000)}</span> <span>late</span></>}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>); })}</div>
+        <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{Math.abs(m) < 1 ? <span>now</span> : m > 0 ? <><span>in</span> <span data-keep-words>{span(m * 60_000)}</span></> : <><span data-keep-words>{span(-m * 60_000)}</span> <span>late</span></>}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>); })}
+      {rows.length > 1 && !all ? <button type="button" onClick={() => setAll(true)} className="flex min-h-9 w-full items-center gap-1.5 px-3 text-xs font-semibold hover:bg-red-800 focus-visible:!outline-white sm:hidden"><ChevronDown className="h-3.5 w-3.5" aria-hidden /><span data-keep-words>{rows.length - 1}</span> <span>more like this</span></button> : null}</div>
   );
 }
 
@@ -107,6 +109,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
   return (
     <div className="dense flex min-h-dvh bg-ground">
       <IdleLock minutes={idle} />
+      <SendKept />
       <aside className="sticky top-0 hidden h-dvh w-[208px] shrink-0 flex-col border-r border-line bg-white lg:flex print:hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <Link href="/" className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-line px-4" aria-label="Health1 Connect"><img src="/health1-logo.webp" alt="Health1" className="h-8 w-auto" /><span className="border-l border-slate-300 pl-2.5 text-head font-semibold text-slate-700">Connect</span></Link>

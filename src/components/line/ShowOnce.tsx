@@ -10,7 +10,7 @@ export function ShowOnce({ url, qr, children }: { url: string; qr?: string; chil
   return (
     <div role="status" className="rounded-lg border-2 border-teal-700 p-4 text-base">
       <p className="font-semibold">{children}</p>
-      {qr ? <div className="mx-auto mt-3 w-60 max-w-full" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
+      {qr ? <div className="qr-box mx-auto mt-3 w-60 max-w-full" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
       <p className="mt-3 select-all break-all" data-keep-words>{url}</p>
       <button type="button" onClick={copy} className={`${buttonClass('plain')} mt-3`}>{copied ? 'Copied' : 'Copy the link'}</button>
     </div>

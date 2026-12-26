@@ -1,4 +1,8 @@
--- Demo data at network scale, part 8: today. The patients of the day are made in the night and stay hidden until their minute comes;
+--- Every row of the plan belongs to one day: yesterday's plan is never played again.
+alter table crm_private.demo_plan add column if not exists day date not null default crm_private.today_ist();
+create index if not exists demo_plan_day_idx on crm_private.demo_plan (day);
+
+- Demo data at network scale, part 8: today. The patients of the day are made in the night and stay hidden until their minute comes;
 -- demo_clock() then moves them along: arrived, vitals, doctor, tests, report, cost told, theatre, going home.
 create or replace function crm_private.demo_day(p_centre uuid, p_visits int, p_enquiries int) returns jsonb language plpgsql set search_path = '' as $fn$
 declare
@@ -54,7 +58,7 @@ begin
   select 'order', t.id2, p_centre, t.person, case when t.r3 < 0.74 then t.task end, case when t.r3 < 0.74 then t.task2 end, t.e, x.t, x.t + x.p, x.t + x.p + 20 + floor(t.r1 * 100)::int, x.t + x.p + 30 + floor(t.r1 * 120)::int
   from pg_temp.demo_t t cross join lateral (select case when t.r3 < 0.74 then t.f + 5 + floor(t.r2 * 70)::int end as t, 45 + floor(t.r5 * 170)::int as p) x where t.run = v_run and t.kind = 'opd' and t.out = 'INVESTIGATIONS';
   insert into crm_private.demo_plan (kind, subject_id, centre_id, person_id, start_min, m1, m2)
-  select 'task', k.id, p_centre, k.person_id, case when k.id = p.link then p.start_min + 6 else p.m2 end, case when k.id = p.link then p.m2 else p.m3 end, case when k.id = p.link then 120 else 60 end from crm_private.demo_plan p join crm.task k on k.id in (p.link, p.link2) where p.kind = 'order' and p.centre_id = p_centre on conflict do nothing;
+  select 'task', k.id, p_centre, k.person_id, case when k.id = p.link then p.start_min + 6 else p.m2 end, case when k.id = p.link then p.m2 else p.m3 end, case when k.id = p.link then 120 else 60 end from crm_private.demo_plan p join crm.task k on k.id in (p.link, p.link2) where p.day = crm_private.today_ist() and p.kind = 'order' and p.centre_id = p_centre on conflict do nothing;
 
   -- Operation or admission advised today; the counsellor tells the cost the same day for most
   insert into crm.admission_case (id, centre_id, person_id, opd_visit_id, consultant_id, speciality_id, counsellor_staff_id, procedure_text, urgency, expected_stay_days, room_type, payer_type, payer_id, advised_at, needs_theatre, created_at, created_by, deleted_at)
@@ -91,7 +95,7 @@ begin
   select * into st from crm_private.demo_state; if not found or st.day <> crm_private.today_ist() then return 0; end if;
   k := case when p_all or st.clock_at is null or st.clock_at < d0 then -1 else floor(extract(epoch from st.clock_at - d0) / 60)::int end; if m <= k then return 0; end if;
   create temp table if not exists demo_now (like crm_private.demo_plan including defaults); truncate pg_temp.demo_now;
-  insert into pg_temp.demo_now select p.* from crm_private.demo_plan p where p.start_min <= m and (p.start_min > k or p.m1 between k + 1 and m or p.m2 between k + 1 and m or p.m3 between k + 1 and m or p.m4 between k + 1 and m or p.m5 between k + 1 and m)
+  insert into pg_temp.demo_now select p.* from crm_private.demo_plan p where p.day = crm_private.today_ist() and p.start_min <= m and (p.start_min > k or p.m1 between k + 1 and m or p.m2 between k + 1 and m or p.m3 between k + 1 and m or p.m4 between k + 1 and m or p.m5 between k + 1 and m)
     and not exists (select 1 from crm.event e where e.person_id = p.person_id and e.occurred_at >= d0 and e.actor_type = 'staff');
   -- OPD
   update crm.appointment a set status = case when p.kind = 'noshow' then 'no_show' when p.m5 <= m then 'completed' else 'arrived' end from pg_temp.demo_now p where p.kind in ('opd', 'noshow') and a.id = case when p.kind = 'noshow' then p.subject_id else p.link end;
@@ -142,7 +146,7 @@ begin
   update crm.task t set deleted_at = null, started_at = d0 + make_interval(mins => p.start_min), created_at = d0 + make_interval(mins => p.start_min), due_at = d0 + make_interval(mins => p.start_min + p.m2), warn_at = d0 + make_interval(mins => p.start_min + (p.m2 * 0.75)::int), status = case when p.m1 <= m then 'done' else 'open' end, completed_at = case when p.m1 <= m then d0 + make_interval(mins => p.m1) end, in_time = case when p.m1 <= m then p.m1 <= p.start_min + p.m2 end
   from pg_temp.demo_now p where p.kind = 'task' and t.id = p.subject_id;
   -- Beds are cleaned after about half an hour
-  update crm.bed b set status = 'ready', status_since = now() where b.status = 'cleaning' and b.status_since < now() - interval '50 minutes' and exists (select 1 from crm_private.demo_plan p join crm.admission x on x.id = p.link where p.kind = 'discharge' and x.current_bed_id = b.id);
+  update crm.bed b set status = 'ready', status_since = now() where b.status = 'cleaning' and b.status_since < now() - interval '50 minutes' and exists (select 1 from crm_private.demo_plan p join crm.admission x on x.id = p.link where p.day = crm_private.today_ist() and p.kind = 'discharge' and x.current_bed_id = b.id);
   update crm_private.demo_state set clock_at = d0 + make_interval(mins => m);
   select array_agg(distinct p.person_id) into v from pg_temp.demo_now p where p.person_id is not null;
   perform set_config('crm.line_people', '', true);
@@ -155,6 +159,8 @@ revoke execute on function crm_private.demo_day(uuid, int, int), crm_private.dem
 create or replace function crm_private.demo_morning() returns date language plpgsql set search_path = '' as $fn$
 declare v_today date := crm_private.today_ist(); r record;
 begin
+  -- Two callers at the same moment would make the day twice.
+  perform pg_advisory_xact_lock(hashtext('demo_morning'));
   if exists (select 1 from crm_private.demo_state where day = v_today) then perform crm_private.demo_clock(); return v_today; end if;
   for r in select c.id, x.v, x.e from (values ('SHILAJ', 70, 26), ('VASTRAL', 45, 16), ('GANDHINAGAR', 40, 14), ('HIMMATNAGAR', 35, 9), ('MODASA', 25, 8), ('PALANPUR', 25, 7)) x(code, v, e) join crm.centre c on c.code = x.code where c.active and c.deleted_at is null loop
     perform crm_private.demo_day(r.id, r.v, r.e);

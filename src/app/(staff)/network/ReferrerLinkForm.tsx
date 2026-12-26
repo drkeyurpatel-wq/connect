@@ -23,7 +23,7 @@ export function ReferrerLinkForm({ referrerId, live }: { referrerId: string; liv
       {state.url && state.qr ? (
         <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <p className="text-sm font-medium text-emerald-900">Ready. This is shown only now: send it to the doctor on WhatsApp or print the code before leaving this page.</p>
-          <div className="mx-auto mt-3 w-64 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: state.qr }} />
+          <div className="qr-box mx-auto mt-3 w-64 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: state.qr }} />
           <p className="mt-3 break-all rounded-lg bg-white p-2 text-sm">{state.url}</p>
         </div>
       ) : null}

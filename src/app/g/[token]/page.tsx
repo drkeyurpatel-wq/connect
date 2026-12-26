@@ -32,7 +32,7 @@ export default async function VisitorPassPage({ params }: { params: { token: str
         {p.ward ? <p className="text-base text-slate-700">{p.ward}{p.bed ? <>, <span className="whitespace-nowrap">{w.bed} {p.bed}</span></> : null}</p> : null}
         {p.works ? (
           <>
-            <div className="mx-auto mt-4 w-56 max-w-full" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="qr-box mx-auto mt-4 w-56 max-w-full" dangerouslySetInnerHTML={{ __html: qr }} />
             <p className="mt-2 text-sm text-slate-600">{w.show} <span className="whitespace-nowrap font-mono text-lg font-bold text-slate-900">{p.code}</span></p>
             {p.kind === 'attendant' ? <p className="mt-3 text-base">{w.any}</p> : <><p className="mt-3 text-base"><b className="font-semibold">{w.hours}:</b> {slotsText(p.slots, lang)}</p>{p.max_visitors ? <p className="text-base">{w.upTo(p.max_visitors)}</p> : null}<p className="mt-1 text-sm text-slate-600">{w.until} {whenIn(lang, p.expires_at)}</p></>}
           </>

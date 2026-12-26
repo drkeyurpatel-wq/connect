@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
 import { fieldClass, Problem, Save, Score } from '@/components/line/pick';
-import { closeRecovery, recordSurvey, type SurveyState } from './actions';
+import { recordSurvey, type SurveyState } from './actions';
 
 type Option = { value: string; label: string };
 
@@ -20,19 +20,6 @@ export function SurveyForm({ admissionId, followupId, tags }: { admissionId: str
       <label className="block"><span className="mb-1 block text-base font-semibold">In the patient’s own words <span className="font-normal text-slate-600">(only if said)</span></span><textarea name="comment" maxLength={1000} rows={3} className={`${fieldClass} py-2.5`} /></label>
       <Problem error={state.error} />
       <Save wide>Save the feedback</Save>
-    </form>
-  );
-}
-
-/** The unit head called an unhappy patient. */
-export function RecoveryCloseForm({ recoveryId }: { recoveryId: string }) {
-  const [state, action] = useFormState<SurveyState, FormData>(closeRecovery, {});
-  return (
-    <form action={action} className="space-y-4">
-      <input type="hidden" hidden name="recovery_id" value={recoveryId} />
-      <label className="block"><span className="mb-1 block text-base font-semibold">What did the patient say, and what was done?</span><textarea name="note" required minLength={5} maxLength={1000} rows={3} className={`${fieldClass} py-2.5`} /></label>
-      <Problem error={state.error} />
-      <Save>Close it</Save>
     </form>
   );
 }

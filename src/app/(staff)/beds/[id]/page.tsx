@@ -5,7 +5,7 @@ import { OneTap } from '@/components/line/OneTap';
 import { DayWords, RoomBack, Stat } from '@/components/hq/Room';
 import { btn, Chip, cx, Face, Panel, PanelHead } from '@/components/hq/ui';
 import { PAYER_LABEL } from '@/lib/beds';
-import { clock, dayMonth, dueOf, span } from '@/lib/due';
+import { clock, dayMonth, daysFrom, dueOf, span } from '@/lib/due';
 import { plain } from '@/lib/line';
 import { mayOpen } from '@/lib/rights';
 import { requireStaff } from '@/lib/staff';
@@ -55,7 +55,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
           <p className="mt-1 flex flex-wrap gap-1.5"><Chip tone={inBed ? 'good' : late ? 'bad' : TONE[b.status] ?? 'none'}><span>{STATE[b.status] ?? b.status}</span></Chip>{b.status_note && !inBed ? <span className="text-grid" data-keep-words>{b.status_note}</span> : null}</p></div>
         <dl className="flex gap-x-0 divide-x divide-line [&>div]:px-4 [&>div:first-child]:pl-0 [&>div:last-child]:pr-0">
           <Stat label={b.status === 'cleaning' ? 'Cleaning since' : 'Since'} value={<span data-keep-words>{clock(b.status_since)}</span>} sub={b.status === 'cleaning' ? <span className={late ? 'font-semibold text-red-700' : ''}><span data-keep-words>{span((b.cleaning_seconds ?? 0) * 1000)}</span>{late ? <>, <span>late</span></> : null}</span> : <DayWords day={b.status_since} small />} />
-          {inBed ? <Stat label="Day" value={<span data-keep-words>{b.day_of_stay ?? 1}</span>} /> : null}{inBed ? <Stat label="Goes home" value={stay?.expected_discharge_on ? <DayWords day={stay.expected_discharge_on} /> : <span className="text-amber-800">No day fixed</span>} /> : null}</dl>
+          {inBed ? <Stat label="Day" value={<span data-keep-words>{b.day_of_stay ?? 1}</span>} /> : null}{inBed ? <Stat label={stay?.expected_discharge_on && daysFrom(stay.expected_discharge_on) < 0 ? 'Was to go home' : 'Goes home'} value={stay?.expected_discharge_on ? <DayWords day={stay.expected_discharge_on} /> : <span className="text-amber-800">No day fixed</span>} /> : null}</dl>
         {canManage && b.status === 'cleaning' ? <div className="dense"><OneTap action={setBedStatus} fields={{ bed_id: b.id, status: 'ready' }}>Clean and ready</OneTap></div> : null}
         {canManage && (b.status === 'blocked' || b.status === 'maintenance') ? <div className="dense"><OneTap action={setBedStatus} fields={{ bed_id: b.id, status: 'ready' }}>Use this bed again</OneTap></div> : null}</div></Panel>
 

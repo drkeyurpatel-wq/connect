@@ -37,4 +37,28 @@ describe('checklist ticks saved on the phone', () => {
     expect(r).toEqual({ sent: 1, left: 1 });
     expect(readTicks()[0]).toMatchObject({ client_ref: '2', refused: 'newer change' });
   });
+
+  it('sends what was tapped while another one was on its way, and whoever asks again waits for the same run', async () => {
+    addTick(tick('a', 'done', '1')); const sent: string[] = []; let free: () => void = () => undefined; const gate = new Promise<void>((r) => { free = r; });
+    const send = async (t: { client_ref: string }) => { sent.push(t.client_ref); if (t.client_ref === '1') await gate; return { ok: true } as const; };
+    const first = sendTicks(send); addTick(tick('b', 'done', '2')); const second = sendTicks(send); free();
+    expect(await second).toEqual({ sent: 2, left: 0 }); expect(await first).toEqual({ sent: 2, left: 0 }); expect(sent).toEqual(['1', '2']); expect(readTicks()).toEqual([]);
+  });
+
+  it('a changed mind while the first tap is on its way is sent after it', async () => {
+    addTick(tick('a', 'done', '1')); const sent: string[] = [];
+    const run = sendTicks(async (t) => { sent.push(t.status); if (t.client_ref === '1') addTick(tick('a', 'pending', '2')); return { ok: true }; });
+    expect(await run).toEqual({ sent: 2, left: 0 }); expect(sent).toEqual(['done', 'pending']);
+  });
+});
+
+const { addToQueue, readQueue, sendQueue } = await import('@/lib/round-queue');
+describe('bedside rounds saved on the phone', () => {
+  beforeEach(() => store.clear());
+  const round = (ref: string) => ({ client_ref: ref, admission_id: 'x', label: ref, done_at: new Date().toISOString(), staff_id: 's', doctor: 5, nursing: 5, room: 5, food: 5, billing: 5, comment: '' });
+  it('a round finished while another is on its way goes out with it', async () => {
+    addToQueue(round('1')); const sent: string[] = [];
+    const r = await sendQueue(async (x) => { sent.push(x.client_ref); if (x.client_ref === '1') addToQueue(round('2')); return { ok: true }; });
+    expect(r).toEqual({ sent: 2, left: 0 }); expect(sent).toEqual(['1', '2']); expect(readQueue()).toEqual([]);
+  });
 });

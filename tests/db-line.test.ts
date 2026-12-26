@@ -88,7 +88,7 @@ describe.skipIf(!DB)('from the bed to the follow-up call', () => {
   });
   it('tells the ward when the last step is done, and closes that when the patient has left', () => {
     const LEAVE = `select k.status || ' ' || r.code from crm.task k join crm.task_type tt on tt.id = k.task_type_id join crm.role r on r.id = k.owner_role_id where tt.code = 'DISCHARGE_LEAVE' and k.subject_id = ${kept('d')};`;
-    expect(tx(keep('d', `select d.id from crm.discharge_case d where d.centre_id = '${SHILAJ}' and d.status = 'in_progress' and d.deleted_at is null order by d.fit_at desc limit 1`), as('90'),
+    expect(tx(keep('d', `select d.id from crm.discharge_case d where d.centre_id = '${SHILAJ}' and d.status = 'in_progress' and d.deleted_at is null and exists (select 1 from crm.discharge_step s where s.discharge_case_id = d.id and s.status = 'pending' and s.deleted_at is null) order by d.fit_at desc limit 1`), as('90'),
       // All but one step is done without the screen; the last one the way a desk does it.
       keep('s', `select s.id from crm.discharge_step s where s.discharge_case_id = ${kept('d')} and s.status = 'pending' and s.deleted_at is null order by s.display_order desc limit 1`),
       `update crm.task set status = 'done', completed_at = now() where status = 'open' and subject_type = 'discharge_step' and subject_id in (select s.id from crm.discharge_step s where s.discharge_case_id = ${kept('d')} and s.id <> ${kept('s')});`,

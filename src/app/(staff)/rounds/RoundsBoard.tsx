@@ -61,7 +61,7 @@ export function RoundsBoard({ patients, loadedAt, staffId }: { patients: RoundPa
     <div className="mt-4 max-w-3xl">
       {!online || waiting.length > 0 || notice ? (
         <div role="status" className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-base ${online ? 'bg-teal-50 text-teal-900' : 'bg-amber-50 text-amber-950'}`}>
-          <p className="font-medium">{online ? notice || 'The network is back.' : 'No network. Carry on: everything is kept on this phone.'}{waiting.length > 0 ? <span className="block font-normal">{waiting.length} <span>waiting to be sent</span></span> : null}</p>
+          <p className="font-medium">{online ? notice || 'Being saved.' : 'No network. Carry on: everything is kept on this phone.'}{waiting.length > 0 ? <span className="block font-normal">{waiting.length} <span>waiting to be sent</span></span> : null}</p>
           {waiting.length > 0 ? <button type="button" onClick={sendNow} className={buttonClass('plain')}>Send now</button> : null}
         </div>) : null}
       {refused.length > 0 ? (

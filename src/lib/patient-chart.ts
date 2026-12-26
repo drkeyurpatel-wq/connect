@@ -1,4 +1,5 @@
 import { clock, dayMonth, daysFrom, dayWord, span } from './due';
+import { G_CATEGORY } from './grievance';
 import { formatRupeesShort } from './format';
 import type { Step } from './ai';
 import { plain, STOPS, type StopKey } from './line';
@@ -19,9 +20,9 @@ export type ChartData = {
   facts: {
     inside?: { admission: string; bed: string | null; ward: string | null; day: number; goes_on: string | null; since: string; plan: string | null }; in_opd?: { visit: string; token: number; status: string; doctor: string | null; at: string }; home_since?: string;
     theatre?: { id: string; what: string | null; at: string; status: string; room: string | null; out_at: string | null };
-    case?: { id: string; what: string | null; advised_at: string; open: boolean; planned_on: string | null; room: string | null; decision: string | null; counsellor: string | null; told_at: string | null; agreed: boolean; amount: number | null; lost: string | null; ticks: Record<string, string> | null; papers: { total: number; ok: number; late: number } | null };
+    case?: { id: string; what: string | null; doctor?: string | null; advised_at: string; open: boolean; planned_on: string | null; room: string | null; decision: string | null; counsellor: string | null; told_at: string | null; agreed: boolean; amount: number | null; lost: string | null; ticks: Record<string, string> | null; papers: { total: number; ok: number; late: number } | null };
     insurance?: { id: string; status: string; kind: string; payer: string | null; sent_at: string | null; query: string | null; decided_at: string | null; asked: number | null; given: number | null };
-    payer_type?: string; payer?: string; doctors?: string[]; source?: string; referrer?: string; first_at?: string; since?: string; visits: number; stays: number; missed: number; last_contact?: string; complaint?: { id: string; what: string | null; at: string }; next_visit?: { id: string; at: string; doctor: string | null; confirmed: boolean };
+    payer_type?: string; payer?: string; doctors?: string[]; source?: string; referrer?: string; first_at?: string; since?: string; visits: number; stays: number; missed: number; last_contact?: string; complaint?: { id: string; what: string; at: string; href: string }; /** Gave 6 or less, and nobody has called yet. */ unhappy?: { id: string; score: number; at: string } | null; next_visit?: { id: string; at: string; doctor: string | null; confirmed: boolean };
     area?: string; pincode?: string; phones?: string[]; agreed_to?: string[];
   };
 };
@@ -63,9 +64,10 @@ export function patientLine(c: ChartData): LineStop[] {
 
 /** What the record says about this patient, in at most six short sentences: worked out from the facts, so it is never made up. */
 export function summary(c: ChartData, now = Date.now()): Sentence[] {
-  const f = c.facts; const k = f.case; const out: Sentence[] = []; const add = (bits: Bit[], strong?: boolean) => out.push({ bits, strong }); const doctor = f.doctors?.[0] ? plain(f.doctors[0]) : null;
+  const f = c.facts; const k = f.case; const out: Sentence[] = []; const add = (bits: Bit[], strong?: boolean) => out.push({ bits, strong }); // The doctor who advised it, not just any doctor the patient has seen.
+  const by = k?.doctor ?? (f.doctors?.length === 1 ? f.doctors[0] : null); const doctor = by ? plain(by) : null;
   const e = c.open.find((o) => o.kind === 'emergency'); if (e) add(['Comes as an emergency', ': ', d(e.what), ...(e.at ? ([', ', 'expected at', d(clock(e.at))] as Bit[]) : [])], true);
-  if (f.inside) add([f.inside.bed ? 'In bed for' : 'Here for', d(ago(f.inside.since, now)), ...(f.inside.goes_on ? ([', ', 'goes home', d(dayWord(f.inside.goes_on))] as Bit[]) : [', ', 'no day for going home yet'])], !f.inside.goes_on);
+  if (f.inside) add([f.inside.bed ? 'In bed for' : 'Here for', d(ago(f.inside.since, now)), ...(f.inside.goes_on ? ([', ', daysFrom(f.inside.goes_on) < 0 ? 'was to go home' : 'goes home', d(dayWord(f.inside.goes_on))] as Bit[]) : [', ', 'no day for going home yet'])], !f.inside.goes_on || daysFrom(f.inside.goes_on) < 0);
   if (f.theatre?.out_at && (f.inside || f.home_since)) add([d(f.theatre.what), 'done', d(dayWord(f.theatre.out_at))]);
   else if (f.theatre && f.theatre.status === 'booked') add([d(f.theatre.what), 'booked for', d(dayWord(f.theatre.at))]);
   if (k?.open && !f.inside) {
@@ -83,7 +85,8 @@ export function summary(c: ChartData, now = Date.now()): Sentence[] {
   const problem = c.open.find((o) => o.stop === 'followup' && o.stage === 'problem'); if (problem) add(['Told us about a problem at home'], true);
   if (f.last_contact && (k?.open || c.open.some((o) => o.stop === 'enquiry')) && !f.inside) { const n = Math.floor((now - Date.parse(f.last_contact)) / 86_400_000); if (n >= 3) add(['Nobody has spoken to them for', d(`${n} days`)], true); }
   const said = c.log.find((l) => ['call', 'counselling', 'follow_up', 'consultant_callback', 'followup'].includes(l.kind) && l.note); if (said && now - Date.parse(said.at) < 30 * 86_400_000) add(['Last note', d(dayWord(said.at)), ': ', d(`“${said.note}”`)]);
-  if (f.complaint) add(['Open complaint', ': ', d(f.complaint.what)], true);
+  if (f.complaint) add(['Open complaint', ': ', G_CATEGORY[f.complaint.what] ?? f.complaint.what], true);
+  if (f.unhappy) add(['Gave us', d(f.unhappy.score), 'of 10 and waits for a call'], true);
   if (f.next_visit) add(['Next visit', d(dayWord(f.next_visit.at)), ...(f.next_visit.doctor ? (['with', d(plain(f.next_visit.doctor))] as Bit[]) : [])]);
   if (f.missed > 1) add(['Missed', d(f.missed), 'visits before']);
   if (out.length === 0) add([c.open.length > 0 ? 'Nothing unusual. The next step is below' : 'Nothing is open for this patient']);

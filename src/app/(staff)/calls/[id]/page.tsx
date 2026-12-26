@@ -1,151 +1,61 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { BrainCircuit } from 'lucide-react';
+import { AlsoOpen } from '@/components/hq/AlsoOpen';
+import { RoomBack, RoomHead, Stat } from '@/components/hq/Room';
+import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
+import Link from '@/components/shared/Link';
+import { CALL_STATUS, LEVEL, scoreTone, type CallPageData } from '@/lib/call-page';
+import { clock, dayMonth } from '@/lib/due';
+import { formatDuration } from '@/lib/format';
+import { place, plain } from '@/lib/line';
 import { requireStaff } from '@/lib/staff';
-import { formatDateTimeIST, formatDuration } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
-import { OverrideForm, RecordingUpload, ScoreForm, type Line } from './CallForms';
+import { createClient } from '@/lib/supabase/server';
+import { OverrideForm, Player, RecordingUpload, ScoreBig, ScoreForm } from './CallForms';
 
-type Call = {
-  id: string; centre_id: string; centre_name: string; person_id: string | null; full_name: string | null; health1_id: string | null; lead_id: string | null;
-  staff_id: string | null; staff_name: string | null; agent_ref: string | null; direction: 'in' | 'out'; status: string; started_at: string; duration_seconds: number | null;
-  wait_seconds: number | null; queue: string | null; party_masked: string | null; note: string | null; has_recording: boolean; provider: string; waiting_for_call_back: boolean;
-};
-type Mark = { level: 'yes' | 'partly' | 'no'; points: number; weight: number; line: string | null };
-type Score = {
-  id: string; scorecard_id: string; scorecard_version: number; source: string; criteria_scores: Record<string, Mark>; critical_fails: string[]; points: number; total: number;
-  critical_fail: boolean; note: string | null; scored_by_name: string | null; is_current: boolean; override_total: number | null; override_note: string | null;
-  overridden_by_name: string | null; overridden_at: string | null; final_total: number; created_at: string;
-};
-type Item = { scorecard_id: string; kind: 'criterion' | 'critical'; code: string; label: string; weight: number; display_order: number };
-const OUTCOME: Record<string, string> = { answered: 'Spoke', missed: 'Missed', not_answered: 'No answer', failed: 'Did not connect' };
-const LEVEL: Record<string, string> = { yes: 'Yes', partly: 'Partly', no: 'No' };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const card = 'mt-4 card p-4';
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const When = ({ v }: { v: string }) => <span data-keep-words>{dayMonth(v)}, {clock(v)}</span>;
 
-/** One call: who, when, the recording, and its quality score. */
+/** One call: who, when and how long, the recording, its score, and what the person at the phone does well or not. */
 export default async function CallPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!uuid.test(params.id)) notFound();
-  const crm = createClient().schema('crm');
-  const { data } = await crm.from('call_live')
-    .select('id, centre_id, centre_name, person_id, full_name, health1_id, lead_id, staff_id, staff_name, agent_ref, direction, status, started_at, duration_seconds, wait_seconds, queue, party_masked, note, has_recording, provider, waiting_for_call_back')
-    .eq('id', params.id).maybeSingle();
-  const call = data as Call | null;
-  if (!call) notFound();
-  await crm.rpc('log_read', { p_table: 'call', p_row_id: call.id, p_person_id: call.person_id, p_centre_id: call.centre_id });
-
-  const [{ data: scoreRows }, { data: cards }] = await Promise.all([
-    crm.from('call_score_live').select('id, scorecard_id, scorecard_version, source, criteria_scores, critical_fails, points, total, critical_fail, note, scored_by_name, is_current, override_total, override_note, overridden_by_name, overridden_at, final_total, created_at')
-      .eq('call_id', call.id).order('created_at', { ascending: false }),
-    crm.from('call_scorecard').select('id, version, status').is('deleted_at', null),
-  ]);
-  const scores = (scoreRows ?? []) as Score[];
-  const score = scores.find((s) => s.is_current) ?? null;
-  const active = ((cards ?? []) as { id: string; version: number; status: string }[]).find((c) => c.status === 'active') ?? null;
-  const wanted = [active?.id, score?.scorecard_id].filter((v): v is string => Boolean(v));
-  const { data: itemRows } = wanted.length > 0
-    ? await crm.from('call_scorecard_item').select('scorecard_id, kind, code, label, weight, display_order').in('scorecard_id', wanted).is('deleted_at', null).order('display_order')
-    : { data: [] };
-  const items = (itemRows ?? []) as Item[];
-  const lines = (id: string | undefined, kind: Item['kind']): Line[] => items.filter((i) => i.scorecard_id === id && i.kind === kind).map((i) => ({ code: i.code, label: i.label, weight: i.weight }));
-  const scored = score ? items.filter((i) => i.scorecard_id === score.scorecard_id) : [];
-
-  const mayScore = permissions.has('call.score') && call.status === 'answered' && call.staff_id !== profile.staff_id && active !== null;
-  const mayUpload = permissions.has('call.import') && !call.has_recording;
-
+  await requireStaff(); if (!uuid.test(params.id)) notFound();
+  const { data } = await createClient().schema('crm').rpc('call_page', { p_id: params.id }); const d = data as CallPageData | null; if (!d) notFound();
+  const { call: c, agent, next } = d; const person = d.aside?.person ?? null; const score = d.scores.find((s) => s.current) ?? null; const older = d.scores.filter((s) => !s.current); const lines = (card: string | null | undefined, kind: 'criterion' | 'critical') => d.items.filter((i) => i.card === card && i.kind === kind);
+  const form = (again: boolean) => <ScoreForm callId={c.id} criteria={lines(d.card, 'criterion')} critical={lines(d.card, 'critical')} again={again} next={next?.id ?? null} />;
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/calls" className="text-sm font-medium text-brand">← Calls</Link>
-      <h1 className="mt-2 break-words page-title">{call.full_name ?? 'Number not on record'} <span className="text-base font-normal text-slate-600">{call.health1_id ?? call.party_masked ?? ''}</span></h1>
-      <p className="mt-1 text-sm text-slate-700">
-        {call.direction === 'in' ? 'Incoming' : 'Outgoing'} · {OUTCOME[call.status] ?? call.status}
-        {call.status === 'answered' && call.duration_seconds ? ` · ${formatDuration(call.duration_seconds)}` : ''}
-        {call.wait_seconds ? ` · waited ${formatDuration(call.wait_seconds)}` : ''}
-      </p>
-      <p className="mt-0.5 text-sm text-slate-600">
-        {formatDateTimeIST(call.started_at)} · {call.centre_name} · {call.staff_name ?? (call.agent_ref ? `${call.agent_ref} (agent not matched)` : 'no agent')}{call.provider === 'manual' ? ' · logged by hand' : ''}
-      </p>
-      {call.note ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800">{call.note}</p> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {call.lead_id ? <Link href={`/leads/${call.lead_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Open the lead</Link> : null}
-        {call.person_id ? <Link href={`/people/${call.person_id}`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Open the patient</Link> : null}
+    <div>
+      <RoomBack href="/calls" label="Calls" />
+      <RoomHead who={{ id: c.person_id ?? '', name: c.name ?? 'Number not on record', h1: c.h1 ?? c.number, age: person?.age ?? null, sex: person?.sex ?? null, language: person?.lang ?? null, mobile: person?.phones[0] ?? null }} chart={Boolean(person)} here={person?.here}
+        what={<><span>{c.direction === 'in' ? 'Incoming call' : 'Outgoing call'}</span>, <span className={c.status === 'answered' ? '' : 'text-red-700'}>{CALL_STATUS[c.status] ?? c.status}</span></>} under={[place(c.centre), c.queue]}
+        chips={<>{c.waiting ? <Chip tone="bad">Waits for a call back</Chip> : null}{c.returned_by ? <Chip tone="good"><Link href={`/calls/${c.returned_by}`}>Called back</Link></Chip> : null}{c.by_hand ? <Chip>Written down by hand</Chip> : null}{score?.failed ? <Chip tone="bad">Critical mistake</Chip> : null}</>}
+        stats={<><Stat label="When" value={<span data-keep-words>{dayMonth(c.at)}</span>} sub={<span data-keep-words>{clock(c.at)}</span>} /><Stat label="Length" value={c.status === 'answered' && c.seconds ? <span data-keep-words>{formatDuration(c.seconds)}</span> : <span className="text-slate-500">None</span>} sub={c.waited ? <><span>waited</span> <span data-keep-words>{formatDuration(c.waited)}</span></> : null} />
+          <Stat label="At the phone" value={c.staff ? <span data-keep-words>{plain(c.staff)}</span> : <span className="text-slate-500">{c.agent_ref ? 'Not matched' : 'Nobody'}</span>} sub={!c.staff && c.agent_ref ? <span data-keep-words>{c.agent_ref}</span> : null} /><Stat label="Score" value={score ? <span className={scoreTone(score.final) === 'bad' ? 'text-red-700' : ''} data-keep-words>{score.final}</span> : <span className="text-slate-500">None yet</span>} sub={score ? <span>of 100</span> : null} /></>} />
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-3">
+          {c.status === 'answered' ? <Panel><PanelHead title="Recording" /><div className="p-3">{c.recording ? <><Player src={`/calls/${c.id}/recording`} /><p className="mt-1.5 text-xs text-slate-600">Whoever listens is written down, with the time.</p></> : d.can_upload ? <RecordingUpload callId={c.id} centreId={c.centre_id} /> : <p className="text-grid text-slate-600">No recording was added to this call.</p>}</div></Panel> : null}
+          {c.note ? <Panel><PanelHead title="What was said" /><p className="whitespace-pre-wrap break-words px-3 py-3 text-head leading-relaxed" data-keep-words>{c.note}</p></Panel> : null}
+          {score ? (
+            <Panel><PanelHead title="Score" note={<><span>by</span> <span data-keep-words>{score.by ? plain(score.by) : 'the system'}, {dayMonth(score.at)}</span></>} />
+              <div className="space-y-2 border-b border-line p-3"><ScoreBig n={score.final} />
+                {score.changed_to !== null ? <p className="rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950"><span>First score</span> <b data-keep-words>{score.total}</b>. <span>Changed by</span> <span data-keep-words>{score.changed_by ? plain(score.changed_by) : ''}{score.changed_at ? `, ${dayMonth(score.changed_at)}` : ''}: {score.changed_why}</span></p> : null}
+                {score.critical.length > 0 ? <p className="rounded-md bg-red-50 px-2.5 py-2 text-grid font-medium text-red-900">{score.critical.map((x) => <span key={x} className="block">{lines(score.card, 'critical').find((i) => i.code === x)?.label ?? x}</span>)}</p> : null}
+                {score.note ? <p className="text-grid" data-keep-words>“{score.note}”</p> : null}</div>
+              <ul className="divide-y divide-line text-grid">{lines(score.card, 'criterion').map((i) => { const m = score.marks[i.code]; return m ? <li key={i.code} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-baseline gap-x-3 px-3 py-1.5"><span className="font-medium">{i.label}{m.line ? <span className="block font-normal text-slate-600" data-keep-words>“{m.line}”</span> : null}</span><Chip tone={m.level === 'yes' ? 'good' : m.level === 'partly' ? 'warn' : 'bad'}>{LEVEL[m.level]}</Chip><span className="text-right tabular-nums text-slate-600" data-keep-words>{m.points} / {m.weight}</span></li> : null; })}</ul>
+              {d.can_score ? <><details className="border-t border-line"><summary className="flex min-h-11 cursor-pointer items-center px-3 text-grid font-medium text-teal-800 xl:min-h-9">Change the score</summary><OverrideForm callId={c.id} scoreId={score.id} /></details><details className="border-t border-line"><summary className="flex min-h-11 cursor-pointer items-center px-3 text-grid font-medium text-teal-800 xl:min-h-9">Listen and score again</summary>{form(true)}</details></> : null}
+              {older.length > 0 ? <p className="border-t border-line px-3 py-2 text-xs text-slate-600"><span>Earlier scores</span>: <span data-keep-words>{older.map((s) => `${s.final} (${dayMonth(s.at)})`).join(', ')}</span></p> : null}</Panel>
+          ) : d.can_score ? <Panel><PanelHead title="Score this call" note="Mark every line while you listen" />{form(false)}</Panel>
+            : c.status === 'answered' ? <Panel className="p-3 text-grid text-slate-600">{d.own ? 'This is your own call. Somebody else scores it.' : 'Nobody has scored this call yet.'}</Panel> : null}
+        </div>
+        <div className="min-w-0 space-y-3">
+          {agent && c.staff ? (
+            <Panel><PanelHead title={d.own ? 'Your calls' : 'This person'} note="last 30 days" /><dl className="grid grid-cols-3 gap-x-4 p-3 text-grid"><div><dt className="text-xs text-slate-600">Calls</dt><dd className="text-name font-semibold tabular-nums" data-keep-words>{agent.calls}</dd></div><div><dt className="text-xs text-slate-600">Scored</dt><dd className="text-name font-semibold tabular-nums" data-keep-words>{agent.heard}</dd></div><div><dt className="text-xs text-slate-600">Average</dt><dd className="text-name font-semibold tabular-nums" data-keep-words>{agent.average ?? '–'}</dd></div></dl>
+              {agent.critical > 0 || agent.weak ? <div className="space-y-1 border-t border-line px-3 py-2 text-grid">{agent.critical > 0 ? <p className="font-medium text-red-700"><span>Critical mistakes</span>: <span data-keep-words>{agent.critical}</span></p> : null}{agent.weak ? <p><span className="text-slate-600">Loses most points on</span> <b className="font-medium">{agent.weak}</b></p> : null}</div> : null}</Panel>) : null}
+          {next ? (
+            <section className="rounded-lg border border-ai-200 bg-ai-50 p-3 text-grid"><h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><span>Listen to this one next</span></h2>
+              <p className="mt-1"><b className="font-semibold" data-keep-words>{plain(next.staff)}</b>: <span data-keep-words>{next.heard}</span> <span>of</span> <span data-keep-words>{next.calls}</span> <span>calls scored in 30 days</span></p><p className="text-xs text-slate-600"><When v={next.at} />{next.seconds ? <span data-keep-words>, {formatDuration(next.seconds)}</span> : null}{next.recording ? null : <>, <span>no recording</span></>}</p>
+              <Link href={`/calls/${next.id}`} className={cx(btn(), 'mt-2')}>Open this call</Link></section>) : null}
+          {person ? <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2">{(d.aside?.open ?? []).length > 0 ? <AlsoOpen rows={d.aside!.open} person={person.id} /> : <p className="px-1 py-3 text-grid text-slate-600">Nothing is open for this patient.</p>}</div></Panel> : null}
+          {c.lead_id ? <Link href={`/leads/${c.lead_id}`} className={cx(btn('plain', 'md'), 'w-full')}>Open the enquiry</Link> : null}
+        </div>
       </div>
-
-      <section className={card}>
-        <h2 className="text-base font-semibold">Recording</h2>
-        {call.has_recording ? (
-          <>
-            <audio controls preload="none" src={`/calls/${call.id}/recording`} className="mt-3 w-full" />
-            <p className="mt-2 text-xs text-slate-500">Each time this is played, your name and the time are written to the log.</p>
-          </>
-        ) : mayUpload ? (
-          <div className="mt-3"><RecordingUpload callId={call.id} centreId={call.centre_id} /></div>
-        ) : (
-          <p className="mt-2 text-sm text-slate-600">No recording has been added for this call.</p>
-        )}
-      </section>
-
-      <section className={card}>
-        <h2 className="text-base font-semibold">Quality score</h2>
-        {score ? (
-          <>
-            <p className="mt-2 text-3xl font-semibold">{score.final_total}<span className="text-base font-normal text-slate-600"> of 100</span></p>
-            {score.critical_fail ? <p className="mt-1 inline-block rounded-lg bg-red-50 px-2 py-1 text-sm font-semibold text-red-800">Critical fail</p> : null}
-            <p className="mt-1 text-sm text-slate-600">
-              Scored by {score.scored_by_name ?? 'the system'} on {formatDateTimeIST(score.created_at)} · Scorecard {score.scorecard_version}
-            </p>
-            {score.override_total !== null ? (
-              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                First score {score.total}. Changed to {score.override_total} by {score.overridden_by_name ?? 'a supervisor'}{score.overridden_at ? ` on ${formatDateTimeIST(score.overridden_at)}` : ''}: {score.override_note}
-              </p>
-            ) : null}
-            <ul className="mt-3 divide-y divide-slate-100">
-              {scored.filter((i) => i.kind === 'criterion').map((i) => {
-                const m = score.criteria_scores[i.code];
-                if (!m) return null;
-                return (
-                  <li key={i.code} className="py-2 text-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0">{i.label}</span>
-                      <span className={`shrink-0 font-semibold ${m.level === 'yes' ? 'text-emerald-700' : m.level === 'partly' ? 'text-amber-700' : 'text-red-700'}`}>{LEVEL[m.level]} · {m.points}/{m.weight}</span>
-                    </div>
-                    {m.line ? <p className="mt-0.5 text-slate-600">“{m.line}”</p> : null}
-                  </li>
-                );
-              })}
-            </ul>
-            {score.critical_fails.length > 0 ? (
-              <p className="mt-2 text-sm text-red-800">Marked: {score.critical_fails.map((c) => scored.find((i) => i.code === c)?.label ?? c).join('; ')}</p>
-            ) : null}
-            {score.note ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800">{score.note}</p> : null}
-            {scores.length > 1 ? <p className="mt-2 text-xs text-slate-500">This call was scored {scores.length} times. Earlier scores are kept: {scores.filter((s) => !s.is_current).map((s) => s.final_total).join(', ')}.</p> : null}
-          </>
-        ) : (
-          <p className="mt-2 text-sm text-slate-600">
-            {call.status !== 'answered' ? 'Only a call that was answered is scored.' : 'Not scored yet.'}
-          </p>
-        )}
-        {mayScore && score ? (
-          <details className="mt-4 rounded-lg border border-slate-200 p-3">
-            <summary className="cursor-pointer text-sm font-semibold">Change the score</summary>
-            <div className="mt-3"><OverrideForm callId={call.id} scoreId={score.id} /></div>
-          </details>
-        ) : null}
-        {mayScore ? (
-          score ? (
-            <details className="mt-3 rounded-lg border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-semibold">Score the call again</summary>
-              <div className="mt-3"><ScoreForm callId={call.id} criteria={lines(active?.id, 'criterion')} critical={lines(active?.id, 'critical')} again /></div>
-            </details>
-          ) : (
-            <div className="mt-3"><ScoreForm callId={call.id} criteria={lines(active?.id, 'criterion')} critical={lines(active?.id, 'critical')} again={false} /></div>
-          )
-        ) : null}
-        {permissions.has('call.score') && call.status === 'answered' && call.staff_id === profile.staff_id ? (
-          <p className="mt-3 text-sm text-slate-600">This is your own call. Someone else must score it.</p>
-        ) : null}
-      </section>
-    </StaffShell>
+    </div>
   );
 }

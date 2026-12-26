@@ -14,7 +14,7 @@ export function CodeBox({ svg, png, link, name, opens }: { svg: string; png: str
   const copy = async () => { try { await navigator.clipboard.writeText(link); setOk(true); setTimeout(() => setOk(false), 2000); } catch { setOk(false); } };
   return (
     <Panel className="overflow-hidden"><PanelHead title="Code and link" />
-      <div className="flex gap-3 p-3"><div className="h-32 w-32 shrink-0 rounded-md border border-line p-1 [&>svg]:h-full [&>svg]:w-full" role="img" aria-label="QR code of this campaign" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="flex gap-3 p-3"><div className="qr-box h-32 w-32 shrink-0 rounded-md border border-line p-1" role="img" aria-label="QR code of this campaign" dangerouslySetInnerHTML={{ __html: svg }} />
         <div className="min-w-0 flex-1 text-grid"><p className="text-xs text-slate-600">{opens} Every scan and every opening is counted here.</p><p className="mt-1.5 break-all font-medium" data-keep-words>{link}</p>
           <div className="mt-2 flex flex-wrap gap-1.5"><button type="button" onClick={copy} className={cx(btn(), 'max-lg:h-11')}><Copy className="h-3.5 w-3.5" aria-hidden /><span>{ok ? 'Copied' : 'Copy the link'}</span></button>
             <a href={png} download={`${file}.png`} className={cx(btn(), 'max-lg:h-11')}><Download className="h-3.5 w-3.5" aria-hidden /><span>Picture</span></a><a href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} download={`${file}.svg`} className={cx(btn(), 'max-lg:h-11')}><Download className="h-3.5 w-3.5" aria-hidden /><span>For print</span></a></div></div></div>

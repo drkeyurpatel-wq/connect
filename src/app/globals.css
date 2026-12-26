@@ -318,3 +318,6 @@ a.card:hover {
   tr, li { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+
+/* A code to scan always fills its box, whatever size it was drawn in, and never lies over the words beside it. */
+.qr-box > svg { display: block; width: 100%; height: auto; }

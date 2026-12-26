@@ -6,6 +6,7 @@ import { ArrowRight, BrainCircuit, Check, ClipboardList, Copy, MessageCircle, Ph
 import Link from '@/components/shared/Link';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
 import { KbBody } from '@/components/staff/KbBody';
+import { scriptOf } from '@/lib/script';
 import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
 import { OPINION_ADVICE } from '@/lib/opinion';
 import { AGAIN, answersFor, EMERGENCY, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
@@ -17,6 +18,8 @@ import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
 import { AlsoOpen } from './AlsoOpen';
+import { RegisterFields } from './RegisterFields';
+import { Troubles } from './Troubles';
 import { ComingFields } from './Coming';
 import { WorkTitle } from './Grid';
 import { StateLine, Wish } from './Wish';
@@ -103,7 +106,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
             </div>) : null}
           {!d ? <div className="space-y-2 p-3" aria-busy="true">{[70, 90, 55].map((w) => <div key={w} className="h-4 animate-pulse rounded bg-slate-100" style={{ width: `${w}%` }} />)}</div> : (
             <div className={cx(wait && had.current && 'pointer-events-none opacity-50')} aria-busy={wait}>
-              {call && !all ? <CallBox key={call.task.id} card={call} run={run} onSaved={save} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over && !paper ? (
+              {call && !all ? <CallBox key={call.task.id} card={call} run={run} known={alone} onSaved={save} onSkip={onSkip} /> : d.task && boxed ? (d.home ? null : <p className="px-3 pt-2.5 text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>) : d.task && !over && !paper ? (
                 <div className="border-b border-line p-3">{nobody ? <p className="text-grid font-semibold">{d.task.type}</p> : <><p className="text-grid font-semibold">Next step</p><p className="text-grid"><WorkTitle title={d.task.title} /></p></>}
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
                   {d.task.by ? <p className="text-xs text-slate-600"><span>Given by</span> <span data-keep-words>{plain(d.task.by)}</span></p> : null}
@@ -131,16 +134,17 @@ function TaskWho({ t, due }: { t: NonNullable<SideData['task']>; due: ReturnType
 }
 
 /** The call without leaving the list: what to say, what the patient said, and only the fields that answer needs. */
-export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boolean; onSaved: () => void; onSkip: () => void }) {
+export function CallBox({ card, run, known, onSaved, onSkip }: { card: Card; run: boolean; /** On the page of this very thing, which already says why we call. */ known?: boolean; onSaved: () => void; onSkip: () => void }) {
   const [picked, setPicked] = useState<Answer | null>(null); const [state, action] = useFormState<DoState, FormData>(saveCallHere, {}); const done = useRef(onSaved); done.current = onSaved;
-  useEffect(() => { if (state.ok) done.current(); }, [state.ok]);
+  // After "No answer" the same call is still open: the answers come back for the next try.
+  useEffect(() => { if (state.ok) { setPicked(null); done.current(); } }, [state.ok]);
   const answers = answersFor(card); const has = (f: string) => picked?.fields?.includes(f as never) ?? false; const f = card.followup; const t = card.task;
   const doctor = card.appointment?.consultant_id ?? f?.consultant_id ?? card.case?.consultant_id ?? card.tests?.find((x) => x.consultant_id)?.consultant_id ?? card.opinion?.consultant_id ?? null; const big = 'flex min-h-11 w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-left text-head font-semibold hover:border-brand hover:bg-teal-50 xl:min-h-9 xl:text-grid';
   return (
     <div className="border-b border-line p-3">
       <div className="flex items-center gap-2"><p className="text-grid font-semibold">{t.type_name}</p>{t.attempts ? <Chip tone="warn"><span data-keep-words>{t.attempts}</span> <span>tried</span></Chip> : null}{run ? <button type="button" onClick={onSkip} className={cx(btn('quiet'), 'ml-auto h-7 px-1.5 text-xs')}><SkipForward className="h-3.5 w-3.5" aria-hidden /><span>Skip</span></button> : null}</div>
-      <CallFacts card={card} />
-      {card.script ? <details className="mt-2 rounded-md border border-line bg-slate-50 px-2.5"><summary className="flex min-h-9 cursor-pointer items-center text-grid font-medium text-teal-800">What to say</summary><div className="pb-2.5 text-grid" data-keep-words><KbBody body={card.script.body} /></div></details> : null}
+      {known && card.feedback ? null : <CallFacts card={card} />}
+      {card.script ? <details className="mt-2 rounded-md border border-line bg-slate-50 px-2.5"><summary className="flex min-h-9 cursor-pointer items-center text-grid font-medium text-teal-800">What to say</summary><div className="pb-2.5 text-grid" data-keep-words><KbBody body={scriptOf(card)} small /></div></details> : null}
       {!picked ? (
         <div className="mt-2.5"><p className="text-xs font-medium text-slate-600">What did the patient say?</p>
           <div className="mt-1 grid gap-1.5">{answers.map((a) => (a.href ? <Link key={a.key} href={a.href} className={big}><span className="flex-1">{a.label}</span><ArrowRight className="h-4 w-4 text-slate-400" aria-hidden /></Link> : <button key={a.key} type="button" onClick={() => setPicked(a)} className={big}>{a.label}</button>))}{answers.some((a) => a.key === EMERGENCY.key) || !card.person ? null : <button type="button" onClick={() => setPicked(EMERGENCY)} className={cx(big, '!border-red-300 text-red-800 hover:!bg-red-50')}><Siren className="h-4 w-4 shrink-0" aria-hidden /><span>{EMERGENCY.label}</span></button>}</div>
@@ -153,6 +157,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
           {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? card.opinion?.speciality_id ?? null} from={card.lead?.wants_on ?? (t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null)} /> : null}
           {has('on') && picked.day ? <DayPick label={picked.day.label} from={picked.day.from} /> : null}{has('at') ? <WhenPick /> : null}{has('reason') ? <ReasonPick reasons={card.reasons} /> : null}
           {has('report') ? <label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="have_report" value="yes" className="h-4 w-4 accent-teal-700" /><span>We have the report already</span></label> : null}
+          {has('grievance') ? <RegisterFields codes={card.feedback?.codes ?? []} /> : null}
           {has('coming') ? <ComingFields what centre={t.centre_id} /> : <Note label={picked.note} />}<Problem error={state.error} /><Save wide>{run ? 'Save, next patient' : 'Save'}</Save><p className="text-xs text-slate-600">{picked.after}</p>
         </form>)}
     </div>
@@ -171,9 +176,15 @@ export function OpinionSaid({ o }: { o: NonNullable<Card['opinion']> }) {
     <span className="block"><b className="font-semibold">{OPINION_ADVICE[o.advice ?? ''] ?? 'Opinion'}</b>, <span data-keep-words>{plain(o.doctor)}</span></span>{o.text ? <span className="mt-1 block whitespace-pre-line rounded-md bg-slate-50 px-2.5 py-2" data-keep-words>{o.text}</span> : null}</span>);
 }
 
+/** What an unhappy patient gave us, in their words, and what the stay itself shows. */
+export function UnhappyFacts({ f }: { f: NonNullable<Card['feedback']> }) {
+  return (<span className="block"><span className="block"><b className="font-semibold text-red-700"><span data-keep-words>{f.score}</span> <span>of 10</span></b>{f.tags.length > 0 ? <>, {f.tags.map((x, i) => <span key={x}>{i > 0 ? ', ' : null}<span>{x}</span></span>)}</> : null}<span className="text-slate-600">, <Day on={f.at} />{f.doctor ? <span data-keep-words>, {plain(f.doctor)}</span> : null}</span></span>
+    {f.comment ? <span className="mt-1 block break-words rounded-md bg-slate-50 px-2.5 py-2" data-keep-words>“{f.comment}”</span> : null}</span>);
+}
+
 /** Why we call, in one or two lines. */
 function CallFacts({ card }: { card: Card }) {
-  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, emergency: em, task: t } = card; const out: React.ReactNode[] = [];
+  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, emergency: em, feedback: fb, task: t } = card; const out: React.ReactNode[] = [];
   if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
   if (l?.wants_on) out.push(<b className="font-semibold text-teal-900"><Wish on={l.wants_on} part={l.wants_part} /></b>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
@@ -182,8 +193,9 @@ function CallFacts({ card }: { card: Card }) {
   if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
   if (em) out.push(<><b className="font-semibold" data-keep-words>{em.what}</b>. <span>Expected</span> <span data-keep-words>{dayWord(em.at)}, {clock(em.at)}</span>{em.note ? <span data-keep-words>. {em.note}</span> : null}</>);
   if (q) out.push(<InsurerSaid q={q} />); if (so) out.push(<OpinionSaid o={so} />);
+  if (fb) out.push(<UnhappyFacts f={fb} />);
   if (tests?.length) out.push(<span data-keep-words>{tests.map((x) => x.name).join(', ')}</span>);
-  return out.length > 0 ? <div className="mt-1 space-y-0.5 text-grid leading-snug">{out.map((x, i) => <p key={i}>{x}</p>)}</div> : null;
+  return out.length > 0 ? <div className="mt-1 space-y-0.5 text-grid leading-snug">{out.map((x, i) => <p key={i}>{x}</p>)}{fb && fb.troubles.length > 0 ? <div className="!mt-2 rounded-md border border-ai-200 bg-ai-50 p-2.5"><p className="mb-1.5 flex items-center gap-1.5 text-grid font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>What the stay shows</span></p><Troubles rows={fb.troubles} most={4} /></div> : null}</div> : null;
 }
 
 function TickHere({ task, how, subject, verb, onSaved }: { task: string; how: string; subject: string | null; verb: string; onSaved: () => void }) {

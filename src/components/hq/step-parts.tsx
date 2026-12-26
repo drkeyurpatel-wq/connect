@@ -54,3 +54,8 @@ export function Pick({ name, label, options, value, onPick, small }: { name: str
       <div className="flex flex-wrap gap-1.5">{options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={cx(btn('plain', 'md'), 'max-lg:h-11', small ? 'min-w-9 px-2 lg:h-8' : 'lg:h-9', value === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></fieldset>
   );
 }
+
+/** One of a few, as buttons: seen at a glance, one tap. */
+export function Pills({ label, options, value, onPick }: { label: string; options: Record<string, string>; value: string; onPick: (v: string) => void }) {
+  return <div role="group" aria-label={label}><span className="mb-1 block text-xs font-medium text-slate-600">{label}</span><div className="flex flex-wrap gap-1.5">{Object.entries(options).map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={cx(btn(), 'max-lg:h-11', value === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></div>;
+}

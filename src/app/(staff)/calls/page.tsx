@@ -57,7 +57,7 @@ export default async function CallsPage({ searchParams }: { searchParams: { view
   return (
     <StaffShell profile={profile} activeRole={role}>
       <SubHead back="Enquiries" backTo="/leads" title="Calls" note={<><span>{seesAll ? 'Calls of every agent' : 'Your own calls, and calls on enquiries you hold'}</span>{upload ? <span>, one upload only</span> : null}</>}>
-        {canView ? <Link href="/calls/agents" className={btn('quiet')}>Agents</Link> : null}
+        {canView ? <Link href="/calls/agents" className={btn('quiet')}>{seesAll ? 'Call team' : 'My calls in numbers'}</Link> : null}
         {permissions.has('call.import') ? <><Link href="/calls/import" className={btn()}>Upload call log</Link><Link href="/calls/recordings" className={btn()}>Upload recordings</Link></> : null}
       </SubHead>
       {!canView ? (

@@ -33,7 +33,7 @@ export function EducationForm({ personId, items, language }: { personId: string;
       {s.url && s.qr ? (
         <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <p className="text-sm font-medium text-emerald-900">Shown only now: send it on WhatsApp or let the patient scan it. It works for six months.</p>
-          <div className="mx-auto mt-3 w-60 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} />
+          <div className="qr-box mx-auto mt-3 w-60 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} />
           <p className="mt-3 break-all rounded-lg bg-white p-2 text-sm">{s.url}</p>
         </div>
       ) : null}

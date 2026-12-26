@@ -26,12 +26,3 @@ export async function recordSurvey(_prev: SurveyState, formData: FormData): Prom
   revalidatePath('/surveys', 'layout'); revalidatePath('/discharge', 'layout'); revalidatePath('/followups', 'layout'); revalidatePath('/');
   redirect(parsed.data.followup ? await afterCall(null) : `/surveys/${String(data)}`);
 }
-
-export async function closeRecovery(_prev: SurveyState, formData: FormData): Promise<SurveyState> {
-  const parsed = z.object({ id: uuid, note: z.string().trim().min(5).max(1000) }).safeParse({ id: formData.get('recovery_id'), note: formData.get('note') });
-  if (!parsed.success) return { error: 'Write what the patient said and what was done.' };
-  const { error } = await createClient().schema('crm').rpc('recovery_close', { p_recovery: parsed.data.id, p_note: parsed.data.note });
-  if (error) return { error: plain(error.code, error.message) };
-  revalidatePath('/surveys', 'layout'); revalidatePath('/');
-  return {};
-}

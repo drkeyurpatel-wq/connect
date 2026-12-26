@@ -30,19 +30,19 @@ export function RoomBack({ href, label, stale }: { href: string; label: string; 
 }
 
 /** Who, what for, and the facts that matter, with the way so far under it. */
-export function RoomHead({ who, what, under, chips, here, chart, stats, line, lineLabel }: { who: RoomPerson; what: React.ReactNode; /** Doctor, speciality, where the patient lives. */ under: (string | null | undefined)[]; chips?: React.ReactNode; here?: Here | null; chart: boolean; stats: React.ReactNode; line?: LineStop[]; lineLabel?: string }) {
+export function RoomHead({ who, what, under, chips, here, chart, stats, line, lineLabel, quiet }: { who: RoomPerson; what: React.ReactNode; /** Doctor, speciality, where the patient lives. */ under: (string | null | undefined)[]; chips?: React.ReactNode; here?: Here | null; chart: boolean; stats: React.ReactNode; line?: LineStop[]; lineLabel?: string; /** On a phone something else is the first thing to press: the name still leads to the chart. */ quiet?: boolean }) {
   return (
     <Panel>
-      <div className="flex flex-wrap items-start gap-x-6 gap-y-3 p-3">
-        <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-3 p-3 xl:flex-nowrap">
+        <div className="flex min-w-0 flex-1 basis-80 items-start gap-3 xl:min-w-[17rem]">
           <Face name={who.name} size="lg" />
           <div className="min-w-0"><h1 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold leading-tight">{chart ? <Link href={`/people/${who.id}`} className="underline-offset-4 hover:underline" data-keep-words>{who.name}</Link> : <span data-keep-words>{who.name}</span>}<span className="text-grid font-normal text-slate-600" data-keep-words>{[sexAge(who.age, who.sex), who.h1].filter(Boolean).join(', ')}</span></h1>
             <p className="mt-0.5 text-head font-semibold">{what}</p>
             <p className="text-grid text-slate-600"><span data-keep-words>{under.filter(Boolean).join(', ')}</span>{who.language && LANG[who.language] ? <>{under.some(Boolean) ? ', ' : null}<span>{LANG[who.language]}</span></> : null}</p>
             <p className="mt-1 flex flex-wrap gap-1.5 empty:hidden">{chips}{here ? <HereChip h={here} /> : null}{who.practice ? <Chip><span>Practice</span></Chip> : null}</p></div>
         </div>
-        <dl className="grid flex-auto grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-none sm:gap-x-0 sm:divide-x sm:divide-line [&>div]:sm:px-4 [&>div:first-child]:sm:pl-0 [&>div:last-child]:sm:pr-0">{stats}</dl>
-        {who.mobile || chart ? <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
+        <dl className="grid flex-auto grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:min-w-0 sm:max-w-full sm:flex-none sm:shrink sm:gap-x-0 sm:divide-x sm:divide-line [&>div]:sm:px-4 [&>div:first-child]:sm:pl-0 [&>div:last-child]:sm:pr-0">{stats}</dl>
+        {who.mobile || chart ? <div className={cx('flex w-full shrink-0 gap-2 sm:w-auto sm:flex-col', quiet && 'max-sm:hidden')}>
           {who.mobile ? <a href={`tel:${who.mobile}`} className={cx(btn('plain', 'md'), 'max-sm:flex-1')}><Phone className="h-4 w-4" aria-hidden /><span className="tabular-nums" data-keep-words>{phoneText(who.mobile)}</span></a> : null}
           {chart ? <Link href={`/people/${who.id}`} className={cx(btn('plain', who.mobile ? 'sm' : 'md'), 'max-sm:h-11 max-sm:flex-1')}>Chart</Link> : null}
         </div> : null}
@@ -57,7 +57,7 @@ function Way({ stops, label }: { stops: LineStop[]; label: string }) {
   useEffect(() => { const el = box.current; const li = el?.querySelectorAll('li')[at]; if (el && li && el.scrollWidth > el.clientWidth) el.scrollLeft = li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2; }, [at]);
   return <div ref={box} className="relative overflow-x-auto border-t border-line px-3 py-2.5" tabIndex={0} role="group" aria-label={label}><PatientLine stops={stops} /></div>;
 }
-export const Stat = ({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) => <div className="min-w-0"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-0.5 whitespace-nowrap text-name font-semibold tabular-nums">{value}</dd>{sub ? <dd className="text-xs text-slate-600">{sub}</dd> : null}</div>;
+export const Stat = ({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) => <div className="min-w-0"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-0.5 truncate text-name font-semibold tabular-nums">{value}</dd>{sub ? <dd className="truncate text-xs text-slate-600">{sub}</dd> : null}</div>;
 /** "Tomorrow" is a word to translate, "6 Jan" is not. */
 export function DayWords({ day, small }: { day: string; small?: boolean }) { const w = dayWord(day); const word = /^(today|tomorrow|yesterday)$/.test(w); return word ? <span>{small ? w : w[0].toUpperCase() + w.slice(1)}</span> : <span data-keep-words>{w}</span>; }
 export function Until({ due, now }: { due: string; now: number }) { const d = dueOf(due, null, now); return !d ? null : d.tone === 'late' ? <span className="font-semibold text-red-700"><span data-keep-words>{d.time}</span> <span>late</span></span> : <span className={d.tone === 'soon' ? 'font-medium text-amber-800' : ''}><span>{d.word}</span> <span data-keep-words>{d.time}</span></span>; }

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { clean } from '@/lib/plain-error';
@@ -27,6 +28,8 @@ export async function scoreCall(_prev: CallState, formData: FormData): Promise<C
   const { error } = await createClient().schema('crm').rpc('call_score_save', { p_call: call.data, p_scores: scores, p_critical: critical, p_note: String(formData.get('note') ?? '') });
   if (error) return { error: plain(error.code, error.message) };
   revalidatePath(`/calls/${call.data}`); revalidatePath('/calls'); revalidatePath('/calls/agents');
+  // "Save, next call": straight on to the next one worth listening to.
+  const next = uuid.safeParse(formData.get('next_id')); if (formData.get('then') === 'next' && next.success) redirect(`/calls/${next.data}`);
   return { saved: true };
 }
 

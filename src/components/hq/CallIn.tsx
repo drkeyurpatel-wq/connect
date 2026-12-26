@@ -7,6 +7,7 @@ import { takeCall, type CallInput, type CallTaken } from '@/app/(staff)/leads/ac
 import { DayPick, WhenPick } from '@/components/line/pick';
 import Link from '@/components/shared/Link';
 import { KbBody } from '@/components/staff/KbBody';
+import { fillScript, onDay } from '@/lib/script';
 import { phoneText } from '@/lib/answers';
 import type { Aside } from '@/lib/aside';
 import type { Week } from '@/lib/booking';
@@ -72,6 +73,8 @@ export function CallIn({ first, start, source: from }: { first: CallDesk; start:
       setTaken((x) => [t, ...x].slice(0, 8)); next(); void b.go(null); window.dispatchEvent(new Event('h1:changed')); top.current?.scrollIntoView({ block: 'start' });
     });
   };
+  // The script says the doctor, the day and the time that are picked in the table.
+  const say = first.script ? fillScript(first.script.body, { me: plain(first.script.me), doctor: b.doc?.name ?? null, day: b.slot ? onDay(b.slot) : null, time: b.slot ? clock(b.slot) : null }) : '';
   const other = (id: string) => { setCentre(id); clearPick(); void b.go(null, id); }; const known = Boolean(speciality || b.q || beside?.seen); const noDoctor = Boolean(speciality) && first.week !== null && !specs.some((s) => s.id === speciality);
 
   return (
@@ -98,7 +101,7 @@ export function CallIn({ first, start, source: from }: { first: CallDesk; start:
             <>{beside.step ? <div><p className="mb-1.5 text-grid font-semibold">Your desk has this waiting for the patient</p><StepAside id={beside.step} /></div> : null}
               <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2">{beside.open.length > 0 ? <AlsoOpen rows={beside.open} person={who.id} /> : <p className="px-1 py-3 text-grid text-slate-600">Nothing is open for this patient.</p>}</div>
                 {dead ? null : <div className="border-t border-line p-3"><p className="mb-2 text-xs text-slate-600">Is the call about one of these? Then no new enquiry is needed.</p><AskDesk person={who.id} centre={centre} /></div>}</Panel></>) : null}
-          {first.script ? <><Panel className="max-lg:hidden"><details open={who?.kind !== 'known'}><SayHead /><Words body={first.script.body} /></details></Panel><Panel className="lg:hidden"><details><SayHead /><Words body={first.script.body} /></details></Panel></> : null}
+          {first.script ? <><Panel className="max-lg:hidden"><details open={who?.kind !== 'known'}><SayHead /><Words body={say} /></details></Panel><Panel className="lg:hidden"><details><SayHead /><Words body={say} /></details></Panel></> : null}
           {taken.length > 0 ? <Panel><PanelHead title="Taken by you" note={<span data-keep-words>{taken.length}</span>} /><ul className="divide-y divide-line">{taken.map((t) => <li key={t.key}><Link href={`/leads/${t.lead}`} className="block px-3 py-1.5 hover:bg-slate-50"><span className="block truncate text-grid font-medium" data-keep-words>{t.name}</span><span className="block truncate text-xs text-slate-600"><span>{SAID[t.what]}</span>{t.at ? <span data-keep-words>, {dayWord(t.at)} {clock(t.at)}</span> : null}</span></Link></li>)}</ul></Panel> : null}
         </div>
         <form key={round} onSubmit={submit} className="min-w-0 space-y-3">

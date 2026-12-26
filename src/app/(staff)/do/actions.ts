@@ -20,10 +20,11 @@ export async function saveCall(_prev: DoState, form: FormData): Promise<DoState>
   if (!task.success || !answer) return { error: 'Pick what happened on the call.' };
   const p = {
     note: text(form.get('note')), slot: text(form.get('slot')), consultant_id: text(form.get('consultant_id')), on: text(form.get('on')), at: text(form.get('at')), reason: text(form.get('reason')),
-    what: text(form.get('what')), minutes: text(form.get('minutes')), came_by: text(form.get('came_by')), centre_id: uuid.safeParse(form.get('centre_id')).data, lost_to: text(form.get('lost_to')), have_report: form.get('have_report') === 'yes', tests: form.getAll('tests').map(String),
+    what: text(form.get('what')), minutes: text(form.get('minutes')), came_by: text(form.get('came_by')), centre_id: uuid.safeParse(form.get('centre_id')).data, lost_to: text(form.get('lost_to')), have_report: form.get('have_report') === 'yes', tests: form.getAll('tests').map(String), category: text(form.get('category')), severity: text(form.get('severity')),
   };
   if (form.get('needs_slot') && !p.slot) return { error: 'Pick the doctor, the day and the time.' };
   if (form.get('needs_tests') && p.tests.length === 0) return { error: 'Tick the tests you spoke about.' };
+  if (form.get('needs_kind') && !p.category) return { error: 'Pick what it is about.' };
   const crm = createClient().schema('crm');
   const { error } = await crm.rpc('call_save', { p_task: task.data, p_answer: answer, p });
   if (error) return { error: clean(error.code, error.message) };

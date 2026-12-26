@@ -6,6 +6,7 @@ import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
+import { G_CATEGORY } from '@/lib/grievance';
 import { plain } from '@/lib/line';
 import type { LogItem } from '@/lib/patient-chart';
 import { cx } from './ui';
@@ -38,7 +39,7 @@ export const lookOf = (kind: string): Look => KIND[kind] ?? { icon: ClipboardLis
 /** What happened, in words: the kind, the fact and what was said. The same on the chart and beside a list. */
 export function LogText({ l }: { l: LogItem }) {
   const k = lookOf(l.kind);
-  const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'date' ? <span data-keep-words>{dayMonth(l.what)}</span> : k.as === 'told' ? <span>{TOLD[l.what] ?? ''}</span> : k.as === 'name' ? <>: <span>{l.what}</span></> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
+  const fact = l.what && k.as ? (k.as === 'money' ? <span data-keep-words>{formatRupeesShort(Number(l.what))}</span> : k.as === 'when' ? <span data-keep-words>{dayMonth(l.what)}, {clock(l.what)}</span> : k.as === 'date' ? <span data-keep-words>{dayMonth(l.what)}</span> : k.as === 'told' ? <span>{TOLD[l.what] ?? ''}</span> : k.as === 'name' ? <>: <span>{l.what}</span></> : k.as === 'call' ? <span>{CALL_WORD[l.what] ?? l.what}</span> : k.as === 'bed' ? <><span>to bed</span> <span data-keep-words>{l.what}</span></> : k.as === 'word' ? <span>{l.what}</span> : l.kind === 'complaint' ? <span>{G_CATEGORY[l.what] ?? l.what}</span> : <span data-keep-words>{plain(l.what)}</span>) : null;
   const note = l.note ? (l.kind.startsWith('insurer_') && /^\d+$/.test(l.note) ? formatRupeesShort(Number(l.note)) : l.note) : null; const choice = ['counselling', 'follow_up', 'consultant_callback'].includes(l.kind) && l.what ? DECISION[l.what] : null;
   return <><span className="font-medium">{k.word}</span>{fact ? <>{k.as === 'name' ? null : ' '}{fact}</> : null}{choice ? <>, <span>{choice}</span></> : null}{note ? <span className="text-slate-600" data-keep-words>{l.kind === 'complaint' || l.kind === 'insurer_asked' ? `: ${note}` : /^₹/.test(note) ? `, ${note}` : `. “${note}”`}</span> : null}</>;
 }

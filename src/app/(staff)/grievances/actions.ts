@@ -1,38 +1,33 @@
 'use server';
 
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { clean } from '@/lib/plain-error';
 import { createClient } from '@/lib/supabase/server';
 import { G_CATEGORY, G_CHANNEL, G_RELATION, G_SEVERITY } from '@/lib/grievance';
 
 const uuid = z.string().uuid();
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 function plain(code: string | undefined, message: string): string {
-  return code === '42501' ? 'Your role cannot do this for that centre.' : message;
+  return code === '42501' ? 'Your desk cannot do this for that hospital.' : clean(code, message);
 }
 export type GState = { error?: string; saved?: string };
 const keys = (o: Record<string, string>) => Object.keys(o) as [string, ...string[]];
 
-/** Records a grievance from any channel. */
-export async function addGrievance(_prev: GState, f: FormData): Promise<GState> {
+export type GrievanceInput = { centre: string; person?: string; name?: string; phone?: string; relation: string; detail: string; category: string; severity: string; channel: string; /** Local time in India, when it was said earlier. */ when?: string; stay: boolean; /** They were told at once who looks into it. */ told: boolean; owner?: string };
+export type GrievanceTaken = { id: string; ref: string; status: string; target_at: string | null };
+/** Records a grievance from any channel, and acknowledges it in the same step when they were told at once. */
+export async function takeGrievance(i: GrievanceInput): Promise<{ done?: GrievanceTaken; error?: string }> {
   const parsed = z.object({
-    person_id: uuid.or(z.literal('')), centre_id: uuid.or(z.literal('')), complainant_name: z.string().max(120), complainant_phone: z.string().max(20),
-    complainant_relation: z.enum(keys(G_RELATION)), channel: z.enum(keys(G_CHANNEL)), category: z.enum(keys(G_CATEGORY)), severity: z.enum(keys(G_SEVERITY)),
-    detail: z.string().min(5, 'Write what the grievance is.').max(2000), received_on: z.string().max(20),
-  }).safeParse(Object.fromEntries(['person_id', 'centre_id', 'complainant_name', 'complainant_phone', 'complainant_relation', 'channel', 'category', 'severity', 'detail', 'received_on'].map((k) => [k, str(f, k)])));
+    centre: uuid, person: uuid.optional(), name: z.string().trim().max(120).optional(), phone: z.string().trim().max(20).optional(), relation: z.enum(keys(G_RELATION)), channel: z.enum(keys(G_CHANNEL)), category: z.enum(keys(G_CATEGORY), { message: 'Pick what it is about.' }), severity: z.enum(keys(G_SEVERITY)),
+    detail: z.string().trim().min(5, 'Write what happened, in their words.').max(2000), when: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional(), stay: z.boolean(), told: z.boolean(), owner: uuid.optional(),
+  }).safeParse(i);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the details.' };
-  const d = parsed.data;
-  if (!d.person_id && d.complainant_name.length < 2) return { error: 'Write the name of the person complaining.' };
-  if (!d.person_id && !d.centre_id) return { error: 'Pick the centre.' };
-  const received = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.received_on) ? `${d.received_on}:00+05:30` : null;
-  const { data, error } = await createClient().schema('crm').rpc('grievance_add', {
-    p: { person_id: d.person_id || null, centre_id: d.centre_id || null, complainant_name: d.complainant_name, complainant_phone: d.complainant_phone,
-      complainant_relation: d.complainant_relation, channel: d.channel, category: d.category, severity: d.severity, detail: d.detail, received_at: received },
-  });
+  const d = parsed.data; if (!d.person && (d.name ?? '').length < 2) return { error: 'Write the name of the person who complains.' };
+  const { data, error } = await createClient().schema('crm').rpc('grievance_take', { p: { person_id: d.person ?? null, centre_id: d.centre, complainant_name: d.name || null, complainant_phone: d.phone || null, complainant_relation: d.relation, channel: d.channel, category: d.category, severity: d.severity, detail: d.detail,
+    received_at: d.when ? `${d.when}:00+05:30` : null, stay: d.stay, told: d.told, owner_staff_id: d.owner ?? null } });
   if (error || !data) return { error: plain(error?.code, error?.message ?? 'The grievance could not be saved.') };
-  revalidatePath('/grievances');
-  redirect(`/grievances/${data as string}?new=1`);
+  revalidatePath('/grievances'); return { done: data as GrievanceTaken };
 }
 
 /** One step on a grievance: acknowledge, assign, investigate, resolve, close, reopen. */

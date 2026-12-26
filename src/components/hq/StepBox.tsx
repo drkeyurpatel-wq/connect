@@ -90,7 +90,7 @@ function StayStep({ s, beds, onDone }: { s: NonNullable<Facts['stay']>; beds: Fr
     </Box>);
   return (
     <Box title={s.ward ?? 'In bed'} right={<span className="text-xs text-slate-600"><span>Day</span> <span data-keep-words>{s.day}</span></span>}>
-      <Line label="Bed"><span data-keep-words>{s.bed ?? '–'}</span></Line><Line label="Goes home" bad={!s.goes_on}>{s.goes_on ? dayWord(s.goes_on) : <span>No day fixed</span>}</Line>
+      <Line label="Bed"><span data-keep-words>{s.bed ?? '–'}</span></Line><Line label={s.goes_on && daysFrom(s.goes_on) < 0 ? 'Was to go home' : 'Goes home'} bad={!s.goes_on || daysFrom(s.goes_on) < 0}>{s.goes_on ? dayWord(s.goes_on) : <span>No day fixed</span>}</Line>
       {s.plan ? <p className="mt-1.5 rounded-md bg-slate-50 px-2.5 py-2 text-grid" data-keep-words>{s.plan}</p> : <p className="mt-1.5 text-grid font-medium text-amber-800">No plan for today</p>}
       {!s.accepted && s.can_admit ? <Do what="received" id={s.id} onDone={onDone} className="mt-2"><Go>Received in the ward</Go></Do> : null}
       {plan ? (

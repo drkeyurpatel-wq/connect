@@ -98,7 +98,7 @@ export function CardLinkForm({ cardId, hasLink }: { cardId: string; hasLink: boo
     <Act<CardLinkState> action={makeCardLink} fields={{ card_id: cardId }}>{(s) => (<>
       {hasLink && !s.url ? <p className="mb-2 text-xs text-slate-600">The family has a link. A new one stops the old one.</p> : null}
       <Go kind="plain">{hasLink || s.url ? 'Make a new link' : 'Make the link for the family'}</Go>
-      {s.url && s.qr ? <div role="status" className="mt-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-grid"><p className="text-emerald-900">It is shown only now. Let the family scan the code, or send them the link.</p><div className="mx-auto mt-2 w-48 max-w-full rounded bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} /><p className="mt-2 break-all rounded bg-white p-2 text-xs" data-keep-words>{s.url}</p></div> : null}</>)}
+      {s.url && s.qr ? <div role="status" className="mt-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-grid"><p className="text-emerald-900">It is shown only now. Let the family scan the code, or send them the link.</p><div className="qr-box mx-auto mt-2 w-48 max-w-full rounded bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} /><p className="mt-2 break-all rounded bg-white p-2 text-xs" data-keep-words>{s.url}</p></div> : null}</>)}
     </Act>
   );
 }

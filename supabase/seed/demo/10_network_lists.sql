@@ -269,3 +269,97 @@ begin
         make_interval(mins => least(coalesce(po.target_minutes, 240), 1440)) as goal, make_interval(mins => greatest(2, (least(coalesce(po.target_minutes, 240), 1440) * (0.1 + (abs(hashtext(g || w.staff_id::text || d)) % 100) / 100.0 * (0.9 + (w.h % 60) / 100.0)))::int)) as took) z
      where extract(isodow from crm_private.today_ist() - d) <> 7 and abs(hashtext(d || w.staff_id::text || g)) % 7 >= 2 + w.h % 3 and z.at + z.took < now();
 end $$;
+
+-- 12. The telephone: calls that came in, some missed and called back, a few of today that nobody has called back yet, and the calls the head of the call centre has heard.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_card uuid := (select id from crm.call_scorecard where status = 'active' and deleted_at is null limit 1); v_ver int; v_tt uuid := (select id from crm.task_type where code = 'MISSED_CALLBACK' and deleted_at is null); r record; k int := 0;
+begin
+  if (select count(*) from crm.call where created_by = v_demo and direction = 'in' and deleted_at is null) < 500 then
+    with d as materialized (
+      select y.*, y.missed and y.at < now() - interval '50 minutes' and (y.at < now() - interval '30 hours' or abs(hashtext(y.id::text || 'b')) % 6 > 0) as returned from (
+        select gen_random_uuid() as id, gen_random_uuid() as back, x.*, a.id as agent, (abs(hashtext(x.person::text || 'm')) % 100) < 14 as missed from (
+          select p.id as person, p.centre_id, p.n, (crm_private.today_ist() - (p.n * 5 % 28)::int + time '09:05')::timestamp at time zone 'Asia/Kolkata' + make_interval(mins => abs(hashtext(p.id::text || 'c')) % 560) as at from crm_private.demo_list_people() p where p.n between 1 and 2600 and p.centre_id is not null) x
+        join lateral (select s.id from crm.staff_role sr join crm.role ro on ro.id = sr.role_id join crm.staff s on s.id = sr.staff_id where ro.code = 'call_centre_agent' and sr.centre_id = x.centre_id and sr.active and sr.deleted_at is null and s.deleted_at is null order by md5(s.id::text || x.n) limit 1) a on true
+        where x.at < now() - interval '2 minutes') y),
+    b as (insert into crm.call (id, centre_id, person_id, lead_id, staff_id, direction, started_at, duration_seconds, disposition_code, status, provider, provider_call_id, party_masked, match_status, created_at, created_by)
+      select d.back, d.centre_id, d.person, null, d.agent, 'out', least(d.at + make_interval(mins => 4 + abs(hashtext(d.id::text)) % 44), now() - interval '1 minute'), 60 + abs(hashtext(d.id::text || 'l')) % 240, 'spoke', 'answered', 'dialshree', 'demo-back-' || d.n, 'XXXXXX' || lpad((d.n * 7 % 10000)::text, 4, '0'), 'matched', d.at, v_demo
+        from d where d.returned returning id)
+    insert into crm.call (id, centre_id, person_id, lead_id, staff_id, direction, started_at, duration_seconds, disposition_code, status, provider, provider_call_id, party_masked, queue, wait_seconds, match_status, returned_by_call_id, created_at, created_by)
+      select d.id, d.centre_id, d.person, null, case when not d.missed then d.agent end, 'in', d.at, case when d.missed then 0 else 45 + abs(hashtext(d.id::text || 'l')) % 380 end, case when d.missed then 'missed' else 'spoke' end, case when d.missed then 'missed' else 'answered' end, 'dialshree', 'demo-in-' || d.n, 'XXXXXX' || lpad((d.n * 7 % 10000)::text, 4, '0'),
+        (array['Appointments', 'Surgery and admission', 'General'])[1 + d.n % 3], 4 + abs(hashtext(d.id::text || 'w')) % 46, 'matched', case when d.returned then b.id end, d.at, v_demo from d left join b on b.id = d.back;
+  end if;
+  -- Each missed call that nobody has returned is one call to make.
+  for r in select c.id, c.centre_id, c.person_id from crm.call c where c.created_by = v_demo and c.direction = 'in' and c.status = 'missed' and c.returned_by_call_id is null and c.deleted_at is null
+      and not exists (select 1 from crm.task t where t.task_type_id = v_tt and t.person_id = c.person_id and t.status = 'open' and t.deleted_at is null) loop
+    perform crm_private.create_task(v_tt, r.centre_id, r.person_id, null, 'person', r.person_id, null, null); k := k + 1;
+  end loop;
+  if v_card is not null and (select count(*) from crm.call_score where created_by = v_demo and deleted_at is null) < 100 then
+    select version into v_ver from crm.call_scorecard where id = v_card;
+    insert into crm.call_score (centre_id, call_id, scorecard_id, scorecard_version, source, criteria_scores, critical_fails, points, total, critical_fail, note, scored_by, created_at, created_by)
+      select z.centre_id, z.id, v_card, v_ver, 'manual', z.marks, case when z.bad then array[(select i.code from crm.call_scorecard_item i where i.scorecard_id = v_card and i.kind = 'critical' and i.deleted_at is null order by md5(z.id::text || i.code) limit 1)] else '{}' end, z.points, case when z.bad then 0 else z.points end, z.bad,
+        case when z.points < 60 then 'Offer a day and a time before the call ends' when z.points < 80 then 'Say what happens next before closing' end, coalesce(z.head, v_demo), z.started_at + interval '20 hours', v_demo
+      from (select c.id, c.centre_id, c.started_at, (abs(hashtext(c.id::text || 'b')) % 70) = 0 as bad, m.marks, m.points, h.id as head from crm.call c
+          cross join lateral (select jsonb_object_agg(q.code, jsonb_build_object('level', q.lv, 'points', q.pt, 'weight', q.weight, 'line', null)) as marks, sum(q.pt)::int as points from (
+            select i.code, i.weight, g.lv, case g.lv when 'yes' then i.weight when 'partly' then round(i.weight / 2.0)::int else 0 end as pt from crm.call_scorecard_item i
+              cross join lateral (select abs(hashtext(c.id::text || i.code)) % 100 as v, abs(hashtext(c.staff_id::text || 'q')) % 22 as weak, case i.code when 'next_step' then 24 when 'closing' then 16 when 'confirm' then 8 else 0 end as hard) y
+              cross join lateral (select case when y.v < 58 - y.weak - y.hard + 24 then 'yes' when y.v < 86 - y.weak / 2 then 'partly' else 'no' end as lv) g where i.scorecard_id = v_card and i.kind = 'criterion' and i.deleted_at is null) q) m
+          left join lateral (select s.id from crm.staff_role sr join crm.role ro on ro.id = sr.role_id join crm.staff s on s.id = sr.staff_id where ro.code in ('call_centre_head', 'unit_head') and sr.centre_id = c.centre_id and sr.active and sr.deleted_at is null and s.deleted_at is null order by ro.code, s.id limit 1) h on true
+        where c.status = 'answered' and c.staff_id is not null and c.deleted_at is null and coalesce(c.duration_seconds, 0) >= 45 and c.started_at between now() - interval '45 days' and now() - interval '20 hours' and abs(hashtext(c.id::text || 's')) % 9 = 0 and c.staff_id is distinct from h.id
+          and not exists (select 1 from crm.call_score x where x.call_id = c.id and x.is_current and x.deleted_at is null)) z;
+  end if;
+  raise notice 'missed calls to return: %', k;
+end $$;
+
+-- 13. What patients said: reasons and words for the scores of 06, the calls to unhappy patients (the newest ones still wait), and what was asked for from the bed.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_tt uuid := (select id from crm.task_type where code = 'SERVICE_RECOVERY' and deleted_at is null); v_ask uuid := (select id from crm.task_type where code = 'SERVICE_REQUEST' and deleted_at is null); r record; v_rec uuid; v_task uuid; k int := 0; n int := 0;
+begin
+  with w(tag, low, high) as (values
+    ('DISCHARGE', array['We were told in the morning that we can go. We left at eight in the evening.', 'The bill took five hours, and nobody told us why.', 'Medicines for home came only after we asked three times.'], array['Everything was ready when the doctor said we can go home.']),
+    ('WAITING', array['Waited two hours outside the OPD although we had a time.', 'The scan was late, and my father had not eaten since the morning.'], array['We were called in on time.']),
+    ('BILLING', array['The bill was higher than what we were told before the operation.', 'Every day another amount, and nobody explains it.'], array['The cost was explained before, and it stayed the same.']),
+    ('FOOD', array['The food was cold every evening.', 'My mother does not eat onion. We told them twice.'], array['The food was good and warm.']),
+    ('ROOM', array['The bathroom was not cleaned for a day.', 'The fan made noise the whole night, and nobody came to repair it.'], array['The room was always clean.']),
+    ('NURSING', array['At night we had to call many times before somebody came.', 'The drip was finished, and nobody noticed.'], array['The sisters looked after my mother like family.', 'The nurse at night was very kind.']),
+    ('DOCTOR', array['The doctor came for one minute and did not explain anything.', 'We never heard what the report says.'], array['The doctor explained everything in simple words.', 'We trust the doctor. He took his time.']),
+    ('STAFF', array['The man at the desk shouted at my wife.', 'Nobody told us where to go.'], array['Everybody was polite and helped us.'])),
+  s as (select x.id, x.score, (abs(hashtext(x.id::text || 'w')) % 100) as v, row_number() over (order by x.id) as n from crm.survey_response x where x.created_by = v_demo and x.tags = '{}' and x.deleted_at is null),
+  t as (select s.id, s.score, s.v, (case when s.score <= 6 then array['DISCHARGE', 'DISCHARGE', 'WAITING', 'BILLING', 'BILLING', 'FOOD', 'ROOM', 'NURSING', 'STAFF', 'WAITING', 'DISCHARGE', 'DOCTOR'] else array['DOCTOR', 'NURSING', 'DOCTOR', 'NURSING', 'STAFF', 'ROOM', 'DISCHARGE', 'FOOD'] end) as pool from s where s.v < 82)
+  update crm.survey_response u set tags = case when t.v % 5 = 0 and t.pool[1 + t.v % array_length(t.pool, 1)] <> t.pool[1 + (t.v / 7) % array_length(t.pool, 1)] then array[t.pool[1 + t.v % array_length(t.pool, 1)], t.pool[1 + (t.v / 7) % array_length(t.pool, 1)]] else array[t.pool[1 + t.v % array_length(t.pool, 1)]] end,
+      comment = case when t.score <= 6 and t.v < 74 then w.low[1 + t.v % array_length(w.low, 1)] when t.score >= 9 and t.v < 40 then w.high[1 + t.v % array_length(w.high, 1)] end
+    from t join w on w.tag = t.pool[1 + t.v % array_length(t.pool, 1)] where t.id = u.id;
+
+  -- Nobody has called the unhappy patients of the last day and a half; the others were called.
+  for r in select s.id, s.centre_id, s.person_id, s.score, s.created_at, abs(hashtext(s.id::text || 'r')) % 100 as v, (select x.id from crm.staff_role sr join crm.role ro on ro.id = sr.role_id join crm.staff x on x.id = sr.staff_id where ro.code = 'unit_head' and sr.centre_id = s.centre_id and sr.active and sr.deleted_at is null and x.deleted_at is null order by x.id limit 1) as head
+      from crm.survey_response s where s.created_by = v_demo and s.score <= 6 and s.deleted_at is null and not exists (select 1 from crm.service_recovery q where q.survey_response_id = s.id) order by s.created_at loop
+    if r.created_at < now() - interval '36 hours' then
+      insert into crm.service_recovery (centre_id, person_id, survey_response_id, status, outcome, closed_at, closed_by, close_note, created_at, created_by)
+        values (r.centre_id, r.person_id, r.id, 'closed', case when r.v < 84 then 'settled' when r.v < 93 then 'declined' else 'not_reached' end, r.created_at + make_interval(hours => 2 + r.v % 30), coalesce(r.head, v_demo),
+          case when r.v < 84 then (array['Said sorry and listened. The family is content now.', 'Explained the bill line by line. It is clear to them now.', 'Spoke with the ward. The patient was glad that somebody called.', 'Told them what we changed at the desk. They will come again.'])[1 + r.v % 4] when r.v < 93 then 'Does not want to talk about it' else 'Rang three times on two days, nobody picks up.' end, r.created_at, v_demo);
+    else
+      insert into crm.service_recovery (centre_id, person_id, survey_response_id, created_at, created_by) values (r.centre_id, r.person_id, r.id, r.created_at, v_demo) returning id into v_rec;
+      v_task := crm_private.create_task(v_tt, r.centre_id, r.person_id, null, 'service_recovery', v_rec, null, null);
+      update crm.task set title = 'Unhappy patient (score ' || r.score || ' of 10): call and put it right', started_at = r.created_at, due_at = r.created_at + interval '24 hours', warn_at = r.created_at + interval '20 hours', created_at = r.created_at, attempts = r.v % 3 where id = v_task;
+      update crm.service_recovery set task_id = v_task where id = v_rec; k := k + 1;
+    end if;
+  end loop;
+
+  -- Asked for from the bed: answered in time or late, and a few of the last hour still open.
+  if (select count(*) from crm.service_request where created_by = v_demo and deleted_at is null) < 200 then
+    insert into crm.service_request (centre_id, admission_id, person_id, service_request_type_id, note, raised_via, status, raised_by, closed_at, closed_by, close_note, created_at, created_by)
+      select z.centre_id, z.admission_id, z.person_id, z.type_id, z.note, case when z.v % 3 = 0 then 'bedside_qr' else 'staff' end, 'closed', case when z.v % 3 = 0 then null else z.who end, z.at + make_interval(mins => greatest(3, (z.target * (0.25 + (z.v % 100) / 100.0 * case when z.v % 6 = 0 then 3.2 else 0.95 end))::int)), z.who, null, z.at, v_demo
+      from (select a.id as admission_id, a.centre_id, a.person_id, t.id as type_id, t.target_minutes as target, crm_private.demo_list_staff(g.v::bigint) as who, g.v, a.admitted_at + (coalesce(a.discharged_at, now()) - a.admitted_at) * ((g.v % 89) / 100.0 + 0.05) as at,
+              case t.code when 'HOUSEKEEPING' then 'Please clean the bathroom' when 'FOOD' then (array['Tea without sugar', 'Food without onion and garlic', 'Food came cold'])[1 + g.v % 3] when 'MAINTENANCE' then (array['The fan is loud', 'The light at the bed does not work', 'The tap drips'])[1 + g.v % 3] when 'BILLING' then 'Wants to know the amount until today' when 'DOCTOR' then 'Wants to know when we can go home' else 'Help to the bathroom' end as note
+            from crm.admission a cross join lateral (select abs(hashtext(a.id::text || i)) as v from generate_series(1, 3) i) g join lateral (select x.* from crm.service_request_type x where x.active and x.deleted_at is null order by md5(x.code || g.v::text) limit 1) t on true
+            where a.created_by = v_demo and a.deleted_at is null and a.status in ('admitted', 'discharged') and a.admitted_at > now() - interval '40 days' and g.v % 100 < 45) z where z.at < now() - interval '3 hours';
+    for r in select a.id, a.centre_id, a.person_id, t.id as type_id, t.name, t.target_minutes, t.owner_role_id, abs(hashtext(a.id::text || 'open')) as v from crm.admission a join lateral (select x.* from crm.service_request_type x where x.active and x.deleted_at is null order by md5(x.code || a.id::text) limit 1) t on true
+        where a.created_by = v_demo and a.status = 'admitted' and a.deleted_at is null and abs(hashtext(a.id::text || 'open')) % 100 < 14 loop
+      insert into crm.service_request (centre_id, admission_id, person_id, service_request_type_id, note, raised_via, status, raised_by, created_at, created_by)
+        values (r.centre_id, r.id, r.person_id, r.type_id, null, 'bedside_qr', 'open', null, now() - make_interval(mins => r.v % 50), v_demo) returning id into v_rec;
+      v_task := crm_private.create_task(v_ask, r.centre_id, r.person_id, null, 'service_request', v_rec, null, null);
+      update crm.task set title = r.name, owner_role_id = r.owner_role_id, started_at = now() - make_interval(mins => r.v % 50), due_at = now() - make_interval(mins => r.v % 50) + make_interval(mins => r.target_minutes) where id = v_task;
+      update crm.service_request set task_id = v_task where id = v_rec; n := n + 1;
+    end loop;
+  end if;
+  raise notice 'unhappy patients to call: %, open requests: %', k, n;
+end $$;

@@ -4,7 +4,7 @@ import type { Week } from './booking';
 export type Word = [speciality: string | null, seen: number | null, inTen: number | null, fixed: boolean, urgent: boolean];
 export type CallDesk = {
   centre: string; centres: { id: string; name: string }[]; sources: { code: string; name: string }[]; specialities: { id: string; name: string }[]; reasons: { code: string; name: string; needs_date: boolean }[];
-  words: Record<string, Word>; /** Null for a desk that may not book. */ week: Week | null; script: { title: string; body: string } | null;
+  words: Record<string, Word>; /** Null for a desk that may not book. */ week: Week | null; script: { title: string; body: string; me?: string | null } | null;
 };
 /** A patient found while the desk is typing. */
 export type FoundPatient = {

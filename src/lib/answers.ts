@@ -3,6 +3,7 @@
  * the next step to the right desk; this file only knows the words and what has to be filled in with each answer.
  */
 import { daysFrom } from './due';
+import type { FeedbackCard } from './feedback';
 
 export type Reason = { code: string; name: string; needs_date?: boolean };
 export type Doctor = { id: string; name: string; speciality: string | null; speciality_id: string | null };
@@ -10,7 +11,7 @@ export type CardTest = { id: string; name: string; place: string | null; planned
 export type Card = {
   task: { id: string; code: string; type_name: string; title: string; detail: string | null; status: string; due_at: string | null; attempts: number | null; note: string | null; subject_type: string | null; subject_id: string | null; centre_id: string; done_by: string | null };
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; language: string | null; ticket: string | null } | null;
-  phones: string[]; phone_masked: string | null; script: { title: string; body: string } | null; reasons: Reason[];
+  phones: string[]; phone_masked: string | null; script: { title: string; body: string; /** Who is calling, and from which hospital. */ me?: string | null; hospital?: string | null } | null; reasons: Reason[];
   last: { at: string; what: string | null; note: string | null; by: string | null }[];
   appointment?: { id: string; at: string; status: string; consultant_id: string; doctor: string | null; type: string | null };
   lead?: { id: string; concern: string | null; speciality: string | null; source: string | null; campaign: string | null; attempts: number; since: string; city: string | null; /** When the patient would like to come, as said on the public page. */ wants_on?: string | null; wants_part?: string | null };
@@ -20,13 +21,14 @@ export type Card = {
   /** A second opinion that has to be told, or was told and the patient is thinking. */
   /** An emergency that did not come. */ emergency?: { id: string; what: string; came_by: string | null; at: string; note: string | null };
   opinion?: { id: string; ref: string; question: string; text: string | null; advice: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; told_at: string | null; said: string | null };
+  /** The feedback of an unhappy patient, with what the stay itself shows. */ feedback?: FeedbackCard | null;
   tests?: CardTest[]; doctors?: Doctor[];
   ask?: { id: string; question: string; answer: string | null; from_desk: string | null; from_name: string; at: string };
   report?: { id: string; test: string; reported_at: string | null; critical: boolean; place: string | null; in_bed: boolean; doctor: string | null };
   also: { kind: string; what: string | null; doctor: string | null; state: string; state_on: string | null; desk: string | null }[];
 };
 
-export type Field = 'slot' | 'on' | 'at' | 'reason' | 'tests' | 'report' | 'coming';
+export type Field = 'slot' | 'on' | 'at' | 'reason' | 'tests' | 'report' | 'coming' | 'grievance';
 export type Answer = {
   key: string; label: string; after: string; fields?: Field[];
   /** The question above the day, and the first day that can be picked. */
@@ -61,6 +63,7 @@ export function answersFor(card: Card): Answer[] {
     { key: 'book', label: 'Book the visit', after: 'The front desk will expect the patient.', fields: ['slot'] },
     { key: 'later', label: 'Will come later', after: 'We call again just before that day.', fields: ['on'], day: { label: 'Around which day?', from: 'tomorrow' } },
     { key: 'declined', label: 'Not coming', after: 'The visit is closed, with the reason.', fields: ['reason'] },
+    { key: 'concern', label: 'Has a problem', after: code === 'FOLLOWUP' ? 'The doctor’s team is told at once. We call again tomorrow to book the visit.' : 'The patient desk is told at once. We call again tomorrow to book the visit.', note: 'What is the problem?' },
   ];
   switch (code) {
     case 'APPT_CONFIRM': return [
@@ -151,6 +154,13 @@ export function answersFor(card: Card): Answer[] {
         { key: 'declined', label: first ? 'Told, does not want it' : 'Does not want it', after: 'It is closed, with the reason.', fields: ['reason'] },
       ];
     }
+    // A patient who gave 6 or less. What cannot be put right on the phone goes on in the grievance register, with a person and a time limit.
+    case 'SERVICE_RECOVERY': return [
+      { key: 'settled', label: 'Spoke, it is put right', after: 'This is finished.', note: 'What did the patient say, and what was done?' },
+      ...(card.feedback?.register === false ? [] : [{ key: 'grievance', label: 'Still has to be put right', after: 'It goes on in the grievance register. You have it until you give it to somebody else.', fields: ['grievance'], note: 'What has to be put right?' } as Answer]),
+      { key: 'declined', label: 'Does not want to talk about it', after: 'This is finished.' },
+      ...((card.task.attempts ?? 0) >= 3 ? [{ key: 'not_reached', label: 'Could not be reached', after: 'It is closed, with your note.', note: 'What did you try?' }] : []),
+    ];
     case 'FOLLOWUP_UNREACHED': return [
       { key: 'fine', label: 'Reached, all fine', after: 'This is finished.' },
       { key: 'concern', label: 'Reached, has a problem', after: 'The doctor’s team is told at once.', note: 'What is the problem?' },

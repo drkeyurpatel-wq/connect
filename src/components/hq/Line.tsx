@@ -75,7 +75,7 @@ export function MiniLine({ at, of = 9, tone = 'none', label, under }: { at: numb
 
 export type Stop = { key: string; label: string; /** What to say under the name: a date or a short fact. */ sub: string | null; state: 'done' | 'here' | 'late' | 'next' | 'skip'; gap?: string | null };
 /** One patient's line across the top of the chart: every stop with its date, and how long it took to reach the next. */
-export function PatientLine({ stops, on, hrefFor }: { stops: Stop[]; on?: string; hrefFor?: (key: string) => string }) {
+export function PatientLine({ stops, on, hrefFor, onPick, can }: { stops: Stop[]; on?: string; hrefFor?: (key: string) => string; /** A stop that can be opened in place, and which ones have something to show. */ onPick?: (key: string) => void; can?: (key: string) => boolean }) {
   const reached = stops.reduce((m, s, i) => (s.state === 'next' || s.state === 'skip' ? m : i), -1);
   return (
     <ol className="flex" style={{ minWidth: `${stops.length * (stops.length > 8 ? 4.7 : 5.7)}rem` }}>
@@ -93,7 +93,7 @@ export function PatientLine({ stops, on, hrefFor }: { stops: Stop[]; on?: string
           <li key={s.key} className="relative min-w-0 flex-1">
             {!last ? <span className={cx('absolute left-1/2 top-[19px] h-0.5 w-full', nextPast ? 'bg-brand' : 'bg-slate-200')} aria-hidden /> : null}
             {!last && s.gap ? <span className="absolute left-full top-0 z-10 -translate-x-1/2 whitespace-nowrap bg-white px-1 text-tiny font-medium text-slate-600" style={{ top: 20, transform: 'translate(-50%, -50%)' }}>{s.gap}</span> : null}
-            {hrefFor ? <Link href={hrefFor(s.key)} aria-current={on === s.key ? 'true' : undefined} className={cx('block rounded-md px-1 pb-1 pt-2 hover:bg-slate-50', on === s.key && 'bg-teal-50')}>{body}</Link> : <div className="px-1 pb-1 pt-2">{body}</div>}
+            {onPick && (can?.(s.key) ?? true) ? <button type="button" aria-expanded={on === s.key} aria-controls="landmark" onClick={() => onPick(s.key)} className={cx('block w-full rounded-md px-1 pb-1 pt-2 hover:bg-slate-50', on === s.key && 'bg-teal-50 hover:bg-teal-50')}>{body}</button> : hrefFor ? <Link href={hrefFor(s.key)} aria-current={on === s.key ? 'true' : undefined} className={cx('block rounded-md px-1 pb-1 pt-2 hover:bg-slate-50', on === s.key && 'bg-teal-50')}>{body}</Link> : <div className="px-1 pb-1 pt-2">{body}</div>}
           </li>
         );
       })}

@@ -28,6 +28,8 @@ export function ChartNow({ c, at, start, asks, ask }: { c: ChartData; /** When t
   const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c, now); const moves = nextMoves(c).slice(0, c.ai?.length ? 2 : 3); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
   // An emergency that was announced just now comes up at once: it goes before everything else that is open.
   const urgent = c.open.find((o) => o.kind === 'emergency' && o.may)?.id ?? null; useEffect(() => { if (urgent && !start) setOn(urgent); }, [urgent, start]);
+  // A landmark of the road opens one of these steps by its address.
+  useEffect(() => { if (start) { setOn(start); if (window.innerWidth < 1280) document.getElementById('step')?.scrollIntoView({ block: 'start' }); } }, [start]);
   const pick = (id: string) => { setOn(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   return (
     <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
