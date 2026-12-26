@@ -1,5 +1,5 @@
 import { createAnonClient } from '@/lib/supabase/anon';
-import { kindText } from '@/lib/family';
+import { kindText, noteText } from '@/lib/family';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Health1 Hospitals', robots: { index: false } };
@@ -35,7 +35,7 @@ export default async function FamilyPage({ params }: { params: { token: string }
               {p.updates.map((u, i) => (
                 <li key={i} className="card p-4">
                   <p className="text-base font-semibold">{kindText(u.kind, lang)}</p>
-                  {u.note ? <p className="mt-1 text-base">{u.note}</p> : null}
+                  {u.note ? <p className="mt-1 text-base">{noteText(u.note, lang)}</p> : null}
                   <p className="mt-1 text-sm text-slate-500">{when(u.at)}</p>
                 </li>
               ))}

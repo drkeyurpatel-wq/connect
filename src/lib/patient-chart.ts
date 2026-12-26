@@ -14,7 +14,7 @@ export type TestItem = { id: string; name: string; kind: string; status: string;
 export type Ask = { id: string; question: string; answer: string | null; status: string; created_at: string; answered_at: string | null; from_desk: string | null; to_desk: string; from_name: string; answered_by: string | null; mine: boolean };
 export type ChartData = {
   ai?: Step[];
-  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; language: string | null; centre_id: string; mobile: string | null; mobile_masked: string | null; is_training: boolean; merged_into_id: string | null; gone: boolean; card: { tier: string; priority: boolean } | null };
+  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; language: string | null; centre_id: string; mobile: string | null; mobile_masked: string | null; is_training: boolean; died_on?: string | null; merged_into_id: string | null; gone: boolean; card: { tier: string; priority: boolean } | null };
   road: { code: string; name: string; at: string | null }[]; centres: string[]; asks: Ask[]; family: number; open: OpenItem[]; money: boolean; tests: TestItem[] | null; log: LogItem[]; relatives: { id: string; name: string; relation: string | null; age: number | null; sex: string | null }[];
   facts: {
     inside?: { admission: string; bed: string | null; ward: string | null; day: number; goes_on: string | null; since: string; plan: string | null }; in_opd?: { visit: string; token: number; status: string; doctor: string | null; at: string }; home_since?: string;
@@ -35,7 +35,7 @@ const FINAL = ['closed', 'declined', 'cancelled'];
 
 /** Where the patient is at this moment, in a few words. */
 export function whereNow(c: ChartData): Bit[] {
-  const f = c.facts;
+  const f = c.facts; if (c.person.died_on) return ['Died on', d(dayMonth(c.person.died_on))];
   if (f.inside) return f.inside.bed ? ['In bed', d(f.inside.bed), ', ', 'day', d(f.inside.day)] : ['Arrived, waiting for a bed'];
   if (f.in_opd) return ['In the OPD', ', ', 'token', d(f.in_opd.token)];
   if (f.home_since && -daysFrom(f.home_since.slice(0, 10)) <= 120) return ['At home since', d(dayMonth(f.home_since))];

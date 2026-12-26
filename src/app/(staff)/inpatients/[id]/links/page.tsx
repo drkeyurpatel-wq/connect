@@ -22,7 +22,7 @@ export default async function PatientLinks({ params }: { params: { id: string } 
   const links = (rows ?? []) as PLink[]; const inBed = a.status === 'admitted'; const live = (l: PLink) => !l.revoked_at && Date.parse(l.expires_at) > Date.now();
   return (
     <div>
-      <Back href={`/inpatients/${a.id}?tab=family`}>Back to the patient</Back>
+      <Back href={`/inpatients/${a.id}?part=family`}>Back to the patient</Back>
       <h1 className="page-title">For the patient’s own phone</h1>
       <p className="mt-1 text-lg"><span className="font-semibold" data-keep-words>{a.person?.full_name}</span> <span className="text-slate-600" data-keep-words>{a.person?.health1_id}</span></p>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

@@ -78,14 +78,14 @@ export type Stop = { key: string; label: string; /** What to say under the name:
 export function PatientLine({ stops, on, hrefFor }: { stops: Stop[]; on?: string; hrefFor?: (key: string) => string }) {
   const reached = stops.reduce((m, s, i) => (s.state === 'next' || s.state === 'skip' ? m : i), -1);
   return (
-    <ol className="flex" style={{ minWidth: `${stops.length * 4.7}rem` }}>
+    <ol className="flex" style={{ minWidth: `${stops.length * (stops.length > 8 ? 4.7 : 5.7)}rem` }}>
       {stops.map((s, i) => {
         const past = s.state === 'done'; const now = s.state === 'here' || s.state === 'late'; const skip = s.state === 'skip'; const last = i === stops.length - 1; const nextPast = i < reached;
         const body = (
           <>
             <span className={cx('relative z-10 mx-auto grid h-6 w-6 place-items-center rounded-full border-2', past && 'border-brand bg-brand text-white', s.state === 'here' && 'border-brand bg-white ring-4 ring-teal-100', s.state === 'late' && 'border-red-600 bg-white ring-4 ring-red-100', s.state === 'next' && 'border-slate-300 bg-white', skip && 'scale-50 border-brand bg-white')} title={skip ? 'Not needed or not recorded' : undefined}>
               {past ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : now ? <span className={cx('h-2 w-2 rounded-full', s.state === 'late' ? 'bg-red-600' : 'bg-brand')} /> : null}</span>
-            <span className={cx('mt-1.5 block truncate text-center text-grid', now ? 'font-semibold' : past ? 'font-medium text-slate-800' : 'text-slate-500', s.state === 'late' && 'text-red-700')}>{s.label}</span>
+            <span className={cx('mt-1.5 block text-center text-grid leading-tight', stops.length > 8 && 'truncate', now ? 'font-semibold' : past ? 'font-medium text-slate-800' : 'text-slate-500', s.state === 'late' && 'text-red-700')}>{s.label}</span>
             <span className={cx('block truncate text-center text-tiny', s.state === 'late' ? 'font-medium text-red-700' : 'text-slate-500')}>{s.sub ?? '\u00a0'}</span>
           </>
         );

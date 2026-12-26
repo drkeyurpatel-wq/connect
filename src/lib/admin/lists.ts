@@ -636,6 +636,7 @@ export const LISTS: ListDef[] = [
       { name: 'stop_code', label: 'Stop on the patient\'s line', type: 'lookup', lookup: { table: 'line_stop', label: 'name', by: 'code' }, emptyLabel: 'None' },
       { name: 'show_at_once', label: 'Show it at once', type: 'boolean', help: 'The task stands in "To do now" from the first minute, also when its time limit is tomorrow. Leave it off for work that is planned for a later day.' },
       { name: 'with_patient', label: 'A talk with the patient', type: 'boolean', help: 'While the patient is in the hospital (OPD, bed or day-care), the task goes to the top of the list: the desk speaks to the patient there instead of calling.' },
+      { name: 'stops_at_death', label: 'Stops when the patient has died', type: 'boolean', help: 'Open work of this kind is cancelled, and no new one is made, once a patient is written down as having died.' },
       order, active,
     ],
   },

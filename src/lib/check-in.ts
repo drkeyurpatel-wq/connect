@@ -5,7 +5,7 @@ export type DeskDoctor = { id: string; name: string; area: string | null; sid: s
 export type Booked = { id: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; at: string; doctor_id: string | null; doctor: string | null; type: string | null; video: boolean; mobile: string | null; area: string | null };
 export type Done = { id: string; pid: string; token: number; name: string; doctor: string | null; at: string; undo: boolean };
 export type DeskData = { at: string; doctors: DeskDoctor[]; booked: Booked[]; done: Done[]; words?: Record<string, string[]>; why?: { code: string; name: string }[] };
-export type Found = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; mobile_masked: string | null; ticket: string | null };
+export type Found = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; mobile_masked: string | null; ticket: string | null; died_on?: string | null };
 export type Calls = { desk: string; staff: string | null }[];
 export type AtDesk = {
   person: { id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; city: string | null; tier?: string | null; mobile: string | null };

@@ -17,7 +17,7 @@ export type FreeBed = { id: string; code: string; ward: string; room: string | n
 export type Facts = {
   theatre?: { id: string; status: string; start: string; end: string; room: string; late: boolean; implant: boolean | null; emergency: boolean; bed: string | null; today: boolean; can: boolean; reasons: Reason[] | null };
   stay?: { id: string; status: string; bed: string | null; ward: string | null; accepted: boolean; arrived: string; day: number; goes_on: string | null; plan: string | null; needs: string | null; fit: boolean; can_admit: boolean; can_plan: boolean; can_fit: boolean }; beds?: FreeBed[] | null;
-  home?: { id: string; admission: string; status: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
+  home?: { id: string; admission: string; status: string; type?: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
   order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
   visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
   insurance?: RequestFacts;
@@ -86,7 +86,7 @@ function HomeStep({ h, onDone }: { h: NonNullable<Facts['home']>; onDone: () => 
   const open = h.steps.filter((x) => x.status === 'pending'); const [skip, setSkip] = useState<string | null>(null); const [all, setAll] = useState(false); const shown = all ? h.steps : open; const past = h.steps.length - open.length;
   if (h.status === 'planned') return <Box title="Goes home soon" right={h.planned_on ? <span className="text-xs text-slate-600" data-keep-words>{dayWord(h.planned_on)}</span> : null}><p className="text-grid text-slate-600">The desks get their steps when the doctor says the patient is fit to go.</p>{h.can_fit ? <Do what="fit" id={h.admission} onDone={onDone} className="mt-2"><Go>Fit to go home</Go></Do> : null}<More href={`/inpatients/${h.admission}`}>Open the stay</More></Box>;
   return (
-    <Box title="Going home" right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span>{span(h.target * 60_000)}</span></> : null}</span> : null}>
+    <Box title={h.type === 'death' ? 'Last steps' : 'Going home'} right={h.fit_at ? <span className={cx('text-xs', h.target && Date.now() - Date.parse(h.fit_at) > h.target * 60_000 ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{span(Date.now() - Date.parse(h.fit_at))}</span>{h.target ? <> <span>of</span> <span>{span(h.target * 60_000)}</span></> : null}</span> : null}>
       {past > 0 ? <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mb-1 flex min-h-9 w-full items-center gap-2 text-left text-grid text-slate-600 xl:min-h-0"><span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span className="flex-1"><span data-keep-words>{past} / {h.steps.length}</span> <span>done</span></span><span className="text-xs font-medium text-teal-800 underline underline-offset-4">{all ? 'Hide' : 'Show'}</span></button> : null}
       <ul className="-mx-1">{shown.map((s) => {
         const due = s.status === 'pending' && s.started ? dueOf(s.due) : null;
@@ -97,8 +97,8 @@ function HomeStep({ h, onDone }: { h: NonNullable<Facts['home']>; onDone: () => 
             {skip === s.id ? <Do what="going" id={s.id} onDone={() => { setSkip(null); onDone(); }} className="mt-1.5 flex gap-1.5 pl-6"><input type="hidden" hidden name="step" value="skipped" /><input name="note" required maxLength={300} placeholder="Why is it not needed?" aria-label="Why is it not needed?" className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-grid" /><Go small wide={false} kind="plain">Save</Go></Do> : null}
           </li>);
       })}</ul>
-      {open.length === 0 && h.can ? <Do what="left" id={h.id} onDone={onDone} className="mt-2"><Go>Patient has left</Go></Do> : null}
-      <More href={`/discharge/${h.id}`}>Open the discharge</More>
+      {open.length === 0 && h.can ? <Do what="left" id={h.id} onDone={onDone} className="mt-2"><Go>{h.type === 'death' ? 'The family has left' : 'Patient has left'}</Go></Do> : null}
+      <More href={`/inpatients/${h.admission}?part=home`}>Open the stay</More>
     </Box>
   );
 }

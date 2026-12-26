@@ -127,10 +127,20 @@ export function firstLane(all: Lane[], now = Date.now()): LaneKey | null {
   return by(open.filter((l) => l.mine)) ?? by(open.filter((l) => l.state === 'stop' || due(l) <= now)) ?? by(open);
 }
 
+export type RawStop = { key: string; label: string; at: string | null; done: boolean; sub: string | null };
+/** Stops in their order as a line: what is behind us, where the patient stands, what comes, and the days between two stops. */
+export function wayOf(raw: RawStop[], open: boolean, late: boolean): LineStop[] {
+  const last = raw.reduce((m, s, i) => (s.done ? i : m), 0); const here = raw.findIndex((s, i) => !s.done && i > last);
+  return raw.map((s, i) => {
+    const next = raw.slice(i + 1).find((x) => x.at && x.done); const days = s.at && s.done && next?.at ? daysFrom(next.at) - daysFrom(s.at) : null;
+    return { key: s.key, label: s.label, sub: s.sub, state: s.done ? 'done' : i < last ? 'skip' : i === here && open ? (late ? 'late' : 'here') : 'next', gap: days !== null && days > 0 && next === raw[i + 1] ? `${days} d` : null };
+  });
+}
+
 /** The way of this operation as one line: advised, cost told, agreed, date fixed, comes in, operation, home. With the time each part took. */
 export function caseLine(r: CaseRoomData): LineStop[] {
   const c = r.case; const op = r.op; const over = op ? ['ended', 'out'].includes(op.status) : false; const cameIn = r.stay?.admitted_at ?? (r.stay ? r.stay.discharged_at ?? c.planned_on : null);
-  const raw: { key: string; label: string; at: string | null; done: boolean; sub: string | null }[] = [
+  const raw: RawStop[] = [
     { key: 'advised', label: 'Advised', at: c.advised_at, done: true, sub: dayMonth(c.advised_at) },
     { key: 'told', label: 'Cost told', at: r.dates.told, done: r.dates.told !== null || r.ticks.estimate === 'done', sub: r.dates.told ? dayMonth(r.dates.told) : null },
     { key: 'agreed', label: 'Family agreed', at: r.dates.agreed, done: r.ticks.estimate === 'done', sub: r.dates.agreed ? dayMonth(r.dates.agreed) : null },
@@ -139,11 +149,7 @@ export function caseLine(r: CaseRoomData): LineStop[] {
     ...(c.needs_theatre ? [{ key: 'op', label: 'Operation', at: over ? op!.at : null, done: over, sub: op ? `${dayWord(op.at)}, ${clock(op.at)}` : null }] : []),
     { key: 'home', label: 'Home', at: r.stay?.discharged_at ?? null, done: Boolean(r.stay?.discharged_at), sub: r.stay?.discharged_at ? dayMonth(r.stay.discharged_at) : null },
   ];
-  const last = raw.reduce((m, s, i) => (s.done ? i : m), 0); const here = raw.findIndex((s, i) => !s.done && i > last);
-  const stops: LineStop[] = raw.map((s, i) => {
-    const next = raw.slice(i + 1).find((x) => x.at && x.done); const days = s.at && s.done && next?.at ? daysFrom(next.at) - daysFrom(s.at) : null;
-    return { key: s.key, label: s.label, sub: s.sub, state: s.done ? 'done' : i < last ? 'skip' : i === here && c.open ? (r.row?.late || c.missed ? 'late' : 'here') : i === here && r.stay ? 'here' : 'next', gap: days !== null && days > 0 && next === raw[i + 1] ? `${days} d` : null };
-  });
+  const stops = wayOf(raw, c.open || r.stay !== null, c.open && Boolean(r.row?.late || c.missed)); const last = raw.reduce((m, x, k) => (x.done ? k : m), 0);
   if (c.lost) return [...stops.slice(0, last + 1), { key: 'lost', label: 'Did not go ahead', sub: c.closed_at ? dayMonth(c.closed_at) : null, state: 'late' }];
   return stops;
 }

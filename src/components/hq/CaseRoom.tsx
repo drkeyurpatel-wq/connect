@@ -1,35 +1,31 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, BrainCircuit, Check, ChevronDown, ChevronLeft, ClipboardList, Minus, MoveRight, Phone, Printer } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, MoveRight, Printer } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { agreeCost } from '@/app/(staff)/cases/actions';
 import { AdviceForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, TakeForm } from '@/app/(staff)/cases/CaseForms';
 import { Decision } from '@/app/(staff)/cases/[id]/Decision';
-import { phoneText } from '@/lib/answers';
-import { caseLine, counts, firstLane, lanes, type CaseRoomData, type Lane, type LaneKey, type LaneState, type RoomPaper, type RoomTest } from '@/lib/case-room';
-import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
+import { caseLine, counts, firstLane, lanes, type CaseRoomData, type Lane, type LaneKey, type RoomPaper, type RoomTest } from '@/lib/case-room';
+import { clock, dayMonth, daysFrom } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { STATUS } from '@/lib/insurance';
-import { PAYER, plain, sexAge, singular } from '@/lib/line';
+import { PAYER, plain } from '@/lib/line';
 import { CALLS } from '@/lib/work';
 import { useFormState } from 'react-dom';
 import type { CaseState } from '@/app/(staff)/cases/actions';
 import { Paper, type Ticked } from './DeskSteps';
-import { HereBar, HereChip } from './Here';
+import { HereBar } from './Here';
 import { AskInsurer, InsuranceStep, KeepBed } from './InsuranceStep';
-import { PatientLine } from './Line';
 import { useLive, useNow } from './live';
-import { PreparedStep } from './Prepared';
-import { Say } from './Say';
+import { DayWords, NothingHere, PartHead, RoomBack, RoomFacts, RoomHead, RoomPart, showPart, Stat, StepHere, WhyBox, type PartRow } from './Room';
 import { Side } from './Side';
 import { Go } from './step-parts';
 import { Timeline } from './Timeline';
-import { btn, Chip, cx, Face, Meter, Panel, PanelHead, Risk } from './ui';
+import { btn, Chip, cx, Meter, Panel, PanelHead } from './ui';
 
 /** Which other screens this reader may open from here. */
 export type May = { chart: boolean; stay: boolean; ot: boolean; bookOt: boolean; visit: boolean; tests: boolean; request: boolean; print: boolean; list: boolean };
-const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const URGENT: Record<string, string> = { urgent: 'Within days', emergency: 'Emergency' };
 const TEST: Record<RoomTest['status'], [string, 'bad' | 'warn' | 'good' | 'none']> = { advised: ['Not done yet', 'warn'], ordered: ['To do now', 'warn'], taken: ['Report awaited', 'warn'], reported: ['Doctor to see', 'warn'], seen: ['Seen by the doctor', 'good'], closed: ['Seen by the doctor', 'good'], declined: ['Does not want it', 'bad'] };
 const inDays = (on: string): [string, string] | null => { const n = daysFrom(on); return n > 1 ? ['in', `${n} days`] : null; };
@@ -43,7 +39,7 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
   const parts = useMemo(() => lanes(r, me.role, now), [r, me.role, now]); const [open, setOpen] = useState<LaneKey | null>(() => start.lane ?? firstLane(lanes(first, me.role, Date.parse(at)), Date.parse(at)));
   const [step, setStep] = useState<string | null>(null); const [rev, setRev] = useState(0); const [advice, setAdvice] = useState(start.advice && first.can.work);
   const saved = useCallback(async () => { await load(); setStep(null); setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); }, [load]);
-  const show = useCallback((lane: LaneKey) => { setOpen(lane); requestAnimationFrame(() => document.getElementById(`part-${lane}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }, []);
+  const show = useCallback((lane: LaneKey) => { setOpen(lane); showPart(lane); }, []);
   // A step that lives on this page: the button in the panel opens its part instead of loading the page again.
   const go = useCallback((href: string) => { const discount = r.discounts.some((x) => x.status === 'pending') && r.can.approve; if (discount) document.getElementById('discount')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); else show(/insurance/.test(href) ? 'insurance' : 'cost'); }, [r, show]);
   const openStep = (id: string) => { setStep(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
@@ -53,7 +49,7 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
   const next = parts.filter((l) => l.desk && l.due).sort((a, b) => (a.due as string).localeCompare(b.due as string))[0] ?? parts.find((l) => l.desk);
   return (
     <div>
-      <p className="mb-1.5 flex items-center gap-3"><Link href={back.href} className="inline-flex min-h-11 items-center gap-1 text-grid font-medium text-teal-800 underline-offset-4 hover:underline xl:min-h-8"><ChevronLeft className="h-4 w-4" aria-hidden /><span>{back.label}</span></Link>{stale ? <span role="status" className="ml-auto text-xs font-medium text-amber-800">No connection. This may be old.</span> : null}</p>
+      <RoomBack {...back} stale={stale} />
       <Head r={r} may={may} />
 
       {c.lost ? <section className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-head text-red-900"><b className="font-semibold">Not going ahead</b>{c.lost_reason ? <span>{c.lost_reason}</span> : null}{c.lost_to ? <span data-keep-words>{c.lost_to}</span> : null}{c.close_note ? <span data-keep-words>“{c.close_note}”</span> : null}{c.closed_at ? <span className="ml-auto text-xs" data-keep-words>{dayMonth(c.closed_at)}</span> : null}</section> : null}
@@ -65,24 +61,23 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
 
       <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[auto_1fr]">
         <div id="step" className="scroll-mt-20 xl:col-start-2 xl:row-start-1">
-          {local ? <Panel className="p-3 text-grid"><p className="font-semibold">Next step</p><p>{local.name}</p><p className="text-xs text-slate-600"><span>{local.desk}</span>{local.staff ? <span data-keep-words>, {plain(local.staff)}</span> : null}{local.due_at ? <>, <Until due={local.due_at} now={now} /></> : null}</p><button type="button" onClick={() => show('insurance')} className={cx(btn('main', 'md'), 'mt-2 w-full')}><span>Open the request</span><ArrowRight className="h-4 w-4" aria-hidden /></button></Panel>
+          {local ? <StepHere t={local} now={now} label="Open the request" onGo={() => show('insurance')} />
             : panel ? <Side key={panel} id={panel} rev={rev} row={null} run={false} bare room={{ id: c.id, go }} onClose={() => setStep(null)} onSaved={() => void saved()} onSkip={() => setStep(null)} onOpen={openStep} />
-            : c.open && !onPage ? <Panel className="px-3 py-2.5 text-grid"><p className="flex items-center gap-2 font-semibold"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span>{parts.some((l) => l.mine) ? 'Your desk has papers here' : 'Nothing for your desk now'}</span></p>
-              {next ? <p className="mt-1 text-slate-600"><span>Next</span>: <span className="font-medium text-slate-900">{next.label}</span>, <span>{next.desk}</span>{next.staff ? <span data-keep-words>, {plain(next.staff)}</span> : null}{next.due ? <>, <Until due={next.due} now={now} /></> : null}</p> : null}</Panel> : null}
+            : c.open && !onPage ? <NothingHere mine={parts.some((l) => l.mine) ? 'Your desk has papers here' : null} next={next ? row(next) : undefined} now={now} /> : null}
         </div>
 
         <div className="min-w-0 space-y-3 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           <Panel>
             <Ready r={r} may={may} />
-            <div className={cx('hidden border-b border-line bg-slate-50 px-3 py-1 text-tiny font-medium text-slate-600 lg:grid', COLS)} aria-hidden><span /><span>Part</span><span>What we have</span><span className="text-right">Papers</span><span>Who has it, by when</span><span /></div>
-            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na' && l.state !== 'later').map((l) => <Part key={l.key} l={l} r={r} now={now} on={open === l.key} may={may} me={me} onToggle={() => setOpen(open === l.key ? null : l.key)} onOpen={openStep} onSaved={saved} />)}</ul>
+            <PartHead />
+            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na' && l.state !== 'later').map((l) => <RoomPart key={l.key} l={row(l)} now={now} on={open === l.key} onToggle={() => setOpen(open === l.key ? null : l.key)}><Body l={l} r={r} may={may} me={me} onOpen={openStep} onSaved={saved} /></RoomPart>)}</ul>
             {([['later', 'When the admission date is fixed'], ['na', 'Not needed for this patient']] as const).map(([state, say]) => { const rest = parts.filter((l) => l.state === state); return rest.length > 0 ? <p key={state} className="border-t border-line px-3 py-2 text-grid text-slate-600 lg:pl-11"><span>{say}</span>: {rest.map((l, i) => <span key={l.key}>{i > 0 ? ', ' : ''}<span>{l.label}</span></span>)}</p> : null; })}
           </Panel>
           {r.log.length > 0 ? <Panel><PanelHead title="What happened" note={<span>All desks, since the advice</span>} /><Timeline log={r.log} all={may.chart ? `/people/${c.person_id}?tab=history` : undefined} /></Panel> : null}
         </div>
 
         <div className="min-w-0 space-y-3 xl:col-start-2 xl:row-start-2">
-          {r.row?.open && c.open && (r.row.reasons.length > 0 || r.ai.length > 0) ? <Why r={r} onDone={() => void saved()} /> : null}
+          {r.row?.open && c.open && (r.row.reasons.length > 0 || r.ai.length > 0) ? <WhyBox risk={r.row.risk} reasons={r.row.reasons} steps={r.ai} person={c.person_id} phone={c.mobile} onDone={() => void saved()} /> : null}
           {r.can.work && !call ? <Panel><PanelHead title="What did the family decide?" />{talk ? <LastTalk t={talk} /> : null}<div className="p-3"><Decision key={`${c.planned_on}-${r.talks.length}`} id={c.id} dated={Boolean(c.planned_on)} reasons={r.reasons} onDone={() => void saved()} /></div></Panel>
             : talk ? <Panel><PanelHead title="Last talk with the family" /><LastTalk t={talk} /></Panel> : null}
           <Panel><PanelHead title="What was advised">{r.can.work && !advice ? <button type="button" onClick={() => setAdvice(true)} className={cx(btn('quiet'), '-mr-1')}>Correct</button> : null}</PanelHead>
@@ -98,40 +93,16 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
 function Head({ r, may }: { r: CaseRoomData; may: May }) {
   const c = r.case; const n = counts(r); const soon = c.planned_on ? inDays(c.planned_on) : null; const sum = r.can.money && c.estimate_paise ? c.estimate_paise - (c.discount_paise || 0) : null;
   return (
-    <Panel>
-      <div className="flex flex-wrap items-start gap-x-6 gap-y-3 p-3">
-        <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
-          <Face name={c.name} size="lg" />
-          <div className="min-w-0"><h1 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold leading-tight">{may.chart ? <Link href={`/people/${c.person_id}`} className="underline-offset-4 hover:underline" data-keep-words>{c.name}</Link> : <span data-keep-words>{c.name}</span>}<span className="text-grid font-normal text-slate-600" data-keep-words>{[sexAge(c.age, c.sex), c.h1].filter(Boolean).join(', ')}</span></h1>
-            <p className="mt-0.5 text-head font-semibold">{c.what ? <span data-keep-words>{c.what}</span> : <span className="text-amber-800">What was advised is not filled in</span>}</p>
-            <p className="text-grid text-slate-600"><span data-keep-words>{[plain(c.doctor), c.speciality, [c.area, c.city].filter(Boolean).join(', ')].filter(Boolean).join(', ')}</span>{c.language ? <>, <span>{LANG[c.language]}</span></> : null}</p>
-            <p className="mt-1 flex flex-wrap gap-1.5 empty:hidden">{URGENT[c.urgency] ? <Chip tone={c.urgency === 'emergency' ? 'bad' : 'warn'}><span>{URGENT[c.urgency]}</span></Chip> : null}{r.here ? <HereChip h={r.here} /> : null}{r.row?.nobody && c.open ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}{c.practice ? <Chip><span>Practice</span></Chip> : null}</p></div>
-        </div>
-        <dl className="grid flex-auto grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-none sm:gap-x-0 sm:divide-x sm:divide-line [&>div]:sm:px-4 [&>div:first-child]:sm:pl-0 [&>div:last-child]:sm:pr-0">
-          <Stat label={r.stay ? 'Came in' : 'Comes in'} value={r.stay ? <span data-keep-words>{dayMonth(r.stay.admitted_at ?? c.planned_on ?? c.advised_at)}</span> : c.planned_on ? <Words day={c.planned_on} /> : <span className={c.open ? 'text-amber-800' : 'text-slate-500'}>No date yet</span>} sub={c.missed ? <span className="font-semibold text-red-700">did not come in</span> : r.stay ? null : soon ? <><span>{soon[0]}</span> <span data-keep-words>{soon[1]}</span></> : null} />
-          {c.needs_theatre ? <Stat label="Operation" value={r.op ? <span data-keep-words>{clock(r.op.at)}</span> : <span className="text-slate-500">No time yet</span>} sub={r.op ? <><Words day={r.op.at} small />, <span data-keep-words>{r.op.room}</span></> : null} /> : null}
-          <Stat label={sum ? 'Cost' : 'Who pays'} value={sum ? <span data-keep-words>{formatRupeesShort(sum)}</span> : <span>{c.payer_type ? PAYER[c.payer_type] : 'Not known yet'}</span>} sub={r.payer ? <span className="block max-w-[11rem] truncate" data-keep-words>{r.payer}</span> : sum && c.payer_type ? <span>{PAYER[c.payer_type]}</span> : null} />
-          {n.total > 0 ? <Stat label="Papers" value={<span data-keep-words>{n.ok} / {n.total}</span>} sub={n.late + n.stuck > 0 ? <span className="font-semibold text-red-700">{n.late > 0 ? <><span data-keep-words>{n.late}</span> <span>late</span></> : <><span data-keep-words>{n.stuck}</span> <span>stuck</span></>}</span> : <span>on time</span>} /> : null}
-        </dl>
-        <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
-          {c.mobile ? <a href={`tel:${c.mobile}`} className={cx(btn('plain', 'md'), 'max-sm:flex-1')}><Phone className="h-4 w-4" aria-hidden /><span className="tabular-nums" data-keep-words>{phoneText(c.mobile)}</span></a> : null}
-          {may.chart ? <Link href={`/people/${c.person_id}`} className={cx(btn('plain', c.mobile ? 'sm' : 'md'), 'max-sm:h-11 max-sm:flex-1')}>Chart</Link> : null}
-        </div>
-      </div>
-      <Way r={r} />
-    </Panel>
+    <RoomHead who={{ id: c.person_id, name: c.name, h1: c.h1, age: c.age, sex: c.sex, language: c.language, mobile: c.mobile, practice: c.practice }} chart={may.chart} here={r.here} line={caseLine(r)} lineLabel="The way of this operation"
+      what={c.what ? <span data-keep-words>{c.what}</span> : <span className="text-amber-800">What was advised is not filled in</span>} under={[plain(c.doctor), c.speciality, c.area, c.city]}
+      chips={<>{URGENT[c.urgency] ? <Chip tone={c.urgency === 'emergency' ? 'bad' : 'warn'}><span>{URGENT[c.urgency]}</span></Chip> : null}{r.row?.nobody && c.open ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
+      stats={<>
+        <Stat label={r.stay ? 'Came in' : 'Comes in'} value={r.stay ? <span data-keep-words>{dayMonth(r.stay.admitted_at ?? c.planned_on ?? c.advised_at)}</span> : c.planned_on ? <DayWords day={c.planned_on} /> : <span className={c.open ? 'text-amber-800' : 'text-slate-500'}>No date yet</span>} sub={c.missed ? <span className="font-semibold text-red-700">did not come in</span> : r.stay ? null : soon ? <><span>{soon[0]}</span> <span data-keep-words>{soon[1]}</span></> : null} />
+        {c.needs_theatre ? <Stat label="Operation" value={r.op ? <span data-keep-words>{clock(r.op.at)}</span> : <span className="text-slate-500">No time yet</span>} sub={r.op ? <><DayWords day={r.op.at} small />, <span data-keep-words>{r.op.room}</span></> : null} /> : null}
+        <Stat label={sum ? 'Cost' : 'Who pays'} value={sum ? <span data-keep-words>{formatRupeesShort(sum)}</span> : <span>{c.payer_type ? PAYER[c.payer_type] : 'Not known yet'}</span>} sub={r.payer ? <span className="block max-w-[11rem] truncate" data-keep-words>{r.payer}</span> : sum && c.payer_type ? <span>{PAYER[c.payer_type]}</span> : null} />
+        {n.total > 0 ? <Stat label="Papers" value={<span data-keep-words>{n.ok} / {n.total}</span>} sub={n.late + n.stuck > 0 ? <span className="font-semibold text-red-700">{n.late > 0 ? <><span data-keep-words>{n.late}</span> <span>late</span></> : <><span data-keep-words>{n.stuck}</span> <span>stuck</span></>}</span> : <span>on time</span>} /> : null}</>} />
   );
 }
-/** The way so far. On a phone it is wider than the screen: it opens where the patient stands now. */
-function Way({ r }: { r: CaseRoomData }) {
-  const box = useRef<HTMLDivElement>(null); const stops = caseLine(r); const at = stops.findIndex((s) => s.state === 'here' || s.state === 'late');
-  useEffect(() => { const el = box.current; const li = el?.querySelectorAll('li')[at]; if (el && li && el.scrollWidth > el.clientWidth) el.scrollLeft = li.offsetLeft - (el.clientWidth - li.offsetWidth) / 2; }, [at]);
-  return <div ref={box} className="relative overflow-x-auto border-t border-line px-3 py-2.5" tabIndex={0} role="group" aria-label="The way of this operation"><PatientLine stops={stops} /></div>;
-}
-const Stat = ({ label, value, sub }: { label: string; value: React.ReactNode; sub: React.ReactNode }) => <div className="min-w-0"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-0.5 whitespace-nowrap text-name font-semibold tabular-nums">{value}</dd>{sub ? <dd className="text-xs text-slate-600">{sub}</dd> : null}</div>;
-/** "Tomorrow" is a word to translate, "6 Jan" is not. */
-function Words({ day, small }: { day: string; small?: boolean }) { const w = dayWord(day); const word = /^(today|tomorrow|yesterday)$/.test(w); return word ? <span>{small ? w : w[0].toUpperCase() + w.slice(1)}</span> : <span data-keep-words>{w}</span>; }
-function Until({ due, now }: { due: string; now: number }) { const d = dueOf(due, null, now); return !d ? null : d.tone === 'late' ? <span className="font-semibold text-red-700"><span data-keep-words>{d.time}</span> <span>late</span></span> : <span className={d.tone === 'soon' ? 'font-medium text-amber-800' : ''}><span>{d.word}</span> <span data-keep-words>{d.time}</span></span>; }
 
 /** The head of the list: how many papers are there, and the way to the list that works without a network and prints. */
 function Ready({ r, may }: { r: CaseRoomData; may: May }) {
@@ -143,27 +114,8 @@ function Ready({ r, may }: { r: CaseRoomData; may: May }) {
   );
 }
 
-/** The columns of the list on a computer: mark, part, what we have, papers, who has it and by when, arrow. */
-const COLS = 'lg:grid-cols-[1.25rem_8.25rem_minmax(0,1fr)_3rem_11rem_1rem] gap-x-3';
-const MARK: Record<LaneState, string> = { done: 'border-brand bg-brand text-white', doing: 'border-amber-500 bg-amber-100 text-amber-800', open: 'border-slate-400 bg-white', stop: 'border-red-600 bg-red-100 text-red-700', later: 'border-dashed border-slate-300 bg-white', na: 'border-slate-300 bg-slate-200' };
-const SAID: Record<LaneState, string> = { done: 'Ready', doing: 'Under way', open: 'Open', stop: 'Stopped', later: 'Later', na: 'Not needed' };
-
-function Part({ l, r, now, on, may, me, onToggle, onOpen, onSaved }: { l: Lane; r: CaseRoomData; now: number; on: boolean; may: May; me: { role: string | null }; onToggle: () => void; onOpen: (id: string) => void; onSaved: () => Promise<void> }) {
-  return (
-    <li id={`part-${l.key}`} className="scroll-mt-20">
-      <button type="button" aria-expanded={on} aria-controls={`open-${l.key}`} onClick={onToggle} className={cx('grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start px-3 py-2.5 text-left lg:items-center lg:py-2', COLS, on ? 'bg-teal-50/60' : 'hover:bg-slate-50')}>
-        <span className={cx('mt-px grid h-5 w-5 place-items-center rounded-full border lg:mt-0', MARK[l.state])}><span className="sr-only">{SAID[l.state]}</span>{l.state === 'done' ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden /> : l.state === 'stop' ? <AlertTriangle className="h-3 w-3" aria-hidden /> : l.state === 'doing' ? <span className="h-1.5 w-1.5 rounded-full bg-amber-600" aria-hidden /> : null}</span>
-        <span className="text-grid font-semibold leading-tight"><span>{l.label}</span>{l.mine ? <span className="ml-1.5 inline-block rounded bg-brand px-1 text-tiny font-semibold text-white lg:ml-0 lg:mt-0.5 lg:block lg:w-fit">Your desk</span> : null}</span>
-        <span className="col-start-2 row-start-2 min-w-0 text-grid leading-snug lg:col-start-3 lg:row-start-1"><span className={cx('block', l.state === 'stop' ? 'font-medium text-red-700' : l.state === 'done' ? 'text-slate-700' : 'text-slate-900')}><Say bits={l.say} /></span>{l.also ? <span className={cx('block text-xs', l.also.bad ? 'font-medium text-red-700' : 'text-slate-600')}><Say bits={l.also.bits} /></span> : null}
-          {l.desk ? <span className="mt-0.5 block text-xs text-slate-600 lg:hidden"><span>{l.desk}</span>{l.due ? <>, <Until due={l.due} now={now} /></> : null}</span> : null}</span>
-        <span className="col-start-3 row-start-1 text-right text-xs tabular-nums text-slate-600 lg:col-start-4 lg:text-grid" data-keep-words>{l.papers.length > 0 ? `${l.ok}/${l.papers.length}` : ''}</span>
-        <span className="hidden min-w-0 leading-tight lg:block">{l.desk ? <><span className="block truncate text-grid">{l.desk}</span><span className="block truncate text-xs text-slate-600">{l.due ? <Until due={l.due} now={now} /> : null}{l.staff ? <span data-keep-words>{l.due ? ', ' : ''}{plain(l.staff)}</span> : null}</span></> : null}</span>
-        <ChevronDown className={cx('col-start-3 row-start-2 h-4 w-4 justify-self-end text-slate-400 transition-transform lg:col-start-6 lg:row-start-1', on && 'rotate-180')} aria-hidden />
-      </button>
-      {on ? <div id={`open-${l.key}`} className="border-t border-line px-3 py-3 lg:pl-11"><Body l={l} r={r} may={may} me={me} onOpen={onOpen} onSaved={onSaved} /></div> : null}
-    </li>
-  );
-}
+/** A part as a row of the list. */
+const row = (l: Lane): PartRow => ({ key: l.key, label: l.label, state: l.state, say: l.say, also: l.also, count: l.papers.length > 0 ? `${l.ok}/${l.papers.length}` : null, desk: l.desk, staff: l.staff, due: l.due, mine: l.mine });
 
 /** One part, opened: its step first, then its papers. */
 function Body({ l, r, may, me, onOpen, onSaved }: { l: Lane; r: CaseRoomData; may: May; me: { role: string | null }; onOpen: (id: string) => void; onSaved: () => Promise<void> }) {
@@ -245,27 +197,13 @@ function Theatre({ r, may }: { r: CaseRoomData; may: May }) {
   );
 }
 
-/** What the rules of the AI layer see in this patient, and what to do about it. */
-function Why({ r, onDone }: { r: CaseRoomData; onDone: () => void }) {
-  const w = r.row!; const advice = Array.from(new Set(w.reasons.map((x) => x.advice).filter(Boolean))).slice(0, 2) as string[];
-  return (
-    <section className="rounded-lg border border-ai-200 bg-ai-50 p-3">
-      <h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Why this patient needs us</span><span className="ml-auto"><Risk v={w.risk} wide /></span></h2>
-      {w.reasons.length > 0 ? <ul className="mt-1.5 space-y-1 text-grid leading-snug text-slate-800">{w.reasons.slice(0, 5).map((x) => <li key={x.text} className="flex gap-1.5"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-ai-600" aria-hidden /><span className="min-w-0 flex-1">{singular(x.text)}</span></li>)}</ul> : null}
-      {advice.length > 0 ? <div className="mt-2 border-t border-ai-200 pt-2 text-grid leading-snug"><p className="font-semibold">Do this now</p>{advice.map((a) => <p key={a} className="mt-0.5">{a}</p>)}</div> : null}
-      {r.ai.length > 0 ? <div className="mt-2.5 space-y-2">{r.ai.map((s) => <PreparedStep key={s.id} s={s} person={r.case.person_id} phone={r.case.mobile} onDone={onDone} />)}</div> : null}
-    </section>
-  );
-}
-
 const DECIDED: Record<string, string> = { thinking: 'still thinking', comparing: 'comparing with another hospital', declined: 'does not want it', date_given: 'agreed to a date' };
 function LastTalk({ t }: { t: CaseRoomData['talks'][number] }) {
   return <p className="border-b border-line bg-slate-50 px-3 py-2 text-grid leading-snug"><span className="text-slate-600" data-keep-words>{dayMonth(t.at)}{t.by ? `, ${plain(t.by)}` : ''}</span>{t.decision ? <>: <span className="font-medium">{DECIDED[t.decision] ?? ''}</span></> : null}<span className="block" data-keep-words>“{t.note}”</span></p>;
 }
 
 function Facts({ r, may }: { r: CaseRoomData; may: May }) {
-  const c = r.case;
-  const rows = ([['Doctor', <span key="d" data-keep-words>{plain(c.doctor)}</span>, c.doctor], ['Days in hospital', <span key="s" data-keep-words>{c.stay_days}</span>, c.stay_days], ['Room', <span key="r">{c.room_type}</span>, c.room_type], ['Implant or special items', <span key="i" data-keep-words>{c.special_items}</span>, c.special_items], ['Who pays', <span key="p">{PAYER[c.payer_type ?? '']}</span>, c.payer_type], ['Counsellor', <span key="c" data-keep-words>{plain(c.counsellor)}</span>, c.counsellor],
-    ['Advised', <span key="a" data-keep-words>{dayMonth(c.advised_at)}</span>, c.advised_at]] as [string, React.ReactNode, unknown][]).filter(([, , v]) => v !== null && v !== '');
-  return <dl className="divide-y divide-line px-3 text-grid">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-1.5"><dt className="text-slate-600">{k}</dt><dd className="min-w-0 text-right font-medium">{k === 'Advised' && c.visit_id && may.visit ? <Link href={`/opd/${c.visit_id}`} className="text-teal-800 underline-offset-4 hover:underline">{v}</Link> : v}</dd></div>)}</dl>;
+  const c = r.case; const day = <span data-keep-words>{dayMonth(c.advised_at)}</span>;
+  return <RoomFacts rows={[['Doctor', <span key="d" data-keep-words>{plain(c.doctor)}</span>, c.doctor], ['Days in hospital', <span key="s" data-keep-words>{c.stay_days}</span>, c.stay_days], ['Room', c.room_type], ['Implant or special items', <span key="i" data-keep-words>{c.special_items}</span>, c.special_items], ['Who pays', PAYER[c.payer_type ?? ''] ?? null], ['Counsellor', <span key="c" data-keep-words>{plain(c.counsellor)}</span>, c.counsellor],
+    ['Advised', c.visit_id && may.visit ? <Link key="a" href={`/opd/${c.visit_id}`} className="text-teal-800 underline-offset-4 hover:underline">{day}</Link> : day, c.advised_at]]} />;
 }

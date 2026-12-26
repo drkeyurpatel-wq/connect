@@ -18,6 +18,7 @@ import { WorkTitle } from './Grid';
 import { HereBar, Wanted } from './Here';
 import { MiniLine } from './Line';
 import { PreparedStep } from './Prepared';
+import { DiedLine } from './Died';
 import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSteps';
 import { Basics, hasStep, StepBox, type Facts } from './StepBox';
 import { LogText, lookOf } from './Timeline';
@@ -27,7 +28,7 @@ import type { LogItem } from '@/lib/patient-chart';
 
 type Reason = { code: string; text: string; points: number; advice: string | null };
 export type SideData = {
-  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null; /** In the hospital at this moment. */ here?: (Here & { status?: string; ward?: string }) | null } | null; /** Desks that want to speak to a patient who is in the OPD or in a bed. */ calls?: { desk: string; staff: string | null }[] | null;
+  person: { id: string; name: string; h1: string; age: number | null; sex: string | null; lang: string | null; area: string | null; city: string | null; phones: string[]; masked: string | null; ticket: string | null; card: string | null; died_on?: string | null; /** In the hospital at this moment. */ here?: (Here & { status?: string; ward?: string }) | null } | null; /** Desks that want to speak to a patient who is in the OPD or in a bed. */ calls?: { desk: string; staff: string | null }[] | null;
   row: { kind: string; sid: string; stop: string; stage: string; what: string | null; doctor: string | null; centre: string; state: string | null; state_on: string | null; plan_on: string | null; at: string | null; since: string | null; payer_type: string | null; payer: string | null; value: number | null; risk: number; reasons: Reason[]; last: string | null; case_id: string | null; open: boolean } | null;
   task: { id: string; code: string; title: string; type: string; desk: string | null; staff: string | null; due: string | null; tries: number; mine: boolean; person_id: string | null; subject_type: string | null; subject_id: string | null; note: string | null } | null;
   others: { kind: string; sid: string; stop: string; stage: string; what: string | null; due: string | null; late: boolean; desk: string | null; doctor?: string | null; token?: number | null; plan_on: string | null; at: string | null }[];
@@ -69,7 +70,7 @@ export function Side({ id, row, run, rev = 0, bare = false, room, onClose, onSav
         <Face name={name || '?'} size="lg" />
         <div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{name || row?.type}</h2>
           <p className="text-xs text-slate-600" data-keep-words>{[sexAge(pe?.age ?? row?.age, pe?.sex ?? row?.sex), pe?.h1 ?? row?.h1, place(d?.row?.centre ?? row?.centre)].filter(Boolean).join(', ')}</p>
-          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600">{(pe?.lang ?? row?.lang) ? <span>{LANG[(pe?.lang ?? row?.lang) as string]}</span> : null}{pe?.area || pe?.city ? <span data-keep-words>{[pe.area, pe.city].filter(Boolean).join(', ')}</span> : null}</p></div>
+          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600">{pe?.died_on ? <span className="font-semibold text-slate-900"><span>Died on</span> <span data-keep-words>{dayMonth(pe.died_on)}</span></span> : null}{(pe?.lang ?? row?.lang) ? <span>{LANG[(pe?.lang ?? row?.lang) as string]}</span> : null}{pe?.area || pe?.city ? <span data-keep-words>{[pe.area, pe.city].filter(Boolean).join(', ')}</span> : null}</p></div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 xl:h-7 xl:w-7"><X className="h-4 w-4" aria-hidden /></button>
       </div>)}
       {gone ? <div className="p-4 text-head text-slate-700"><p>{gone}</p><button type="button" onClick={() => onSaved()} className={cx(btn(), 'mt-3')}>Load the list again</button></div> : (
@@ -135,7 +136,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
       {!picked ? (
         <div className="mt-2.5"><p className="text-xs font-medium text-slate-600">What did the patient say?</p>
           <div className="mt-1 grid gap-1.5">{answers.map((a) => (a.href ? <Link key={a.key} href={a.href} className={big}><span className="flex-1">{a.label}</span><ArrowRight className="h-4 w-4 text-slate-400" aria-hidden /></Link> : <button key={a.key} type="button" onClick={() => setPicked(a)} className={big}>{a.label}</button>))}</div>
-          <div className="mt-1.5 grid grid-cols-2 gap-1.5">{[NO_ANSWER, AGAIN].map((a) => <button key={a.key} type="button" onClick={() => setPicked(a)} className={cx(big, 'justify-center font-medium text-slate-700')}>{a.label}</button>)}</div></div>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">{[NO_ANSWER, AGAIN].map((a) => <button key={a.key} type="button" onClick={() => setPicked(a)} className={cx(big, 'justify-center font-medium text-slate-700')}>{a.label}</button>)}</div>{card.person ? <DiedLine person={card.person.id} onDone={onSaved} className="mt-1.5" /> : null}</div>
       ) : (
         <form action={action} className="mt-2.5 space-y-3">
           <input type="hidden" hidden name="task_id" value={t.id} /><input type="hidden" hidden name="answer" value={picked.key} />

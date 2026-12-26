@@ -62,3 +62,5 @@ export function dayWord(value: string | null | undefined, now = Date.now()): str
   const d = daysFrom(value, now);
   return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : dayMonth(value, now);
 }
+/** Today's date in India, as 2026-12-26, for a date box in the browser. */
+export const todayHere = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());

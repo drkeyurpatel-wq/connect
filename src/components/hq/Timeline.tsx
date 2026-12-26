@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BedDouble, CalendarDays, CalendarX2, ClipboardCheck, ClipboardList, DoorOpen, FileText, FlaskConical, HeartPulse, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, type LucideIcon } from 'lucide-react';
+import { BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
@@ -19,12 +19,15 @@ const KIND: Record<string, Look> = {
   admitted: { icon: BedDouble, word: 'Admitted', as: 'bed' }, operated: { icon: HeartPulse, word: 'Operation done', as: 'fact' }, op_cancelled: { icon: HeartPulse, word: 'Operation cancelled', as: 'fact' }, went_home: { icon: DoorOpen, word: 'Went home' }, followup: { icon: Phone, word: 'Follow-up', as: 'fact' },
   agreed: { icon: IndianRupee, word: 'The family agreed to the cost' }, dated: { icon: CalendarDays, word: 'Admission date fixed for', as: 'date' }, date_moved: { icon: CalendarDays, word: 'Admission date changed to', as: 'date' }, op_booked: { icon: HeartPulse, word: 'Theatre booked for', as: 'when' }, op_moved: { icon: HeartPulse, word: 'Operation moved to', as: 'when' },
   bed_kept: { icon: BedDouble, word: 'Bed kept', as: 'fact' }, told: { icon: Phone, word: 'Called the day before', as: 'told' }, paper_ok: { icon: ClipboardCheck, word: 'Ready', as: 'name' }, paper_waived: { icon: ClipboardCheck, word: 'Not needed', as: 'name' }, paper_stuck: { icon: ClipboardCheck, word: 'Stuck', as: 'name' },
+  died: { icon: CircleSlash2, word: 'Died' }, left: { icon: DoorOpen, word: 'Left the hospital' }, moved_on: { icon: DoorOpen, word: 'Went to another hospital' },
+  came: { icon: DoorOpen, word: 'Came to the hospital' }, ward_ok: { icon: BedDouble, word: 'Received in the ward' }, day_plan: { icon: ClipboardList, word: 'Plan for the day' }, test_asked: { icon: FlaskConical, word: 'Test ordered', as: 'name' }, test_seen: { icon: FlaskConical, word: 'The doctor has seen', as: 'fact' }, asked_doctor: { icon: Stethoscope, word: 'Asked', as: 'fact' }, doctor_said: { icon: Stethoscope, word: 'Opinion of', as: 'fact' },
+  round: { icon: Smile, word: 'Bedside round' }, asked_for: { icon: ConciergeBell, word: 'The patient asked for', as: 'word' }, family_told: { icon: Users, word: 'The family was told' }, fit: { icon: DoorOpen, word: 'Fit to go home' }, home_step: { icon: ClipboardCheck, word: 'Going home', as: 'name' },
   complaint: { icon: MessageSquareWarning, word: 'Complaint', as: 'fact' }, message_in: { icon: MessageCircle, word: 'Message from the patient' }, message_out: { icon: MessageCircle, word: 'Message sent' }, survey: { icon: Smile, word: 'Feedback, score', as: 'fact' }, paper: { icon: FileText, word: 'Paper added', as: 'fact' },
 };
-const PARTS: [string, string][] = [['', 'Everything'], ['visits', 'Visits'], ['tests', 'Tests'], ['stay', 'Operation and stay'], ['calls', 'Calls and messages'], ['money', 'Cost and insurance'], ['papers', 'Papers']];
+const PARTS: [string, string][] = [['', 'Everything'], ['visits', 'Visits'], ['tests', 'Tests'], ['stay', 'Operation and stay'], ['calls', 'Calls and messages'], ['money', 'Cost and insurance'], ['papers', 'Papers and steps']];
 const TOLD: Record<string, string> = { ready: ', ready to come', needs_change: ', something has to change', not_reached: ', not reached' };
 /** Papers that went right are only shown when somebody asks for the papers: twenty ticks would hide what happened. */
-const SMALL = new Set(['paper_ok', 'paper_waived']);
+const SMALL = new Set(['paper_ok', 'paper_waived', 'home_step']);
 const DECISION: Record<string, string> = { thinking: 'still thinking', comparing: 'comparing with another hospital', declined: 'does not want it', date_given: 'agreed to a date' };
 
 /** The kind of a line of the timeline: its picture and its word. */
@@ -53,7 +56,8 @@ export function Timeline({ log, all }: { log: LogItem[]; /** Where every step is
             <span className="w-[52px] shrink-0 pt-px text-xs text-slate-500" data-keep-words>{first ? d : ''}</span>
             <span className={cx('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full', l.tone === 'bad' ? 'bg-red-100 text-red-700' : l.tone === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600')}><k.icon className="h-3 w-3" aria-hidden /></span>
             <span className="min-w-0 flex-1 text-grid leading-snug"><LogText l={l} /></span>
-            <span className="hidden max-w-[9rem] shrink-0 truncate pt-px text-right text-xs text-slate-500 sm:block" data-keep-words>{l.by ? plain(l.by) : clock(l.at)}</span>
+            {l.by ? <span className="hidden max-w-[10rem] shrink-0 truncate pt-px text-right text-xs text-slate-500 sm:block" data-keep-words>{plain(l.by)}</span> : null}
+            <span className="w-[54px] shrink-0 whitespace-nowrap pt-px text-right text-xs tabular-nums text-slate-500" data-keep-words>{clock(l.at) === '12:00 am' ? '' : clock(l.at)}</span>
           </>);
         return <li key={`${l.at}${l.kind}${i}`}>{l.href ? <Link href={l.href} className="flex items-start gap-2.5 px-3 py-1 hover:bg-slate-50">{body}</Link> : <div className="flex items-start gap-2.5 px-3 py-1">{body}</div>}</li>;
       })}</ol>

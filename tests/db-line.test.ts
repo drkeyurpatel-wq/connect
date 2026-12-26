@@ -164,3 +164,50 @@ describe.skipIf(!DB)('a patient who is in the hospital now', () => {
     const out = tx(...start, ...arrives, as('64'), advice, `select 'place', crm.side('task', ${kept('k')}) -> 'person' -> 'here' ->> 'place';`); expect(out).toEqual(['advice|0', 'place|opd']);
   });
 });
+
+describe.skipIf(!DB)('when a patient leaves', () => {
+  /** A patient in bed at Shilaj with an operation booked for later, who is not going home yet. */
+  const IN_BED = `select a.id from crm.admission a join crm.ot_booking o on o.admission_id = a.id and o.status = 'booked' and o.deleted_at is null and o.slot_start > now() where a.centre_id = '${SHILAJ}' and a.status = 'admitted' and a.deleted_at is null and a.consultant_id is not null
+    and not exists (select 1 from crm.discharge_case d where d.admission_id = a.id and d.status <> 'planned') order by a.id limit 1`;
+  const PERSON = `(select person_id from crm.admission where id = ${kept('a')})`; const CASE = `(select id from crm.discharge_case where admission_id = ${kept('a')} and deleted_at is null)`;
+  const leave = (type: string) => [`select crm.discharge_mark_fit(${kept('a')}, '${type}') is null;`, ...[1, 2, 3, 4].map(() => `select bool_and(crm.discharge_step_set(s.id, 'skipped', 'Test') is null) from crm.discharge_step s where s.discharge_case_id = ${CASE} and s.status = 'pending' and s.deleted_at is null;`), `select crm.discharge_complete(${CASE}) is null;`];
+  const order = (name: string, status: string) => `insert into crm.care_order (centre_id, person_id, admission_id, consultant_id, order_kind, test_name, urgency, status, started_at) select centre_id, person_id, id, consultant_id, 'lab', '${name}', 'routine', '${status}', now() from crm.admission where id = ${kept('a')};`;
+  const ORDER = (name: string) => `(select id from crm.care_order where test_name = '${name}' and admission_id = ${kept('a')})`;
+
+  it('gives an operation that was not done back to the counsellor, and frees the theatre', () => {
+    expect(tx(keep('a', IN_BED), order('Test not done', 'ordered'), as('90'), ...leave('routine'),
+      `select 'theatre ' || string_agg(distinct o.status || ' ' || r.code, ', ') from crm.ot_booking o join crm.ot_reason r on r.id = o.cancel_reason_id where o.admission_id = ${kept('a')};`,
+      `select 'case ' || (n.closed_at is null)::text || ' ' || (n.consultant_id = a.consultant_id)::text || ' ' || (n.procedure_text is not distinct from coalesce(nullif(k.procedure_text, ''), n.procedure_text))::text from crm.admission_case n join crm.admission a on a.id = n.from_admission_id left join crm.admission_case k on k.id = a.admission_case_id where a.id = ${kept('a')};`,
+      `select 'work ' || r.code from crm.task t join crm.admission_case n on n.id = t.subject_id and n.from_admission_id = ${kept('a')} join crm.role r on r.id = t.owner_role_id where t.status = 'open' and t.title like 'Went home before the operation%';`,
+      `select 'test ' || status || ' ' || coalesce(planned_on::text, 'no day') from crm.care_order where id = ${ORDER('Test not done')};`)).toEqual(['theatre cancelled WENT_HOME', 'case true true true', 'work counsellor', 'test advised no day']);
+  });
+  it('asks for no new date when the patient goes to another hospital', () => {
+    expect(tx(keep('a', IN_BED), as('90'), ...leave('referred_out'), `select 'cases ' || count(*) from crm.admission_case where from_admission_id = ${kept('a')};`, `select 'theatre ' || string_agg(distinct status, ',') from crm.ot_booking where admission_id = ${kept('a')};`)).toEqual(['cases 0', 'theatre cancelled']);
+  });
+  it('calls, books and writes to nobody after a death, until a manager puts it right', () => {
+    const VISIT = (h: number) => `insert into crm.appointment (centre_id, person_id, consultant_id, appointment_type_id, slot_start, slot_end, status) select centre_id, person_id, consultant_id, (select id from crm.appointment_type limit 1), now() + interval '${h} hours', now() + interval '${h} hours 15 minutes', 'booked' from crm.admission where id = ${kept('a')};`;
+    const dies = [keep('a', IN_BED), VISIT(200), `insert into crm.family_contact (centre_id, admission_id, person_id, name, relation, mobile, language) select centre_id, id, person_id, 'Test', 'son', '+919000001235', 'gu' from crm.admission where id = ${kept('a')};`, as('90'), `select crm.discharge_mark_fit(${kept('a')}, 'death') is null;`];
+    expect(tx(...dies, `select 'visits ' || count(*) from crm.appointment where person_id = ${PERSON} and status = 'booked';`, `select 'operations ' || count(*) from crm.ot_booking where person_id = ${PERSON} and status = 'booked' and deleted_at is null;`,
+      `select 'calls ' || count(*) from crm.task t join crm.task_type y on y.id = t.task_type_id where t.person_id = ${PERSON} and t.status = 'open' and y.stops_at_death;`, `select 'told the family ' || count(*) from crm.family_update where admission_id = ${kept('a')} and created_at >= now();`,
+      `select 'new call ' || coalesce(crm_private.new_task('FOLLOWUP_UNREACHED', '${SHILAJ}', ${PERSON}, 'followup', gen_random_uuid())::text, 'none');`)).toEqual(['visits 0', 'operations 0', 'calls 0', 'told the family 0', 'new call none']);
+    expect(refused(...dies, VISIT(300))).toMatch(/written down as having died/);
+    expect(refused(...dies, as('69'), `select crm.person_alive(${PERSON});`)).toMatch(/Only a manager/);
+    expect(tx(...dies, as('93'), `select crm.person_alive(${PERSON}) is null;`, `select coalesce(died_on::text, 'alive') from crm.person where id = ${PERSON};`, `select status || ' ' || discharge_type from crm.discharge_case where id = ${CASE};`, VISIT(300), `select 'booked ' || count(*) from crm.appointment where person_id = ${PERSON} and status = 'booked';`)).toEqual(['alive', 'planned routine', 'booked 1']);
+  });
+  it('makes one task for each critical report and closes it when the doctor has seen that report', () => {
+    const CRITICAL = `select 'open ' || count(*) from crm.task t join crm.task_type y on y.id = t.task_type_id where y.code = 'CRITICAL_RESULT' and t.subject_id = ${kept('a')} and t.status = 'open';`;
+    expect(tx(keep('a', IN_BED), `update crm.task set status = 'cancelled' where subject_id = ${kept('a')} and subject_type = 'critical_result';`, order('Test one', 'taken'), order('Test two', 'taken'), as('60'),
+      `select crm.order_step(${ORDER('Test one')}, 'reported', true) is null;`, `select crm.order_step(${ORDER('Test two')}, 'reported', true) is null;`, CRITICAL, `select crm.order_see(${ORDER('Test one')}, 'fine', null) is null;`, CRITICAL,
+      `select 'still open: ' || t.title from crm.task t join crm.task_type y on y.id = t.task_type_id where y.code = 'CRITICAL_RESULT' and t.subject_id = ${kept('a')} and t.status = 'open';`)).toEqual(['open 2', 'open 1', expect.stringContaining('Critical result (Test two)')]);
+  });
+});
+
+describe.skipIf(!DB)('the page of one operation', () => {
+  it('shows the theatre desk what to prepare, and not what was said or what it costs', () => {
+    const [papers, reasons, cost, talks] = tx(keep('c', `select i.admission_case_id from crm.checklist_instance i join crm.checklist_item ci on ci.checklist_instance_id = i.id join crm.admission_case c on c.id = i.admission_case_id where c.centre_id = '${SHILAJ}' and c.closed_at is null and c.deleted_at is null and i.deleted_at is null
+        and exists (select 1 from crm.estimate e where e.admission_case_id = c.id) and exists (select 1 from crm.case_contact x where x.admission_case_id = c.id) group by 1 order by count(*) desc limit 1`), as('70'),
+      keep('p', `crm.case_page(${kept('c')})`), `select 'papers ' || (jsonb_array_length(current_setting('t.p')::jsonb -> 'items') > 0)::text;`, `select 'reasons ' || coalesce(jsonb_array_length(current_setting('t.p')::jsonb -> 'row' -> 'reasons'), 0);`,
+      `select 'cost ' || (current_setting('t.p')::jsonb::text ~ '_paise": [1-9]')::text;`, `select 'talks ' || count(*) from jsonb_array_elements(current_setting('t.p')::jsonb -> 'log') l where l ->> 'kind' in ('counselling', 'follow_up', 'consultant_callback');`);
+    expect([papers, reasons, cost, talks]).toEqual(['papers true', 'reasons 0', 'cost false', 'talks 0']);
+  });
+});

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { Minus, Plus } from 'lucide-react';
-import { Field, field, Go } from '@/components/hq/step-parts';
+import { Field, field, Go, Pick } from '@/components/hq/step-parts';
 import { btn, cx } from '@/components/hq/ui';
 import { formatRupees } from '@/lib/format';
 import { caseLists, decideDiscount, requestDiscount, saveAdvice, shareEstimate, takeCase, type CaseLists, type CaseState } from './actions';
@@ -27,13 +27,6 @@ function useLists(caseId: string): CaseLists | null {
   return d;
 }
 const Loading = () => <div className="h-28 animate-pulse rounded-md bg-slate-100" aria-busy="true" />;
-
-function Pick({ name, label, options, value, onPick }: { name: string; label: string; options: [string, string][]; value: string; onPick: (v: string) => void }) {
-  return (
-    <fieldset><legend className="mb-1 text-xs font-medium text-slate-600">{label}</legend><input type="hidden" hidden name={name} value={value} />
-      <div className="flex flex-wrap gap-1.5">{options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9', value === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></fieldset>
-  );
-}
 
 function Room({ rooms, value, onChange }: { rooms: string[]; value: string; onChange?: (v: string) => void }) {
   const all = value && !rooms.includes(value) ? [value, ...rooms] : rooms;

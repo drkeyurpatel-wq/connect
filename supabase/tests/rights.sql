@@ -192,6 +192,25 @@ begin
   perform pg_temp.ok('nobody reads the helpers of the desk directly', not has_function_privilege('authenticated', 'crm_private.token_card(uuid)', 'execute') and not has_function_privilege('authenticated', 'crm_private.wants_to_talk(uuid, uuid, timestamptz)', 'execute')
     and not has_function_privilege('authenticated', 'crm_private.here_now(uuid[])', 'execute') and not has_function_privilege('authenticated', 'crm_private.here_of(uuid, uuid)', 'execute'));
 
+  -- One page for one operation, one page for one stay.
+  reset role; select a.id into v_task from crm.admission a where a.centre_id = v_c and a.status = 'admitted' and a.deleted_at is null and a.consultant_id is not null and a.consultant_id <> v_doc
+    and not exists (select 1 from crm.cross_consult x where x.admission_id = a.id) and a.person_id not in (select x.person_id from crm.admission x where x.consultant_id = v_doc union select x.person_id from crm.opd_visit x where x.consultant_id = v_doc union select x.person_id from crm.appointment x where x.consultant_id = v_doc union select x.person_id from crm.admission_case x where x.consultant_id = v_doc) order by a.id limit 1;
+  select a.id into v_case from crm.admission a where a.centre_id = v_other and a.deleted_at is null order by a.id limit 1;
+  perform pg_temp.act_as('92'); perform pg_temp.hidden('doctor: the stay of a colleague''s patient', format('select crm.stay_page(%L)', v_task));
+  perform pg_temp.act_as('95'); perform pg_temp.hidden('call centre: a stay', format('select crm.stay_page(%L)', v_task));
+  -- The ward and the gate have a sign-in only on the copy with practice data of the whole network.
+  reset role; if exists (select 1 from crm.staff where mobile = '+919000000069' and auth_user_id is not null) then
+  perform pg_temp.act_as('74'); perform pg_temp.hidden('security: a stay', format('select crm.stay_page(%L)', v_task));
+  perform pg_temp.act_as('69'); j := crm.stay_page(v_task); perform pg_temp.ok('ward: a stay of the own hospital, without the insurance', j is not null and jsonb_typeof(j -> 'insurance') is not distinct from 'null' and j -> 'stay' ->> 'mobile' is null);
+  if v_case is not null then perform pg_temp.hidden('ward: a stay of another hospital', format('select crm.stay_page(%L)', v_case)); end if;
+  end if;
+  -- A death: a desk without the right to change records cannot write it down, and only a manager can take it back.
+  reset role; select a.person_id into v_person from crm.admission a where a.id = v_task;
+  perform pg_temp.act_as('74'); perform pg_temp.refused('security: writes down a death', format('select crm.person_died(%L, current_date)', v_person));
+  perform pg_temp.act_as('95'); perform pg_temp.refused('call centre: a death of somebody who is in a bed', format('select crm.person_died(%L, crm_private.today_ist())', v_person)); perform pg_temp.refused('call centre: takes a death back', format('select crm.person_alive(%L)', v_person));
+  perform pg_temp.act_as('92'); perform pg_temp.refused('doctor: writes down a death of a colleague''s patient', format('select crm.person_died(%L, crm_private.today_ist())', v_person));
+  perform pg_temp.ok('nobody runs what happens after a death or after leaving by hand', not has_function_privilege('authenticated', 'crm_private.person_died(uuid, date)', 'execute') and not has_function_privilege('authenticated', 'crm_private.stay_over(uuid)', 'execute'));
+
   -- Values that only keep the database busy.
   perform pg_temp.act_as('93'); t0 := clock_timestamp();
   perform pg_temp.refused('theatre day of the beginning of time', 'select crm.theatre_day(null, ''-infinity'')');

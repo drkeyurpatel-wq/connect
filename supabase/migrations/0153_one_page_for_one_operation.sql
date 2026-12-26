@@ -37,7 +37,8 @@ begin
   select * into q from crm.insurance_request x where x.admission_case_id = c.id and x.kind = 'preauth' and x.status <> 'withdrawn' and x.deleted_at is null order by x.created_at desc limit 1;
   return jsonb_build_object('here', v_here,
     'row', case when l.id is not null then jsonb_build_object('stage', l.stage, 'since', l.since, 'open', l.open, 'risk', l.risk, 'state', l.state, 'state_on', l.state_on, 'last', l.last_contact_at, 'nobody', l.nobody, 'late', (l.nobody or l.late_from < now()) is true,
-      'reasons', (select coalesce(jsonb_agg(case when (v_here is not null or not v_contact) and exists (select 1 from crm.risk_rule u where u.code = r ->> 'code' and u.for_callers and u.deleted_at is null) then r - 'advice' else r end), '[]'::jsonb) from jsonb_array_elements(l.reasons) r)) end,
+      -- Why a patient may be lost is for the desks that talk to the patient, not for theatre, rooms and wards.
+      'reasons', (select coalesce(jsonb_agg(case when (v_here is not null or not v_contact) and exists (select 1 from crm.risk_rule u where u.code = r ->> 'code' and u.for_callers and u.deleted_at is null) then r - 'advice' else r end), '[]'::jsonb) from jsonb_array_elements(l.reasons) r where crm_private.can('case.view', c.centre_id))) end,
     'payer', (select p.name from crm.payer p where p.id = coalesce(q.payer_id, c.payer_id)),
     -- The dates of the way so far. The agreement counts only for the estimate that is valid now.
     'dates', jsonb_build_object('told', (select min(v.shared_at) from crm.estimate_version v join crm.estimate e on e.id = v.estimate_id where e.admission_case_id = c.id and e.deleted_at is null and v.deleted_at is null),

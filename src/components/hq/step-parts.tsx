@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { useFormState, useFormStatus } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
 import Link from '@/components/shared/Link';
@@ -20,7 +21,11 @@ export function Go({ children, name, value, kind = 'main', wide = true, small }:
 }
 export const Line = ({ label, children, bad }: { label: string; children: React.ReactNode; bad?: boolean }) => <p className="flex justify-between gap-3 text-grid"><span className="text-slate-600">{label}</span><span className={cx('text-right', bad ? 'font-semibold text-red-700' : 'font-medium')}>{children}</span></p>;
 export const Box = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <div className="border-b border-line p-3"><p className="mb-1.5 flex items-center gap-2 text-grid font-semibold"><span>{title}</span>{right ? <span className="ml-auto font-normal">{right}</span> : null}</p>{children}</div>;
-export const More = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
+/** The way to the page of this thing. On that page itself it would lead nowhere, so it is not shown there. */
+export function More({ href, children }: { href: string; children: React.ReactNode }) {
+  const path = usePathname(); if (href.split('?')[0] === path) return null;
+  return <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
+}
 
 /** A field with its label, as large as a finger on the phone and one line high on a computer. */
 export const field = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base xl:h-9 xl:text-grid';
@@ -29,3 +34,18 @@ export function Field({ label, children }: { label: string; children: React.Reac
 }
 /** An amount in rupees. The number is checked again on the server. */
 export const Rupees = ({ label, value, need }: { label: string; value?: number | null; need?: boolean }) => <Field label={label}><span className="relative block"><span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-grid text-slate-500" aria-hidden>₹</span><input name="amount" required={need} inputMode="decimal" autoComplete="off" defaultValue={value ? String(value / 100) : ''} className={cx(field, 'pl-6 tabular-nums')} /></span></Field>;
+
+type Saved = { error?: string; saved?: unknown; stamp?: unknown };
+/** A form that saves through its own server action, shows what went wrong, and lets the page read itself again when it is saved. */
+export function Act<S extends Saved>({ action, fields, onDone, children, className }: { action: (prev: S, form: FormData) => Promise<S>; fields?: Record<string, string>; onDone?: (s: S) => void; children: React.ReactNode | ((s: S) => React.ReactNode); className?: string }) {
+  const [state, run] = useFormState<S, FormData>(action as (prev: Awaited<S>, form: FormData) => Promise<S>, {} as Awaited<S>); const done = useRef(onDone); done.current = onDone; const seen = useRef(state);
+  useEffect(() => { if (state === seen.current) return; seen.current = state; if (!state.error) done.current?.(state); }, [state]);
+  return <form action={run} className={className}>{Object.entries(fields ?? {}).map(([k, v]) => <input key={k} type="hidden" hidden name={k} value={v} />)}{typeof children === 'function' ? children(state) : children}{state.error ? <p role="alert" className="mt-1.5 rounded-md bg-red-50 px-2.5 py-2 text-grid text-red-800">{state.error}</p> : null}</form>;
+}
+/** One of a few, as buttons in one row. */
+export function Pick({ name, label, options, value, onPick, small }: { name: string; label: string; options: [string, string][]; value: string; onPick: (v: string) => void; small?: boolean }) {
+  return (
+    <fieldset className="min-w-0"><legend className="mb-1 text-xs font-medium text-slate-600">{label}</legend><input type="hidden" hidden name={name} value={value} />
+      <div className="flex flex-wrap gap-1.5">{options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={cx(btn('plain', 'md'), 'max-lg:h-11', small ? 'min-w-9 px-2 lg:h-8' : 'lg:h-9', value === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></fieldset>
+  );
+}

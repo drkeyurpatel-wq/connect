@@ -182,3 +182,22 @@ export async function askDesk(_prev: AskState, formData: FormData): Promise<AskS
   revalidatePath(`/people/${p.data.person}`); revalidatePath('/work'); revalidatePath('/');
   return { ok: Date.now() };
 }
+
+export type DiedState = { ok?: boolean; error?: string };
+/** Writes down that the patient has died. The database stops every call, visit, message and operation that was still to come. */
+export async function patientDied(_prev: DiedState, formData: FormData): Promise<DiedState> {
+  const p = z.object({ person_id: z.string().uuid(), on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(Object.fromEntries(formData));
+  if (!p.success) return { error: 'Pick the day.' };
+  const { error } = await createClient().schema('crm').rpc('person_died', { p_person: p.data.person_id, p_on: p.data.on });
+  if (error) return { error: error.code === '42501' ? 'Your role cannot change patient records.' : clean(error.code, error.message) };
+  revalidatePath(`/people/${p.data.person_id}`); revalidatePath('/people');
+  return { ok: true };
+}
+/** Puts a wrong entry right. Only for managers; the database checks it. */
+export async function patientAlive(_prev: DiedState, formData: FormData): Promise<DiedState> {
+  const id = z.string().uuid().safeParse(formData.get('person_id')); if (!id.success) return { error: 'Open the patient again and retry.' };
+  const { error } = await createClient().schema('crm').rpc('person_alive', { p_person: id.data });
+  if (error) return { error: clean(error.code, error.message) };
+  revalidatePath(`/people/${id.data}`); revalidatePath('/people');
+  return { ok: true };
+}

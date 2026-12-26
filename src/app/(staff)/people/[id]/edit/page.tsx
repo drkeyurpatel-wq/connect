@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
 import { todayIST } from '@/lib/appointments';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { AliveLine, DiedLine } from '@/components/hq/Died';
+import { formatDateIST } from '@/lib/format';
 import { DetailsForm, MobileForm } from '../PersonForms';
 
 /** Change a patient's details or main mobile number. */
@@ -11,7 +13,7 @@ export default async function PersonEdit({ params }: { params: { id: string } })
   const { profile, role, permissions } = await requireStaff();
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const crm = createClient().schema('crm');
-  const { data } = await crm.from('person').select('id, centre_id, health1_id, full_name, date_of_birth, dob_estimated, gender, city, area, pincode, preferred_language, mobile_masked, merged_into_id, deleted_at').eq('id', params.id).maybeSingle();
+  const { data } = await crm.from('person').select('id, centre_id, health1_id, full_name, date_of_birth, dob_estimated, gender, city, area, pincode, preferred_language, mobile_masked, died_on, merged_into_id, deleted_at').eq('id', params.id).maybeSingle();
   const p = data as (Record<string, string | null> & { id: string; centre_id: string }) | null; const guess = Boolean((data as { dob_estimated?: boolean } | null)?.dob_estimated);
   if (!p || p.deleted_at || p.merged_into_id) notFound();
   await crm.rpc('log_read', { p_table: 'person', p_row_id: p.id, p_person_id: p.id, p_centre_id: p.centre_id });
@@ -30,6 +32,9 @@ export default async function PersonEdit({ params }: { params: { id: string } })
             <h2 className="text-base font-semibold">Mobile number</h2>
             <p className="mt-1 text-sm text-slate-700">Now: {p.mobile_masked ?? 'not on record'}. The old number stays on the record as a second number.</p>
             <div className="mt-3"><MobileForm personId={p.id} /></div>
+          </section>
+          <section className="mt-4 card p-4">
+            {p.died_on ? <><h2 className="text-base font-semibold"><span>Died on</span> <span data-keep-words>{formatDateIST(p.died_on)}</span></h2><p className="mb-3 mt-1 text-sm text-slate-700">Nobody calls or books for this patient any more.</p>{permissions.has('person.merge') ? <AliveLine person={p.id} /> : <p className="text-sm text-slate-600">Is this wrong? A manager can correct it here.</p>}</> : <><h2 className="text-base font-semibold">Has the family told you that the patient has died?</h2><DiedLine person={p.id} /></>}
           </section>
         </>
       )}

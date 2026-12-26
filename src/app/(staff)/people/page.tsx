@@ -1,3 +1,4 @@
+import { formatDateIST } from '@/lib/format';
 import { notFound } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { State } from '@/components/line/LineRows';
@@ -8,7 +9,7 @@ import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 import { KIND } from '@/lib/work';
 
-type Row = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; mobile_masked: string | null; practice: boolean; ticket: string | null; now: { stop: string; kind: string; state: string; state_on: string | null; doctor: string | null; desk: string | null; late: boolean } | null };
+type Row = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; mobile_masked: string | null; practice: boolean; died_on?: string | null; ticket: string | null; now: { stop: string; kind: string; state: string; state_on: string | null; doctor: string | null; desk: string | null; late: boolean } | null };
 
 /** One box to find anyone: by name, mobile number, its last four digits, or Health1 ID. Each row says where the patient is now. */
 export default async function PeoplePage({ searchParams }: { searchParams: { q?: string } }) {
@@ -42,7 +43,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: { q?:
             <Slip key={r.person_id} stub={<Stub ticket={r.ticket} icon="find" initials={r.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')} tone={r.now?.late ? 'late' : undefined} />} action={<Go href={`/people/${r.person_id}`} kind={rows.length === 1 ? 'main' : 'plain'}>Open</Go>}
               side={r.now?.late ? <span className="font-semibold text-red-700">Something is late</span> : r.now?.desk ? <span className="text-slate-600"><span>With</span> <span>{r.now.desk}</span></span> : null}>
               <Who id={r.person_id} name={r.name} age={r.age} sex={r.sex} h1={r.h1} practice={r.practice} />
-              {r.now ? <span className="block text-base text-slate-900"><span>{KIND[r.now.kind] ?? r.now.kind}</span>: <State state={r.now.state} on={r.now.state_on} /></span> : <span className="block text-base text-slate-600">Nothing is open</span>}
+              {r.died_on ? <span className="block text-base font-medium text-slate-900"><span>Died on</span> <span data-keep-words>{formatDateIST(r.died_on)}</span></span> : r.now ? <span className="block text-base text-slate-900"><span>{KIND[r.now.kind] ?? r.now.kind}</span>: <State state={r.now.state} on={r.now.state_on} /></span> : <span className="block text-base text-slate-600">Nothing is open</span>}
               <span className="block text-base text-slate-600" data-keep-words>{[r.mobile_masked, r.city].filter(Boolean).join(', ')}</span>
             </Slip>))}</ul>
         </>

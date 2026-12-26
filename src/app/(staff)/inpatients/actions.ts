@@ -161,3 +161,16 @@ export async function sendQueuedRound(item: unknown): Promise<QueuedRoundResult>
   refreshStay(admission_id);
   return { ok: true };
 }
+
+export type StayLists = { kinds: [string, string][]; tests: { name: string; kind: string }[]; specialities: [string, string][]; doctors: { id: string; name: string; speciality: string }[]; requests: [string, string][]; flags: [string, string][] };
+/** What the forms of the stay page offer: tests, doctors, what a patient may ask for, what everyone should know. Read only when a form opens. */
+export async function stayLists(centre: string): Promise<StayLists | null> {
+  if (!uuid.safeParse(centre).success) return null;
+  const crm = createClient().schema('crm');
+  const [k, t, s, d, r, f] = await Promise.all([
+    crm.from('order_kind').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'), crm.from('test_item').select('name, order_kind').eq('active', true).is('deleted_at', null).order('name').limit(1000), crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
+    crm.from('consultant').select('id, full_name, speciality_id').eq('active', true).is('deleted_at', null).eq('centre_id', centre).order('full_name'), crm.from('service_request_type').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'), crm.from('flag_type').select('code, name').eq('active', true).eq('is_automatic', false).is('deleted_at', null).order('display_order'),
+  ]);
+  const pair = (rows: unknown, a: string, b: string) => ((rows ?? []) as Record<string, string>[]).map((x): [string, string] => [x[a], x[b]]);
+  return { kinds: pair(k.data, 'code', 'name'), tests: Array.from(new Map(((t.data ?? []) as { name: string; order_kind: string }[]).map((x) => [`${x.order_kind}|${x.name}`, { name: x.name, kind: x.order_kind }])).values()), specialities: pair(s.data, 'id', 'name'), doctors: ((d.data ?? []) as { id: string; full_name: string; speciality_id: string }[]).map((x) => ({ id: x.id, name: x.full_name, speciality: x.speciality_id })), requests: pair(r.data, 'code', 'name'), flags: pair(f.data, 'code', 'name') };
+}

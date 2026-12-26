@@ -53,10 +53,11 @@ Every event has these fields. The payload tables below list only what is specifi
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `person.created` | A Health1 ID is issued | `entry_point`, `household_id?` |
-| `person.updated` | Demographics change | `fields_changed[]` |
+| `person.updated` | Demographics change. Also when a manager corrects a death that was written down by mistake (`fields_changed` is `died_on`); what was ended is booked again by hand | `fields_changed[]` |
 | `person.duplicate.flagged` | The duplicate check finds a likely match | `matched_person_id`, `match_on[]` (`mobile`, `name`, `dob`), `score` |
 | `person.merged` | Two records are merged | `kept_person_id`, `merged_person_id`, `merge_log_id` |
 | `person.unmerged` | A merge is reversed | `merge_log_id` |
+| `person.died` | A desk writes down that the patient has died, or the ward marks the stay with it. Everything still planned for the patient ends: appointments, operations, enquiries, calls, messages, family links | `died_on` |
 | `person.identifier.added` | ABHA, PMJAY or policy number recorded | `identifier_type` |
 | `household.linked` | A person joins a household | `household_id`, `relationship` |
 | `consent.granted` | Consent recorded | `purpose`, `channel`, `wording_version` |

@@ -13,6 +13,11 @@ export function RightsProvider({ codes, model, children }: { codes: string[]; /*
 }
 /** Tells whether the buttons that ask the language model are shown. */
 export const useModelOn = (): boolean => useContext(Model);
+/** Tells whether the person who is signed in holds a permission. The database checks it again. */
+export function useHas(): (permission: string) => boolean {
+  const set = useContext(Rights);
+  return (p) => !set || set.has(p);
+}
 /** Tells whether an address may be opened by the person who is signed in. */
 export function useMay(): (href: string) => boolean {
   const set = useContext(Rights);
