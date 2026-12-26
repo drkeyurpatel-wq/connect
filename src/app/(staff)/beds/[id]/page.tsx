@@ -59,7 +59,7 @@ export default async function BedPage({ params }: { params: { id: string } }) {
         {canManage && b.status === 'cleaning' ? <div className="dense"><OneTap action={setBedStatus} fields={{ bed_id: b.id, status: 'ready' }}>Clean and ready</OneTap></div> : null}
         {canManage && (b.status === 'blocked' || b.status === 'maintenance') ? <div className="dense"><OneTap action={setBedStatus} fields={{ bed_id: b.id, status: 'ready' }}>Use this bed again</OneTap></div> : null}</div></Panel>
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3">
           {inBed ? (
             <>

@@ -50,7 +50,7 @@ export default async function DaycareSessionPage({ params }: { params: { id: str
         stats={<><Stat label="Day" value={<DayWords day={s.starts_at} />} sub={<span data-keep-words>{clock(s.starts_at)} - {clock(s.ends_at)}</span>} /><Stat label="Chair" value={<span data-keep-words>{s.chair_name}</span>} />
           {inChair ? <Stat label="In the chair" value={<span>{lasts(inChair)}</span>} /> : <Stat label="Planned" value={<span>{lasts((Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60_000)}</span>} />}{s.cycles_total > 1 ? <Stat label="Course" value={<span data-keep-words>{done} / {s.cycles_total}</span>} sub={<span>done</span>} /> : null}</>} />
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           {s.note ? <Panel><PanelHead title="Note" /><p className="whitespace-pre-line break-words px-3 py-2.5 text-grid" data-keep-words>{s.note}</p></Panel> : null}
           <Panel className="overflow-hidden"><PanelHead title={s.cycles_total > 1 ? 'The whole course' : 'This session'} note={s.cycles_total > 1 ? <><span data-keep-words>{done}</span> <span>of</span> <span data-keep-words>{s.cycles_total}</span> <span>done</span></> : undefined} />

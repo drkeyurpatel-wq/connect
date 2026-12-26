@@ -5,7 +5,7 @@ export type SegItem = { key: string; label: string; href: string; n?: number; la
 /** The views of one list, side by side in one frame. The open one is marked for the eye and for a screen reader. */
 export function Seg({ label, items, current }: { label: string; items: SegItem[]; current: string }) {
   return (
-    <nav aria-label={label} className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
+    <nav aria-label={label} className="-mx-3 max-w-[calc(100%+1.5rem)] overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0">
       <div className="inline-flex min-w-max divide-x divide-line overflow-hidden rounded-md border border-line bg-white">
         {items.map((i) => {
           const on = i.key === current;

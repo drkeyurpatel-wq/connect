@@ -1,14 +1,12 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { clock, dayMonth, daysFrom } from '@/lib/due';
+import { clock, dayName } from '@/lib/due';
 import { place, plain } from '@/lib/line';
 import { btn, cx } from './ui';
 
 export const hourOf = (iso: string, day: string) => (Date.parse(iso) - Date.parse(`${day}T00:00:00+05:30`)) / 3_600_000;
 export const hour = (h: number) => `${((h + 11) % 12) + 1} ${h % 24 < 12 ? 'am' : 'pm'}`;
-const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const dayName = (d: string) => { const n = daysFrom(d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${NAMES[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${dayMonth(d)}`; };
 export const LOOK = {
   out: 'border-slate-300 bg-slate-100 text-slate-500 hover:border-slate-500', going: 'border-teal-800 bg-brand text-white hover:bg-teal-800', over: 'border-red-800 bg-red-600 text-white hover:bg-red-700', sent: 'border-teal-600 bg-teal-50 text-teal-950 hover:bg-teal-100', booked: 'border-slate-300 bg-white text-slate-800 hover:border-brand', bad: 'border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100', late: 'border-red-600 bg-red-50 text-red-900 hover:bg-red-100',
 };

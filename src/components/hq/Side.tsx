@@ -62,7 +62,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   useEffect(() => {
     // The panel belongs to one patient: while the next step loads, the last one stays; when nothing is left for this desk, it says so.
     let on = true; setGone(null); if (seen.current !== id) { box.current?.scrollTo(0, 0); setWait(true); } seen.current = id;
-    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; setWait(false); if (r.ok) { had.current = true; setAll(false); const m = x as SideData; setD(m); if (acted.current && m.go_on && !m.mine?.length && !m.task?.mine && !m.row?.open) { acted.current = false; next.current(m.go_on); } } else if (had.current && r.status === 404) setAll(true); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) { setWait(false); setGone('No connection. Try again.'); } });
+    fetch(`/api/side?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then(async (r) => { const x = await r.json(); if (!on) return; setWait(false); if (r.ok && !x.none) { had.current = true; setAll(false); const m = x as SideData; setD(m); if (acted.current && m.go_on && !m.mine?.length && !m.task?.mine && !m.row?.open) { acted.current = false; next.current(m.go_on); } } else if (had.current && x.none) setAll(true); else setGone(x.error ?? 'This patient could not be loaded.'); }).catch(() => { if (on) { setWait(false); setGone('No connection. Try again.'); } });
     return () => { on = false; };
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));

@@ -30,7 +30,7 @@ export function HuddleDecide({ centre, topics, people, agreed, times, now, start
   const give = (t: Topic) => { setAbout(t); setTitle(t.advice ?? t.text); form.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); who.current?.focus({ preventScroll: true }); };
   const desks = Array.from(new Set(people.map((p) => p.role_names))).sort((a, b) => a.localeCompare(b)); const open = agreed.filter((a) => !a.done); const done = agreed.filter((a) => a.done);
   return (
-    <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
       <Panel className="overflow-hidden">
         <PanelHead title="What needs a decision" note="The most serious first. Give each to somebody before the meeting ends." />
         {topics.length === 0 ? <p className="px-3 py-6 text-center text-grid text-slate-600">Nothing is late and nothing is off its limit.</p> : (

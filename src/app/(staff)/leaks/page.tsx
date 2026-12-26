@@ -70,7 +70,7 @@ function Every({ d, days }: { d: Overview; days: string }) {
         </table>
       </Panel>
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
         {d.hospitals.length > 1 ? (
           <Panel className="overflow-hidden">
             <PanelHead title="Lost, hospital by hospital" note="Share of patients lost at each step. Red is worse than the network." />
@@ -150,7 +150,7 @@ function OneStep({ d, ask, many, may }: { d: Detail; ask: Ask; many: boolean; ma
       <Facts items={[{ label: 'In all', value: n(one.total) }, ...PARTS.filter((p) => p !== 'elsewhere' || one.elsewhere > 0).map((p) => ({
         label: word[p][0].toUpperCase() + word[p].slice(1), value: n(one[p]), tone: one[p] > 0 && p === 'lost' ? ('bad' as const) : one[p] > 0 && p === 'open' ? ('warn' as const) : undefined, href: to({ part: p, reason: null }), on: p === part,
         note: <span><span className="tabular-nums">{share(one[p], one.total)}%</span>{money[p] ? <span data-keep-words>, {rupees(money[p])}</span> : null}</span> }))]} />
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0">
           <Bar>
             {ask.reason ? <Link href={to({ reason: null })} className={cx(btn(), 'border-teal-700 bg-teal-50 text-teal-900')}><span>{ask.reason}</span><X className="h-3.5 w-3.5" aria-label="Take this filter off" /></Link> : part === 'open' && one.open > 0 ? <Link href={w.list} className={btn()}>Open the work list</Link> : null}

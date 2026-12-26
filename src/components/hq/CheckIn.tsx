@@ -76,7 +76,7 @@ export function CheckIn({ first, centre, start, known }: { first: DeskData; cent
     <div className="print:hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">Check in</h1><p className="text-grid text-slate-600"><span data-keep-words>{come.length}</span> <span>booked and not here yet</span>, <span data-keep-words>{waiting}</span> <span>waiting for a doctor</span>{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
         <Link href="/opd" className={cx(btn(), 'ml-auto')}><Columns3 className="h-4 w-4" aria-hidden /><span>OPD now</span></Link></div>
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_400px]">
         {who === null ? (
           <div className="space-y-3">
           {card ? <Ticket c={card} busy={busy} onBack={() => undo(card.visit)} onBasics={() => setCard({ ...card, age: card.age ?? 0, sex: card.sex ?? 'other' })} /> : null}

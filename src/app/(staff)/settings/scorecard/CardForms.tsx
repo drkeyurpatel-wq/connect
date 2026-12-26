@@ -1,85 +1,40 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useFormState } from 'react-dom';
+import { Act, Go } from '@/components/hq/step-parts';
+import { btn, cx, field } from '@/components/hq/ui';
 import { saveLine, startVersion, useVersion, type CardState } from './actions';
 
-const control = 'rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
 export type DraftLine = { id: string; kind: 'criterion' | 'critical'; label: string; weight: number };
 
-function Btn({ label, name, value, tone = 'quiet' }: { label: string; name?: string; value?: string; tone?: 'main' | 'quiet' | 'danger' }) {
-  const { pending } = useFormStatus();
-  const look = tone === 'main' ? 'bg-brand text-brand-fg' : tone === 'danger' ? 'border border-red-300 bg-white text-red-800' : 'border border-slate-400 bg-white';
-  return <button type="submit" name={name} value={value} disabled={pending} className={`h-11 rounded-lg px-4 text-sm font-semibold disabled:opacity-60 ${look}`}>{pending ? '…' : label}</button>;
-}
-function Problem({ state }: { state: CardState }) {
-  return state.error ? <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null;
-}
+export const StartVersion = () => <Act<CardState> action={startVersion}><Go wide={false}>Start a new version</Go></Act>;
+export const UseVersion = ({ scorecardId }: { scorecardId: string }) => <Act<CardState> action={useVersion} fields={{ scorecard_id: scorecardId }}><Go wide={false}>Use this version from now on</Go></Act>;
 
-export function StartVersion() {
-  const [state, action] = useFormState<CardState, FormData>(startVersion, {});
-  return <form action={action}><Btn label="Start a new version" tone="main" /><Problem state={state} /></form>;
-}
-
-export function UseVersion({ scorecardId }: { scorecardId: string }) {
-  const [state, action] = useFormState<CardState, FormData>(useVersion, {});
-  return (
-    <form action={action}>
-      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
-      <Btn label="Use this version from now on" tone="main" />
-      <Problem state={state} />
-    </form>
-  );
-}
-
+/** One line of the new version. The button to save it stands there once something is changed. */
 export function LineForm({ scorecardId, line }: { scorecardId: string; line: DraftLine }) {
-  const [state, action] = useFormState<CardState, FormData>(saveLine, {});
+  const [state, action] = useFormState<CardState, FormData>(saveLine, {}); const [label, setLabel] = useState(line.label); const [weight, setWeight] = useState(String(line.weight)); const other = label !== line.label || (line.kind === 'criterion' && weight !== String(line.weight));
   return (
-    <form action={action} className="rounded-lg border border-slate-200 p-3">
-      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
-      <input type="hidden" hidden name="item_id" value={line.id} />
-      <input type="hidden" hidden name="kind" value={line.kind} />
-      <label className="block">
-        <span className="sr-only">What is checked</span>
-        <input name="label" defaultValue={line.label} required minLength={3} maxLength={160} className={`${control} h-11 w-full`} />
-      </label>
-      <div className="mt-2 flex flex-wrap items-end gap-2">
-        {line.kind === 'criterion' ? (
-          <label className="block">
-            <span className="mb-1 block text-xs text-slate-600">Weight</span>
-            <input name="weight" type="number" inputMode="numeric" min={0} max={100} defaultValue={line.weight} required className={`${control} h-11 w-24`} />
-          </label>
-        ) : <input type="hidden" hidden name="weight" value="0" />}
-        <Btn label="Save" name="do" value="save" />
-        <Btn label="Remove" name="do" value="remove" tone="danger" />
+    <form action={action} className="px-3 py-2"><input type="hidden" hidden name="scorecard_id" value={scorecardId} /><input type="hidden" hidden name="item_id" value={line.id} /><input type="hidden" hidden name="kind" value={line.kind} />
+      <div className="flex flex-wrap items-center gap-2">
+        <input name="label" aria-label="What is checked" value={label} onChange={(e) => setLabel(e.target.value)} required minLength={3} maxLength={160} className={cx(field, 'min-w-0 flex-1 basis-56')} />
+        {line.kind === 'criterion' ? <input name="weight" aria-label="Points" type="number" inputMode="numeric" min={0} max={100} value={weight} onChange={(e) => setWeight(e.target.value)} required className={cx(field, '!w-20 text-right tabular-nums')} /> : <input type="hidden" hidden name="weight" value="0" />}
+        {other ? <button type="submit" name="do" value="save" className={cx(btn('main'), 'max-lg:h-11')}>Save</button> : <button type="submit" name="do" value="remove" className={cx(btn('quiet'), 'text-red-800 max-lg:h-11')}>Take off</button>}
       </div>
-      <Problem state={state} />
+      {state.error ? <p role="alert" className="mt-1.5 text-grid text-red-800">{state.error}</p> : null}
     </form>
   );
 }
-
 export function AddLine({ scorecardId, kind }: { scorecardId: string; kind: 'criterion' | 'critical' }) {
-  const [state, action] = useFormState<CardState, FormData>(saveLine, {});
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (state.saved) form.current?.reset(); }, [state]);
+  const [state, action] = useFormState<CardState, FormData>(saveLine, {}); const form = useRef<HTMLFormElement>(null); useEffect(() => { if (state.saved) form.current?.reset(); }, [state]);
   return (
-    <form ref={form} action={action} className="rounded-lg border border-dashed border-slate-300 p-3">
-      <input type="hidden" hidden name="scorecard_id" value={scorecardId} />
-      <input type="hidden" hidden name="kind" value={kind} />
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">{kind === 'criterion' ? 'Add a thing to check' : 'Add a critical fail'}</span>
-        <input name="label" required minLength={3} maxLength={160} className={`${control} h-11 w-full`} />
-      </label>
-      <div className="mt-2 flex flex-wrap items-end gap-2">
-        {kind === 'criterion' ? (
-          <label className="block">
-            <span className="mb-1 block text-xs text-slate-600">Weight</span>
-            <input name="weight" type="number" inputMode="numeric" min={0} max={100} defaultValue={10} required className={`${control} h-11 w-24`} />
-          </label>
-        ) : <input type="hidden" hidden name="weight" value="0" />}
-        <Btn label="Add" name="do" value="save" />
+    <form ref={form} action={action} className="bg-slate-50 px-3 py-2"><input type="hidden" hidden name="scorecard_id" value={scorecardId} /><input type="hidden" hidden name="kind" value={kind} />
+      <div className="flex flex-wrap items-center gap-2">
+        <input name="label" aria-label={kind === 'criterion' ? 'One more thing to check' : 'One more critical mistake'} placeholder={kind === 'criterion' ? 'One more thing to check' : 'One more critical mistake'} required minLength={3} maxLength={160} className={cx(field, 'min-w-0 flex-1 basis-56')} />
+        {kind === 'criterion' ? <input name="weight" aria-label="Points" type="number" inputMode="numeric" min={0} max={100} defaultValue={10} required className={cx(field, '!w-20 text-right tabular-nums')} /> : <input type="hidden" hidden name="weight" value="0" />}
+        <button type="submit" name="do" value="save" className={cx(btn(), 'max-lg:h-11')}>Add</button>
       </div>
-      <Problem state={state} />
+      {state.error ? <p role="alert" className="mt-1.5 text-grid text-red-800">{state.error}</p> : null}
     </form>
   );
 }

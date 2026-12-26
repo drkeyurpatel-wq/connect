@@ -69,4 +69,6 @@ export const btn = (kind: 'main' | 'plain' | 'quiet' | 'ai' = 'plain', size: 'sm
   kind === 'main' && 'bg-brand text-white hover:bg-teal-800', kind === 'plain' && 'border border-slate-300 bg-white text-slate-800 hover:border-brand hover:bg-teal-50', kind === 'quiet' && 'text-teal-800 hover:bg-teal-50', kind === 'ai' && 'bg-ai-700 text-white hover:bg-ai-800');
 
 /** The look of a field in a form: tall on a phone, dense on a computer. */
+/** A form on the left and what helps beside it. */
+export const TWO = 'mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]';
 export const field = 'h-11 w-full rounded-md border border-slate-300 bg-white px-2.5 text-base xl:h-9 xl:text-grid';

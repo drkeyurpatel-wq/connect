@@ -5,12 +5,12 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { BrainCircuit, ChevronLeft, Search } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { placeCase, type OtState } from '@/app/(staff)/ot/actions';
-import { clock, dayMonth, dayWord, lasts } from '@/lib/due';
+import { clock, dayMonth, dayName, dayWord, lasts } from '@/lib/due';
 import { PAYER, plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { useNow } from './live';
 import { Field, field } from './step-parts';
-import { dayName, hour, hourOf, LOOK, planned, stateOf, type Op, type TheatreData } from './Theatre';
+import { hour, hourOf, LOOK, planned, stateOf, type Op, type TheatreData } from './Theatre';
 import { btn, Chip, cx, Face, Panel, PanelHead } from './ui';
 
 type Person = { key: string; name: string; what: string | null; doctor: string | null; on: string | null; bed: string | null };
@@ -67,7 +67,7 @@ export function BookTheatre({ first }: { first: Plan }) {
         <label className="flex h-10 shrink-0 items-center gap-1.5 pl-2 text-grid text-slate-600 lg:h-8"><span>Another day</span><input type="date" value={d.day} min={pe?.comes_on && pe.comes_on > d.today ? pe.comes_on : d.today} onChange={(e) => { if (e.target.value) go(e.target.value); }} className="h-10 rounded-md border border-slate-300 bg-white px-2 text-grid lg:h-8" /></label></div>
       {bad ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-grid text-red-800">{bad}</p> : null}
 
-      <div className={cx('mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
         <Panel className="max-xl:order-2">
           <PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>operations</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
           {theatres.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No theatre is set up here yet. An admin adds them in Settings.</p> : (

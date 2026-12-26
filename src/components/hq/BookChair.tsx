@@ -7,13 +7,13 @@ import Link from '@/components/shared/Link';
 import { bookDaycare, moveDaycare, type DaycareState } from '@/app/(staff)/daycare/actions';
 import { between, clashDays, clashOn, courseDays, freeForCourse, shift, type Busy, type ChairLane } from '@/lib/chairs';
 import { CHAIR_KIND } from '@/lib/daycare';
-import { clock, dayMonth, dayWord, lasts } from '@/lib/due';
+import { clock, dayMonth, dayName, dayWord, lasts } from '@/lib/due';
 import { plain, sexAge, type Here } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { calledFor, drawn, seat, turn, type ChairDay } from './Chairs';
 import { FindFirst } from './FindFirst';
 import { HereChip } from './Here';
-import { dayName, DayLanes, DayStrip, hourOf, type Block, type Lane } from './Lanes';
+import { DayLanes, DayStrip, hourOf, type Block, type Lane } from './Lanes';
 import { useNow } from './live';
 import { Field, field, Pick } from './step-parts';
 import { btn, Chip, cx, Face, Panel, PanelHead } from './ui';
@@ -84,7 +84,7 @@ export function BookChair({ first, add }: { first: ChairPlan; add: string | null
       <DayStrip days={d.board.days.filter((x) => x.day >= d.today)} day={d.day} from={d.today} onGo={(day) => { if (day !== d.day) void load(day); }} />
       {bad ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-grid text-red-800">{bad}</p> : null}
 
-      <div className={cx('mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
         <Panel className="max-xl:order-2"><PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>sessions</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
           {lanes.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No day-care chair is set up here yet. An admin adds them in Settings.</p>
             : <DayLanes day={d.day} now={today ? now : null} lanes={lanes} open={null} onOpen={() => undefined} network={false} last={19} none="No session is booked on this day." ghost={ghost} onPress={pe ? (id, at) => setHand({ chair: id, at }) : undefined} />}</Panel>

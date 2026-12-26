@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import jsQR from 'jsqr';
+import { Field } from '@/components/hq/step-parts';
+import { btn, cx, field } from '@/components/hq/ui';
 import { GATE_WORDS, slotsText } from '@/lib/visitor';
 import { scanPass, type GateResult } from './actions';
 
@@ -63,31 +65,25 @@ export function Gate() {
   const word = shown ? GATE_WORDS[shown.result] ?? GATE_WORDS.refused : null;
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Going in or out">
-        {(['in', 'out'] as const).map((d) => (
-          <button key={d} type="button" role="radio" aria-checked={dir === d} onClick={() => setDir(d)}
-            className={`h-12 rounded-lg border text-base font-semibold ${dir === d ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>{d === 'in' ? 'Coming in' : 'Going out'}</button>
-        ))}
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Going in or out">{(['in', 'out'] as const).map((d) => <button key={d} type="button" aria-pressed={dir === d} onClick={() => setDir(d)} className={cx('h-12 rounded-md border text-head font-semibold lg:!h-10', dir === d ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white hover:border-teal-700')}>{d === 'in' ? 'Coming in' : 'Going out'}</button>)}</div>
+      <div aria-live="assertive" className="min-h-[4.5rem]">
+        {shown && word ? (
+          <div key={shown.at} className={cx('rounded-md border-2 px-3 py-2.5', TONE[word.tone])}>
+            <p className="text-name font-bold">{word.title}</p>
+            {shown.name ? <p className="text-name font-semibold"><span data-keep-words>{shown.name}</span>, <span>{shown.kind === 'attendant' ? 'attendant' : 'visitor'}</span></p> : null}
+            {shown.patient ? <p className="text-grid"><span>For</span> <span data-keep-words>{[shown.patient, shown.ward, shown.bed].filter(Boolean).join(', ')}</span></p> : null}
+            {shown.result === 'outside_hours' && shown.slots ? <p className="text-grid"><span>Visiting hours</span>: <span data-keep-words>{slotsText(shown.slots)}</span></p> : null}
+          </div>
+        ) : <p className="flex min-h-[4.5rem] items-center justify-center rounded-md border border-dashed border-slate-300 px-3 text-center text-grid text-slate-600">Hold the visitor’s code in front of the camera.</p>}
       </div>
-      <div className="overflow-hidden rounded-xl border border-slate-300 bg-black">
-        <video ref={video} playsInline muted className={`aspect-[4/3] w-full object-cover ${camera === 'on' ? '' : 'hidden'}`} />
-        {camera !== 'on' ? <p className="p-6 text-center text-sm text-white">{camera === 'starting' ? 'Starting the camera…' : 'The camera is not available. Allow the camera for this site, or type the pass code below.'}</p> : null}
+      <div className={cx('overflow-hidden rounded-md border border-slate-300 bg-slate-900', camera !== 'on' && 'flex min-h-24 items-center justify-center')}>
+        <video ref={video} playsInline muted className={cx('aspect-[4/3] max-h-[46vh] w-full object-cover', camera !== 'on' && 'hidden')} />
+        {camera !== 'on' ? <p className="px-6 py-4 text-center text-grid text-white">{camera === 'starting' ? 'Starting the camera' : 'The camera is not available. Allow it for this site, or type the pass code.'}</p> : null}
         <canvas ref={canvas} className="hidden" />
       </div>
-      <div aria-live="assertive" className="min-h-24">
-        {shown && word ? (
-          <div key={shown.at} className={`rounded-xl border-2 p-4 ${TONE[word.tone]}`}>
-            <p className="text-lg font-bold">{word.title}</p>
-            {shown.name ? <p className="text-xl font-semibold">{shown.name}{shown.kind === 'attendant' ? ' · attendant' : ' · visitor'}</p> : null}
-            {shown.patient ? <p className="text-sm">For {shown.patient}{shown.ward ? ` · ${shown.ward}` : ''}{shown.bed ? ` · bed ${shown.bed}` : ''}</p> : null}
-            {shown.result === 'outside_hours' && shown.slots ? <p className="text-sm">Visiting hours: {slotsText(shown.slots)}</p> : null}
-          </div>
-        ) : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Hold the visitor&apos;s QR code in front of the camera.</p>}
-      </div>
       <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { void submit(typed.trim(), true); setTyped(''); } }}>
-        <label className="block min-w-0 flex-1"><span className="mb-1 block text-sm font-medium">Or type the 8-letter pass code</span>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={12} autoCapitalize="characters" className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-base uppercase" /></label>
-        <button type="submit" className="h-12 rounded-lg border border-slate-400 bg-white px-4 text-base font-semibold">Check</button>
+        <div className="min-w-0 flex-1"><Field label="Or type the 8 letters of the pass"><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={12} autoCapitalize="characters" autoComplete="off" className={cx(field, 'uppercase tracking-widest')} /></Field></div>
+        <button type="submit" className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Check</button>
       </form>
     </div>
   );

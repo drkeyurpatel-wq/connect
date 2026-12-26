@@ -44,7 +44,7 @@ export default async function LoyaltyCardPage({ params, searchParams }: { params
         chips={<>{dead ? <Chip tone="bad">Cancelled</Chip> : !live ? <Chip tone="bad">Ended: renew it to use it again</Chip> : card.days_left <= 60 ? <Chip tone="warn"><span>Ends in</span> <span data-keep-words>{card.days_left}</span> <span>days</span></Chip> : <Chip tone="good">In use</Chip>}{card.bought_tier_name !== card.tier_name ? <Chip><span>Moved up from</span> <span data-keep-words>{card.bought_tier_name}</span></Chip> : null}</>}
         stats={<><Stat label={live ? 'Valid until' : 'Ended on'} value={<span data-keep-words>{dayMonth(card.ends_on)}</span>} /><Stat label="Points" value={num(card.points)} sub={s ? money(card.points * s.point_value_paise) : undefined} /><Stat label="Saved so far" value={<span data-keep-words>{formatRupeesShort(Number(card.saved_paise))}</span>} /><Stat label="On the card" value={<span data-keep-words>{card.members} / {card.max_members}</span>} sub="people" /></>} />
       {searchParams.new ? <p role="status" className="mt-3 rounded-md bg-emerald-50 px-3 py-2 text-grid font-medium text-emerald-800">The card is issued. Make the link for the family, so that they have it on their phone.</p> : null}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-3">
           {manage && live && s ? <Panel><PanelHead title="Bill at the desk" /><BillForm cardId={card.id} points={s.points} freeConsultsLeft={s.free_consults_left} freeChecksLeft={s.free_health_checks_left} members={members.map((m) => ({ id: m.person_id, name: m.person?.full_name ?? 'Member' }))} /></Panel> : null}
           <div><h2 className="text-head font-semibold">Every use of the card</h2>
@@ -73,7 +73,7 @@ export default async function LoyaltyCardPage({ params, searchParams }: { params
               : <p className="text-xs text-slate-600">{card.members >= card.max_members ? 'The card is full.' : 'Everybody on this record is on the card. Family joins the record by sharing the mobile number.'}</p>}</div> : null}</Panel>
           {manage && !dead ? <Panel><PanelHead title="Change the card" />
             <div className="divide-y divide-line">
-              <Fold label="Link for the family's phone" open={Boolean(searchParams.new)}><CardLinkForm cardId={card.id} hasLink={(link.data ?? []).length > 0} /></Fold>
+              <Fold label="Link for the family's phone" open={Boolean(searchParams.new)}><CardLinkForm cardId={card.id} hasLink={(link.data ?? []).length > 0} phone={aside?.person.phones[0] ?? null} language={aside?.person.lang ?? null} /></Fold>
               {renew ? <Fold label="Renew for a year" open={card.days_left <= 30}><ChangeForm cardId={card.id} step="renew" tiers={tiers} start={tiers.find((t) => t.name === card.bought_tier_name)?.id} label="Renew" /></Fold> : null}
               {live ? <Fold label="Move to another card"><ChangeForm cardId={card.id} step="tier" tiers={tiers.filter((t) => t.id !== card.tier_id)} label="Change the card" /></Fold> : null}
               {adjust ? <Fold label="Correct the points"><ChangeForm cardId={card.id} step="points" label="Save the correction" quiet /></Fold> : null}

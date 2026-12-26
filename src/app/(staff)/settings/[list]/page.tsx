@@ -46,7 +46,7 @@ function searchOf(list: ListDef, options: Options, q: string): string {
 export default async function ListPage({ params, searchParams }: { params: { list: string }; searchParams: { saved?: string; q?: string; page?: string; only?: string } }) {
   const list = getList(params.list); if (!list) notFound(); const path = `/settings/${list.key}`;
   const { permissions } = await requireStaff();
-  if (!permissions.has(list.permission)) return <><SubHead back="Settings" backTo="/settings" title={list.title} /><Panel className="mt-3 px-4 py-10 text-center"><p className="text-head font-semibold">Your role cannot change this list</p><p className="mt-1 text-grid text-slate-600">Ask the app admin if something here must change.</p></Panel></>;
+  if (!permissions.has(list.permission)) notFound();
   const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const canTick = list.fields.some((f) => f.name === 'reviewed'); const open = canTick && searchParams.only === 'unchecked';
   // A list without a hospital of its own counts everywhere: a manager of one hospital reads it.
   const [mayAdd, options] = await Promise.all([list.fields.some((f) => f.name === 'centre_id') ? true : mayAt(list.permission, null), loadOptions(list)]);

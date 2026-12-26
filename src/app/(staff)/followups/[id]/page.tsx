@@ -60,7 +60,7 @@ export default async function FollowupPage({ params }: { params: { id: string } 
         stats={<><Stat label={due ? 'Due' : 'Was due'} value={<span className={late ? 'text-red-700' : ''}><DayWords day={f.due_on} /></span>} sub={late ? <span className="font-semibold text-red-700"><span data-keep-words>{-daysFrom(f.due_on)} d</span> <span>late</span></span> : null} />{f.discharged_at ? <Stat label="Went home" value={<span data-keep-words>{dayMonth(f.discharged_at)}</span>} sub={<><span>day</span> <span data-keep-words>{-daysFrom(f.discharged_at)}</span></>} /> : null}
           <Stat label="Tried" value={<span data-keep-words>{f.attempts}</span>} sub={f.attempts > 0 && due ? <span>no answer so far</span> : null} /></>} />
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           {can && code && questions.length > 0 ? <Panel><PanelHead title="Questions on how the patient is doing" /><div className="dense max-w-3xl p-3"><OutcomeForm followup={f.id} questions={questions} /></div></Panel> : null}
           {!due ? (
@@ -76,8 +76,9 @@ export default async function FollowupPage({ params }: { params: { id: string } 
         </div>
         <div className="min-w-0 space-y-3 max-xl:order-1">
           {can && task ? <StepAside id={`task:${task.id}`} /> : can && f.kind === 'visit' ? <><NothingNow /><StepLink href={`/appointments/new?person=${f.person_id}`}>Book the visit now</StepLink><p className="px-1 text-xs text-slate-600">The call centre calls the patient before this day to book the visit.</p></>
-            : can ? <><Panel><PanelHead title="The patient has already told us" /><div className="dense p-3"><FollowupForm followup={f.id} /></div></Panel><p className="px-1 text-xs text-slate-600">The call comes on My work on its day.</p></> : due ? <NothingNow next={{ label: f.title, desk: 'Follow-up desk', staff: null, due: task?.due_at ?? null }} /> : null}
-          {can && code && questions.length > 0 ? <Panel><PanelHead title="Send the questions to the patient’s phone" /><div className="dense p-3"><OutcomeLinkForm followup={f.id} /></div></Panel> : null}
+            // With questions of its own, the answers stand on the left: "all fine" beside them would close it without any.
+            : can && code && questions.length > 0 ? null : can ? <><Panel><PanelHead title="The patient has already told us" /><div className="dense p-3"><FollowupForm followup={f.id} /></div></Panel><p className="px-1 text-xs text-slate-600">The call comes on My work on its day.</p></> : due ? <NothingNow next={{ label: f.title, desk: 'Follow-up desk', staff: null, due: task?.due_at ?? null }} /> : null}
+          {can && code && questions.length > 0 ? <Panel><PanelHead title="Send the questions to the patient’s phone" /><div className="p-3"><OutcomeLinkForm followup={f.id} phone={by.phone} language={by.language} /></div></Panel> : null}
           <WhyAside risk={by.risk} reasons={by.reasons} steps={by.steps} person={f.person_id} phone={by.phone} />
         </div>
       </div>

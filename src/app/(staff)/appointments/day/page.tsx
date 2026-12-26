@@ -59,9 +59,10 @@ export default async function DaySheetPage({ searchParams }: { searchParams: { d
       </SubHead>
       {error || !d ? <Failed /> : (
         <>
-          <DayStrip path="/appointments/day" days={d.days} current={d.day} keep={doctor ? { doctor } : undefined} />
-          {d.doctors.length > 1 || doctor ? <DoctorFilter doctors={d.doctors.map((x) => ({ ...x, name: plain(x.name) }))} current={doctor ?? ''} /> : null}
-          <Panels key={d.day} label="Appointments of the day" panels={panels} first={panels.some((p) => p.key === searchParams.tab) ? (searchParams.tab as string) : booked.length === 0 && came.length > 0 ? 'came' : 'booked'} />
+          <div className="mt-3"><DayStrip path="/appointments/day" days={d.days} current={d.day} keep={doctor ? { doctor } : undefined} /></div>
+          <Panels key={d.day} label="Appointments of the day" panels={panels} first={panels.some((p) => p.key === searchParams.tab) ? (searchParams.tab as string) : booked.length === 0 && came.length > 0 ? 'came' : 'booked'}>
+            {d.doctors.length > 1 || doctor ? <DoctorFilter doctors={d.doctors.map((x) => ({ ...x, name: plain(x.name) }))} current={doctor ?? ''} /> : null}
+          </Panels>
         </>
       )}
     </div>

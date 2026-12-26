@@ -156,13 +156,14 @@ export async function createApiKey(_prev: ApiKeyState, formData: FormData): Prom
 }
 
 /** Switches a key off for good. */
-export async function revokeApiKey(formData: FormData): Promise<void> {
+export async function revokeApiKey(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const id = String(formData.get('id') ?? '');
-  if (!uuid.test(id)) return;
-  await createClient().schema('crm').rpc('api_key_revoke', { p_id: id });
+  if (!uuid.test(id)) return { error: 'Open the page again and try once more.' };
+  const { error } = await createClient().schema('crm').rpc('api_key_revoke', { p_id: id });
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath('/settings/api-keys');
+  return {};
 }
-
 
 /** Tries a stuck delivery again. */
 export async function retryDelivery(formData: FormData): Promise<void> {
@@ -174,9 +175,11 @@ export async function retryDelivery(formData: FormData): Promise<void> {
 }
 
 /** Takes a stuck delivery off the list after someone has looked at it. The stored body stays. */
-export async function setAsideDelivery(formData: FormData): Promise<void> {
+export async function setAsideDelivery(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const id = String(formData.get('id') ?? '');
-  if (!uuid.test(id)) return;
-  await createClient().schema('crm').rpc('inbox_set_aside', { p_inbox: id });
+  if (!uuid.test(id)) return { error: 'Open the page again and try once more.' };
+  const { error } = await createClient().schema('crm').rpc('inbox_set_aside', { p_inbox: id });
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath('/settings/api-keys');
+  return {};
 }

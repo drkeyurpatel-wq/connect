@@ -17,10 +17,10 @@ export function TestPlan({ visit, tests, reasons }: { visit: string; tests: OpdT
     <form action={action} className="space-y-4">
       <input type="hidden" hidden name="visit_id" value={visit} />{chosen.map((i) => <input key={i} type="hidden" name="order_id" value={i} />)}
       <ul>{tests.map((t) => (
-        <li key={t.id}><label className="flex min-h-12 items-center gap-3 text-lg">{tests.length > 1 ? <input type="checkbox" checked={chosen.includes(t.id)} onChange={() => setIds((l) => (l.includes(t.id) ? l.filter((x) => x !== t.id) : [...l, t.id]))} className="h-6 w-6 shrink-0 accent-teal-700" /> : null}
-          <span><span className="font-semibold" data-keep-words>{t.name}</span>{t.urgency !== 'routine' ? <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-900">Urgent</span> : null}{t.fasting ? <span className="block text-base text-slate-600">Needs an empty stomach</span> : null}</span></label></li>))}</ul>
+        <li key={t.id}><label className="flex min-h-11 items-center gap-2.5 text-head xl:min-h-8 xl:text-grid">{tests.length > 1 ? <input type="checkbox" checked={chosen.includes(t.id)} onChange={() => setIds((l) => (l.includes(t.id) ? l.filter((x) => x !== t.id) : [...l, t.id]))} className="h-5 w-5 shrink-0 accent-teal-700 xl:h-4 xl:w-4" /> : null}
+          <span><span className="font-semibold" data-keep-words>{t.name}</span>{t.urgency !== 'routine' ? <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs font-semibold text-amber-950">Urgent</span> : null}{t.fasting ? <span className="block text-xs text-slate-600">Needs an empty stomach</span> : null}</span></label></li>))}</ul>
       {plan === '' ? (
-        <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
+        <fieldset><legend className="mb-1.5 text-head font-semibold xl:text-grid">What will the patient do?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
             <BigSave name="plan" value="now">Do it now</BigSave><button type="button" onClick={() => setPlan('later')} className={bigClass}>Come another day</button>
             <BigSave name="plan" value="outside">Do it somewhere else</BigSave><button type="button" onClick={() => setPlan('declined')} className={bigClass}>Does not want it</button>
@@ -44,7 +44,7 @@ export function VisitPlan({ visit, due, centre, doctors, reasons, canCheckIn }: 
     <form action={action} className="space-y-4">
       <input type="hidden" hidden name="visit_id" value={visit} /><input type="hidden" hidden name="followup_id" value={due.id} />
       {plan === '' ? (
-        <fieldset><legend className="mb-2 text-base font-semibold">What will the patient do?</legend>
+        <fieldset><legend className="mb-1.5 text-head font-semibold xl:text-grid">What will the patient do?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {referral && due.consultant_id && canCheckIn ? <BigSave name="plan" value="today">See the doctor today</BigSave> : null}
             <button type="button" onClick={() => setPlan('book')} className={bigClass}>Book a time now</button>

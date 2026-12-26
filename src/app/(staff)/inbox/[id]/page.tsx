@@ -48,7 +48,7 @@ export default async function ChatPage({ params, searchParams }: { params: { id:
         stats={<><Stat label="With" value={chat.assigned_name ? <span data-keep-words>{plain(chat.assigned_name)}</span> : <span className="text-amber-800">Nobody yet</span>} sub={<span data-keep-words>{place(chat.centre_name)}</span>} />
           <Stat label="Free answer until" value={chat.can_free_text && until ? <span data-keep-words>{clock(until)}</span> : <span>Over</span>} sub={chat.can_free_text && until ? <span data-keep-words={/^(today|tomorrow)$/.test(dayWord(until)) ? undefined : ''}>{dayWord(until)}</span> : <span>only approved messages</span>} />
           <Stat label="Messages" value={<span data-keep-words>{total.toLocaleString('en-IN')}</span>} sub={messages[0] ? <><span>since</span> <span data-keep-words>{dayMonth(messages[0].created_at)}</span></> : undefined} /></>} />
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <Panel className="overflow-hidden">
           <Thread messages={messages} more={total > messages.length && show < MOST ? <OlderLink href={`/inbox/${chat.id}?show=${show + STEP}`} /> : null} />
           {answer && open ? <Reply chat={chat.id} person={chat.person_id} free={chat.can_free_text} templates={options} connected={(link.data as { is_stub: boolean } | null)?.is_stub === false} /> : null}

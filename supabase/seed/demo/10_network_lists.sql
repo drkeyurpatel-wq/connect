@@ -195,7 +195,7 @@ begin
   if (select count(*) from crm.visitor_pass where created_by = v_demo) > 40 then return; end if;
   insert into crm.visitor_pass (centre_id, admission_id, person_id, kind, name, relation, token_hash, short_code, expires_at, inside, last_in_at, created_by)
     select a.centre_id, a.id, a.person_id, case when g = 1 then 'attendant' else 'visitor' end, (array['Ramesh', 'Kavita', 'Nilesh', 'Asha', 'Bharat', 'Hina'])[1 + (abs(hashtext(a.id::text)) + g) % 6] || ' ' || split_part(p.full_name, ' ', 2), (array['Son', 'Wife', 'Brother', 'Daughter'])[1 + (abs(hashtext(a.id::text)) + g) % 4],
-      md5(a.id::text || g || 'demo pass') || md5(a.id::text || g), translate(upper(substr(md5(a.id::text || g || 'c'), 1, 6)), '01', 'XY'), now() + interval '5 days', g = 1 or abs(hashtext(a.id::text)) % 3 = 0, now() - make_interval(mins => 20 + abs(hashtext(a.id::text || g)) % 300), v_demo
+      md5(a.id::text || g || 'demo pass') || md5(a.id::text || g), translate(upper(substr(md5(a.id::text || g || 'c'), 1, 8)), '01', 'XY'), now() + interval '5 days', g = 1 or abs(hashtext(a.id::text)) % 3 = 0, now() - make_interval(mins => 20 + abs(hashtext(a.id::text || g)) % 300), v_demo
     from crm.admission a join crm.person p on p.id = a.person_id cross join generate_series(1, 2) g where a.status = 'admitted' and a.deleted_at is null and p.created_by = v_demo;
   insert into crm.visitor_scan (centre_id, pass_id, direction, result, created_at) select v.centre_id, v.id, case when g = 2 then 'out' else 'in' end, case when g = 3 and abs(hashtext(v.id::text)) % 6 = 0 then 'outside_hours' when g = 2 then 'out' else 'ok' end, v.last_in_at - make_interval(mins => (3 - g) * 25)
     from crm.visitor_pass v cross join generate_series(1, 3) g where v.created_by = v_demo;

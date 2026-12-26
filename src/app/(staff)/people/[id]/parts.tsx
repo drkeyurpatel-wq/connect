@@ -1,7 +1,9 @@
 import Link from '@/components/shared/Link';
+import { Tap } from '@/components/hq/step-parts';
 import { btn, Chip, Panel, PanelHead, type Tone } from '@/components/hq/ui';
 import type { AppointmentRow } from '@/components/staff/AppointmentList';
 import { eventDetail, eventLabel } from '@/lib/event-labels';
+import { REG_STATUS } from '@/lib/events';
 import { clock, dayMonth } from '@/lib/due';
 import { formatDateIST, formatDateTimeIST } from '@/lib/format';
 import { plain } from '@/lib/line';
@@ -17,9 +19,9 @@ import { MergeForm, StartJourneyForm } from './MergeForm';
 import { UndoMergeForm } from './PersonForms';
 
 /** What each part of the patient's page needs. A part is read from the database only when it is opened. */
-export type PartProps = { id: string; centre: string; language: string | null; practice: boolean; open: boolean; has: (p: string) => boolean };
+export type PartProps = { id: string; centre: string; language: string | null; /** The patient's number, for desks that may see it. */ phone: string | null; practice: boolean; open: boolean; has: (p: string) => boolean };
 
-const Two = ({ children }: { children: React.ReactNode }) => <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">{children}</div>;
+const Two = ({ children }: { children: React.ReactNode }) => <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">{children}</div>;
 function Card({ title, children, flush }: { title: string; children: React.ReactNode; /** For a list that brings its own lines and edges. */ flush?: boolean }) {
   return <Panel><PanelHead title={title} /><div className={flush ? '' : 'p-3'}>{children}</div></Panel>;
 }
@@ -44,11 +46,11 @@ export async function VisitsPart({ id, open, has }: PartProps) {
 }
 
 /** Reports, summaries and bills, and the leaflets sent to the patient. */
-export function PapersPart({ id, centre, language, open, has }: PartProps) {
+export function PapersPart({ id, centre, language, phone, open, has }: PartProps) {
   return (
     <Two>
-      {has('documents.view') ? <DocumentsCard personId={id} centreId={centre} canManage={has('documents.manage')} open={open} /> : null}
-      <EducationBox personId={id} centreId={centre} language={language ?? 'gu'} canSend={open && ['person.edit', 'stay.service', 'opd.manage', 'case.work', 'followup.work', 'opd.outcome'].some(has)} />
+      {has('documents.view') ? <DocumentsCard personId={id} centreId={centre} canManage={has('documents.manage')} open={open} phone={phone} language={language} /> : null}
+      <EducationBox personId={id} centreId={centre} language={language ?? 'gu'} phone={phone} canSend={open && ['person.edit', 'stay.service', 'opd.manage', 'case.work', 'followup.work', 'opd.outcome'].some(has)} />
     </Two>
   );
 }
@@ -79,15 +81,15 @@ export async function FamilyPart({ id, open, has }: PartProps) {
   return (
     <Two>
       {dupes.length > 0 ? (
-        <section className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4 lg:col-span-2">
-          <h2 className="text-lg font-semibold">The same person may be on record twice</h2>
-          <p className="mt-1 text-base">Merging moves everything from the other record into this one. It can be undone.</p>
-          <ul className="mt-3 space-y-2">{dupes.map((d) => <MergeForm key={d.person_id} keepId={id} other={d} />)}</ul>
+        <section className="rounded-lg border border-amber-400 bg-amber-50 lg:col-span-2">
+          <h2 className="px-3 pt-2.5 text-head font-semibold">The same person may be on record twice</h2>
+          <p className="px-3 pb-2 text-grid text-slate-800">Joining moves everything from the other record into this one. It can be undone.</p>
+          <ul className="divide-y divide-line border-t border-amber-300 bg-white">{dupes.map((d) => <MergeForm key={d.person_id} keepId={id} other={d} />)}</ul>
         </section>
       ) : null}
       <Card title="Family on this record">
-        {members.length === 0 ? <p className="text-base text-slate-600">No family members linked.</p> : (
-          <ul className="space-y-1">{members.map((m) => <li key={m.id} className="text-base"><Link href={`/people/${m.id}`} className="font-medium text-teal-800" data-keep-words>{m.full_name}</Link> <span className="text-slate-600" data-keep-words>{m.health1_id}{m.relationship ? `, ${m.relationship}` : ''}</span></li>)}</ul>
+        {members.length === 0 ? <p className="text-grid text-slate-600">No family members linked.</p> : (
+          <ul className="space-y-1.5">{members.map((m) => <li key={m.id} className="text-grid"><Link href={`/people/${m.id}`} className="font-semibold text-teal-800 underline-offset-4 hover:underline" data-keep-words>{m.full_name}</Link> <span className="text-slate-600"><span data-keep-words>{m.health1_id}</span>{m.relationship ? <>, <span>{m.relationship}</span></> : null}</span></li>)}</ul>
         )}
       </Card>
       {has('loyalty.view') ? <LoyaltyBox personId={id} canManage={has('loyalty.manage')} open={open} /> : null}
@@ -99,10 +101,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
               <li key={purpose} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-grid">
                 <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">{label}</span><span className="block text-slate-600">{now ? <><span>{now.granted ? 'Yes' : 'No'}</span>, {formatDateIST(now.captured_at)}</> : 'Not asked yet'}</span></span>
                 {has('person.edit') && open ? <span className="flex gap-2">{(['yes', 'no'] as const).map((answer) => (
-                  <form key={answer} action={setConsent}>
-                    <input type="hidden" hidden name="person" value={id} /><input type="hidden" hidden name="purpose" value={purpose} /><input type="hidden" hidden name="granted" value={answer} />
-                    <button type="submit" disabled={now ? now.granted === (answer === 'yes') : false} className={`${btn('plain')} disabled:!border-brand disabled:!bg-brand disabled:!text-white disabled:!opacity-100`}>{answer === 'yes' ? 'Yes' : 'No'}</button>
-                  </form>))}</span> : null}
+                  <Tap key={answer} action={setConsent} fields={{ person: id, purpose, granted: answer }} disabled={now ? now.granted === (answer === 'yes') : false} className={`${btn('plain')} disabled:!border-brand disabled:!bg-brand disabled:!text-white disabled:!opacity-100`}>{answer === 'yes' ? 'Yes' : 'No'}</Tap>))}</span> : null}
               </li>
             );
           })}
@@ -110,12 +109,12 @@ export async function FamilyPart({ id, open, has }: PartProps) {
       </Card>
       {merges.length > 0 ? (
         <Card title="Records merged into this one">
-          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-base"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : <span data-words>Another record</span>}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
+          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-grid"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : <span data-words>Another record</span>}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
         </Card>
       ) : null}
       {regs.length > 0 ? (
         <Card title="Events">
-          <ul className="space-y-1">{regs.map((r) => <li key={r.id} className="text-base"><span className="font-medium">{r.programme?.name ?? 'Event'}</span><span className="text-slate-600">, {r.status.replace(/_/g, ' ')}, {formatDateIST(r.registered_at)}</span></li>)}</ul>
+          <ul className="space-y-1.5">{regs.map((r) => <li key={r.id} className="text-grid"><span className="font-medium" data-keep-words>{r.programme?.name ?? 'Event'}</span><span className="text-slate-600">, <span>{REG_STATUS[r.status] ?? r.status.replace(/_/g, ' ')}</span>, <span data-keep-words>{dayMonth(r.registered_at)}</span></span></li>)}</ul>
         </Card>
       ) : null}
     </Two>

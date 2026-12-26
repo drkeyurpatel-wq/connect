@@ -1,43 +1,31 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { todayIST } from '@/lib/appointments';
-import { StaffShell } from '@/components/staff/StaffShell';
 import { AliveLine, DiedLine } from '@/components/hq/Died';
-import { formatDateIST } from '@/lib/format';
+import { SubHead } from '@/components/hq/Table';
+import { Panel, PanelHead, TWO } from '@/components/hq/ui';
+import { todayIST } from '@/lib/appointments';
+import { dayMonth } from '@/lib/due';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { DetailsForm, MobileForm } from '../PersonForms';
 
-/** Change a patient's details or main mobile number. */
+const ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
+/** A patient's details and main mobile number are changed. */
 export default async function PersonEdit({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
-  const crm = createClient().schema('crm');
+  const { permissions } = await requireStaff(); if (!permissions.has('person.edit') || !ID.test(params.id)) notFound(); const crm = createClient().schema('crm');
   const { data } = await crm.from('person').select('id, centre_id, health1_id, full_name, date_of_birth, dob_estimated, gender, city, area, pincode, preferred_language, mobile_masked, died_on, merged_into_id, deleted_at').eq('id', params.id).maybeSingle();
-  const p = data as (Record<string, string | null> & { id: string; centre_id: string }) | null; const guess = Boolean((data as { dob_estimated?: boolean } | null)?.dob_estimated);
-  if (!p || p.deleted_at || p.merged_into_id) notFound();
+  const p = data as (Record<string, string | null> & { id: string; centre_id: string; full_name: string; health1_id: string }) | null; const guess = Boolean((data as { dob_estimated?: boolean } | null)?.dob_estimated); if (!p || p.deleted_at || p.merged_into_id) notFound();
   await crm.rpc('log_read', { p_table: 'person', p_row_id: p.id, p_person_id: p.id, p_centre_id: p.centre_id });
   const current = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'string' ? v : '']));
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/people/${p.id}`} className="text-sm font-medium text-brand">‹ {p.full_name}</Link>
-      <h1 className="mt-2 page-title">Change details</h1>
-      <p className="text-sm text-slate-600">{p.health1_id}. The Health1 ID never changes.</p>
-      {!permissions.has('person.edit') ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change patient records. Ask the front desk or your supervisor.</p>
-      ) : (
-        <>
-          <section className="mt-4 card p-4"><DetailsForm personId={p.id} current={guess ? { ...current, date_of_birth: '' } : current} estimated={guess ? current.date_of_birth : undefined} today={todayIST()} /></section>
-          <section className="mt-4 card p-4">
-            <h2 className="text-base font-semibold">Mobile number</h2>
-            <p className="mt-1 text-sm text-slate-700">Now: {p.mobile_masked ?? 'not on record'}. The old number stays on the record as a second number.</p>
-            <div className="mt-3"><MobileForm personId={p.id} /></div>
-          </section>
-          <section className="mt-4 card p-4">
-            {p.died_on ? <><h2 className="text-base font-semibold"><span>Died on</span> <span data-keep-words>{formatDateIST(p.died_on)}</span></h2><p className="mb-3 mt-1 text-sm text-slate-700">Nobody calls or books for this patient any more.</p>{permissions.has('person.merge') ? <AliveLine person={p.id} /> : <p className="text-sm text-slate-600">Is this wrong? A manager can correct it here.</p>}</> : <><h2 className="text-base font-semibold">Has the family told you that the patient has died?</h2><DiedLine person={p.id} /></>}
-          </section>
-        </>
-      )}
-    </StaffShell>
+    <>
+      <SubHead back={p.full_name} backTo={`/people/${p.id}`} title="Change details" note={<><span data-keep-words>{p.health1_id}</span>. <span>The Health1 ID never changes.</span></>} />
+      <div className={TWO}>
+        <div className="min-w-0"><DetailsForm personId={p.id} current={guess ? { ...current, date_of_birth: '' } : current} estimated={guess ? current.date_of_birth : undefined} today={todayIST()} /></div>
+        <aside className="space-y-3">
+          <Panel><PanelHead title="Mobile number" note={p.mobile_masked ? <span data-keep-words>{p.mobile_masked}</span> : <span>none on record</span>} /><div className="p-3"><p className="mb-2.5 text-grid text-slate-700">The number from before stays on the record as a second one.</p><MobileForm personId={p.id} /></div></Panel>
+          <Panel><div className="p-3">{p.died_on ? <><p className="text-head font-semibold"><span>Died on</span> <span data-keep-words>{dayMonth(p.died_on)}</span></p><p className="mb-3 mt-1 text-grid text-slate-700">Nobody calls or books for this patient any more.</p>{permissions.has('person.merge') ? <AliveLine person={p.id} /> : null}</> : <DiedLine person={p.id} />}</div></Panel>
+        </aside>
+      </div>
+    </>
   );
 }

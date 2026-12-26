@@ -6,9 +6,10 @@ import { SubHead } from '@/components/hq/Table';
 import { Panel } from '@/components/hq/ui';
 import { BlockForm } from '../../../PageForms';
 
+const ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 /** Add a block to a page, or change one. */
 export default async function BlockEdit({ params, searchParams }: { params: { id: string; index: string }; searchParams: { type?: string } }) {
-  const { permissions } = await requireStaff(); if (!permissions.has('marketing.manage') || !/^[0-9a-f-]{36}$/.test(params.id)) notFound();
+  const { permissions } = await requireStaff(); if (!permissions.has('marketing.manage') || !ID.test(params.id)) notFound();
   const { data } = await createClient().schema('crm').from('landing_page').select('id, title, blocks').eq('id', params.id).is('deleted_at', null).maybeSingle();
   const page = data as { id: string; title: string; blocks: unknown } | null;
   if (!page) notFound();

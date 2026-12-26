@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import { Field } from '@/components/hq/step-parts';
+import { btn, cx, field } from '@/components/hq/ui';
+import Link from '@/components/shared/Link';
 import { scanCode, type ScanResult } from '../../actions';
 
 type Kind = 'checkin' | 'food' | 'gift';
@@ -77,38 +80,34 @@ export function Scanner({ eventId }: { eventId: string }) {
 
   const word = shown ? WORDS[shown.result] : null;
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="What is being recorded">
-        {KINDS.map((k) => (
-          <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => setKind(k.value)}
-            className={`h-12 rounded-lg border text-base font-semibold ${kind === k.value ? 'border-brand bg-brand text-brand-fg' : 'border-slate-300 bg-white'}`}>{k.label}</button>
-        ))}
+    <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0 space-y-3">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="What is being recorded">
+          {KINDS.map((k) => <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} onClick={() => setKind(k.value)} className={cx(btn('plain', 'md'), 'w-full max-lg:h-12 max-lg:text-base', kind === k.value && '!border-brand !bg-brand !text-white')}>{k.label}</button>)}
+        </div>
+        <div className="overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
+          <video ref={video} playsInline muted className={cx('mx-auto aspect-[4/3] max-h-[60vh] w-full object-cover', camera !== 'on' && 'hidden')} />
+          {camera !== 'on' ? <p className="px-6 py-16 text-center text-grid text-white">{camera === 'starting' ? 'Starting the camera' : 'The camera is not available. Allow the camera for this site, or type the number on the badge.'}</p> : null}
+          <canvas ref={canvas} className="hidden" />
+        </div>
       </div>
-      <div className="overflow-hidden rounded-xl border border-slate-300 bg-black">
-        <video ref={video} playsInline muted className={`aspect-[4/3] w-full object-cover ${camera === 'on' ? '' : 'hidden'}`} />
-        {camera !== 'on' ? (
-          <p className="p-6 text-center text-sm text-white">{camera === 'starting' ? 'Starting the camera…' : 'The camera is not available. Allow the camera for this site, or type the number below.'}</p>
-        ) : null}
-        <canvas ref={canvas} className="hidden" />
+      <div className="space-y-3">
+        <div aria-live="assertive">
+          {shown && word ? (
+            <div key={shown.at} className={cx('rounded-lg border-2 p-4', TONE[word.tone])}>
+              <p className="text-name font-bold">{word.title}</p>
+              {shown.name ? <p className="mt-1 break-words text-xl font-semibold" data-keep-words>{shown.name}</p> : null}
+              {shown.name ? <p className="break-words text-grid" data-keep-words>{[shown.category, shown.organisation, shown.city].filter(Boolean).join(', ')}</p> : null}
+              {shown.registration_id ? <Link href={`/events/${eventId}/delegates/${shown.registration_id}`} className="mt-2 inline-flex min-h-11 items-center text-grid font-medium underline lg:min-h-8">Open this delegate</Link> : null}
+            </div>
+          ) : <p className="rounded-lg border border-dashed border-slate-400 bg-white p-4 text-grid text-slate-700">Hold the code on the badge in front of the camera.</p>}
+        </div>
+        <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { void submit(typed.trim(), true); setTyped(''); } }}>
+          <div className="min-w-0 flex-1"><Field label="Or type the number on the badge"><input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} autoCapitalize="characters" autoComplete="off" className={field} /></Field></div>
+          <button type="submit" className={cx(btn('plain', 'md'), 'max-lg:h-11 xl:h-9')}>Record</button>
+        </form>
+        <p className="text-grid text-slate-700"><span>Recorded here since you opened this screen:</span> <b className="font-semibold tabular-nums" data-keep-words>{count}</b></p>
       </div>
-      <div aria-live="assertive" className="min-h-24">
-        {shown && word ? (
-          <div key={shown.at} className={`rounded-xl border-2 p-4 ${TONE[word.tone]}`}>
-            <p className="text-lg font-bold">{word.title}</p>
-            {shown.name ? <p className="break-words text-xl font-semibold">{shown.name}</p> : null}
-            {shown.name ? <p className="break-words text-sm">{[shown.category, shown.organisation, shown.city].filter(Boolean).join(' · ')}</p> : null}
-            {shown.registration_id ? <a href={`/events/${eventId}/delegates/${shown.registration_id}`} className="mt-1 inline-block text-sm font-medium underline">Open this delegate</a> : null}
-          </div>
-        ) : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Hold the badge&apos;s QR code in front of the camera.</p>}
-      </div>
-      <p className="text-sm text-slate-700">Recorded on this phone since opening: <span className="font-semibold">{count}</span></p>
-      <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { void submit(typed.trim(), true); setTyped(''); } }}>
-        <label className="block min-w-0 flex-1">
-          <span className="mb-1 block text-sm font-medium">Or type the registration number</span>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} autoCapitalize="characters" className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
-        </label>
-        <button type="submit" className="h-12 rounded-lg border border-slate-400 bg-white px-4 text-base font-semibold">Record</button>
-      </form>
     </div>
   );
 }

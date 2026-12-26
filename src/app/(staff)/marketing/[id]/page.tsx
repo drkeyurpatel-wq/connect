@@ -27,12 +27,13 @@ import { siteOrigin } from '@/lib/site';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 
+const ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 type Campaign = CampaignFacts & { code: string; kind: string; short_code: string | null; created_at: string; source: { name: string } | null; centre: { name: string } | null; about: { name: string } | null };
 type Search = { by?: string; days?: string; from?: string; to?: string; sort?: string; up?: string };
 
 /** One campaign: what came of it on the way from the enquiry to the bed, what it cost, and the code to print. */
 export default async function CampaignPage({ params, searchParams: s }: { params: { id: string }; searchParams: Search }) {
-  const { role, permissions } = await requireStaff(); if (!permissions.has('marketing.view') || !/^[0-9a-f-]{36}$/.test(params.id)) notFound();
+  const { role, permissions } = await requireStaff(); if (!permissions.has('marketing.view') || !ID.test(params.id)) notFound();
   const crm = createClient().schema('crm'); const today = todayIST(); const centre = role?.centre_id ?? getFilters().centre ?? null; const path = `/marketing/${params.id}`;
   const [one, pageRow, spent, sp] = await Promise.all([
     crm.from('campaign').select('id, name, code, kind, speciality_id, short_code, target_url, budget_paise, starts_on, ends_on, note, active, created_at, source:source_id(name), centre:centre_id(name), about:speciality_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle(),
@@ -73,7 +74,7 @@ export default async function CampaignPage({ params, searchParams: s }: { params
     <div>
       {head}
       {error || !d ? <div className="mt-3"><Failed /></div> : <Facts items={facts} />}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
         {error || !d ? <div /> : <div className="min-w-0">
           <PatientRoad now={a} days={d.days} list={(step) => list(step)} />
           {centre || c.centre ? null : <div className="mt-3"><Seg label="Compare by" current={by} items={[['hospital', 'Hospital'], ['speciality', 'Speciality']].map(([key, label]) => ({ key, label, href: addressOf(path, { by: key, ...parts }) }))} /></div>}

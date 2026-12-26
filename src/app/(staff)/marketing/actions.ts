@@ -30,6 +30,8 @@ export async function addCampaign(_prev: MarketingState, formData: FormData): Pr
   if (!parsed.success) return { error: 'Enter a name and pick the kind and where it runs.', values };
   const d = parsed.data;
   if (d.target_url && !/^https:\/\//.test(d.target_url)) return { error: 'The page to open must start with https://', values };
+  // Whoever is screened becomes a patient of one hospital, and only its staff may screen there.
+  if (d.kind === 'camp' && !d.centre_id) return { error: 'Pick the hospital that runs the camp. Its staff screen there, and its call centre calls the people.', values };
   const budget = values.budget.trim() ? parseRupees(values.budget) : null;
   if (values.budget.trim() && budget === null) return { error: 'Enter the budget in rupees, for example 50000.', values };
   const code = `${d.name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40)}_${shortCode().slice(0, 4).toUpperCase()}`;

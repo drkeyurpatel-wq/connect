@@ -19,7 +19,7 @@ const BACK = [{ label: 'In 3 days', days: 3 }, { label: 'In 1 week', days: 7 }, 
 /** One of the six things a doctor can advise: a tick, and what it needs stands below. */
 function Part({ on, onToggle, title, icon: Icon }: { on: boolean; onToggle: () => void; title: string; icon: LucideIcon }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} onClick={onToggle} className={`flex min-h-14 items-center gap-2.5 rounded-lg border px-3 text-left text-head font-semibold leading-tight ${on ? 'border-teal-700 bg-teal-50 text-teal-950' : 'border-slate-300 bg-white text-slate-800 hover:border-teal-700'}`}>
+    <button type="button" role="checkbox" aria-checked={on} onClick={onToggle} className={`flex min-h-12 items-center gap-2.5 rounded-md border px-3 text-left text-head font-semibold leading-tight xl:min-h-10 xl:text-grid ${on ? 'border-teal-700 bg-teal-50 text-teal-950' : 'border-slate-300 bg-white text-slate-800 hover:border-teal-700'}`}>
       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 lg:h-5 lg:w-5 lg:rounded ${on ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-400'}`}>{on ? <Check className="h-4 w-4 lg:h-3.5 lg:w-3.5" strokeWidth={3} aria-hidden /> : null}</span>
       <span className="min-w-0 flex-1">{title}</span><Icon className={`h-4 w-4 shrink-0 ${on ? 'text-teal-800' : 'text-slate-400'}`} aria-hidden />
     </button>
@@ -48,7 +48,7 @@ export function AdviceForm({ visit, common, kinds, doctors, doctorName, start, h
   const add = () => { const name = other.trim(); if (name.length > 1 && !has(name)) setTests((l) => [...l, { name, kind, item_id: null }]); setOther(''); };
   const FEW = here ? 10 : 12; const shown = all ? common : common.slice(0, FEW);
   const extra = tests.filter((t) => !shown.some((c) => c.name.toLowerCase() === t.name.toLowerCase()));
-  const chip = (on: boolean) => `inline-flex min-h-12 items-center gap-2 rounded-lg border px-3.5 text-base ${on ? 'border-teal-700 bg-teal-700 font-semibold text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`;
+  const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-head xl:min-h-8 xl:text-grid ${on ? 'border-teal-700 bg-teal-700 font-semibold text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`;
   const areas = Array.from(new Map(doctors.filter((d) => d.speciality_id).map((d) => [d.speciality_id as string, d.speciality as string])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
 
   const typed = other.trim().length > 1 && testsOn ? [{ name: other.trim(), kind, item_id: null }] : [];
@@ -79,10 +79,10 @@ export function AdviceForm({ visit, common, kinds, doctors, doctorName, start, h
           <div className="flex flex-wrap gap-2">
             {shown.map((c) => <button key={c.id} type="button" aria-pressed={has(c.name)} onClick={() => toggle({ name: c.name, kind: c.kind, item_id: c.id })} className={chip(has(c.name))} data-keep-words>{c.name}</button>)}
             {extra.map((t) => <button key={t.name} type="button" aria-pressed onClick={() => toggle(t)} className={chip(true)} data-keep-words>{t.name}</button>)}
-            {common.length > FEW && !all ? <button type="button" onClick={() => setAll(true)} className="min-h-12 px-3 text-base font-medium text-teal-800 underline underline-offset-4">More tests</button> : null}
+            {common.length > FEW && !all ? <button type="button" onClick={() => setAll(true)} className="min-h-11 px-3 text-grid font-medium text-teal-800 xl:min-h-8 underline underline-offset-4">More tests</button> : null}
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="min-w-0 flex-1 basis-44"><span className="mb-1 block text-base font-semibold">Another test</span><input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} maxLength={120} autoComplete="off" className={fieldClass} /></label>
+            <label className="min-w-0 flex-1 basis-44"><span className="mb-1 block text-head font-semibold xl:text-grid">Another test</span><input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} maxLength={120} autoComplete="off" className={fieldClass} /></label>
             <select aria-label="Kind of test" value={kind} onChange={(e) => setKind(e.target.value)} className={`${fieldClass} !w-auto`}>{kinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}</select>
             <button type="button" onClick={add} className={buttonClass('plain')}><Plus className="mr-1 h-5 w-5" aria-hidden />Add</button>
           </div>
@@ -91,19 +91,19 @@ export function AdviceForm({ visit, common, kinds, doctors, doctorName, start, h
       {surgeryOn ? (
         <Block title="Operation or admission" help="A counsellor takes the patient from here.">
           <OneOf label="Which one?" options={[{ value: 'yes', label: 'Operation or procedure' }, { value: 'no', label: 'Admission for treatment' }]} value={isOp} onPick={setIsOp} />
-          <label className="block"><span className="mb-1 block text-base font-semibold">{isOp === 'yes' ? 'Name of the operation, and the side' : 'For what?'}</span><input value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} autoComplete="off" className={fieldClass} /></label>
+          <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">{isOp === 'yes' ? 'Name of the operation, and the side' : 'For what?'}</span><input value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} autoComplete="off" className={fieldClass} /></label>
           <OneOf label="How soon?" options={SOON} value={soon} onPick={setSoon} />
         </Block>) : null}
       {backOn ? <Block title="Come back" help={`To ${doctorName}.`}><DayPick label="When?" from="tomorrow" value={back} quick={BACK} onPick={setBack} /></Block> : null}
       {referOn ? (
         <Block title="See another Health1 doctor">
-          <label className="block"><span className="mb-1 block text-base font-semibold">Doctor</span>
+          <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Doctor</span>
             <select value={refer} onChange={(e) => setRefer(e.target.value)} className={fieldClass}><option value="">Pick the doctor</option>
               {areas.map(([id, name]) => <optgroup key={id} label={name}>{doctors.filter((d) => d.speciality_id === id).map((d) => <option key={d.id} value={d.id} data-keep-words>{d.name}</option>)}<option value={`any:${id}`}>Any doctor of {name}</option></optgroup>)}</select></label>
-          <label className="block"><span className="mb-1 block text-base font-semibold">What for? <span className="font-normal text-slate-600">(only if needed)</span></span><input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} autoComplete="off" className={fieldClass} /></label>
+          <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">What for? <span className="font-normal text-slate-600">(only if needed)</span></span><input value={why} onChange={(e) => setWhy(e.target.value)} maxLength={300} autoComplete="off" className={fieldClass} /></label>
         </Block>) : null}
-      {outOn ? <Block title="Go to another hospital"><label className="block"><span className="mb-1 block text-base font-semibold">Which hospital, and why?</span><input value={out} onChange={(e) => setOut(e.target.value)} maxLength={200} autoComplete="off" className={fieldClass} /></label></Block> : null}
-      <label className="block"><span className="mb-1 block text-base font-semibold">Note <span className="font-normal text-slate-600">(only if needed)</span></span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className={`${fieldClass} py-2.5`} /></label>
+      {outOn ? <Block title="Go to another hospital"><label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Which hospital, and why?</span><input value={out} onChange={(e) => setOut(e.target.value)} maxLength={200} autoComplete="off" className={fieldClass} /></label></Block> : null}
+      <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Note <span className="font-normal text-slate-600">(only if needed)</span></span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className={`${fieldClass} py-2.5`} /></label>
       <Problem error={miss && missing ? missing : state.error} />
       <div className={here ? 'sticky bottom-0 -mx-3 flex flex-wrap gap-2 border-t border-line bg-white px-3 py-2.5' : 'flex flex-wrap gap-2'}>
         {here?.next ? <Save name="next" value={here.next.id}><span>Save, call token</span> <span className="ml-1" data-keep-words>{here.next.token}</span></Save> : null}

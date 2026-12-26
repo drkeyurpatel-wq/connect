@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { Back } from '@/components/line/HeadSlip';
-import { PageHead } from '@/components/line/PageHead';
+import { SubHead } from '@/components/hq/Table';
+import { HowTo } from '@/components/line/HowTo';
 import { clock } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
 import { requireStaff } from '@/lib/staff';
@@ -22,8 +22,8 @@ export default async function RoundsPage() {
   const patients: RoundPatient[] = ((data ?? []) as Row[]).map((r) => ({ id: r.id, name: r.full_name, bed: r.bed_code, ward: r.ward_name, doneToday: done.has(r.id) }));
   return (
     <div>
-      <Back href="/inpatients">Patients in bed</Back>
-      <PageHead title="Bedside round" how={{ id: 'round', steps: HOW }} />
+      <SubHead back="Patients in bed" backTo="/inpatients" title="Bedside round" />
+      <HowTo id="round" steps={HOW} />
       <RoundsBoard patients={patients} staffId={profile.staff_id} loadedAt={clock(Date.now())} />
     </div>
   );

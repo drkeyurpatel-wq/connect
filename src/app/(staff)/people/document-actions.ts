@@ -41,13 +41,15 @@ export async function addDocument(personId: string, input: { path: string; kind:
 }
 
 /** Shows a document to the patient, hides it, or takes it off the record. */
-export async function changeDocument(formData: FormData): Promise<void> {
+export async function changeDocument(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const id = uuid.safeParse(formData.get('document'));
   const person = uuid.safeParse(formData.get('person'));
   const step = z.enum(['share', 'unshare', 'remove']).safeParse(formData.get('step'));
-  if (!id.success || !person.success || !step.success) return;
-  await createClient().schema('crm').rpc('document_update', { p_id: id.data, p_action: step.data });
+  if (!id.success || !person.success || !step.success) return { error: 'Open the page again and try once more.' };
+  const { error } = await createClient().schema('crm').rpc('document_update', { p_id: id.data, p_action: step.data });
+  if (error) return { error: plain(error.code, error.message) };
   revalidatePath(`/people/${person.data}`);
+  return {};
 }
 
 export type DocLinkState = { error?: string; url?: string; qr?: string; stopped?: boolean };

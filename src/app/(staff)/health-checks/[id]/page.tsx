@@ -52,7 +52,7 @@ export default async function HealthCheckPage({ params }: { params: { id: string
         stats={<><Stat label="Day" value={<DayWords day={h.booked_for} />} sub={<span data-keep-words>{clock(comes)}</span>} /><Stat label="Price" value={<span data-keep-words>{formatRupees(h.price_paise)}</span>} sub={by.payer ? <span className="block max-w-[14rem] truncate" data-keep-words>{by.payer}</span> : <span>the patient pays</span>} />
           {inside ? <Stat label="In the hospital" value={<span>{lasts(inside)}</span>} /> : plan ? <Stat label="Takes about" value={<span>{lasts(plan.minutes)}</span>} /> : null}</>} />
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           {h.note ? <Panel><PanelHead title="Note" /><p className="whitespace-pre-line break-words px-3 py-2.5 text-grid" data-keep-words>{h.note}</p></Panel> : null}
           <Panel><PanelHead title="What is checked" note={<><span data-keep-words>{tests.length}</span> <span>tests</span></>}>{plan?.fasting ? <Chip tone={h.status === 'booked' ? 'warn' : 'none'}><span>Needs an empty stomach</span></Chip> : null}</PanelHead>

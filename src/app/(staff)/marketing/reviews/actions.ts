@@ -9,7 +9,7 @@ export type ReviewState = { error?: string; saved?: boolean; values?: Record<str
 const uuid = z.string().uuid();
 
 function plain(code: string | undefined, message: string): string {
-  return code === '42501' ? 'Your role cannot do this for that centre.' : message;
+  return code === '42501' ? 'You are not allowed to do this for that hospital.' : message;
 }
 
 /** Adds a public review by hand, until Google Business Profile is connected. Three stars or fewer makes a task to reply. */
@@ -20,7 +20,7 @@ export async function addReview(_prev: ReviewState, formData: FormData): Promise
     centre_id: uuid, consultant_id: uuid.or(z.literal('')), platform: z.enum(['google', 'practo', 'justdial', 'facebook', 'other']),
     rating: z.coerce.number().int().min(1).max(5), reviewed_on: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/),
   }).safeParse(values);
-  if (!parsed.success) return { error: 'Pick the centre, the stars and the day of the review.', values };
+  if (!parsed.success) return { error: 'Pick the stars, the hospital and the day of the review.', values };
   const url = values.review_url.trim();
   if (url && !/^https:\/\/\S+$/.test(url)) return { error: 'The link must start with https://', values };
   const { data, error } = await createClient().schema('crm').rpc('review_add', { p: { ...parsed.data, reviewer_name: values.reviewer_name, review_text: values.review_text, review_url: url } });

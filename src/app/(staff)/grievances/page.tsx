@@ -54,7 +54,7 @@ export default async function GrievancesPage({ searchParams }: { searchParams: {
         { label: 'Satisfied', value: pct(n.satisfied, n.asked), note: <><span data-keep-words>{n.asked}</span> <span>asked</span></>, href: at({ show: 'month' }) },
       ]} />
 
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 [&>form]:sm:ml-auto">
             <Seg label="Grievances" current={show} items={[{ key: 'now', label: 'Open now', href: at({ show: 'now' }), n: n.open, late: n.late > 0 }, { key: 'review', label: 'Waiting for review', href: at({ show: 'review' }), n: n.review }, { key: 'month', label: `All in ${monthName(month)}`, href: at({ show: 'month' }), n: n.received }]} />

@@ -49,12 +49,12 @@ export default async function AppointmentPage({ params, searchParams }: { params
 
       {a.status === 'cancelled' ? <section className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-head text-red-900"><b className="font-semibold">Cancelled</b>{a.cancel_reason ? <span>{a.cancel_reason}</span> : null}{a.cancel_note ? <span data-keep-words>“{a.cancel_note}”</span> : null}</section> : null}
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           {d.can.change ? <Panel><PanelHead title="Does something change?" /><div className="dense p-3"><ChangeAppointment key={a.at} id={a.id} centre={a.centre_id} doctor={d.doctors.find((x) => x.id === a.consultant_id) ?? { id: a.consultant_id, name: a.doctor ?? '', speciality: a.speciality, speciality_id: null }} past={a.past} reasons={d.reasons} /></div></Panel> : null}
           {d.tele && (d.can.change || d.tele.made_at) ? (
             <Panel><PanelHead title="Video call" /><div className="dense space-y-3 p-3"><p className="text-grid text-slate-700">{!d.tele.made_at ? 'Ask the doctor for the call link, paste it here, and send the patient their own link.' : d.tele.joined_at ? <><span>The patient joined</span> <span data-keep-words>{clock(d.tele.joined_at)}</span></> : 'The link is ready. The patient has not joined yet.'}</p>
-              {d.can.change ? <TeleconsultForm appointmentId={a.id} hasLink={Boolean(d.tele.made_at)} /> : null}</div></Panel>) : null}
+              {d.can.change ? <TeleconsultForm appointmentId={a.id} hasLink={Boolean(d.tele.made_at)} phone={a.mobile} language={a.language} /> : null}</div></Panel>) : null}
           <Panel><PanelHead title="About this visit" />
             {a.note ? <p className="border-b border-line px-3 py-2 text-grid" data-keep-words>{a.note}</p> : null}
             <div className="sm:grid sm:grid-cols-2 sm:divide-x sm:divide-line"><RoomFacts rows={[['Doctor', <span key="d" data-keep-words>{plain(a.doctor)}</span>, a.doctor], ['Speciality', a.speciality], ['Kind', a.type]]} />

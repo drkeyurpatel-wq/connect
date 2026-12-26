@@ -4,6 +4,7 @@ import { Facts, Pager } from '@/components/hq/List';
 import { PatientCell, SubHead, Table } from '@/components/hq/Table';
 import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
 import { todayIST } from '@/lib/appointments';
+import { phoneText } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
 import { maskMobile } from '@/lib/format';
 import { place, plain } from '@/lib/line';
@@ -43,7 +44,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
         { label: 'Last visit', value: r.last_visit_at ? dayMonth(r.last_visit_at) : 'Never' }, { label: 'Next visit', value: r.next_visit_on ? dayMonth(r.next_visit_on) : '–', tone: r.visit_due ? 'bad' : undefined, note: r.visit_due ? 'due' : undefined },
         { label: 'Importance', value: r.tier, note: 'A is highest' },
       ]} />
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-3">
           <section>
             <h2 className="text-head font-semibold"><span>Patients sent</span> <span className="font-normal text-slate-500" data-keep-words>{(s.count ?? 0).toLocaleString('en-IN')}</span></h2>
@@ -58,7 +59,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
           {can ? <Panel><PanelHead title="Add a patient they sent" /><div className="p-3"><ReferralForm referrerId={r.id} referrerName={r.full_name} /></div></Panel> : null}
         </div>
         <aside className="space-y-3">
-          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Mobile', r.mobile ? (permissions.has('contact.view') ? r.mobile : maskMobile(r.mobile)) : null], ['Timings', r.clinic_timings], ['City', r.city], ['Hospital', place(r.centre_name)], ['With', plain(r.owner_name)]] as [string, string | null][]).filter(([, x]) => x).map(([k, x]) => <div key={k} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{k}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{r.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{r.notes}</p> : null}</Panel>
+          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Mobile', r.mobile ? (permissions.has('contact.view') ? <a href={`tel:${r.mobile}`} className="font-medium text-teal-800 hover:underline">{phoneText(r.mobile)}</a> : maskMobile(r.mobile)) : null], ['Timings', r.clinic_timings], ['City', r.city], ['Hospital', place(r.centre_name)], ['With', plain(r.owner_name)]] as [string, React.ReactNode][]).filter(([, x]) => x).map(([k, x]) => <div key={k} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{k}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{r.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{r.notes}</p> : null}</Panel>
           <Panel><PanelHead title="Visits" note={<span data-keep-words>{(v.count ?? 0).toLocaleString('en-IN')}</span>} />
             {can ? <div className="border-b border-line p-3"><VisitForm referrerId={r.id} today={todayIST()} /></div> : null}
             {visits.length === 0 ? <p className="p-3 text-grid text-slate-600">No visit noted yet.</p> : <ul className="divide-y divide-line text-grid">{visits.map((x) => (
@@ -66,7 +67,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
                 <span className="block text-xs text-slate-600">{x.next_visit_on ? <><span>Next visit</span> <span data-keep-words>{dayMonth(x.next_visit_on)}</span>. </> : null}{x.latitude !== null && x.longitude !== null ? <a href={`https://www.google.com/maps?q=${x.latitude},${x.longitude}`} target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline">Where it was noted</a> : null}</span></li>))}</ul>}
             {(v.count ?? 0) > visits.length ? <p className="border-t border-line px-3 py-2 text-xs text-slate-500"><span>The last</span> <span data-keep-words>{visits.length}</span> <span>are shown.</span></p> : null}</Panel>
           {can && r.active ? <Panel><PanelHead title="The doctor’s own link" /><div className="space-y-2 p-3 text-grid"><p className="text-slate-700">A page the doctor opens on the phone without signing in: to send a patient with a note, and to see how the patients are doing where they agreed.</p>
-            <p className="text-slate-600">{live ? <><span>Works until</span> <span data-keep-words>{dayMonth(live.expires_at)}</span>. {live.uses ? <><span>Opened</span> <span data-keep-words>{live.uses}</span> <span>times, last on</span> <span data-keep-words>{dayMonth(live.last_used_at ?? live.created_at)}</span>.</> : <span>Not opened yet.</span>}</> : <span>No link working now.</span>}</p><ReferrerLinkForm referrerId={r.id} live={live} /></div></Panel> : null}
+            <p className="text-slate-600">{live ? <><span>Works until</span> <span data-keep-words>{dayMonth(live.expires_at)}</span>. {live.uses ? <><span>Opened</span> <span data-keep-words>{live.uses}</span> <span>times, last on</span> <span data-keep-words>{dayMonth(live.last_used_at ?? live.created_at)}</span>.</> : <span>Not opened yet.</span>}</> : <span>No link working now.</span>}</p><ReferrerLinkForm referrerId={r.id} live={Boolean(live)} phone={r.mobile} /></div></Panel> : null}
         </aside>
       </div>
     </div>

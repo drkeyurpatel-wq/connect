@@ -3,7 +3,8 @@ import Link from '@/components/shared/Link';
 import { Facts, Pager } from '@/components/hq/List';
 import { PatientCell, SubHead, Table } from '@/components/hq/Table';
 import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
-import { dayMonth, todayHere } from '@/lib/due';
+import { phoneText } from '@/lib/answers';
+import { dayMonth, dayYear, todayHere } from '@/lib/due';
 import { maskMobile } from '@/lib/format';
 import { place, plain } from '@/lib/line';
 import { ACCOUNT_KIND } from '@/lib/network';
@@ -41,7 +42,7 @@ export default async function AccountPage({ params, searchParams }: { params: { 
         { label: 'Enquiries', value: a.leads.toLocaleString('en-IN') }, { label: 'Admitted', value: a.admissions.toLocaleString('en-IN') },
         { label: 'Employees', value: a.employee_count === null ? '–' : a.employee_count.toLocaleString('en-IN') }, { label: 'Credit', value: a.credit_days === null ? '–' : a.credit_days, note: 'days' },
       ]} />
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-3">
           <section>
             <h2 className="text-head font-semibold"><span>Enquiries through this company</span> <span className="font-normal text-slate-500" data-keep-words>{(l.count ?? 0).toLocaleString('en-IN')}</span></h2>
@@ -54,8 +55,8 @@ export default async function AccountPage({ params, searchParams }: { params: { 
           {can ? <Panel><PanelHead title="Add an enquiry from this company" /><div className="p-3"><CorporateLeadForm accountId={a.id} /></div></Panel> : null}
         </div>
         <aside className="space-y-3">
-          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Name', a.contact_name], ['Mobile', a.contact_mobile ? (permissions.has('contact.view') ? a.contact_mobile : maskMobile(a.contact_mobile)) : null], ['Email', a.contact_email], ['Hospital', place(a.centre_name)], ['With', plain(a.owner_name)]] as [string, string | null][]).filter(([, x]) => x).map(([key, x]) => <div key={key} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{key}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{a.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{a.notes}</p> : null}</Panel>
-          <Panel><PanelHead title="Contracts" />{contracts.length === 0 ? <p className="p-3 text-grid text-slate-600">No contract entered yet.</p> : <ul className="divide-y divide-line text-grid">{contracts.map((c) => <li key={c.id} className="px-3 py-2"><b className="block break-words font-semibold" data-keep-words>{c.title}</b><span className={c.ends_on < today ? 'text-red-700' : ''}><span data-keep-words>{dayMonth(c.starts_on)} – {dayMonth(c.ends_on)}</span>{c.ends_on < today ? <>, <span>ended</span></> : null}</span>{c.tariff_note ? <span className="block text-xs text-slate-600" data-keep-words>{c.tariff_note}</span> : null}</li>)}</ul>}
+          <Panel><PanelHead title="Contact" /><dl className="space-y-1 p-3 text-grid">{([['Name', a.contact_name], ['Mobile', a.contact_mobile ? (permissions.has('contact.view') ? <a href={`tel:${a.contact_mobile}`} className="font-medium text-teal-800 hover:underline">{phoneText(a.contact_mobile)}</a> : maskMobile(a.contact_mobile)) : null], ['Email', a.contact_email], ['Hospital', place(a.centre_name)], ['With', plain(a.owner_name)]] as [string, React.ReactNode][]).filter(([, x]) => x).map(([key, x]) => <div key={key} className="flex gap-3"><dt className="w-20 shrink-0 text-slate-600">{key}</dt><dd className="min-w-0 break-words" data-keep-words>{x}</dd></div>)}</dl>{a.notes ? <p className="whitespace-pre-line border-t border-line p-3 text-grid" data-keep-words>{a.notes}</p> : null}</Panel>
+          <Panel><PanelHead title="Contracts" />{contracts.length === 0 ? <p className="p-3 text-grid text-slate-600">No contract entered yet.</p> : <ul className="divide-y divide-line text-grid">{contracts.map((c) => <li key={c.id} className="px-3 py-2"><b className="block break-words font-semibold" data-keep-words>{c.title}</b><span className={c.ends_on < today ? 'text-red-700' : ''}><span data-keep-words>{dayYear(c.starts_on)} – {dayYear(c.ends_on)}</span>{c.ends_on < today ? <>, <span>ended</span></> : null}</span>{c.tariff_note ? <span className="block text-xs text-slate-600" data-keep-words>{c.tariff_note}</span> : null}</li>)}</ul>}
             {can ? <div className="border-t border-line p-3"><ContractForm accountId={a.id} /></div> : null}</Panel>
         </aside>
       </div>

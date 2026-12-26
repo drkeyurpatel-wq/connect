@@ -8,14 +8,14 @@ import { normaliseMobile, parseRupees } from '@/lib/format';
 import { tabByKey } from '@/lib/events';
 import { clean } from '@/lib/plain-error';
 
-export type EventState = { error?: string; saved?: boolean; values?: Record<string, string> };
+export type EventState = { error?: string; saved?: boolean; values?: Record<string, string>; /** The name of somebody who is registered already. */ twice?: string };
 
 const uuid = z.string().uuid();
 const TYPES = ['conference', 'workshop', 'public_talk', 'enclave', 'staff_event', 'camp'] as const;
 const dayRe = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 function plain(code: string | undefined, message: string): string {
-  if (code === '42501') return 'You are not allowed to do this for that centre.';
+  if (code === '42501') return 'You are not allowed to do this for that hospital.';
   if (code === '23505') return 'That already exists for this event. Use a different code, or open the existing one.';
   return clean(code, message);
 }
@@ -28,7 +28,7 @@ export async function saveEvent(_prev: EventState, formData: FormData): Promise<
     id: uuid.or(z.literal('')), name: z.string().trim().min(3).max(120), programme_type: z.enum(TYPES), centre_id: uuid,
     start_date: z.string().regex(dayRe), end_date: z.string().regex(dayRe).or(z.literal('')),
   }).safeParse(values);
-  if (!parsed.success) return { error: 'Enter the name, the kind of event, the centre and the start date.', values };
+  if (!parsed.success) return { error: 'Write the name, and pick the hospital and the first day.', values };
   const d = parsed.data;
   if (d.end_date && d.end_date < d.start_date) return { error: 'The end date is before the start date.', values };
   const capacity = values.capacity.trim() ? Number(values.capacity) : null;
@@ -136,7 +136,7 @@ export async function registerDelegate(_prev: EventState, formData: FormData): P
   const { data, error } = await createClient().schema('crm').rpc('programme_register', {
     p: { programme_id: eventId.data, full_name: values.full_name, mobile, organisation: values.organisation, city: values.city, speciality_text: values.speciality_text, category_id: values.category_id, notes: values.notes, is_training: formData.get('is_training') === 'on' },
   });
-  if (error) return { error: error.code === '23505' ? 'This person already has a registration for this event. Find them in the delegate list and change the status there.' : plain(error.code, error.message), values };
+  if (error) return error.code === '23505' || /already registered/i.test(error.message) ? { twice: values.full_name.trim(), values } : { error: plain(error.code, error.message), values };
   revalidatePath(`/events/${eventId.data}`);
   redirect(`/events/${eventId.data}/delegates/${String(data)}`);
 }

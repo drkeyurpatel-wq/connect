@@ -23,7 +23,7 @@ export default async function NewOpinionPage({ searchParams }: { searchParams: {
     <div>
       <RoomBack href={`/people/${pe.id}`} label="Patient" />
       <RoomHead who={{ id: pe.id, name: pe.full_name, h1: pe.health1_id, age: p?.age ?? null, sex: p?.sex ?? null, language: p?.lang ?? null, mobile: p?.phones[0] ?? null }} chart={permissions.has('person.view')} here={p?.here} what="New second opinion" under={[p?.city]} stats={null} />
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <Panel><PanelHead title="The question" /><NewOpinionForm personId={pe.id} centreId={centre} doctors={doctors} specialities={(s.data ?? []) as { id: string; name: string }[]} /></Panel>
         {open.length > 0 ? <Panel><PanelHead title="Open for this patient" /><div className="px-2 pb-2"><AlsoOpen rows={open} person={pe.id} /></div></Panel> : null}
       </div>

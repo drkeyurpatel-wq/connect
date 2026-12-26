@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { cx } from '@/components/hq/ui';
 
 /** `also` names the places inside a part, so that a link to one of them (…#family) opens the part it is in. */
 export type Panel = { key: string; label: string; n?: number; late?: boolean; also?: string[]; node: React.ReactNode };
 
 /** The parts of one screen, loaded together and switched without waiting. Used where all parts come in one database call. */
-export function Panels({ panels, first, label }: { panels: Panel[]; first: string; label: string }) {
+export function Panels({ panels, first, label, children }: { panels: Panel[]; first: string; label: string; /** What stands on the same line, for example a filter. */ children?: React.ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     const open = () => {
@@ -23,18 +24,11 @@ export function Panels({ panels, first, label }: { panels: Panel[]; first: strin
   const current = panels.some((p) => p.key === picked) ? picked : first;
   return (
     <>
-      <div role="tablist" aria-label={label} className="-mx-3 mt-5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <div className="flex min-w-max gap-1 border-b border-slate-200">
-          {panels.map((p) => {
-            const on = p.key === current;
-            return (
-              <button key={p.key} type="button" role="tab" id={`tab-${p.key}`} aria-selected={on} aria-controls={`panel-${p.key}`} onClick={() => setPicked(p.key)}
-                className={`-mb-px flex min-h-12 items-center gap-2 border-b-[3px] px-3 text-base ${on ? 'border-teal-700 font-semibold text-teal-800' : 'border-transparent text-slate-700 hover:border-slate-300'}`}>
-                <span>{p.label}</span>{p.n === undefined ? null : <span className={`min-w-6 rounded-full px-1.5 text-center text-sm font-semibold ${p.late && p.n > 0 ? 'bg-red-100 text-red-800' : on ? 'bg-teal-100 text-teal-900' : 'bg-slate-100 text-slate-700'}`}>{p.n}</span>}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label={label} className="-mx-3 max-w-[calc(100%+1.5rem)] overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:max-w-full sm:px-0"><div className="inline-flex min-w-max divide-x divide-line overflow-hidden rounded-md border border-line bg-white">{panels.map((p) => { const on = p.key === current; return (
+          <button key={p.key} type="button" role="tab" id={`tab-${p.key}`} aria-selected={on} aria-controls={`panel-${p.key}`} onClick={() => setPicked(p.key)} className={cx('flex h-11 items-center gap-1.5 whitespace-nowrap px-3 text-head md:h-8 md:text-grid', on ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-700 hover:bg-slate-50')}>
+            <span>{p.label}</span>{p.n === undefined ? null : <span className={cx('tabular-nums', p.late && p.n > 0 ? 'font-semibold text-red-700' : 'text-slate-600')} data-keep-words>{p.n.toLocaleString('en-IN')}</span>}</button>); })}</div></div>
+        {children}
       </div>
       {panels.map((p) => <div key={p.key} role="tabpanel" id={`panel-${p.key}`} aria-labelledby={`tab-${p.key}`} hidden={p.key !== current}>{p.node}</div>)}
     </>

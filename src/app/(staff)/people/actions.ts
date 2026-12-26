@@ -154,12 +154,14 @@ export async function setPersonMobile(_prev: PersonEditState, formData: FormData
 }
 
 /** Records that the patient said yes or no to one kind of message. A "no" applies to every channel at once. */
-export async function setConsent(formData: FormData): Promise<void> {
+export async function setConsent(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const parsed = z.object({ person: z.string().uuid(), purpose: z.enum(CONSENT_PURPOSES), granted: z.enum(['yes', 'no']) })
     .safeParse({ person: formData.get('person'), purpose: formData.get('purpose'), granted: formData.get('granted') });
-  if (!parsed.success) return;
-  await createClient().schema('crm').rpc('consent_set', { p_person: parsed.data.person, p_purpose: parsed.data.purpose, p_granted: parsed.data.granted === 'yes' });
+  if (!parsed.success) return { error: 'Pick yes or no.' };
+  const { error } = await createClient().schema('crm').rpc('consent_set', { p_person: parsed.data.person, p_purpose: parsed.data.purpose, p_granted: parsed.data.granted === 'yes' });
+  if (error) return { error: clean(error.code, error.message) };
   revalidatePath(`/people/${parsed.data.person}`);
+  return {};
 }
 
 /** Reverses a merge: the other record comes back with everything that was moved from it. */
@@ -169,7 +171,7 @@ export async function undoMerge(_prev: PersonEditState, formData: FormData): Pro
   const { error } = await createClient().schema('crm').rpc('person_unmerge', { p_merge_log_id: parsed.data.log });
   if (error) return { error: error.code === '42501' ? 'Your role cannot undo a merge.' : clean(error.code, error.message) };
   revalidatePath(`/people/${parsed.data.person}`); revalidatePath('/people');
-  return { saved: 'Merge undone.' };
+  return { saved: 'The two records are apart again.' };
 }
 
 export type AskState = { error?: string; ok?: number };

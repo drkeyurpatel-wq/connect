@@ -14,7 +14,7 @@ export function AfterError({ state, run }: { state: { error?: string }; run: () 
 export function BookVisit({ person, lead, centre, centres, first, types, seen, speciality, wish, part, aside }: { person: string; lead: string | null; centre: string; centres: { id: string; name: string }[]; first: Week; types: { code: string; name: string }[]; /** The doctor the patient saw last. */ seen: string | null; speciality: string | null; /** The day and the part of the day the patient asked for. */ wish: string | null; part: string | null; aside?: React.ReactNode }) {
   const router = useRouter(); const b = useWeek({ centre, first, seen, speciality, wish }); const [type, setType] = useState(seen ? 'FOLLOW_UP' : 'NEW'); const save = useRef<HTMLDivElement>(null);
   return (
-    <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="min-w-0"><WeekPick b={b} wish={wish} part={part} seen={seen} onPicked={() => { if (window.innerWidth < 1024) setTimeout(() => save.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }}
         hospitals={centres.length > 1 ? <span className="w-full sm:w-36"><select value={centre} aria-label="Hospital" data-keep-words onChange={(e) => router.replace(`/appointments/new?${new URLSearchParams({ ...(lead ? { lead } : { person }), centre: e.target.value })}`)} className={field}>{centres.map((c) => <option key={c.id} value={c.id}>{c.name.replace(/^Health1 /, '')}</option>)}</select></span> : null} /></div>
       <div ref={save} className="scroll-mt-20 space-y-3">

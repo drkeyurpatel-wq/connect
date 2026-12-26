@@ -83,7 +83,7 @@ export function CallIn({ first, start, source: from }: { first: CallDesk; start:
         {first.centres.length > 1 ? <label className="ml-auto flex items-center gap-2 text-grid"><span className="text-slate-600">Hospital</span><select value={centre} onChange={(e) => other(e.target.value)} className={cx(field, '!w-40')} data-keep-words>{first.centres.map((c) => <option key={c.id} value={c.id}>{place(c.name)}</option>)}</select></label> : null}
         <Link href="/leads" className={cx(btn(), first.centres.length > 1 ? '' : 'ml-auto')}>All enquiries</Link></div>
       {taken[0] ? <Saved t={taken[0]} /> : null}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
         <div ref={whoBox} className="min-w-0 scroll-mt-20">
           <Panel>
             {who === null ? <><PanelHead title="Who is calling?" /><FinderBox key={round} typed={typed} onType={(v) => { setTyped(v); setError(null); }} onPick={pick} onNew={addNew} autoFocus /></>

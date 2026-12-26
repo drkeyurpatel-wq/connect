@@ -30,16 +30,16 @@ export function CallForm(p: Props) {
   return (
     <Panel><form action={action} className="space-y-5 p-3 lg:space-y-4">
       <input type="hidden" hidden name="task_id" value={p.task} /><input type="hidden" hidden name="answer" value={picked.key} />
-      <div className="flex min-h-14 items-center justify-between gap-3 rounded-lg border-2 border-teal-700 bg-teal-50 pl-4 pr-1.5">
-        <span className="text-lg font-semibold text-teal-900">{picked.label}</span>
-        <button type="button" onClick={() => setPicked(null)} className="min-h-12 rounded-lg px-3 text-base font-medium text-teal-800 underline underline-offset-4">Change</button>
+      <div className="flex min-h-12 items-center justify-between gap-3 rounded-md border-2 border-teal-700 bg-teal-50 pl-3 pr-1 xl:min-h-10">
+        <span className="text-head font-semibold text-teal-900">{picked.label}</span>
+        <button type="button" onClick={() => setPicked(null)} className="min-h-11 rounded-md px-3 text-grid font-medium text-teal-800 underline underline-offset-4 xl:min-h-8">Change</button>
       </div>
       {has('tests') ? <TestTicks tests={p.tests} /> : null}
       {has('slot') ? <SlotPicker centre={p.centre} doctors={p.doctors} doctor={p.doctor} speciality={p.speciality} from={p.from} /> : null}
       {has('on') && picked.day ? <DayPick label={picked.day.label} from={picked.day.from} /> : null}
       {has('at') ? <WhenPick /> : null}
       {has('reason') ? <ReasonPick reasons={p.reasons} /> : null}
-      {has('report') ? <label className="flex min-h-12 items-center gap-3 text-base"><input type="checkbox" name="have_report" value="yes" className="h-6 w-6 accent-teal-700" /><span>We have the report already</span></label> : null}
+      {has('report') ? <label className="flex min-h-11 items-center gap-2.5 text-head xl:min-h-8 xl:text-grid"><input type="checkbox" name="have_report" value="yes" className="h-5 w-5 accent-teal-700 xl:h-4 xl:w-4" /><span>We have the report already</span></label> : null}
       {has('grievance') ? <RegisterFields codes={p.codes ?? []} /> : null}
       {has('coming') ? <ComingFields what centre={p.centre} /> : <Note label={picked.note} />}
       <Problem error={state.error} />
@@ -52,8 +52,8 @@ function TestTicks({ tests }: { tests: CardTest[] }) {
   return (
     <fieldset>
       <input type="hidden" hidden name="needs_tests" value="yes" />
-      <legend className="mb-1 text-base font-semibold">Which tests?</legend>
-      {tests.map((t) => <label key={t.id} className="flex min-h-12 items-center gap-3 text-base"><input type="checkbox" name="tests" value={t.id} defaultChecked className="h-6 w-6 accent-teal-700" /><span data-keep-words>{t.name}</span></label>)}
+      <legend className="mb-1 text-head font-semibold xl:text-grid">Which tests?</legend>
+      {tests.map((t) => <label key={t.id} className="flex min-h-11 items-center gap-2.5 text-head xl:min-h-8 xl:text-grid"><input type="checkbox" name="tests" value={t.id} defaultChecked className="h-5 w-5 accent-teal-700 xl:h-4 xl:w-4" /><span data-keep-words>{t.name}</span></label>)}
     </fieldset>
   );
 }

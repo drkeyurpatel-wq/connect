@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BedDouble, CalendarPlus, DoorOpen, PhoneIncoming, Search, UserRoundPlus, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { State } from '@/components/line/LineRows';
+import { State } from '@/components/hq/State';
 import { phoneText } from '@/lib/answers';
 import type { Aside } from '@/lib/aside';
 import { onlyDigits, type FoundPatient, type Look } from '@/lib/caller';
@@ -39,7 +39,7 @@ export function FindPatient({ first, start, centre, may }: { first: Look; start:
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">{may.add ? 'Find or add a patient' : 'Find a patient'}</h1>{may.own ? <p className="text-grid text-slate-600">You find your own patients here.</p> : null}
         {may.add ? <Link href={`/people/new${start_}`} className={cx(btn(none ? 'main' : 'plain'), 'ml-auto max-lg:h-11')}><UserRoundPlus className="h-4 w-4" aria-hidden /><span>Add a patient</span></Link> : null}</div>
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <Panel className="min-w-0 overflow-hidden">
           <div className="border-b border-line p-3">
             <label className="flex h-12 items-center gap-2 rounded-lg border-2 border-slate-300 bg-white px-3 focus-within:border-brand xl:h-[42px]"><Search className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />

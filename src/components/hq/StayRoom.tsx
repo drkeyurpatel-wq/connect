@@ -61,7 +61,7 @@ export function StayRoom({ first, at, may, start, back, ask = false }: { back: {
         <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-head text-red-900"><span className="min-w-0 flex-1"><b className="font-semibold">{f.name}</b>{f.note ? <span data-keep-words>: {f.note}</span> : null}</span>
           {r.can.flag && !over ? <Act action={setFlag} fields={{ admission_id: s.id, flag_code: f.code, raise: 'no' }} onDone={done}><Go kind="plain" wide={false} small>Remove</Go></Act> : null}</li>))}</ul> : null}
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[auto_1fr]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[auto_1fr]">
         <div id="step" className="scroll-mt-20 xl:col-start-2 xl:row-start-1">
           {here && mine ? <StepHere t={mine} now={now} label={LABEL[here] ?? 'Open it'} onGo={() => show(here)}>{mine.code === 'WARD_ACCEPT' ? <Do what="received" id={s.id} onDone={done}><Go>Received in the ward</Go></Do> : undefined}</StepHere>
             : panel ? <Side key={panel} id={panel} rev={rev} row={null} run={false} bare room={{ id: s.id, go }} onClose={() => setStep_(null)} onSaved={done} onSkip={() => setStep_(null)} onOpen={openStep} />

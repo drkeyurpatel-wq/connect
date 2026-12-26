@@ -56,7 +56,7 @@ export default async function CallTeamPage({ searchParams: s }: { searchParams: 
       {head}
       <Bar><PeriodBar path="/calls/agents" period={period} today={today} keep={{ sort: s.sort ?? null, up: s.up ?? null }} /></Bar>
       <Facts items={facts} />
-      <div className="grid items-start gap-x-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 items-start gap-x-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           {d.all ? <NumTable title="The team" cols={cols} rows={p} keyOf={(r) => r.id} sort={cols.some((c) => c.key === s.sort) ? s.sort! : 'spoke'} up={s.up === '1'} by={by} none="Nobody was on the phone in these days." total="All" /> : null}
           {d.days.length > 1 && spoke > 0 ? <Panel className="mt-3"><PanelHead title="Day by day" note="Calls in which somebody answered" /><div className="px-3 pb-2 pt-3"><DayChart points={d.days.map(([day, n]) => [day, Number(n)])} label="Calls in which somebody answered" h={92} /><p className="mt-1 flex justify-between text-xs text-slate-500" data-keep-words><span>{first ? dayMonth(first) : ''}</span><span>{last ? dayMonth(last) : ''}</span></p></div></Panel> : null}

@@ -54,7 +54,7 @@ export function ListHead({ title, note, children }: { title: string; note?: Reac
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h1 className="text-xl font-semibold tracking-tight">{title}</h1>{note ? <p className="text-grid text-slate-600">{note}</p> : null}
-      {children ? <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? <div className="flex min-w-0 max-w-full sm:ml-auto flex-wrap items-center gap-2">{children}</div> : null}
     </header>
   );
 }

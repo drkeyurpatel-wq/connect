@@ -1,40 +1,22 @@
+import { ChevronRight, Plus } from 'lucide-react';
+import { RoomFacts } from '@/components/hq/Room';
+import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { formatDateIST, formatRupees } from '@/lib/format';
+import { dayMonth } from '@/lib/due';
+import { formatRupees } from '@/lib/format';
 import { tierStyle, type LoyaltySummary } from '@/lib/loyalty';
+import { createClient } from '@/lib/supabase/server';
 
 type ForPerson = LoyaltySummary & { card_id: string; card_no: string; ends_on: string; status: string; on_card: boolean };
-
-/** Patient 360: the family's loyalty card at a glance, or a button to give one. */
+/** The family's loyalty card at a glance, or the button that gives one. */
 export async function LoyaltyBox({ personId, canManage, open }: { personId: string; canManage: boolean; open: boolean }) {
-  const { data } = await createClient().schema('crm').rpc('loyalty_for_person', { p_person: personId });
-  const c = data as ForPerson | null;
-  if (!c) {
-    return canManage && open ? (
-      <section className="card p-4">
-        <h2 className="text-base font-semibold">Loyalty card</h2>
-        <p className="mt-1 text-sm text-slate-600">No card in this family.</p>
-        <Link href={`/loyalty/new?person=${personId}`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Give a loyalty card</Link>
-      </section>
-    ) : null;
-  }
-  const style = tierStyle(c.colour);
-  const ended = c.status !== 'active';
+  const { data } = await createClient().schema('crm').rpc('loyalty_for_person', { p_person: personId }); const c = data as ForPerson | null;
+  if (!c) return canManage && open ? <Panel><PanelHead title="Loyalty card"><Link href={`/loyalty/new?person=${personId}`} className={btn()}><Plus className="h-4 w-4" aria-hidden /><span>Give a card</span></Link></PanelHead><p className="px-3 py-5 text-center text-grid text-slate-600">No card in this family.</p></Panel> : null;
+  const over = c.status !== 'active';
   return (
-    <Link href={`/loyalty/${c.card_id}`} className={`block rounded-2xl p-4 shadow-sm ${ended ? 'bg-slate-200 text-slate-800' : style.card}`}>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-lg font-semibold">{c.tier}</span>
-        <span className="text-sm opacity-90">{c.card_no}</span>
-      </span>
-      <span className="mt-1 block text-sm opacity-90">
-        {ended ? `Ended ${formatDateIST(`${c.ends_on}T12:00:00+05:30`)}. Renew to use it.` : `Valid till ${formatDateIST(`${c.ends_on}T12:00:00+05:30`)}`}
-        {!c.on_card ? ' · this patient is not on the card yet' : ''}
-      </span>
-      {!ended ? (
-        <span className="mt-2 block text-sm">
-          <span>{`${c.free_consults_left} free consult${c.free_consults_left === 1 ? '' : 's'} left`}</span> · <span>{`${c.points} points`}</span> ({formatRupees(c.points * c.point_value_paise)}){c.priority_opd ? <> · <span>priority in OPD</span></> : null}
-        </span>
-      ) : null}
-    </Link>
+    <Panel><PanelHead title="Loyalty card">{over ? <Chip tone="warn">Has ended</Chip> : c.priority_opd ? <Chip tone="good">First in the OPD</Chip> : null}</PanelHead>
+      <Link href={`/loyalty/${c.card_id}`} className={cx('flex items-center gap-3 px-3 py-2.5', over ? 'bg-slate-100 text-slate-800' : tierStyle(c.colour).card)}><span className="min-w-0 flex-1"><span className="block text-head font-semibold">{c.tier}</span><span className="block text-xs" data-keep-words>{c.card_no}</span></span><span className="shrink-0 text-right text-xs"><span className="block">{over ? 'Ended on' : 'Until'}</span><span className="block font-semibold" data-keep-words>{dayMonth(c.ends_on)}</span></span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>
+      <div className="pb-1.5"><RoomFacts rows={[['Free consults left', over ? null : <span key="f" data-keep-words>{c.free_consults_left}</span>], ['Points', <span key="p" data-keep-words>{c.points.toLocaleString('en-IN')} ({formatRupees(c.points * c.point_value_paise)})</span>], ['This patient', c.on_card ? 'Is on the card' : 'Is not on the card yet']]} /></div>
+    </Panel>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { AlertTriangle, ArrowRight, BrainCircuit, Check, ChevronDown, ChevronLeft, Minus, Phone } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, BrainCircuit, Check, ChevronDown, Minus, Phone } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { phoneText } from '@/lib/answers';
 import type { Step } from '@/lib/ai';
@@ -26,7 +26,7 @@ export type PartRow = { key: string; label: string; state: PartState; say: Bit[]
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 
 export function RoomBack({ href, label, stale }: { href: string; label: string; stale?: boolean }) {
-  return <p className="mb-1.5 flex items-center gap-3"><Link href={href} className="inline-flex min-h-11 items-center gap-1 text-grid font-medium text-teal-800 underline-offset-4 hover:underline xl:min-h-8"><ChevronLeft className="h-4 w-4" aria-hidden /><span>{label}</span></Link>{stale ? <span role="status" className="ml-auto text-xs font-medium text-amber-800">No connection. This may be old.</span> : null}</p>;
+  return <p className="mb-1.5 flex items-center gap-3"><Link href={href} className="inline-flex min-h-11 items-center gap-1 text-grid font-medium text-teal-800 underline-offset-4 hover:underline xl:min-h-8"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /><span>{label}</span></Link>{stale ? <span role="status" className="ml-auto text-xs font-medium text-amber-800">No connection. This may be old.</span> : null}</p>;
 }
 
 /** Who, what for, and the facts that matter, with the way so far under it. */

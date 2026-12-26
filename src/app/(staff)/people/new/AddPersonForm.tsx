@@ -23,7 +23,7 @@ export function AddPersonForm({ start, next }: { start: { name: string; mobile: 
   const names = useMemo(() => (like.look?.rows ?? []).filter((o) => !ids.has(o.person_id) && (age === null || o.age === null || Math.abs(o.age - age) <= 6)), [like.look, age]); // eslint-disable-line react-hooks/exhaustive-deps
   const to = (id: string) => (next ? AFTER[next].to.replace('{id}', id) : `/people/${id}`); const put = (k: 'name' | 'mobile' | 'age' | 'born' | 'city') => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value }); const matches = state.matches ?? [];
   return (
-    <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <Panel><form action={action} className="space-y-4 p-3">
         {next ? <input type="hidden" hidden name="next" value={next} /> : null}
         <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">

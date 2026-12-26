@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useFormState, useFormStatus } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
@@ -47,6 +47,23 @@ export function Act<S extends Saved>({ action, fields, onDone, children, classNa
   useEffect(() => { if (state === seen.current) return; seen.current = state; if (!state.error) done.current?.(state); }, [state]);
   return <form action={run} className={className}>{Object.entries(fields ?? {}).map(([k, v]) => <input key={k} type="hidden" hidden name={k} value={v} />)}{typeof children === 'function' ? children(state) : children}{state.error ? <p role="alert" className="mt-1.5 rounded-md bg-red-50 px-2.5 py-2 text-grid text-red-800">{state.error}</p> : null}</form>;
 }
+type Step = { action: (prev: { error?: string }, form: FormData) => Promise<{ error?: string }>; fields: Record<string, string>; children: React.ReactNode; className?: string; /** For a button that is only a picture. */ label?: string };
+/** One small button in a row of a list. It saves at once, and says so when it was refused. */
+export function Tap({ action, fields, children, className, label, disabled }: Step & { disabled?: boolean }) {
+  return <Act action={action} fields={fields}><button type="submit" disabled={disabled} aria-label={label} title={label} className={className}>{children}</button></Act>;
+}
+/** A small step that cannot be taken back on the screen: the button asks once before it saves. */
+export function Sure({ action, fields, children, className, label, ask, yes }: Step & { ask: string; yes: string }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" onClick={() => setOpen(true)} aria-label={label} title={label} className={className}>{children}</button>;
+  return (
+    <Act action={action} fields={fields} onDone={() => setOpen(false)} className="w-64 max-w-full whitespace-normal rounded-md border border-amber-300 bg-amber-50 p-2.5 text-left">
+      <p className="text-grid text-amber-950">{ask}</p>
+      <div className="mt-2 flex flex-wrap gap-2"><Go kind="plain" wide={false}>{yes}</Go><button type="button" autoFocus onClick={() => setOpen(false)} className={cx(btn('quiet', 'md'), 'max-lg:h-11')}>Go back</button></div>
+    </Act>
+  );
+}
+
 /** One of a few, as buttons in one row. */
 export function Pick({ name, label, options, value, onPick, small }: { name: string; label: string; options: [string, string][]; value: string; onPick: (v: string) => void; small?: boolean }) {
   return (

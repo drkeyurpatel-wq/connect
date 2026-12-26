@@ -106,7 +106,7 @@ export function DiscountRequestForm({ caseId, onDone, onClose }: { caseId: strin
   return (
     <form action={action} className="space-y-2.5 rounded-md bg-slate-50 p-2.5">
       <input type="hidden" hidden name="case_id" value={caseId} />
-      <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)]"><Field label="How much, in rupees?"><input name="amount" required inputMode="decimal" autoComplete="off" className={field} /></Field><Field label="Why?"><input name="reason" required maxLength={500} autoComplete="off" className={field} /></Field></div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[9rem_minmax(0,1fr)]"><Field label="How much, in rupees?"><input name="amount" required inputMode="decimal" autoComplete="off" className={field} /></Field><Field label="Why?"><input name="reason" required maxLength={500} autoComplete="off" className={field} /></Field></div>
       {wrong(state.error)}
       <div className="flex gap-1.5"><Go wide={false}>Ask the unit head</Go><button type="button" onClick={onClose} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Back</button></div>
     </form>
@@ -122,7 +122,7 @@ export function DiscountDecideForm({ caseId, requestId, asked, onDone }: { caseI
       {how === '' ? <div className="flex flex-wrap gap-1.5"><Go name="decision" value="approve" wide={false}><span>Approve</span> <span data-keep-words>{asked}</span></Go><button type="button" onClick={() => setHow('part')} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Another amount</button><button type="button" onClick={() => setHow('refuse')} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Refuse</button></div> : (
         <>
           <input type="hidden" hidden name="decision" value={how === 'part' ? 'approve' : 'refuse'} />
-          <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)]">{how === 'part' ? <Field label="Approve, in rupees"><input name="approved" required inputMode="decimal" autoComplete="off" className={field} /></Field> : null}<Field label={how === 'refuse' ? 'Why not?' : 'Note, if any'}><input name="note" required={how === 'refuse'} maxLength={500} autoComplete="off" className={field} /></Field></div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[9rem_minmax(0,1fr)]">{how === 'part' ? <Field label="Approve, in rupees"><input name="approved" required inputMode="decimal" autoComplete="off" className={field} /></Field> : null}<Field label={how === 'refuse' ? 'Why not?' : 'Note, if any'}><input name="note" required={how === 'refuse'} maxLength={500} autoComplete="off" className={field} /></Field></div>
           <div className="flex gap-1.5"><Go wide={false}>{how === 'part' ? 'Approve this amount' : 'Refuse the discount'}</Go><button type="button" onClick={() => setHow('')} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>Back</button></div>
         </>)}
       {wrong(state.error)}

@@ -36,8 +36,8 @@ export function BookForm({ person, lead, centre, centres, doctors, doctor, speci
   return (
     <form action={action} className="mt-6 max-w-2xl space-y-5">
       {lead ? <input type="hidden" hidden name="lead_id" value={lead} /> : <input type="hidden" hidden name="person_id" value={person} />}<input type="hidden" hidden name="centre_id" value={centre} />
-      {centres.length > 1 ? <label className="block"><span className="mb-1 block text-base font-semibold">Hospital</span><select value={centre} onChange={(e) => router.replace(`/appointments/new?${new URLSearchParams({ ...(lead ? { lead } : { person }), centre: e.target.value })}`)} className={fieldClass} data-keep-words>{centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
-      {doctors.length === 0 ? <p className="rounded-lg bg-amber-50 px-4 py-3 text-base text-amber-900">No doctor has OPD timings at this hospital yet. An admin adds them in Settings, under OPD timings.</p> : (
+      {centres.length > 1 ? <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Hospital</span><select value={centre} onChange={(e) => router.replace(`/appointments/new?${new URLSearchParams({ ...(lead ? { lead } : { person }), centre: e.target.value })}`)} className={fieldClass} data-keep-words>{centres.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> : null}
+      {doctors.length === 0 ? <p className="rounded-md bg-amber-50 px-3 py-2 text-grid text-amber-950">No doctor has OPD timings at this hospital yet. An admin adds them in Settings, under OPD timings.</p> : (
         <>
           <SlotPicker key={centre} centre={centre} doctors={doctors} doctor={doctor} speciality={speciality} from={from} />
           <OneOf name="type_code" label="What for?" options={types.map((t) => ({ value: t.code, label: t.name }))} value={type} onPick={setType} />

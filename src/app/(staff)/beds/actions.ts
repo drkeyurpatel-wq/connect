@@ -109,3 +109,12 @@ export async function admitNow(i: AdmitInput): Promise<{ done?: Admitted; error?
   refresh(); const r = data as { admission_id: string; admission_case_id: string; person_id: string }; return { done: { stay: r.admission_id, kase: r.admission_case_id, person: r.person_id, key: Date.now() } };
 }
 
+/** The day a patient in bed is expected to go home. */
+export async function setGoingHome(_prev: BedState, formData: FormData): Promise<BedState> {
+  const parsed = z.object({ id: uuid, on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse({ id: formData.get('admission'), on: formData.get('on') });
+  if (!parsed.success) return { error: 'Pick the day.' };
+  const { error } = await createClient().schema('crm').rpc('stay_set_day', { p_admission: parsed.data.id, p_on: parsed.data.on });
+  if (error) return { error: plain(error.code, error.message) };
+  refresh(); revalidatePath('/beds/forecast'); revalidatePath(`/inpatients/${parsed.data.id}`);
+  return {};
+}

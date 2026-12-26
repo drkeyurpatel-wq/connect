@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { sendQueuedRound } from '@/app/(staff)/inpatients/actions';
-import { fieldClass } from '@/components/line/pick';
-import { buttonClass } from '@/components/line/Slip';
+import { Field } from '@/components/hq/step-parts';
+import { btn, cx, field, Panel, PanelHead } from '@/components/hq/ui';
+import { plain } from '@/lib/line';
 import { addToQueue, onQueueChange, readQueue, removeFromQueue, sendQueue, type QueuedRound } from '@/lib/round-queue';
 
 export type RoundPatient = { id: string; name: string; bed: string | null; ward: string | null; doneToday: boolean };
@@ -18,6 +19,7 @@ export function RoundsBoard({ patients, loadedAt, staffId }: { patients: RoundPa
   const [ratings, setRatings] = useState<Partial<Ratings>>({});
   const [comment, setComment] = useState('');
   const [find, setFind] = useState('');
+  const [ward, setWard] = useState('');
   const [doneHere, setDoneHere] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
 
@@ -55,46 +57,44 @@ export function RoundsBoard({ patients, loadedAt, staffId }: { patients: RoundPa
   }
 
   const done = (p: RoundPatient) => p.doneToday || doneHere.includes(p.id);
-  const rows = [...shown.filter((p) => !done(p)), ...shown.filter(done)]; const left = patients.filter((p) => !done(p)).length;
+  const left = patients.filter((p) => !done(p)).length;
+  // Ward by ward, in the order of the walk; whoever was asked today comes last.
+  const names = Array.from(new Set(patients.map((p) => p.ward ?? 'No ward'))); const wards = names.filter((n) => !ward || n === ward).map((n) => { const all = shown.filter((p) => (p.ward ?? 'No ward') === n); return { name: n, rows: [...all.filter((p) => !done(p)), ...all.filter(done)], left: all.filter((p) => !done(p)).length }; }).filter((w) => w.rows.length > 0);
+  const chip = (on: boolean) => cx('inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-grid font-medium', on ? 'border-teal-700 bg-teal-50 text-teal-900' : 'border-slate-300 bg-white hover:border-teal-700');
 
   return (
-    <div className="mt-4 max-w-3xl">
+    <div className="mt-2 space-y-3">
       {!online || waiting.length > 0 || notice ? (
-        <div role="status" className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-base ${online ? 'bg-teal-50 text-teal-900' : 'bg-amber-50 text-amber-950'}`}>
-          <p className="font-medium">{online ? notice || 'Being saved.' : 'No network. Carry on: everything is kept on this phone.'}{waiting.length > 0 ? <span className="block font-normal">{waiting.length} <span>waiting to be sent</span></span> : null}</p>
-          {waiting.length > 0 ? <button type="button" onClick={sendNow} className={buttonClass('plain')}>Send now</button> : null}
+        <div role="status" className={cx('flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2 text-grid', online ? 'border-teal-200 bg-teal-50 text-teal-900' : 'border-amber-300 bg-amber-50 text-amber-950')}>
+          <p className="font-medium">{online ? notice || 'Being saved.' : 'No network. Carry on: everything is kept on this phone.'}{waiting.length > 0 ? <span className="block font-normal"><span data-keep-words>{waiting.length}</span> <span>waiting to be sent</span></span> : null}</p>
+          {waiting.length > 0 ? <button type="button" onClick={sendNow} className={cx(btn(), 'max-lg:h-11')}>Send now</button> : null}
         </div>) : null}
       {refused.length > 0 ? (
-        <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-base text-red-900">
-          <p className="font-semibold">These were not saved:</p>
-          <ul className="mt-1 space-y-2">{refused.map((i) => <li key={i.client_ref} className="flex flex-wrap items-center gap-3" data-keep-words><span className="min-w-0 flex-1 break-words">{i.label}: {i.refused}</span><button type="button" onClick={() => removeFromQueue(i.client_ref)} className={buttonClass('plain')}>Remove</button></li>)}</ul>
-        </div>) : null}
-      <p className="text-base text-slate-600">{left === 0 ? <span>Every patient has been asked today.</span> : <>{left} <span>still to ask today</span></>}, <span>list of</span> <span data-keep-words>{loadedAt}</span></p>
-      {patients.length > 8 ? <label className="mt-3 block"><span className="sr-only">Find by name or bed</span><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or bed" className={fieldClass} /></label> : null}
-      {shown.length === 0 ? <p className="mt-4 rounded-lg border border-dashed border-slate-300 p-6 text-base text-slate-600">{patients.length === 0 ? 'Nobody is in bed right now.' : 'No patient with this name or bed.'}</p> : null}
-      <ul className="mt-3 space-y-2.5">
-        {rows.map((p) => {
-          const on = open === p.id;
-          return (
-            <li key={p.id} className={`rounded-lg border bg-white ${on ? 'border-2 border-teal-700' : 'border-slate-200'}`}>
-              <div className="flex min-h-16 items-center gap-3 p-3">
-                <span className={`grid h-12 w-16 shrink-0 place-items-center rounded-md text-base font-bold ${done(p) ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-900'}`} data-keep-words>{p.bed ?? '-'}</span>
-                <span className="min-w-0 flex-1"><span className="block break-words text-lg font-semibold" data-keep-words>{p.name}</span><span className="block text-base text-slate-600" data-keep-words>{p.ward ?? ''}</span></span>
-                <button type="button" onClick={() => { setOpen(on ? null : p.id); setRatings({}); setComment(''); }} aria-expanded={on} className={buttonClass(done(p) || on ? 'plain' : 'main')}>{on ? 'Close' : done(p) ? 'Ask again' : 'Ask'}</button>
-              </div>
+        <div role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2.5 text-grid text-red-900"><p className="font-semibold">These were not saved:</p>
+          <ul className="mt-1 space-y-1.5">{refused.map((i) => <li key={i.client_ref} className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 break-words" data-keep-words>{i.label}: <span data-words>{i.refused}</span></span><button type="button" onClick={() => removeFromQueue(i.client_ref)} className={cx(btn(), 'max-lg:h-11')}>Remove</button></li>)}</ul></div>) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {names.length > 1 ? <div role="group" aria-label="Ward" className="-mx-3 flex max-w-[calc(100%+1.5rem)] gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:max-w-full lg:px-0">{['', ...names].map((n) => <button key={n || 'all'} type="button" aria-pressed={ward === n} onClick={() => setWard(n)} className={chip(ward === n)}><span data-keep-words={n ? true : undefined}>{n || 'All wards'}</span><span className="tabular-nums text-slate-600" data-keep-words>{patients.filter((p) => !done(p) && (!n || (p.ward ?? 'No ward') === n)).length}</span></button>)}</div> : null}
+        {patients.length > 8 ? <label className="w-full sm:w-56"><span className="sr-only">Find by name or bed</span><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or bed" className={field} /></label> : null}
+        <p className="text-grid text-slate-600">{left === 0 ? <span>Every patient has been asked today.</span> : <><span data-keep-words>{left}</span> <span>still to ask today</span></>}, <span>list of</span> <span data-keep-words>{loadedAt}</span></p>
+      </div>
+      {wards.length === 0 ? <Panel><p className="px-4 py-10 text-center text-head font-semibold">{patients.length === 0 ? 'Nobody is in bed right now.' : 'No patient with this name or bed.'}</p></Panel> : null}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">{wards.map((w) => (
+        <Panel key={w.name}><PanelHead title={w.name} note={w.left === 0 ? <span>all asked today</span> : <><span data-keep-words>{w.left}</span> <span>still to ask</span></>} />
+          <ul className="divide-y divide-line">{w.rows.map((p) => { const on = open === p.id; const was = done(p); return (
+            <li key={p.id} className={cx(on && 'bg-teal-50/40')}>
+              <div className="flex min-h-14 items-center gap-3 px-3 py-1.5 lg:min-h-10"><span className={cx('w-[4.5rem] shrink-0 text-head font-semibold lg:text-grid', was ? 'text-slate-500' : 'text-teal-900')} data-keep-words>{p.bed ?? '–'}</span><span className="min-w-0 flex-1"><span className={cx('block break-words text-head lg:text-grid', was ? 'text-slate-600' : 'font-semibold')} data-keep-words>{plain(p.name)}</span>{was ? <span className="block text-xs text-emerald-800">Asked today</span> : null}</span>
+                <button type="button" onClick={() => { setOpen(on ? null : p.id); setRatings({}); setComment(''); }} aria-expanded={on} className={cx(btn(was || on ? 'plain' : 'main'), 'max-lg:h-11 max-lg:px-5')}>{on ? 'Close' : was ? 'Ask again' : 'Ask'}</button></div>
               {on ? (
-                <div className="space-y-4 border-t border-slate-200 p-4">
-                  <p className="text-base text-slate-600">Ask the patient or family. 1 is poor, 5 is very good.</p>
+                <div className="space-y-3 border-t border-line px-3 py-3">
+                  <p className="text-grid text-slate-700">Ask the patient or the family. 1 is poor, 5 is very good.</p>
                   {ITEMS.map(([key, label]) => (
-                    <div key={key} role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5"><span className="text-base font-semibold">{label}</span>
-                      <span className="flex gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={ratings[key] === n} onClick={() => setRatings((r) => ({ ...r, [key]: n }))} className={`h-12 w-12 rounded-lg border text-lg ${ratings[key] === n ? 'border-teal-700 bg-teal-700 font-semibold text-white' : 'border-slate-300 bg-white hover:border-teal-700'}`}>{n}</button>)}</span>
+                    <div key={key} role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5"><span className="text-head font-medium lg:text-grid">{label}</span>
+                      <span className="flex gap-1.5">{[1, 2, 3, 4, 5].map((n) => { const is = ratings[key] === n; return <button key={n} type="button" role="radio" aria-checked={is} onClick={() => setRatings((r) => ({ ...r, [key]: n }))} className={cx('h-12 w-12 rounded-md border text-head font-semibold tabular-nums lg:!h-8 lg:!w-9 lg:text-grid', is ? cx('text-white', n <= 2 ? 'border-red-700 bg-red-700' : 'border-teal-700 bg-teal-700') : 'border-slate-300 bg-white hover:border-teal-700')}>{n}</button>; })}</span>
                     </div>))}
-                  <label className="block"><span className="mb-1 block text-base font-semibold">What did they say?</span><textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2} className={`${fieldClass} py-2.5`} /></label>
-                  <button type="button" onClick={() => save(p)} disabled={!complete} className={`${buttonClass('main')} w-full sm:w-auto`}>{complete ? 'Save the round' : 'Give all five marks'}</button>
+                  <Field label="What did they say?"><textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} rows={2} className={cx(field, '!h-auto py-2')} /></Field>
+                  <button type="button" onClick={() => void save(p)} disabled={!complete} className={cx(btn('main', 'md'), 'w-full max-lg:h-12')}>{complete ? 'Save the round' : 'Give all five marks'}</button>
                 </div>) : null}
-            </li>);
-        })}
-      </ul>
+            </li>); })}</ul></Panel>))}</div>
     </div>
   );
 }

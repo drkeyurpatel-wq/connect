@@ -50,11 +50,12 @@ export function Story({ b, person, onOpen, className, desk }: { b: Brief; person
 }
 
 function Head({ p, chips, children, onClose, back }: { p: Person; chips: React.ReactNode; children?: React.ReactNode; onClose?: () => void; back?: string }) {
+  const H = onClose ? 'h2' : 'h1'; // On a page of its own the patient's name is its title.
   return (
     <div className="border-b border-line">
       {onClose ? <button type="button" onClick={onClose} className="flex h-11 items-center gap-1 pl-1.5 pr-3 text-head font-medium text-teal-800 xl:hidden"><ChevronLeft className="h-5 w-5" aria-hidden /><span>{back ?? 'My day'}</span></button> : null}
       <div className="flex flex-wrap items-start gap-3 p-3 max-xl:pt-1"><Face name={p.name} size="lg" />
-        <div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{p.name}</h2><p className="text-xs text-slate-600"><span data-keep-words>{[sexAge(p.age, p.sex), p.h1, p.city].filter(Boolean).join(', ')}</span>{p.language ? <>, <span>{LANG[p.language]}</span></> : null}</p><p className="mt-1 flex flex-wrap gap-1.5">{chips}</p></div>
+        <div className="min-w-0 flex-1"><H className="text-name font-semibold leading-tight" data-keep-words>{p.name}</H><p className="text-xs text-slate-600"><span data-keep-words>{[sexAge(p.age, p.sex), p.h1, p.city].filter(Boolean).join(', ')}</span>{p.language ? <>, <span>{LANG[p.language]}</span></> : null}</p><p className="mt-1 flex flex-wrap gap-1.5">{chips}</p></div>
         <Link href={`/people/${p.id}`} className={cx(btn('plain', 'md'), 'sm:order-3')} aria-label="Chart"><UserRound className="h-4 w-4" aria-hidden /><span className="max-sm:hidden">Chart</span></Link>{children ? <div className="max-sm:w-full sm:order-2">{children}</div> : null}</div>
     </div>
   );
@@ -104,7 +105,7 @@ export function Consult({ id, first, wide, rev = 0, next: listNext, onSaved, onC
     <div>
       <Head p={d.person} onClose={onClose} chips={<><Chip tone={v.status === 'in_consult' ? 'good' : 'none'}><span>Token</span> <b className="font-bold" data-keep-words>{v.token}</b></Chip>{b.visits === 0 ? <Chip tone="info"><span>New patient</span></Chip> : null}<Chip tone={waits && Date.now() - Date.parse(v.arrived_at) > 45 * 60_000 ? 'bad' : 'none'}><span>{waits ? 'Waiting' : v.called_at ? 'Waited' : VISIT_STATUS[v.status]}</span>{waits || v.called_at ? <span data-keep-words> {span(Math.max(0, (waits ? Date.now() : Date.parse(v.called_at as string)) - Date.parse(v.arrived_at)))}</span> : null}</Chip>{v.status === 'vitals_done' ? <Chip><span>Vitals done</span></Chip> : null}{d.person.tier ? <Chip><span>{d.person.tier}</span></Chip> : null}{open && !v.today ? <Chip tone="bad"><span>Not finished on</span> <span data-keep-words>{dayMonth(v.day)}</span></Chip> : null}{v.practice ? <Chip><span>Practice</span></Chip> : null}</>}>
         {waits && !v.advised ? <CallIn visit={v.id} onDone={() => { setD({ ...d, visit: { ...v, status: 'in_consult', called_at: new Date().toISOString() } }); onCalled(); }}>Call in</CallIn> : null}</Head>
-      <div className={wide ? 'grid lg:grid-cols-[minmax(0,1fr)_400px] lg:divide-x lg:divide-line' : 'grid min-[1720px]:grid-cols-[minmax(0,1fr)_380px] min-[1720px]:divide-x min-[1720px]:divide-line'}>
+      <div className={wide ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] lg:divide-x lg:divide-line' : 'grid min-[1720px]:grid-cols-[minmax(0,1fr)_380px] min-[1720px]:divide-x min-[1720px]:divide-line'}>
         <div className={cx('border-line', wide ? 'lg:order-2 max-lg:border-b' : 'min-[1720px]:order-2 max-[1719px]:border-b')}><Story b={b} person={d.person.id} onOpen={onOpen} /></div>
         <div className="min-w-0">{form ? <div className="px-3 pt-3"><h3 className="mb-2 text-head font-semibold">What did you advise?<span className="ml-2 font-normal text-slate-600">Each part goes to its own desk by itself.</span></h3>
           <AdviceForm key={v.id} visit={v.id} common={d.common_tests} kinds={d.kinds} doctors={d.doctors.filter((x) => x.id !== v.consultant_id)} doctorName={plain(v.doctor)} start={v.advised ? startFrom(d) : null} here={{ next: edit ? null : next, onDraft, onSaved: (called) => { setEdit(false); onDraft?.(false); void load(); onSaved(called, d.person.name); } }} /></div>

@@ -6,14 +6,14 @@ import { BrainCircuit, Check, ChevronLeft } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { bookHealthCheck, type HcState } from '@/app/(staff)/health-checks/actions';
 import { halfHours, quietest } from '@/lib/chairs';
-import { clock, dayWord, lasts } from '@/lib/due';
+import { clock, dayName, dayWord, lasts } from '@/lib/due';
 import { formatRupees } from '@/lib/format';
 import { sexAge, type Here } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { Send } from './BookChair';
 import { FindFirst } from './FindFirst';
 import { HereChip } from './Here';
-import { dayName, DayStrip, hourOf } from './Lanes';
+import { DayStrip, hourOf } from './Lanes';
 import { useNow } from './live';
 import { Field, field, Pick } from './step-parts';
 import { btn, Chip, cx, Face, Panel, PanelHead } from './ui';
@@ -49,7 +49,7 @@ export function BookCheck({ first, add }: { first: CheckPlan; add: string | null
       <DayStrip days={d.days.filter((x) => x.day >= d.today)} day={d.day} from={d.today} onGo={(day) => { if (day !== d.day) void load(day); }} />
       {bad ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-grid text-red-800">{bad}</p> : null}
 
-      <div className={cx('mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
+      <div className={cx('mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
         <Panel className={cx(!pe && 'max-xl:order-2')}><PanelHead title={pe ? 'Which plan?' : 'Plans'} note={pe && fits.length < d.plans.length ? <><span data-keep-words>{fits.length}</span> <span>suit this patient</span></> : <><span data-keep-words>{d.plans.length}</span> <span>plans</span></>} />
           {d.plans.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No plan is set up here yet. An admin adds them in Settings.</p> : (
             <ul className="divide-y divide-line">{[...d.plans].sort((a, b) => Number(b.sex_ok && b.age_ok) - Number(a.sex_ok && a.age_ok)).map((p) => { const on = plan === p.id; const no = Boolean(pe) && !p.sex_ok; return (

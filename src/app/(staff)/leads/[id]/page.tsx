@@ -56,7 +56,7 @@ export default async function LeadPage({ params }: { params: { id: string } }) {
 
       {l.closed_at ? <section className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-line bg-white px-3 py-2.5 text-head"><b className="font-semibold">Closed</b>{l.reason ? <span>{l.reason}</span> : null}{l.until ? <><span>call again on</span> <span data-keep-words>{dayMonth(l.until)}</span></> : null}{l.close_note ? <span data-keep-words>“{l.close_note}”</span> : null}<span className="ml-auto text-xs text-slate-600" data-keep-words>{dayMonth(l.closed_at)}</span></section> : null}
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
         <div className="min-w-0 space-y-3 max-xl:order-2">
           <Panel><PanelHead title="What the patient wants" /><div className="sm:grid sm:grid-cols-2 sm:divide-x sm:divide-line">
             <RoomFacts rows={[['Speciality', l.speciality], ['Needs', l.need ? NEED[l.need] ?? null : null], ['Pays by', l.payer ? PAYER[l.payer] ?? null : null]]} /><RoomFacts rows={[['City', <span key="c" data-keep-words>{l.city}</span>, l.city], ['Hospital', <span key="h" data-keep-words>{l.centre}</span>, l.centre], ['Came in', <span key="s" data-keep-words>{dayWord(l.since)}, {clock(l.since)}</span>, l.since]]} /></div></Panel>

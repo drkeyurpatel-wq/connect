@@ -33,10 +33,10 @@ export default async function PatientPage({ params, searchParams }: { params: { 
     !p.died_on && has('admission.manage') && !f.inside ? { href: `/admissions/direct?person=${p.id}`, label: 'Admit now' } : null, has('person.edit') ? { href: `/people/${p.id}/edit`, label: 'Change details' } : null,
   ].filter((x): x is { href: string; label: string } => x !== null);
   const line = patientLine(c); const now = new Date().toISOString();
-  const part = { id: p.id, centre: p.centre_id, language: p.language, practice: p.is_training, open: live && !p.died_on, has }; const at = (t: TabKey) => (t === 'now' ? `/people/${p.id}` : `/people/${p.id}?tab=${t}`);
+  const part = { id: p.id, centre: p.centre_id, language: p.language, phone: p.mobile, practice: p.is_training, open: live && !p.died_on, has }; const at = (t: TabKey) => (t === 'now' ? `/people/${p.id}` : `/people/${p.id}?tab=${t}`);
 
   return (
-    <div className="grid items-start gap-3 xl:grid-cols-[244px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[244px_minmax(0,1fr)]">
       <Storyboard c={c} quick={quick} />
       <div className="min-w-0">
         {p.merged_into_id ? <p className="mb-3 rounded-lg border border-amber-400 bg-amber-50 p-3 text-head"><span>This record was merged into another one.</span> <Link href={`/people/${p.merged_into_id}`} className="font-semibold underline underline-offset-4">Open the one that was kept</Link></p> : null}

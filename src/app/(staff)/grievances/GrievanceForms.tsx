@@ -68,7 +68,7 @@ export function GrievanceDesk({ first, start }: { first: Desk; start: { id: stri
       {saved ? <div role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-grid"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
         <p className="min-w-0 flex-1"><b className="font-semibold">Saved</b>: <span data-keep-words>{saved.ref}, {saved.name}</span> {saved.status === 'open' ? <span className="block text-xs text-slate-700"><span>Tell them who looks into it, within</span> <span>{first.limits.ack ? limit(first.limits.ack) : null}</span></span> : saved.target_at ? <span className="block text-xs text-slate-700"><span>To be resolved by</span> <span data-keep-words>{dayMonth(saved.target_at)}, {clock(saved.target_at)}</span></span> : null}</p>
         <Link href={`/grievances/${saved.id}`} className={btn(saved.status === 'open' ? 'main' : 'plain')}>Open it</Link></div> : null}
-      <form onSubmit={submit} className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <form onSubmit={submit} className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-3">
           <div ref={whoBox} className="scroll-mt-20"><Panel>
             {who === null ? <><PanelHead title="Who complains?" /><FinderBox key={round} typed={typed} onType={(x) => { setTyped(x); setError(null); }} onPick={pick} onNew={stranger} add="Not a patient" autoFocus /></>

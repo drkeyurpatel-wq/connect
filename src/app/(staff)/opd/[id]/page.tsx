@@ -4,7 +4,7 @@ import Link from '@/components/shared/Link';
 import { Story } from '@/components/hq/Consult';
 import { Wanted } from '@/components/hq/Here';
 import { btn, Chip, cx, Face, Panel, PanelHead } from '@/components/hq/ui';
-import { State } from '@/components/line/LineRows';
+import { State } from '@/components/hq/State';
 import { startFrom, type VisitPage } from '@/lib/doctor-day';
 import { clock, dayMonth, dayWord, span } from '@/lib/due';
 import { plain, sexAge } from '@/lib/line';
@@ -43,7 +43,7 @@ export default async function VisitPageView({ params, searchParams }: { params: 
   return (
     <div>
       {Back}
-      {searchParams.notice === 'token' ? <p role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900"><span>Checked in. Tell the patient: token</span> <span data-keep-words>{v.token}</span> <span>for</span> <span data-keep-words>{plain(v.doctor)}</span></p> : null}
+      {searchParams.notice === 'token' ? <p role="status" className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-head font-semibold text-teal-900"><span>Checked in. Tell the patient: token</span> <span data-keep-words>{v.token}</span> <span>for</span> <span data-keep-words>{plain(v.doctor)}</span></p> : null}
       <Panel className="flex flex-wrap items-start gap-3 p-3">
         <Face name={pe.name} size="lg" />
         <div className="min-w-0 flex-1"><h1 className="text-lg font-semibold leading-tight" data-keep-words>{pe.name}</h1><p className="text-grid text-slate-600"><span data-keep-words>{[sexAge(pe.age, pe.sex), pe.h1, pe.city, plain(v.doctor), v.speciality].filter(Boolean).join(', ')}</span>{pe.language ? <>, <span>{LANG[pe.language]}</span></> : null}</p>
@@ -54,7 +54,7 @@ export default async function VisitPageView({ params, searchParams }: { params: 
       </Panel>
       {open && d.calls?.length ? <Wanted calls={d.calls} className="mt-3 rounded-lg border border-teal-300" /> : null}
 
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-3">
           {edit ? (
             <Panel><PanelHead title="What did the doctor advise?" note={<span>Tick everything. Each part goes to its own desk by itself.</span>} />

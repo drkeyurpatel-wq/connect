@@ -50,7 +50,7 @@ export default async function HomeCarePage({ searchParams }: { searchParams: { s
       {((show === 'visits' ? visits.error : found.error) && page === 0) ? <Failed /> : show === 'visits' ? (
         n.visits === 0 ? <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">No visit is due.</p></Panel> : (
           <Panel className="mt-3"><ul className="divide-y divide-line text-grid">{((visits.data ?? []) as unknown as Visit[]).map((v) => (
-            <li key={v.id} className="grid items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[13rem_minmax(0,1fr)_7rem_minmax(0,24rem)]">
+            <li key={v.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[13rem_minmax(0,1fr)_7rem_minmax(0,24rem)]">
               <Link href={`/home-care/${v.request_id}`} className="hover:text-teal-800"><PatientCell name={v.person?.full_name ?? 'Patient'} h1={v.person?.health1_id ?? ''} /></Link>
               <span className="min-w-0"><span className="block font-medium">{v.request ? serviceText(v.request.services) : ''}</span><span className="block break-words text-xs text-slate-600" data-keep-words>{v.request?.address}</span></span>
               <span className={v.visit_on < today ? 'font-semibold text-red-700' : ''}><DayWords day={v.visit_on} /><span className="block text-xs font-normal text-slate-500"><span>Visit</span> <span data-keep-words>{v.visit_no} / {v.request?.visits_planned ?? '–'}</span></span></span>

@@ -1,24 +1,18 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
+import { SubHead } from '@/components/hq/Table';
+import { plain } from '@/lib/line';
 import { asFormValues, networkOptions } from '@/lib/network';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { ReferrerForm } from '../../../NetForms';
 
-/** Change a referrer's details. */
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Change what is known about a referring doctor. */
 export default async function ReferrerEdit({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
+  const { role, permissions } = await requireStaff(); if (!uuid.test(params.id) || !permissions.has('network.manage')) notFound();
   const { data } = await createClient().schema('crm').from('referrer').select('id, centre_id, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_staff_id, notes, active').eq('id', params.id).is('deleted_at', null).maybeSingle();
   if (!data) notFound();
-  const { centres, staff } = await networkOptions((data as { owner_staff_id: string | null }).owner_staff_id);
-  const current = asFormValues(data as Record<string, unknown>);
-  current.mobile = current.mobile.replace(/^\+91/, '');
-  return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/network/referrers/${params.id}`} className="text-sm font-medium text-brand">‹ {current.full_name}</Link>
-      <h1 className="mt-2 page-title">Change details</h1>
-      {permissions.has('network.manage') ? <ReferrerForm centres={centres} staff={staff} current={current} /> : <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot change referrers.</p>}
-    </StaffShell>
-  );
+  const { centres, staff, specialities } = await networkOptions((data as { owner_staff_id: string | null }).owner_staff_id, role?.centre_id); const current = asFormValues(data as Record<string, unknown>); current.mobile = current.mobile.replace(/^\+91/, '');
+  return <><SubHead back={plain(current.full_name)} backTo={`/network/referrers/${params.id}`} title="Change details" /><ReferrerForm centres={centres} staff={staff} specialities={specialities} current={current} /></>;
 }

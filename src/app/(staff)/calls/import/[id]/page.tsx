@@ -1,64 +1,33 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { Facts } from '@/components/hq/List';
+import { LeftOut } from '@/components/hq/SheetBox';
+import { SubHead } from '@/components/hq/Table';
+import { leftOut } from '@/components/hq/Uploads';
+import { btn, Chip, Panel, PanelHead } from '@/components/hq/ui';
+import Link from '@/components/shared/Link';
+import { clock, dayMonth } from '@/lib/due';
+import { place } from '@/lib/line';
 import { requireStaff } from '@/lib/staff';
-import { formatDateTimeIST } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Batch = { id: string; file_name: string; created_at: string; rows_total: number; rows_new: number; rows_repeat: number; rows_seen_before: number; problems: { row: string; why: string }[]; finished_at: string | null; is_training: boolean; centre: { name: string } | null };
 
 /** What one call-log upload did. */
 export default async function CallImportResultPage({ params, searchParams }: { params: { id: string }; searchParams: { skipped?: string; first?: string } }) {
-  const { profile, role } = await requireStaff();
-  if (!uuid.test(params.id)) notFound();
-  const crm = createClient().schema('crm');
-  const { data } = await crm.from('import_batch')
-    .select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, rows_refused, problems, finished_at, is_training, centre:centre_id(name)')
-    .eq('id', params.id).eq('is_call_log', true).is('deleted_at', null).maybeSingle();
-  if (!data) notFound();
-  const b = data as unknown as {
-    id: string; file_name: string; created_at: string; rows_total: number; rows_new: number; rows_repeat: number; rows_seen_before: number; rows_refused: number;
-    problems: { row: string; why: string }[]; finished_at: string | null; is_training: boolean; centre: { name: string } | null;
-  };
-  const { data: counted } = await crm.rpc('call_log_numbers', { p_batch: b.id }); const n = (counted ?? { waiting: 0, several: 0, no_agent: 0 }) as { waiting: number; several: number; no_agent: number };
-  const skippedCount = Number(searchParams.skipped ?? 0) || 0;
-  const skipped = (searchParams.first ?? '').split('|').filter(Boolean).slice(0, 50).map((s) => { const i = s.indexOf(':'); return { row: s.slice(0, i), why: s.slice(i + 1).slice(0, 120) }; })
-    .filter((s) => /^[0-9]+$/.test(s.row));
-  const numbers: [string, number, string][] = [
-    ['Calls added', b.rows_new, 'Each is attached to its patient or lead where the number is known.'],
-    ['New leads from unknown callers', b.rows_repeat, 'Named "Caller" with the last four digits until an agent adds the name.'],
-    ['Missed calls still waiting for a call back', n.waiting, 'Each has a task on the call centre list.'],
-    ['More than one person on the number', n.several, 'Attached to the most recently active person; worth a look.'],
-    ['Calls with no agent matched', n.no_agent, 'Add each agent\'s telephony name under Settings → Staff.'],
-    ['Uploaded before', b.rows_seen_before, 'Nothing was added again.'],
-  ];
-
+  const { permissions } = await requireStaff(); if (!permissions.has('call.import') || !uuid.test(params.id)) notFound(); const crm = createClient().schema('crm');
+  const [{ data }, { data: counted }] = await Promise.all([crm.from('import_batch').select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, problems, finished_at, is_training, centre:centre_id(name)').eq('id', params.id).eq('is_call_log', true).is('deleted_at', null).maybeSingle(), crm.rpc('call_log_numbers', { p_batch: params.id })]);
+  const b = data as unknown as Batch | null; if (!b) notFound();
+  const n = (counted ?? { waiting: 0, several: 0, no_agent: 0 }) as { waiting: number; several: number; no_agent: number }; const skipped = leftOut(searchParams.first); const count = Number(searchParams.skipped ?? 0) || 0; const some = (v: number) => <span data-keep-words>{v.toLocaleString('en-IN')}</span>; const bad = [...skipped, ...b.problems];
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/calls/import" className="text-sm font-medium text-brand">‹ Upload call log</Link>
-      <h1 className="mt-2 break-words page-title">{b.file_name}</h1>
-      <p className="mt-1 text-sm text-slate-700">
-        {formatDateTimeIST(b.created_at)} · {b.centre?.name ?? ''}{b.is_training ? ' · practice' : ''}{b.finished_at ? '' : ' · not finished: upload the same file again to carry on'}
-      </p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-        {numbers.map(([label, value, note]) => (
-          <li key={label} className="card p-4">
-            <div className="text-2xl font-semibold">{value.toLocaleString('en-IN')}</div>
-            <div className="text-base font-medium">{label}</div>
-            <div className="text-sm text-slate-600">{note}</div>
-          </li>
-        ))}
-      </ul>
-      {b.problems.length > 0 || skippedCount > 0 ? (
-        <section className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <h2 className="text-base font-semibold text-amber-900">Rows that were not used</h2>
-          {skippedCount > 0 ? <p className="mt-1 text-sm text-amber-900">{skippedCount} {skippedCount === 1 ? 'row was' : 'rows were'} left out because the direction or the time could not be read, or the call was in the file twice.</p> : null}
-          <ul className="mt-2 space-y-1 text-sm text-amber-900">
-            {[...skipped, ...b.problems].slice(0, 100).map((p, i) => <li key={i}>Row {p.row}: {p.why}</li>)}
-          </ul>
-        </section>
-      ) : null}
-      <Link href={`/calls?upload=${b.id}`} className="mt-4 flex h-12 items-center justify-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg sm:inline-flex">See these calls</Link>
-    </StaffShell>
+    <>
+      <SubHead back="Upload the call log" backTo="/calls/import" title={b.file_name} note={<span data-keep-words>{[`${dayMonth(b.created_at)}, ${clock(b.created_at)}`, place(b.centre?.name ?? null)].filter(Boolean).join(', ')}</span>}>{b.is_training ? <Chip>Practice</Chip> : null}<Link href={`/calls?upload=${b.id}`} className={btn('main', 'md')}>See these calls</Link></SubHead>
+      {b.finished_at ? null : <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-grid text-amber-950">This upload stopped part-way. Upload the same file again to carry on; nothing is added twice.</p>}
+      <Facts items={[
+        { label: 'Calls added', value: some(b.rows_new), note: 'with their patient or enquiry', href: `/calls?upload=${b.id}` }, { label: 'New enquiries', value: some(b.rows_repeat), note: 'from people we did not know' },
+        { label: 'Still to call back', value: some(n.waiting), note: 'missed, each is a call to make', tone: n.waiting > 0 ? 'bad' : undefined }, { label: 'Several people on the number', value: some(n.several), note: 'put with whoever was here last' },
+        { label: 'Agent not known', value: some(n.no_agent), note: 'write their phone name in Settings, Staff', tone: n.no_agent > 0 ? 'warn' : undefined }, { label: 'Uploaded before', value: some(b.rows_seen_before), note: 'nothing was added again' }]} />
+      {bad.length > 0 || count > 0 ? <Panel className="mt-3"><PanelHead title="Left out" note="The direction or the time could not be read, or the call was in the file twice." /><LeftOut rows={bad} total={Math.max(count + b.problems.length, bad.length)} /></Panel> : null}
+    </>
   );
 }

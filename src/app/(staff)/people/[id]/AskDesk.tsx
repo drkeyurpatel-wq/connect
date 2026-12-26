@@ -19,7 +19,7 @@ export function AskDesk({ person, centre }: { person: string; centre: string }) 
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" hidden name="person" value={person} /><input type="hidden" hidden name="centre" value={centre} />
-      <div className="grid gap-2 sm:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[200px_minmax(0,1fr)]">
         <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Ask whom?</span>
           <select name="to" required defaultValue="" className={fieldClass}><option value="" disabled>{desks ? 'Pick the desk' : 'Loading the desks'}</option><option value="doctor">The patient’s doctor</option>{desks?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">What do you want to know?</span><input name="question" required minLength={3} maxLength={500} autoFocus placeholder="For example: is the insurance approved? The patient is waiting here." className={fieldClass} /></label></div>

@@ -7,13 +7,20 @@ import { createClient } from '@/lib/supabase/server';
 import { normaliseMobile } from '@/lib/format';
 import { siteOrigin } from '@/lib/site';
 
-export type NetState = { error?: string; saved?: boolean; values?: Record<string, string> };
+/** Somebody who is on the list already. */
+export type Known = { id: string; name: string; where: string; centre_id: string; centre: string; active: boolean; same_number: boolean; same_name: boolean };
+export type NetState = { error?: string; saved?: boolean; values?: Record<string, string>; known?: Known };
 const uuid = z.string().uuid();
 const day = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const text = (v: string, max: number) => v.trim().slice(0, max) || null;
 
 function plain(code: string | undefined, message: string): string {
-  return code === '42501' ? 'Your role cannot do this for that centre.' : message;
+  return code === '42501' ? 'Your role cannot do this for that hospital.' : message;
+}
+/** The same number at the same hospital, or the very same name with no number to tell them apart: almost always the same doctor or company. */
+async function twice(of: 'referrer' | 'account', name: string, mobile: string | null, centre: string, id: string): Promise<Known | null> {
+  const { data } = await createClient().schema('crm').rpc('network_like', { p_what: of, p_name: name, p_mobile: mobile, p_not: id || null });
+  return ((data ?? []) as Known[]).find((k) => k.centre_id === centre && (k.same_number || (k.same_name && !mobile))) ?? null;
 }
 function read(formData: FormData, keys: string[]): Record<string, string> {
   return Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
@@ -26,10 +33,11 @@ export async function saveReferrer(_prev: NetState, formData: FormData): Promise
     id: uuid.or(z.literal('')), centre_id: uuid, kind: z.enum(['doctor', 'clinic', 'hospital', 'other']), full_name: z.string().trim().min(2).max(120),
     tier: z.enum(['A', 'B', 'C']), owner_staff_id: uuid.or(z.literal('')),
   }).safeParse(values);
-  if (!parsed.success) return { error: 'Enter the name and pick the centre.', values };
+  if (!parsed.success) return { error: 'Write the name and pick the hospital.', values };
   const mobile = values.mobile.trim() ? normaliseMobile(values.mobile) : null;
-  if (values.mobile.trim() && !mobile) return { error: 'Enter a 10-digit mobile number, or leave it empty.', values };
+  if (values.mobile.trim() && !mobile) return { error: 'A mobile number has 10 digits. Leave it empty if you do not know it.', values };
   const d = parsed.data;
+  if (formData.get('sure') !== '1') { const known = await twice('referrer', d.full_name, mobile, d.centre_id, d.id); if (known) return { known, values }; }
   const row = {
     centre_id: d.centre_id, kind: d.kind, full_name: d.full_name, clinic_name: text(values.clinic_name, 160), speciality_text: text(values.speciality_text, 120), area: text(values.area, 80),
     city: text(values.city, 80), mobile, clinic_timings: text(values.clinic_timings, 200), tier: d.tier, owner_staff_id: d.owner_staff_id || null, notes: text(values.notes, 1000),
@@ -52,7 +60,7 @@ export async function saveReferrer(_prev: NetState, formData: FormData): Promise
 export async function logVisit(_prev: NetState, formData: FormData): Promise<NetState> {
   const values = read(formData, ['notes', 'next_visit_on']);
   const id = uuid.safeParse(formData.get('referrer_id'));
-  if (!id.success) return { error: 'Open the referrer again and retry.', values };
+  if (!id.success) return { error: 'Open the doctor again and try once more.', values };
   if (values.next_visit_on && !day.test(values.next_visit_on)) return { error: 'Pick the next visit date from the calendar.', values };
   const lat = Number(formData.get('lat')); const lng = Number(formData.get('lng'));
   const hasPlace = formData.get('lat') !== '' && formData.get('lat') !== null && Number.isFinite(lat) && Number.isFinite(lng);
@@ -69,7 +77,7 @@ export async function addReferral(_prev: NetState, formData: FormData): Promise<
   const values = read(formData, ['full_name', 'mobile', 'note']);
   const id = uuid.safeParse(formData.get('referrer_id'));
   const mobile = normaliseMobile(values.mobile);
-  if (!id.success) return { error: 'Open the referrer again and retry.', values };
+  if (!id.success) return { error: 'Open the doctor again and try once more.', values };
   if (values.full_name.trim().length < 2 || !mobile) return { error: 'Enter the patient\'s name and 10-digit mobile number.', values };
   const { error } = await createClient().schema('crm').rpc('referral_add', { p: {
     referrer_id: id.data, full_name: values.full_name, mobile, note: values.note, share_status: formData.get('share_status') === 'on', is_training: formData.get('is_training') === 'on',
@@ -85,14 +93,15 @@ export async function saveAccount(_prev: NetState, formData: FormData): Promise<
   const parsed = z.object({
     id: uuid.or(z.literal('')), centre_id: uuid, kind: z.enum(['corporate', 'insurer', 'tpa', 'government', 'other']), name: z.string().trim().min(2).max(160), owner_staff_id: uuid.or(z.literal('')),
   }).safeParse(values);
-  if (!parsed.success) return { error: 'Enter the name and pick the centre.', values };
+  if (!parsed.success) return { error: 'Write the name and pick the hospital.', values };
   const mobile = values.contact_mobile.trim() ? normaliseMobile(values.contact_mobile) : null;
-  if (values.contact_mobile.trim() && !mobile) return { error: 'Enter a 10-digit mobile number, or leave it empty.', values };
+  if (values.contact_mobile.trim() && !mobile) return { error: 'A mobile number has 10 digits. Leave it empty if you do not know it.', values };
   const whole = (v: string, max: number) => (v.trim() === '' ? null : Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= max ? Number(v) : NaN);
   const employees = whole(values.employee_count, 10_000_000); const credit = whole(values.credit_days, 365);
   if (Number.isNaN(employees)) return { error: 'Enter the number of employees as a whole number.', values };
-  if (Number.isNaN(credit)) return { error: 'Enter credit days as a number from 0 to 365.', values };
+  if (Number.isNaN(credit)) return { error: 'Credit is a number of days from 0 to 365.', values };
   const d = parsed.data;
+  if (formData.get('sure') !== '1') { const known = await twice('account', d.name, mobile, d.centre_id, d.id); if (known) return { known, values }; }
   const row = {
     centre_id: d.centre_id, kind: d.kind, name: d.name, contact_name: text(values.contact_name, 120), contact_mobile: mobile, contact_email: text(values.contact_email, 160),
     employee_count: employees, credit_days: credit, owner_staff_id: d.owner_staff_id || null, notes: text(values.notes, 1000), active: formData.get('inactive') !== 'on',
@@ -114,7 +123,7 @@ export async function saveAccount(_prev: NetState, formData: FormData): Promise<
 export async function addContract(_prev: NetState, formData: FormData): Promise<NetState> {
   const values = read(formData, ['title', 'starts_on', 'ends_on', 'tariff_note']);
   const id = uuid.safeParse(formData.get('account_id'));
-  if (!id.success) return { error: 'Open the account again and retry.', values };
+  if (!id.success) return { error: 'Open the company again and try once more.', values };
   if (values.title.trim().length < 2 || !day.test(values.starts_on) || !day.test(values.ends_on)) return { error: 'Enter a title and both dates.', values };
   if (values.ends_on < values.starts_on) return { error: 'The end date is before the start date.', values };
   const crm = createClient().schema('crm');
@@ -131,7 +140,7 @@ export async function addCorporateLead(_prev: NetState, formData: FormData): Pro
   const values = read(formData, ['full_name', 'mobile', 'note']);
   const id = uuid.safeParse(formData.get('account_id'));
   const mobile = normaliseMobile(values.mobile);
-  if (!id.success) return { error: 'Open the account again and retry.', values };
+  if (!id.success) return { error: 'Open the company again and try once more.', values };
   if (values.full_name.trim().length < 2 || !mobile) return { error: 'Enter the person\'s name and 10-digit mobile number.', values };
   const { error } = await createClient().schema('crm').rpc('corporate_lead_add', { p: { account_id: id.data, full_name: values.full_name, mobile, note: values.note, is_training: formData.get('is_training') === 'on' } });
   if (error) return { error: plain(error.code, error.message), values };
@@ -144,7 +153,7 @@ export type ReferrerLinkState = { error?: string; url?: string; qr?: string; sto
 /** Makes the referring doctor's own link and shows it once with a QR code. Making a new one stops the old one. */
 export async function makeReferrerLink(_prev: ReferrerLinkState, formData: FormData): Promise<ReferrerLinkState> {
   const id = uuid.safeParse(formData.get('referrer_id'));
-  if (!id.success) return { error: 'Open the referrer again and retry.' };
+  if (!id.success) return { error: 'Open the doctor again and try once more.' };
   const crm = createClient().schema('crm');
   if (formData.get('stop') === 'yes') {
     const { error } = await crm.rpc('referrer_link_revoke', { p_referrer: id.data });

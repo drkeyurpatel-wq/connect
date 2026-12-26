@@ -13,12 +13,12 @@ export function AddHomeCareForm({ personId, stayId, today, address, mobile }: { 
   const [care, setCare] = useState<string[]>([]); const [start, setStart] = useState(today); const [visits, setVisits] = useState('5'); const [every, setEvery] = useState('1');
   const n = Math.max(0, Math.min(60, Math.floor(Number(visits) || 0))); const e = Math.max(1, Math.min(14, Math.floor(Number(every) || 1))); const days = /^\d{4}-\d{2}-\d{2}$/.test(start) ? visitDays(start, n, e) : [];
   return (
-    <Act action={addHomeCare} fields={{ person_id: personId, admission_id: stayId }} className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <Act action={addHomeCare} fields={{ person_id: personId, admission_id: stayId }} className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="space-y-4 rounded-lg border border-line bg-white p-3">
         <fieldset><legend className="mb-1.5 text-grid font-semibold">Which care?</legend>{care.map((k) => <input key={k} type="hidden" hidden name="services" value={k} />)}
           <div className="flex flex-wrap gap-1.5">{HOME_SERVICES.map(([k, l]) => <button key={k} type="button" aria-pressed={care.includes(k)} onClick={() => setCare((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]))} className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9', care.includes(k) && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></fieldset>
         <Field label="Address where the care is given"><textarea name="address" required minLength={5} maxLength={300} rows={2} defaultValue={address} className={cx(field, 'h-auto py-2 xl:h-auto')} /></Field>
-        <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]"><Field label="Mobile to call before a visit"><input name="contact_mobile" inputMode="numeric" maxLength={14} defaultValue={mobile} className={cx(field, 'tabular-nums')} /></Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]"><Field label="Mobile to call before a visit"><input name="contact_mobile" inputMode="numeric" maxLength={14} defaultValue={mobile} className={cx(field, 'tabular-nums')} /></Field>
           <Field label="Note for whoever goes there"><input name="note" maxLength={500} placeholder="For example: second floor, no lift" className={field} /></Field></div>
       </div>
       <div className="space-y-3 rounded-lg border border-line bg-white p-3">

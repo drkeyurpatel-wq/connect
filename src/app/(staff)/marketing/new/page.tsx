@@ -21,7 +21,7 @@ export default async function CampaignNewPage({ searchParams }: { searchParams: 
   return (
     <div>
       <SubHead back={camp ? 'Health camps' : 'Campaigns'} backTo={camp ? '/camps' : '/marketing'} title={camp ? 'New camp' : 'New campaign'} />
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,46rem)_minmax(0,1fr)]">
         <Panel><CampaignForm kind={camp ? 'camp' : undefined} sources={options(s.data)} centres={options(c.data).filter((x) => !own || x.value === own)} specialities={options(sp.data)} all={!own} /></Panel>
         <Panel className="overflow-hidden"><PanelHead title="What happens then" /><ol className="divide-y divide-line">{NEXT.map(([t, w], i) => <li key={t} className="flex gap-3 px-3 py-2.5 text-grid"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-semibold text-teal-900" aria-hidden>{i + 1}</span><span><b className="font-semibold">{t}</b><span className="block text-slate-600">{w}</span></span></li>)}</ol></Panel>
       </div>

@@ -1,70 +1,54 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { Star } from 'lucide-react';
+import { Foot, Group, Whole } from '@/components/hq/Office';
+import { Act, Field, Go } from '@/components/hq/step-parts';
+import { btn, cx, field, TWO } from '@/components/hq/ui';
+import { REVIEW_PLATFORM } from '@/lib/marketing';
 import { addReview, recordReply, type ReviewState } from './actions';
 
 type Option = { value: string; label: string };
-const control = 'w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
+const area = 'w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-base xl:text-grid'; const STARS = ['', 'Very bad', 'Bad', 'In between', 'Good', 'Very good'];
 
-function Go({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg disabled:opacity-60">{pending ? '…' : label}</button>;
-}
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="mb-1 block text-sm font-medium">{label}</span>{children}</label>;
-}
-
-export function ReviewForm({ centres, doctors, today }: { centres: Option[]; doctors: Option[]; today: string }) {
-  const [state, action] = useFormState<ReviewState, FormData>(addReview, {});
-  const v = state.values ?? {};
+/** A public review is written down by hand, until Google Business Profile is connected. */
+export function ReviewForm({ centres, doctors, today, children }: { centres: Option[]; doctors: (Option & { centre: string | null })[]; today: string; children?: React.ReactNode }) {
+  const [state, action] = useFormState<ReviewState, FormData>(addReview, {}); const v = state.values ?? {}; const [centre, setCentre] = useState(v.centre_id || (centres.length === 1 ? centres[0].value : '')); const [stars, setStars] = useState(Number(v.rating) || 0);
   return (
-    <form action={action} className="mt-4 space-y-4 card p-4">
-      <Field label="Centre">
-        <select name="centre_id" required defaultValue={v.centre_id ?? ''} className={`${control} h-12`}>
-          <option value="" disabled>Pick a centre</option>
-          {centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </select>
-      </Field>
-      <fieldset>
-        <legend className="mb-1 block text-sm font-medium">Stars</legend>
-        <div className="grid grid-cols-5 gap-2">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="flex h-12 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-base font-semibold has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-brand-fg">
-              <input type="radio" name="rating" value={n} required defaultChecked={v.rating === String(n)} className="sr-only" />{n} ★
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Field label="Where it was posted">
-        <select name="platform" defaultValue={v.platform ?? 'google'} className={`${control} h-12`}>
-          <option value="google">Google</option><option value="practo">Practo</option><option value="justdial">Justdial</option><option value="facebook">Facebook</option><option value="other">Other</option>
-        </select>
-      </Field>
-      <Field label="Day of the review"><input type="date" name="reviewed_on" required max={today} defaultValue={v.reviewed_on ?? today} className={`${control} h-12`} /></Field>
-      <Field label="About a doctor (optional)">
-        <select name="consultant_id" defaultValue={v.consultant_id ?? ''} className={`${control} h-12`}>
-          <option value="">The centre, not one doctor</option>
-          {doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-        </select>
-      </Field>
-      <Field label="Name shown on the review (optional)"><input name="reviewer_name" maxLength={120} defaultValue={v.reviewer_name ?? ''} className={`${control} h-12`} /></Field>
-      <Field label="What they wrote (optional)"><textarea name="review_text" maxLength={2000} rows={4} defaultValue={v.review_text ?? ''} className={`${control} py-2`} /></Field>
-      <Field label="Link to the review (optional)"><input name="review_url" maxLength={500} defaultValue={v.review_url ?? ''} placeholder="https://" className={`${control} h-12`} /></Field>
-      <Go label="Add review" />
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
+    <form action={action} className={TWO}>
+      <div className="min-w-0 space-y-3">
+        <Group title="The review">
+          <Whole>
+            <fieldset><legend className="mb-1 text-xs font-medium text-slate-600">Stars</legend><input type="hidden" hidden name="rating" value={stars || ''} />
+              <div className="flex flex-wrap items-center gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={stars === n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} onClick={() => setStars(n)} className={cx(btn('plain', 'md'), 'min-w-12 max-lg:h-11 lg:h-9', stars === n && '!border-brand !bg-brand !text-white')}><span className="tabular-nums">{n}</span><Star className="h-4 w-4 fill-current" aria-hidden /></button>)}<span className="ml-1 text-grid text-slate-700" aria-live="polite">{STARS[stars]}</span></div></fieldset>
+          </Whole>
+          <Whole><Field label="What they wrote (empty when there are only stars)"><textarea name="review_text" maxLength={2000} rows={4} defaultValue={v.review_text ?? ''} className={area} /></Field></Whole>
+          <Field label="Name shown on the review"><input name="reviewer_name" maxLength={120} defaultValue={v.reviewer_name ?? ''} className={field} autoComplete="off" /></Field>
+          <Field label="Where it was posted"><select name="platform" defaultValue={v.platform || 'google'} className={field}>{Object.entries(REVIEW_PLATFORM).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+          <Field label="Day of the review"><input type="date" name="reviewed_on" required max={today} defaultValue={v.reviewed_on || today} className={field} /></Field>
+          <Whole><Field label="Link to the review"><input name="review_url" type="url" maxLength={500} defaultValue={v.review_url ?? ''} placeholder="https://" className={field} /></Field></Whole>
+        </Group>
+        <Group title="What it is about" cols={2}>
+          <Field label="Hospital"><select name="centre_id" required value={centre} onChange={(e) => setCentre(e.target.value)} className={field}>{centres.length === 1 ? null : <option value="" disabled>Pick a hospital</option>}{centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></Field>
+          <Field label="Doctor, when it is about one"><select key={centre} name="consultant_id" defaultValue={v.consultant_id ?? ''} className={field}><option value="">The hospital, not one doctor</option>{doctors.filter((d) => !centre || !d.centre || d.centre === centre).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select></Field>
+        </Group>
+        <Foot save="Add the review" error={state.error} off={!stars}>{!stars ? 'Pick the stars first.' : stars <= 3 ? 'The marketing head is asked to reply within a day.' : 'It counts in the numbers. A reply is welcome, but nobody is asked for one.'}</Foot>
+      </div>
+      <aside className="space-y-3">{children}</aside>
     </form>
   );
 }
 
-export function ReplyForm({ id }: { id: string }) {
-  const [state, action] = useFormState<ReviewState, FormData>(recordReply, {});
-  if (state.saved) return <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Reply recorded.</p>;
+/** The reply is posted on the site itself and kept here. The text to start from can be changed freely. */
+export function ReplyForm({ id, start, site }: { id: string; start: string; site: string }) {
+  const [text, setText] = useState(start); const [copied, setCopied] = useState(false);
+  const copy = () => { void navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); };
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="id" value={id} />
-      <Field label="The reply you posted"><textarea name="reply_text" required minLength={10} maxLength={2000} rows={4} defaultValue={state.values?.reply_text ?? ''} className={`${control} py-2`} /></Field>
-      <Go label="Record the reply" />
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-    </form>
+    <Act<ReviewState> action={recordReply} fields={{ id }} className="space-y-2.5">
+      <Field label="1. Change this text until it fits, and copy it"><textarea name="reply_text" required minLength={10} maxLength={2000} rows={6} value={text} onChange={(e) => setText(e.target.value)} className={area} data-keep-words /></Field>
+      <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={copy} className={cx(btn('plain', 'md'), 'max-lg:h-11')}>{copied ? 'Copied' : 'Copy the text'}</button><span className="text-grid text-slate-700"><span>2. Post it on</span> <b className="font-semibold">{site}</b>. <span>3. Then tell the app:</span></span></div>
+      <Go>I have posted this reply</Go>
+    </Act>
   );
 }

@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Act, Field, field, Go, Line, Rupees } from '@/components/hq/step-parts';
 import { btn, cx } from '@/components/hq/ui';
+import { ShowOnce } from '@/components/line/ShowOnce';
 import { formatRupees } from '@/lib/format';
 import { LOYALTY_AREAS, TIER_GIVES, type TierRow } from '@/lib/loyalty';
+import { linkAsk } from '@/lib/stay-links';
 import { changeCard, issueCard, makeCardLink, previewBill, recordBill, type CardLinkState } from './actions';
 
 export type Tier = TierRow & { id: string; name: string; yearly_fee_paise: number };
@@ -14,7 +16,7 @@ export type Tier = TierRow & { id: string; name: string; yearly_fee_paise: numbe
 export function IssueForm({ personId, tiers, household }: { personId: string; tiers: Tier[]; household: number }) {
   const [id, setId] = useState(tiers[0]?.id ?? ''); const tier = tiers.find((t) => t.id === id) ?? tiers[0]; const rest = household - 1;
   return (
-    <Act action={issueCard} fields={{ person_id: personId, tier_id: id }} className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <Act action={issueCard} fields={{ person_id: personId, tier_id: id }} className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="overflow-hidden rounded-lg border border-line bg-white">
         <table className="w-full table-fixed text-grid">
           <caption className="sr-only">The cards side by side</caption>
@@ -53,7 +55,7 @@ export function BillForm({ cardId, members, freeConsultsLeft, freeChecksLeft, po
   };
   return (
     <div className="p-3">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1.2fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1.2fr_1fr_1fr]">
         {members.length > 1 ? <Field label="Patient"><select value={person} onChange={(e) => { setPerson(e.target.value); again(); }} className={field}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field> : null}
         <Field label="Bill for"><select value={area} onChange={(e) => { setArea(e.target.value); setFree(''); again(); }} className={field}>{LOYALTY_AREAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         <Field label="Bill before the discount (₹)"><input value={amount} onChange={(e) => { setAmount(e.target.value); again(); }} onKeyDown={(e) => { if (e.key === 'Enter') void check(); }} inputMode="decimal" className={cx(field, 'tabular-nums')} /></Field>
@@ -93,12 +95,12 @@ export function ChangeForm({ cardId, step, tiers, start, children, label, quiet 
 }
 
 /** The family's own page of the card, shown once with a code to scan. */
-export function CardLinkForm({ cardId, hasLink }: { cardId: string; hasLink: boolean }) {
+export function CardLinkForm({ cardId, hasLink, phone, language }: { cardId: string; hasLink: boolean; phone: string | null; language: string | null }) {
   return (
     <Act<CardLinkState> action={makeCardLink} fields={{ card_id: cardId }}>{(s) => (<>
       {hasLink && !s.url ? <p className="mb-2 text-xs text-slate-600">The family has a link. A new one stops the old one.</p> : null}
       <Go kind="plain">{hasLink || s.url ? 'Make a new link' : 'Make the link for the family'}</Go>
-      {s.url && s.qr ? <div role="status" className="mt-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-grid"><p className="text-emerald-900">It is shown only now. Let the family scan the code, or send them the link.</p><div className="qr-box mx-auto mt-2 w-48 max-w-full rounded bg-white p-2" dangerouslySetInnerHTML={{ __html: s.qr }} /><p className="mt-2 break-all rounded bg-white p-2 text-xs" data-keep-words>{s.url}</p></div> : null}</>)}
+      {s.url && s.qr ? <div className="mt-2.5"><ShowOnce url={s.url} qr={s.qr} send={{ phone, text: linkAsk(language, 'card', s.url) }}>It is shown only now. Let the family scan the code, or send them the link.</ShowOnce></div> : null}</>)}
     </Act>
   );
 }

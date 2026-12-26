@@ -19,7 +19,7 @@ export function ScoreForm({ callId, criteria, critical, again, next }: { callId:
   return (
     <form action={action}><input type="hidden" hidden name="call_id" value={callId} />{next ? <input type="hidden" hidden name="next_id" value={next} /> : null}
       <ul className="divide-y divide-line">{criteria.map((c) => (
-        <li key={c.code} className="grid items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <li key={c.code} className="grid grid-cols-1 items-center gap-x-4 gap-y-1.5 px-3 py-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <p id={`q-${c.code}`} className="text-grid font-medium leading-snug">{c.label} <span className="font-normal text-slate-500" data-keep-words>{c.weight}</span></p>
           <div role="group" aria-labelledby={`q-${c.code}`} className="flex gap-1">{Object.entries(LEVEL).map(([k, l]) => <button key={k} type="button" aria-pressed={marks[c.code] === k} onClick={() => setMarks({ ...marks, [c.code]: k })} className={cx(btn(), 'max-lg:h-11 max-md:flex-1', marks[c.code] === k && on[k])}>{l}</button>)}</div>
           {marks[c.code] ? <input type="hidden" hidden name={`level:${c.code}`} value={marks[c.code]} /> : null}<input name={`line:${c.code}`} maxLength={500} aria-label={`What was said: ${c.label}`} placeholder="What was said" className={field} /></li>))}</ul>
@@ -37,7 +37,7 @@ export function OverrideForm({ callId, scoreId }: { callId: string; scoreId: str
   const [state, action] = useFormState<CallState, FormData>(overrideScore, {});
   return (
     <form action={action} className="space-y-3 px-3 pb-3"><input type="hidden" hidden name="call_id" value={callId} /><input type="hidden" hidden name="score_id" value={scoreId} />
-      <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]"><Field label="New score, 0 to 100"><input name="total" type="number" inputMode="numeric" min={0} max={100} required className={field} /></Field><Field label="Why is it changed?"><input name="note" required minLength={3} maxLength={1000} autoComplete="off" className={field} /></Field></div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]"><Field label="New score, 0 to 100"><input name="total" type="number" inputMode="numeric" min={0} max={100} required className={field} /></Field><Field label="Why is it changed?"><input name="note" required minLength={3} maxLength={1000} autoComplete="off" className={field} /></Field></div>
       <Problem error={state.error} /><Save kind="plain">Change the score</Save></form>
   );
 }

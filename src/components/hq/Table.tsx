@@ -10,9 +10,9 @@ export type TCol<R> = { key: string; label: string; w?: number; right?: boolean;
  */
 export function Table<R extends { id: string }>({ id, cols, rows, href, none, tight }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string; /** Rows of one line: lower on a computer. */ tight?: boolean }) {
   const head = Math.max(0, cols.findIndex((c) => c.main));
-  if (rows.length === 0) return <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">{none}</p></Panel>;
+  if (rows.length === 0) return <Panel className="mt-3 first:mt-0"><p className="px-4 py-10 text-center text-head font-semibold">{none}</p></Panel>;
   return (
-    <Panel className="mt-3 overflow-hidden">
+    <Panel className="mt-3 overflow-hidden first:mt-0">
       <table className="block w-full border-collapse text-left text-grid md:table">
         <thead className="hidden md:table-header-group"><tr className="border-b border-line bg-slate-50 text-xs text-slate-600">{cols.map((c) => <th key={c.key} style={c.w ? { width: c.w } : undefined} className={cx('h-8 px-3 font-medium', c.right && 'text-right')}>{c.label}</th>)}</tr></thead>
         <tbody id={id} className="block md:table-row-group">{rows.map((r) => {
@@ -32,7 +32,7 @@ export function SubHead({ back, backTo, title, note, children }: { back: string;
   return (
     <header>
       <Link href={backTo} className="inline-flex min-h-8 items-center gap-1 text-grid font-medium text-teal-800 hover:underline print:hidden"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /><span>{back}</span></Link>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{note ? <p className="text-grid text-slate-600">{note}</p> : null}{children ? <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div> : null}</div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{note ? <p className="text-grid text-slate-600">{note}</p> : null}{children ? <div className="flex min-w-0 max-w-full sm:ml-auto flex-wrap items-center gap-2">{children}</div> : null}</div>
     </header>
   );
 }

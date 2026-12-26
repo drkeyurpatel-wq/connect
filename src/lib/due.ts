@@ -37,6 +37,12 @@ export function dayMonth(value: string, now = Date.now()): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year === new Date(now + IST).getUTCFullYear() || Math.abs(t - now) < 183 * DAY ? '' : ` ${year}`}`;
 }
 
+/** The same with the year always there: for the first and last day of a contract, a card or a price list. */
+export function dayYear(value: string): string {
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Date.parse(value) + IST);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 /** Days from today to a plain date or a time, in India: 0 today, 1 tomorrow, -1 yesterday. */
 export function daysFrom(value: string, now = Date.now()): number {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) / DAY : dayNo(Date.parse(value));
@@ -72,3 +78,7 @@ export function dayWord(value: string | null | undefined, now = Date.now()): str
 }
 /** Today's date in India, as 2026-12-26, for a date box in the browser. */
 export const todayHere = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** A day in words, as people say it: Today, Tomorrow, or the weekday with the date. */
+export const dayName = (d: string) => { const n = daysFrom(d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${dayMonth(d)}`; };

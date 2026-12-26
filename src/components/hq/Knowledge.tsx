@@ -35,7 +35,7 @@ export async function Knowledge({ q: asked, kind: k, open }: { q?: string; kind?
   return (
     <>
       <div className={cx(open && 'hidden lg:block')}><ListHead title="Call scripts and rules" note="What to say on a call, answers for patients, hospital rules and how things are done in the app.">{permissions.has('masters.manage') ? <Link href="/settings/knowledge" className={btn()}><Pencil className="h-3.5 w-3.5" aria-hidden /><span>Add or change</span></Link> : null}</ListHead></div>
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)]">
         <div className={cx('min-w-0 space-y-2', open && 'hidden lg:block')}>
           <Find path="/knowledge" q={q} label="Fasting, cashless, upset patient, visiting hours" keep={{ kind: kind || null }} />
           <Seg label="Kind" current={kind} items={[{ key: '', label: 'All', href: addressOf('/knowledge', { q: q || null }) }, ...KB_KINDS.map(([key]) => ({ key, label: KB_SHORT[key], href: addressOf('/knowledge', { q: q || null, kind: key }) }))]} />

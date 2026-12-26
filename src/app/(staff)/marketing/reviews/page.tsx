@@ -21,7 +21,7 @@ type Summary = { centre_id: string; centre_name: string; reviews: number; averag
 /** Public reviews of each hospital and doctor. Low ones without a reply come first. */
 export default async function ReviewsPage({ searchParams }: { searchParams: { view?: string; q?: string; page?: string } }) {
   const { role, permissions } = await requireStaff(); const add = permissions.has('review.reply') || permissions.has('marketing.manage');
-  if (!add && !permissions.has('marketing.view') && !permissions.has('survey.view')) notFound();
+  if (!permissions.has('review.reply') && !permissions.has('marketing.manage') && !permissions.has('marketing.view') && !permissions.has('survey.view')) notFound();
   const filters = getFilters(); const centre = role?.centre_id ?? filters.centre ?? null; const view = searchParams.view === 'all' || searchParams.view === 'low' ? searchParams.view : 'waiting'; const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page); const crm = createClient().schema('crm');
   let list = crm.from('review_live').select('id, centre_name, consultant_name, platform, rating, reviewer_name, review_text, reviewed_on, replied_at, needs_reply', { count: 'exact' }).order('reviewed_on', { ascending: view === 'waiting' }).order('id').range(from, to);
   if (view === 'waiting') list = list.eq('needs_reply', true); if (view === 'low') list = list.lte('rating', 3);
@@ -35,7 +35,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: { vi
         {add ? <Link href="/marketing/reviews/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Add a review</span></Link> : null}
       </SubHead>
       <div className="mt-3"><FilterBar fields={['consultant']} path="/marketing/reviews" /></div>
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 [&>form]:sm:ml-auto">
             <Seg label="Reviews" current={view} items={[{ key: 'waiting', label: 'Waiting for a reply', href: at({ view: 'waiting' }), n: all('low_not_replied'), late: true }, { key: 'low', label: '3 stars or fewer', href: at({ view: 'low' }), n: all('low') }, { key: 'all', label: 'All', href: at({ view: 'all' }), n: all('reviews') }]} />

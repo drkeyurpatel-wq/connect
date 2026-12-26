@@ -16,7 +16,7 @@ export function ChangeLead({ id, reasons, staff }: { id: string; reasons: Reason
   const [state, action] = useFormState<LeadState, FormData>(async (prev, form) => { const r = await changeLead(prev, form); if (!r.error) setWhat(''); return r; }, {});
   if (what === '') return (
     <div>
-      {state.notice ? <p role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-base font-semibold text-teal-900">{state.notice}</p> : null}
+      {state.notice ? <p role="status" className="mb-3 rounded-md bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900">{state.notice}</p> : null}
       <div className="grid gap-2.5 sm:grid-cols-2">{(['call', 'later', 'no', ...(staff.length > 0 ? ['give' as const] : [])] as What[]).map((w) => <button key={w} type="button" onClick={() => setWhat(w)} className={bigClass}>{WORD[w]}</button>)}</div>
     </div>
   );
@@ -25,7 +25,7 @@ export function ChangeLead({ id, reasons, staff }: { id: string; reasons: Reason
       <input type="hidden" hidden name="lead_id" value={id} /><input type="hidden" hidden name="what" value={what} />
       <Picked label={WORD[what]} onChange={() => setWhat('')} />
       {what === 'call' ? <OneOf name="outcome" label="What happened?" options={RESULT} value={result} onPick={setResult} /> : what === 'later' ? <WhenPick /> : what === 'no' ? <ReasonPick reasons={reasons} />
-        : <label className="block"><span className="mb-1 block text-base font-semibold">Who takes it?</span><select name="staff_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+        : <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Who takes it?</span><select name="staff_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
       {what === 'give' ? null : <Note />}
       <Problem error={state.error} />
       <Save wide>Save</Save>

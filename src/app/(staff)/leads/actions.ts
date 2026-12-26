@@ -18,39 +18,6 @@ function plain(code: string | undefined, message: string): string {
   return clean(code, message);
 }
 
-const addSchema = z.object({
-  full_name: z.string().trim().min(2).max(120),
-  mobile: z.string().trim().min(1),
-  centre_id: uuid,
-  source_code: z.string().trim().min(2).max(40),
-  speciality_id: optUuid,
-  concern: z.string().trim().max(300).optional(),
-  concern_type: z.enum(['surgical', 'medical', 'health_check', 'other']).optional().or(z.literal('')),
-  payer_type: z.enum(['cash', 'insurance', 'corporate', 'pmjay', 'other_scheme']).optional().or(z.literal('')),
-  language: z.enum(['en', 'gu', 'hi']).optional().or(z.literal('')),
-  city: z.string().trim().max(80).optional(),
-});
-
-/** Adds an enquiry by hand. A known person with an open lead gets the enquiry added to that lead. */
-export async function addLead(_prev: LeadState, formData: FormData): Promise<LeadState> {
-  const keys = ['full_name', 'mobile', 'centre_id', 'source_code', 'speciality_id', 'concern', 'concern_type', 'payer_type', 'language', 'city'];
-  const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
-  const parsed = addSchema.safeParse(values);
-  if (!parsed.success) return { error: 'Enter the name, mobile number, centre and where the enquiry came from.', values };
-  const mobile = normaliseMobile(parsed.data.mobile);
-  if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.', values };
-
-  const { data, error } = await createClient().schema('crm').rpc('lead_add', {
-    p: { ...parsed.data, mobile, kind: parsed.data.source_code === 'WALK_IN' ? 'walk_in' : parsed.data.source_code === 'INBOUND_CALL' ? 'call' : 'manual', entry_point: 'manual' },
-  });
-  if (error) return { error: plain(error.code, error.message), values };
-  const result = data as { lead_id: string; is_repeat_enquiry: boolean };
-  revalidatePath('/leads'); revalidatePath('/work'); revalidatePath('/');
-  // The person is on the phone: go on to the call page of this enquiry, to book or to fix the next call.
-  const { data: task } = await createClient().schema('crm').from('task').select('id').eq('subject_id', result.lead_id).eq('status', 'open').is('deleted_at', null).order('due_at').limit(1).maybeSingle();
-  redirect(task ? `/do/${(task as { id: string }).id}` : `/leads/${result.lead_id}`);
-}
-
 export type CallInput = {
   centre: string; person?: string; name?: string; mobile?: string; city?: string; language?: string; practice?: boolean; concern?: string; speciality?: string; source: string; payer?: string;
   answer: 'book' | 'again' | 'question' | 'no' | 'list' | 'emergency'; /** An emergency: in how many minutes, and how the patient comes. */ minutes?: string; came_by?: string; slot?: string; consultant?: string; at?: string; reason?: string; on?: string; note?: string;

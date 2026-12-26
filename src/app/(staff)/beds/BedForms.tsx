@@ -63,7 +63,7 @@ export function OutOfUse({ bed }: { bed: string }) {
     <form action={action} className="space-y-4">
       <input type="hidden" hidden name="bed_id" value={bed} />
       <OneOf name="status" label="Why?" options={[{ value: 'maintenance', label: 'It needs a repair' }, { value: 'blocked', label: 'It must stay empty' }]} value={why} onPick={setWhy} />
-      <label className="block"><span className="mb-1 block text-base font-semibold">What is wrong?</span><input name="note" required maxLength={200} autoComplete="off" className={fieldClass} /></label>
+      <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">What is wrong?</span><input name="note" required maxLength={200} autoComplete="off" className={fieldClass} /></label>
       <Problem error={state.error} />
       <Save>Take out of use</Save>
     </form>

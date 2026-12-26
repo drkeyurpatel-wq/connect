@@ -59,7 +59,7 @@ export function Emergency({ first, known, coming }: { first: DirectData; known: 
         <Link href="/beds" className={cx(btn(), first.centres.length > 1 ? '' : 'ml-auto')}>Beds</Link></div>
       {done ? <div role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-grid"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
         <p className="min-w-0 flex-1"><b className="font-semibold">Admitted</b>: <span data-keep-words>{done.name}, {done.bed}, {plain(done.doctor)}</span></p><Link href={`/inpatients/${done.stay}`} className={btn()}>Open the stay</Link><Link href={`/cases/${done.kase}/checklist`} className={btn('main')}>Papers now</Link></div> : null}
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_19rem_21rem]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_19rem_21rem]">
         <div className="min-w-0 space-y-3 lg:col-span-2 xl:col-span-1">
           <ComingList rows={d.coming} at={d.at} picked={d.coming.find((x) => x.pid === pid)?.id ?? null} onPick={take} onDone={() => { clear(); void load(); window.dispatchEvent(new Event('h1:changed')); }} />
           <Panel>

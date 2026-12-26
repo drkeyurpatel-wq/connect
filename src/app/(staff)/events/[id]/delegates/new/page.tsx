@@ -1,13 +1,13 @@
-import Link from '@/components/shared/Link';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { SubHead } from '@/components/hq/Table';
+import { Panel, PanelHead } from '@/components/hq/ui';
 import { requireStaff } from '@/lib/staff';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 import { DelegateForm } from '../../../EventForms';
 
-/** Register a delegate by hand: at the desk on the day, or from a phone call. */
+/** Somebody is registered by hand: at the desk on the day, or from a phone call. */
 export default async function DelegateNewPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
+  const { permissions } = await requireStaff(); if (!permissions.has('programme.manage')) notFound();
   const crm = createClient().schema('crm');
   const [{ data: ev }, { data: cats }] = await Promise.all([
     crm.from('programme').select('id, name').eq('id', params.id).is('deleted_at', null).maybeSingle(),
@@ -15,11 +15,11 @@ export default async function DelegateNewPage({ params }: { params: { id: string
   ]);
   if (!ev) notFound();
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href={`/events/${params.id}`} className="text-sm font-medium text-brand">‹ {(ev as { name: string }).name}</Link>
-      <h1 className="mt-2 page-title">Add delegate</h1>
-      {!permissions.has('programme.manage') ? <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot add delegates.</p>
-        : <DelegateForm eventId={params.id} categories={((cats ?? []) as { id: string; name: string }[]).map((c) => ({ value: c.id, label: c.name }))} />}
-    </StaffShell>
+    <>
+      <SubHead back={(ev as { name: string }).name} backTo={`/events/${params.id}`} title="Add a delegate" note="At the desk on the day, or from a phone call." />
+      <DelegateForm eventId={params.id} categories={((cats ?? []) as { id: string; name: string }[]).map((c) => ({ value: c.id, label: c.name }))}>
+        <Panel><PanelHead title="What happens next" /><ul className="space-y-1.5 p-3 text-grid text-slate-700"><li>The badge can be printed at once, and the delegate can be checked in.</li><li>Somebody who is a patient of Health1 or came to an earlier event keeps the same Health1 ID.</li><li>Nobody is registered twice for one event.</li></ul></Panel>
+      </DelegateForm>
+    </>
   );
 }

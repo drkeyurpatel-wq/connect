@@ -1,58 +1,30 @@
-import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
+import { notFound } from 'next/navigation';
+import { SubHead } from '@/components/hq/Table';
+import { EarlierUploads, type UploadRow } from '@/components/hq/Uploads';
+import { Panel, PanelHead } from '@/components/hq/ui';
+import { place } from '@/lib/line';
 import { requireStaff } from '@/lib/staff';
-import { formatDateTimeIST } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 import { ImportForm } from './ImportForm';
 
-type Batch = { id: string; file_name: string; created_at: string; rows_total: number; rows_new: number; rows_repeat: number; rows_seen_before: number; rows_refused: number; finished_at: string | null };
-
-/** Upload a spreadsheet of leads: a LeadSquared export, a camp list, or any sheet with a name and a mobile number. */
+/** Upload a sheet of enquiries: a LeadSquared export, a list from a camp, or any sheet with a name and a mobile number. */
 export default async function ImportPage() {
-  const { profile, role, permissions } = await requireStaff();
-  const allowed = permissions.has('lead.import');
+  const { profile, role, permissions } = await requireStaff(); if (!permissions.has('lead.import')) notFound();
   const crm = createClient().schema('crm');
-  const [centres, sources, batches] = allowed
-    ? await Promise.all([
-        crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
-        crm.from('source').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
-        crm.from('import_batch').select('id, file_name, created_at, rows_total, rows_new, rows_repeat, rows_seen_before, rows_refused, finished_at').eq('is_call_log', false).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
-      ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
-  const centreOptions = ((centres.data ?? []) as { id: string; name: string }[]).map((c) => ({ value: c.id, label: c.name }));
-
+  const [centres, sources, batches] = await Promise.all([
+    crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
+    crm.from('source').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
+    crm.from('import_batch').select('id, file_name, created_at, rows_total, rows_new, finished_at').eq('is_call_log', false).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+  ]);
+  const options = ((centres.data ?? []) as { id: string; name: string }[]).filter((c) => !role?.centre_id || c.id === role.centre_id).map((c) => ({ value: c.id, label: place(c.name) ?? c.name }));
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/leads" className="text-sm font-medium text-brand">‹ Leads</Link>
-      <h1 className="mt-2 page-title">Upload leads</h1>
-      {!allowed ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role cannot upload leads. Ask the call centre head or the marketing head.</p>
-      ) : (
-        <>
-          <div className="mt-2 card p-4 text-sm text-slate-700">
-            <p>The first row must be headings. Two are needed: <span className="font-medium">Name</span> (or First Name and Last Name) and <span className="font-medium">Mobile</span> (or Phone).</p>
-            <p className="mt-1">Also read when present: City, Centre or Branch, Speciality or Department, Notes, Lead Source, Lead Stage, Owner, Created On. A LeadSquared export works as it is. Other columns are left out.</p>
-            <p className="mt-1">A person already on record is not added twice, and uploading the same file again adds nothing.</p>
-          </div>
-          <ImportForm centres={centreOptions} defaultCentre={centreOptions.find((c) => c.value === (role?.centre_id ?? profile.home_centre_id))?.value ?? centreOptions[0]?.value ?? ''}
-            sources={((sources.data ?? []) as { code: string; name: string }[]).map((s) => ({ value: s.code, label: s.name }))} />
-          {((batches.data ?? []) as Batch[]).length > 0 ? (
-            <>
-              <h2 className="mt-6 text-base font-semibold">Earlier uploads</h2>
-              <ul className="mt-2 space-y-2">
-                {((batches.data ?? []) as Batch[]).map((b) => (
-                  <li key={b.id}>
-                    <Link href={`/leads/import/${b.id}`} className="block card p-4 text-sm hover:border-brand">
-                      <span className="font-medium">{b.file_name}</span>
-                      <span className="text-slate-600"> · {formatDateTimeIST(b.created_at)} · {b.rows_new} new of {b.rows_total}{b.finished_at ? '' : ' · not finished'}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </>
-      )}
-    </StaffShell>
+    <>
+      <SubHead back="Enquiries" backTo="/leads" title="Upload enquiries" note="From LeadSquared, a camp, or any sheet with names and mobile numbers." />
+      <ImportForm centres={options} defaultCentre={options.find((c) => c.value === (role?.centre_id ?? profile.home_centre_id))?.value ?? options[0]?.value ?? ''} sources={((sources.data ?? []) as { code: string; name: string }[]).map((s) => ({ value: s.code, label: s.name }))}>
+        <Panel><PanelHead title="What the file needs" /><div className="space-y-2 p-3 text-grid text-slate-700"><p>The first row holds the headings. Two are needed: <b className="font-semibold">Name</b> (or First Name and Last Name) and <b className="font-semibold">Mobile</b> (or Phone).</p><p>Also read: City, Centre or Branch, Speciality or Department, Notes, Lead Source, Lead Stage, Owner, Created On. An export of LeadSquared works as it is.</p></div></Panel>
+        <Panel><PanelHead title="Nobody is added twice" /><ul className="space-y-1.5 p-3 text-grid text-slate-700"><li>Somebody on record already keeps their Health1 ID.</li><li>With an open enquiry, the new one is added to it.</li><li>The same file again adds nothing.</li></ul></Panel>
+        <EarlierUploads rows={(batches.data ?? []) as UploadRow[]} base="/leads/import" />
+      </ImportForm>
+    </>
   );
 }

@@ -32,7 +32,7 @@ export function ChartNow({ c, at, start, asks, ask }: { c: ChartData; /** When t
   useEffect(() => { if (start) { setOn(start); if (window.innerWidth < 1280) document.getElementById('step')?.scrollIntoView({ block: 'start' }); } }, [start]);
   const pick = (id: string) => { setOn(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   return (
-    <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+    <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
       <div className="space-y-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
         <section className="rounded-lg border border-ai-200 bg-ai-50 p-3">
           <h2 className="flex items-center gap-1.5 text-head font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span>Summary</span></h2>

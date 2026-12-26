@@ -88,21 +88,24 @@ export async function saveBlock(_prev: PageState, formData: FormData): Promise<P
 }
 
 /** Moves a block up or down, or takes it off the page. */
-export async function changeBlockOrder(formData: FormData): Promise<void> {
+export async function changeBlockOrder(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const id = uuid.safeParse(formData.get('id'));
   const i = Number(formData.get('index'));
   const what = String(formData.get('what') ?? '');
-  if (!id.success || !Number.isInteger(i)) return;
+  const again = { error: 'This page was changed meanwhile. Open it again and try once more.' };
+  if (!id.success || !Number.isInteger(i)) return again;
   const page = await loadBlocks(id.data);
-  if (!page || i < 0 || i >= page.blocks.length) return;
+  // The part has to be the one that was shown: somebody else may have moved the parts.
+  if (!page || i < 0 || i >= page.blocks.length || page.blocks[i].type !== String(formData.get('type') ?? page.blocks[i].type)) return again;
   const blocks = [...page.blocks];
   if (what === 'remove') blocks.splice(i, 1);
   else {
     const j = what === 'up' ? i - 1 : i + 1;
-    if (j < 0 || j >= blocks.length) return;
+    if (j < 0 || j >= blocks.length) return again;
     [blocks[i], blocks[j]] = [blocks[j], blocks[i]];
   }
-  await storeBlocks(id.data, blocks);
+  const failed = await storeBlocks(id.data, blocks);
+  return failed ? { error: failed } : {};
 }
 
 /** Puts the page live, or takes it down. A page with sample text left in it cannot go live. */

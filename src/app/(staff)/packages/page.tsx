@@ -1,4 +1,5 @@
 import { FileSpreadsheet, Search } from 'lucide-react';
+import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
 import { createClient } from '@/lib/supabase/server';
 import { requireStaff } from '@/lib/staff';
@@ -6,7 +7,7 @@ import { getFilters } from '@/lib/filters';
 import { formatRupees } from '@/lib/format';
 import { place } from '@/lib/line';
 import { addressOf, pageOf, SIZE, textOf } from '@/lib/paged';
-import { Pager } from '@/components/hq/List';
+import { ListHead, Pager } from '@/components/hq/List';
 import { Failed } from '@/components/line/Slip';
 import { btn, cx, Panel } from '@/components/hq/ui';
 
@@ -44,7 +45,7 @@ function Notes({ p }: { p: Proc }) {
 
 /** Package prices for the call centre, counsellors and front desk: find a procedure, see its price by room type and who pays. */
 export default async function PackagesPage({ searchParams }: { searchParams: { q?: string; pay?: string; page?: string } }) {
-  const { role, permissions } = await requireStaff();
+  const { role, permissions } = await requireStaff(); if (!permissions.has('lead.view') && !permissions.has('case.view') && !permissions.has('opd.view')) notFound();
   const q = textOf(searchParams.q); const pay = PAYER[searchParams.pay ?? ''] ? (searchParams.pay as string) : ''; const page = pageOf(searchParams.page); const centre = role?.centre_id ?? getFilters().centre ?? null;
   const { data, error } = await createClient().schema('crm').rpc('price_list', { p_centre: centre, p_pay: pay || null, p_q: q || null, p_page: page, p_size: SIZE });
   const list = (data ?? { total: 0, rooms: [], centres: 0, rows: [] }) as { total: number; rooms: string[]; centres: number; rows: Pkg[] }; const rows = list.rows;
@@ -56,10 +57,9 @@ export default async function PackagesPage({ searchParams }: { searchParams: { q
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="page-title">Package prices</h1><p className="text-grid text-slate-600"><span data-keep-words>{list.total.toLocaleString('en-IN')}</span> <span>procedures</span></p>
-        {load ? <Link href="/packages/import" className={cx(btn(), 'ml-auto')}><FileSpreadsheet className="h-4 w-4" aria-hidden /><span>Load prices from a sheet</span></Link> : null}
-      </div>
+      <ListHead title="Package prices" note={<><span data-keep-words>{list.total.toLocaleString('en-IN')}</span> <span>procedures</span></>}>
+        {load ? <Link href="/packages/import" className={btn()}><FileSpreadsheet className="h-4 w-4" aria-hidden /><span>Load prices from a sheet</span></Link> : null}
+      </ListHead>
       <Panel className="mt-3">
         <form className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2" role="search">
           {pay ? <input type="hidden" hidden name="pay" value={pay} /> : null}

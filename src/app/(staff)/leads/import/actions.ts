@@ -15,9 +15,9 @@ export async function uploadLeads(_prev: ImportState, formData: FormData): Promi
   const parsed = z.object({ centre: z.string().uuid(), source: z.string().trim().min(2).max(40) })
     .safeParse({ centre: formData.get('centre_id'), source: formData.get('source_code') });
   const file = formData.get('file');
-  if (!parsed.success) return { error: 'Pick the centre and where these leads came from.' };
+  if (!parsed.success) return { error: 'Pick the hospital and where these enquiries came from.' };
   if (!(file instanceof File) || file.size === 0) return { error: 'Choose the file to upload.' };
-  if (file.size > 3_000_000) return { error: 'The file is too big. Split it into parts of up to 5,000 leads.' };
+  if (file.size > 3_000_000) return { error: 'The file is too big. Split it into parts of up to 5,000 people.' };
   if (!/\.csv$/i.test(file.name)) return { error: 'Upload a CSV file. In Excel, use Save As and pick "CSV UTF-8".' };
   const text = Buffer.from(await file.arrayBuffer()).toString('utf8');
   const read = readLeadSheet(text);
@@ -32,7 +32,7 @@ export async function uploadLeads(_prev: ImportState, formData: FormData): Promi
       is_old_data: formData.get('is_old_data') === 'on', is_training: formData.get('is_training') === 'on',
     },
   });
-  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload leads for this centre.' : error ? clean(error.code, error.message) : 'The upload could not be started.' };
+  if (error || !batch) return { error: error?.code === '42501' ? 'You are not allowed to upload enquiries for this hospital.' : error ? clean(error.code, error.message) : 'The upload could not be started.' };
   for (let i = 0; i < read.rows.length; i += 250) {
     const { error: chunkError } = await crm.rpc('lead_import', { p_batch: batch as string, p_rows: read.rows.slice(i, i + 250) });
     if (chunkError) return { error: `The upload stopped at row ${read.rows[i].row_no}: ${chunkError.message}. Rows before it are saved; upload the same file again to carry on.` };

@@ -20,7 +20,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One camp: screen people, and see what the camp found and how many came to the hospital afterwards. */
 export default async function CampPage({ params, searchParams }: { params: { id: string }; searchParams: { show?: string; q?: string; page?: string } }) {
-  const { permissions } = await requireStaff();
+  const { role, permissions } = await requireStaff();
   if (!uuid.test(params.id) || (!permissions.has('camp.screen') && !permissions.has('marketing.view'))) notFound();
   const crm = createClient().schema('crm'); const q = textOf(searchParams.q); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page); const show = searchParams.show === 'flagged' || searchParams.show === 'opd' || searchParams.show === 'admitted' ? searchParams.show : '';
   const { data: c } = await crm.from('campaign').select('id, name, kind, centre_id, centre:centre_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle();
@@ -30,7 +30,8 @@ export default async function CampPage({ params, searchParams }: { params: { id:
     .eq('campaign_id', camp.id).order('screened_at', { ascending: false }).order('id').range(from, to);
   if (show === 'flagged') list = list.eq('needs_doctor', true); if (show === 'opd') list = list.eq('came_to_opd', true); if (show === 'admitted') list = list.eq('admitted', true); if (q) list = list.or(anyHas(['full_name', 'health1_id'], q));
   const [sum, found, specs] = await Promise.all([crm.rpc('camp_summary', { p_campaign: camp.id }), list, crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'), crm.rpc('log_read', { p_table: 'camp_screening', p_row_id: null, p_person_id: null, p_centre_id: camp.centre_id })]);
-  const s = (sum.data ?? {}) as Partial<Summary>; const rows = (found.data ?? []) as Row[]; const at = (x: { show?: string; page?: number }) => addressOf(`/camps/${camp.id}`, { show: x.show ?? show, q: x.show === undefined ? q : null, page: x.page }); const n = (v: number | undefined) => (v ?? 0).toLocaleString('en-IN'); const screen = permissions.has('camp.screen');
+  const s = (sum.data ?? {}) as Partial<Summary>; const rows = (found.data ?? []) as Row[]; const at = (x: { show?: string; page?: number }) => addressOf(`/camps/${camp.id}`, { show: x.show ?? show, q: x.show === undefined ? q : null, page: x.page }); const n = (v: number | undefined) => (v ?? 0).toLocaleString('en-IN'); // Only the staff of the hospital that runs the camp screen there.
+  const screen = permissions.has('camp.screen') && (!role?.centre_id || role.centre_id === camp.centre_id);
 
   return (
     <div>

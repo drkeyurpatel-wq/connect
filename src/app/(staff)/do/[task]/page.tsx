@@ -6,7 +6,7 @@ import { DayWords, RoomBack, RoomHead, Stat, Until } from '@/components/hq/Room'
 import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
 import { SeeReport } from '@/components/line/SeeReport';
-import { State } from '@/components/line/LineRows';
+import { State } from '@/components/hq/State';
 import { KbBody } from '@/components/staff/KbBody';
 import { answersFor, CALL_WORD, NEXT_STEP, phoneText, type Card } from '@/lib/answers';
 import { clock, dayWord } from '@/lib/due';
@@ -60,7 +60,7 @@ export default async function DoPage({ params, searchParams }: { params: { task:
         <Panel className="mt-3 p-4"><p className="text-head font-semibold">This is already finished{t.done_by ? <span data-keep-words>, by {plain(t.done_by)}</span> : null}.</p>{t.note ? <p className="mt-1 text-head text-slate-600" data-keep-words>{t.note}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2"><Link href={next ? `/do/${next}` : '/'} className={btn('main', 'md')}>{next ? 'Next call' : 'Open my list'}</Link>{pe ? <Link href={`/people/${pe.id}`} className={btn('plain', 'md')}>Open the patient</Link> : null}</div></Panel>
       ) : (
-        <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="grid min-w-0 gap-3">
             {isCall ? <div className="lg:hidden"><Phone card={card} /></div> : null}
             {isCall && card.phones.length === 0 ? <div className="hidden lg:block"><Phone card={card} /></div> : null}

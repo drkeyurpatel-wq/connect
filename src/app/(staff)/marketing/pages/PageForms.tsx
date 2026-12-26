@@ -25,7 +25,7 @@ export function NewPageForm({ centres, events, templates, languages, forEvent, c
 
 export function PageDetailsForm({ id, title, language, languages }: { id: string; title: string; language: string; languages: Option[] }) {
   return (
-    <Act<PageState> action={savePageDetails} fields={{ id }} className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">{(state) => <>
+    <Act<PageState> action={savePageDetails} fields={{ id }} className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">{(state) => <>
       <Field label="Title"><input name="title" required minLength={3} maxLength={120} defaultValue={title} className={field} /></Field>
       <Field label="Language"><select name="language" defaultValue={language} className={field}>{languages.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></Field>
       <Go wide={false} kind="plain">Save</Go>{state.saved ? <p role="status" className="text-xs font-medium text-emerald-800 sm:col-span-3">Saved.</p> : null}</>}</Act>

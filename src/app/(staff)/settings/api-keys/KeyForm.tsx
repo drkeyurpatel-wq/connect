@@ -1,54 +1,26 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { useFormState } from 'react-dom';
+import { Tick } from '@/components/hq/Office';
+import { Field, Go } from '@/components/hq/step-parts';
+import { btn, cx, field, Panel, PanelHead } from '@/components/hq/ui';
 import { createApiKey, type ApiKeyState } from '../actions';
 
-const control = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand';
-
-function Make() {
-  const { pending } = useFormStatus();
+/** A key for another system, such as the website. It is shown once and only its fingerprint is kept. */
+export function KeyForm({ centres, all }: { centres: { value: string; label: string }[]; /** May make a key for all hospitals. */ all: boolean }) {
+  const [state, action] = useFormState<ApiKeyState, FormData>(createApiKey, {}); const [copied, setCopied] = useState(false);
+  const copy = () => { if (state.key) void navigator.clipboard.writeText(state.key).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); };
   return (
-    <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg disabled:opacity-60 sm:w-auto">
-      {pending ? 'Making…' : 'Make key'}
-    </button>
-  );
-}
-
-export function KeyForm({ centres }: { centres: { value: string; label: string }[] }) {
-  const [state, action] = useFormState<ApiKeyState, FormData>(createApiKey, {});
-  return (
-    <section className="mt-4 card p-4">
-      <h2 className="text-base font-semibold">Make a new key</h2>
-      <form action={action} className="mt-3 space-y-4">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Which system is it for?</span>
-          <input name="name" required maxLength={40} placeholder="for example website" autoComplete="off" className={control} />
-        </label>
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium">What may it do?</legend>
-          {[['leads:write', 'Send enquiries in'], ['leads:read', 'Read leads'], ['events:read', 'Read events']].map(([value, label]) => (
-            <label key={value} className="flex items-center gap-3 py-1">
-              <input type="checkbox" name={value} defaultChecked={value === 'leads:write'} className="h-6 w-6 rounded border-slate-400" />
-              <span className="text-base">{label}</span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Limit to one centre (optional)</span>
-          <select name="centre_id" defaultValue="" className={control}>
-            <option value="">All centres</option>
-            {centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
-        </label>
-        {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-        <Make />
+    <Panel><PanelHead title="Make a new key" />
+      {state.key ? <div role="status" className="space-y-2 border-b border-line bg-teal-50 p-3 text-grid text-teal-950"><p><span>The key for</span> <b className="font-semibold" data-keep-words>{state.name}</b>. <span>Copy it now for whoever sets up that system. It is not shown again.</span></p><p className="select-all break-all rounded-md border border-teal-200 bg-white p-2 font-mono text-xs" data-testid="new-key" data-keep-words>{state.key}</p><button type="button" onClick={copy} className={cx(btn('plain', 'md'), 'w-full max-lg:h-11')}>{copied ? 'Copied' : 'Copy the key'}</button></div> : null}
+      <form action={action} className="space-y-3 p-3">
+        <Field label="Which system is it for?"><input name="name" required maxLength={40} placeholder="For example: website" autoComplete="off" className={field} /></Field>
+        <fieldset><legend className="text-xs font-medium text-slate-600">What may it do?</legend><Tick name="leads:write" on>Send enquiries in</Tick><Tick name="leads:read">Read enquiries</Tick><Tick name="events:read">Read what happened</Tick></fieldset>
+        <Field label="For which hospital?"><select name="centre_id" defaultValue={all ? '' : centres[0]?.value} className={field}>{all ? <option value="">All hospitals</option> : null}{centres.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></Field>
+        <Go>Make the key</Go>
+        {state.error ? <p role="alert" className="rounded-md bg-red-50 px-2.5 py-2 text-grid text-red-800">{state.error}</p> : null}
       </form>
-      {state.key ? (
-        <div className="mt-4 rounded-lg bg-teal-50 p-3">
-          <p className="text-sm font-medium text-teal-900">Key for “{state.name}”. Copy it now and give it to the person setting up that system. It will not be shown again.</p>
-          <p className="mt-1 select-all break-all rounded bg-white p-2 font-mono text-sm" data-testid="new-key">{state.key}</p>
-        </div>
-      ) : null}
-    </section>
+    </Panel>
   );
 }

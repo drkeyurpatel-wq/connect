@@ -1,31 +1,18 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { Act, Field, Go } from '@/components/hq/step-parts';
+import { field } from '@/components/hq/ui';
+import { ShowOnce } from '@/components/line/ShowOnce';
+import { linkAsk } from '@/lib/stay-links';
 import { setTeleconsult, type TeleState } from './tele-actions';
 
-function Go({ label }: { label: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="h-12 w-full rounded-lg bg-brand px-4 text-base font-semibold text-brand-fg disabled:opacity-60">{pending ? '…' : label}</button>;
-}
-
-/** Paste the doctor's call link; get the patient's join link once, to send on WhatsApp. */
-export function TeleconsultForm({ appointmentId, hasLink }: { appointmentId: string; hasLink: boolean }) {
-  const [state, action] = useFormState<TeleState, FormData>(setTeleconsult, {});
+/** Paste the doctor's call link; the patient's own link to join is shown once, to send on WhatsApp. */
+export function TeleconsultForm({ appointmentId, hasLink, phone, language }: { appointmentId: string; hasLink: boolean; phone: string | null; language: string | null }) {
   return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" hidden name="appointment" value={appointmentId} />
-      <label className="block text-sm font-medium">The doctor&apos;s call link (Google Meet, Zoom, WhatsApp video…)
-        <input name="video" required inputMode="url" maxLength={500} placeholder="https://meet.google.com/…" className="mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
-      </label>
-      <Go label={hasLink ? 'Change the link (the patient’s old link stops)' : 'Save and make the patient’s link'} />
-      {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p> : null}
-      {state.url && state.qr ? (
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-medium text-emerald-900">Ready. Shown only now: send it to the patient on WhatsApp. It opens the call from 15 minutes before the time.</p>
-          <div className="qr-box mx-auto mt-3 w-60 max-w-full rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: state.qr }} />
-          <p className="mt-3 break-all rounded-lg bg-white p-2 text-sm">{state.url}</p>
-        </div>
-      ) : null}
-    </form>
+    <Act<TeleState> action={setTeleconsult} fields={{ appointment: appointmentId }} className="space-y-2.5">{(s) => <>
+      <Field label="The doctor's call link (Google Meet, Zoom, WhatsApp video)"><input name="video" required type="url" inputMode="url" maxLength={500} placeholder="https://meet.google.com/" className={field} autoComplete="off" /></Field>
+      <Go kind={s.url ? 'plain' : 'main'}>{hasLink || s.url ? 'Change the link' : 'Save and make the patient’s link'}</Go>{hasLink ? <p className="text-xs text-slate-600">With a new one, the patient’s link from before stops working.</p> : null}
+      {s.url && s.qr ? <ShowOnce url={s.url} qr={s.qr} send={{ phone, text: linkAsk(language, 'video', s.url) }}>Send it to the patient now. It is shown only once and opens the call from 15 minutes before the time.</ShowOnce> : null}</>}
+    </Act>
   );
 }

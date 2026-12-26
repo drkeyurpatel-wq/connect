@@ -126,7 +126,7 @@ export default async function ReportsPage({ searchParams: s }: { searchParams: S
       {failed ? <div className="mt-3"><Failed /></div> : <>
         {facts.length > 0 ? <Facts items={facts} /> : null}
         {d && wants ? <Trends d={d} only={wants} days={parts} tab={tab} /> : null}
-        {side ? <div className="grid items-start gap-x-3 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="min-w-0">{body}</div><div>{side}</div></div> : body}</>}
+        {side ? <div className="grid grid-cols-1 items-start gap-x-3 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="min-w-0">{body}</div><div>{side}</div></div> : body}</>}
     </div>
   );
 }

@@ -60,7 +60,7 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
         <p className="mb-2 mt-0.5 text-grid"><span data-keep-words>{plain(asked.by)}</span> <span>asks for</span> <b className="font-semibold" data-keep-words>{formatRupees(asked.amount_paise)}</b>{r.estimates[0]?.total_paise ? <> <span>off</span> <span data-keep-words>{formatRupees(r.estimates[0].total_paise)}</span></> : null}: <span data-keep-words>“{asked.reason}”</span></p>
         <DiscountDecideForm key={asked.id} caseId={c.id} requestId={asked.id} asked={formatRupees(asked.amount_paise)} onDone={() => void saved()} /></section> : null}
 
-      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[auto_1fr]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px] xl:grid-rows-[auto_1fr]">
         <div id="step" className="scroll-mt-20 xl:col-start-2 xl:row-start-1">
           {local ? <StepHere t={local} now={now} label="Open the request" onGo={() => show('insurance')} />
             : panel ? <Side key={panel} id={panel} rev={rev} row={null} run={false} bare room={{ id: c.id, go }} onClose={() => setStep(null)} onSaved={() => void saved()} onSkip={() => setStep(null)} onOpen={openStep} />
@@ -162,7 +162,7 @@ function Cost({ r, may, onSaved }: { r: CaseRoomData; may: May; onSaved: () => v
   if (!e) return <p className="text-grid text-slate-600">No cost has been told to the patient yet.</p>;
   const line = 'flex justify-between gap-4 py-1';
   return (
-    <div className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1fr)_13.5rem]">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1fr)_13.5rem]">
       <div className="min-w-0 text-grid"><p className="text-xs text-slate-600"><span>Told</span> <span data-keep-words>{dayMonth(e.at)}{e.by ? `, ${plain(e.by)}` : ''}</span>{e.change ? <span data-keep-words>, {e.change > 0 ? '+' : ''}{Math.round(e.change)}%</span> : null}{e.room_type ? <>, <span>{e.room_type}</span></> : null}</p>
         <ul className="mt-1 divide-y divide-line border-y border-line tabular-nums">{e.lines.map((l, i) => <li key={i} className={line}><span className="min-w-0" data-keep-words>{l.label}</span><span data-keep-words>{formatRupees(Number(l.amount_paise))}</span></li>)}
           {c.discount_paise > 0 ? <li className={cx(line, 'text-slate-600')}><span>Discount</span><span data-keep-words>−{formatRupees(c.discount_paise)}</span></li> : null}

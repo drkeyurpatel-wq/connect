@@ -15,7 +15,7 @@ export default async function RowPage({ params }: { params: { list: string; id: 
   const isNew = params.id === 'new';
   if (isNew ? list.noAdd : !uuid.test(params.id)) notFound();
   const { permissions } = await requireStaff();
-  const allowed = permissions.has(list.permission);
+  if (!permissions.has(list.permission)) notFound();
 
   const initial: Record<string, string> = {}; let mayChange = true; let everywhere = false;
   for (const f of list.fields) {
@@ -23,7 +23,7 @@ export default async function RowPage({ params }: { params: { list: string; id: 
       : f.name === 'preferred_language' ? 'en' : f.name === 'kind' && f.options ? f.options[0].value
       : f.name === 'subject_type' ? 'person' : f.initial ?? '';
   }
-  if (!isNew && allowed) {
+  if (!isNew) {
     const { data } = await createClient().schema('crm').from(list.table).select('*').eq('id', params.id).is('deleted_at', null).maybeSingle();
     if (!data) notFound();
     // A manager of one hospital reads an entry for all hospitals but does not change it.
@@ -40,9 +40,7 @@ export default async function RowPage({ params }: { params: { list: string; id: 
         : String(value);
     }
   }
-  const sorry = (back: string, to: string, title: string, text: string) => <><SubHead back={back} backTo={to} title={list.title} /><Panel className="mt-3 px-4 py-10 text-center"><p className="text-head font-semibold">{title}</p><p className="mt-1 text-grid text-slate-600">{text}</p></Panel></>;
-  if (!allowed) return sorry('Settings', '/settings', 'Your role cannot change this list', 'Ask the app admin if something here must change.');
-  if (isNew && !list.fields.some((f) => f.name === 'centre_id') && !(await mayAt(list.permission, null))) return sorry(list.title, `/settings/${list.key}`, 'This list counts for all hospitals', 'The app admin or the CMD adds to it.');
+  if (isNew && !list.fields.some((f) => f.name === 'centre_id') && !(await mayAt(list.permission, null))) return <><SubHead back={list.title} backTo={`/settings/${list.key}`} title={list.title} /><Panel className="mt-3 px-4 py-10 text-center"><p className="text-head font-semibold">This list counts for all hospitals</p><p className="mt-1 text-grid text-slate-600">The app admin or the CMD adds to it.</p></Panel></>;
   const options = await loadOptions(list);
   const first = list.fields.find((f) => f.name === list.columns[0]);
   const name = !first ? '' : first.type === 'lookup' ? options[first.name]?.find((o) => o.value === initial[first.name])?.label ?? '' : first.type === 'select' ? first.options?.find((o) => o.value === initial[first.name])?.label ?? '' : initial[first.name];

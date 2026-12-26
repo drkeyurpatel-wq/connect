@@ -17,7 +17,7 @@ export type Room = { id: string; name: string; kind: string; centre_id: string; 
 type Keep = { id: string; name: string; what: string | null; doctor: string | null; planned_on: string; bed: string | null; urgency: string };
 export type TheatreData = { at: string; day: string; today: string; rooms: Room[]; days: { day: string; n: number }[]; numbers: { total: number; done: number; running: number; late: number; not_ready: number }; to_book: Keep[]; can: boolean };
 
-export { dayName, hour, hourOf, LOOK } from './Lanes';
+export { hour, hourOf, LOOK } from './Lanes';
 /** The state of an operation as a colour, and as words for the second line. */
 export function stateOf(o: Op & { moved?: boolean }): { look: Look; note: string; was?: string } {
   if (o.status === 'out') return { look: 'out', note: 'Done' };

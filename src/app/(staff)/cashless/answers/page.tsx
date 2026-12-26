@@ -4,7 +4,6 @@ import { Bar, Find, Pager } from '@/components/hq/List';
 import { Seg } from '@/components/hq/Seg';
 import { PatientCell, SubHead, Table } from '@/components/hq/Table';
 import { btn, Chip, type Tone } from '@/components/hq/ui';
-import type { Need } from '@/components/line/NeedRow';
 import { Failed } from '@/components/line/Slip';
 import { dayMonth, dayWord, daysFrom, span } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
@@ -14,6 +13,9 @@ import { plain, sexAge } from '@/lib/line';
 import { addressOf, anyHas, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
+
+/** A surgery patient whose insurer has to be asked. */
+type Need = { id: string; person_id: string; name: string; h1: string; age: number | null; sex: string | null; what: string | null; doctor: string | null; urgency: string; planned_on: string; room_type: string | null; bed: string | null; practice: boolean };
 
 const share = (n: number, of: number) => (of === 0 ? '–' : `${Math.round((n / of) * 100)}%`);
 const TONE: Record<string, Tone> = { approved: 'good', partly_approved: 'warn', refused: 'bad' };
