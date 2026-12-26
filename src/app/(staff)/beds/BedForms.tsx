@@ -43,20 +43,6 @@ export function MoveBed({ admission, beds }: { admission: string; beds: FreeBed[
   );
 }
 
-/** Keeps a free bed for a patient with an admission date. */
-export function HoldBed({ bed, patients }: { bed: string; patients: Option[] }) {
-  const [state, action] = useFormState<BedState, FormData>(reserveBed, {});
-  return (
-    <form action={action} className="space-y-4">
-      <input type="hidden" hidden name="bed_id" value={bed} />
-      <label className="block"><span className="mb-1 block text-base font-semibold">For which patient?</span>
-        <select name="case_id" required defaultValue="" className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{patients.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>
-      <Problem error={state.error} />
-      <Save>Keep this bed</Save>
-    </form>
-  );
-}
-
 /** Picks a free bed for one patient who is coming in. */
 export function KeepBed({ caseId, beds }: { caseId: string; beds: FreeBed[] }) {
   const [state, action] = useFormState<BedState, FormData>(reserveBed, {}); const [code, setCode] = useState('');

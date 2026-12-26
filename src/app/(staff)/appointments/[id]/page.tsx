@@ -1,11 +1,16 @@
 import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
-import { ageSex, DueText, Go, Stub } from '@/components/line/Slip';
-import { phoneText, type Doctor, type Reason } from '@/lib/answers';
-import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
+import { DayWords, RoomBack, RoomFacts, RoomHead, Stat } from '@/components/hq/Room';
+import { NothingNow, StepAside, StepLink, WhyAside } from '@/components/hq/StepAside';
+import { Chip, Panel, PanelHead } from '@/components/hq/ui';
+import type { Doctor, Reason } from '@/lib/answers';
+import { beside } from '@/lib/beside';
+import { clock, dayMonth, daysFrom, dayWord } from '@/lib/due';
+import { plain } from '@/lib/line';
+import { mayOpen } from '@/lib/rights';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
-import { CheckInButton } from '../../opd/OpdForms';
+import { wayLine } from '@/lib/way';
 import { ChangeAppointment } from '../Forms';
 import { TeleconsultForm } from '../TeleconsultForm';
 
@@ -19,55 +24,48 @@ type Page = {
 const NOTICE: Record<string, string> = { booked: 'Booked. Tell the patient:', moved: 'Moved. Tell the patient:', cancelled: 'Cancelled.', no_show: 'Marked as did not come. The call centre calls the patient.' };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One appointment: who, with whom, when, and what can be done with it. */
+/** One appointment: who, with whom, when, how sure it is, and what can be done with it. */
 export default async function AppointmentPage({ params, searchParams }: { params: { id: string }; searchParams: { notice?: string } }) {
   const { permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
-  const { data } = await createClient().schema('crm').rpc('appointment_page', { p_appointment: params.id });
+  const [{ data }, by] = await Promise.all([createClient().schema('crm').rpc('appointment_page', { p_appointment: params.id }), beside('appointment', params.id)]);
   const d = data as Page | null;
   if (!d) notFound();
-  const a = d.appt; const notice = searchParams.notice ? NOTICE[searchParams.notice] : undefined;
-  const when = `${dayWord(a.at)}, ${clock(a.at)}`; const open = a.status === 'booked';
+  const a = d.appt; const has = (p: string) => permissions.has(p); const notice = searchParams.notice ? NOTICE[searchParams.notice] : undefined; const open = a.status === 'booked'; const came = a.status === 'arrived' || a.status === 'completed'; const video = a.type_code === 'TELECONSULT';
+  const day = new Date(Date.parse(a.at) + 330 * 60_000).toISOString().slice(0, 10); const back = !mayOpen('/appointments', has) ? { href: '/', label: 'My work' } : { href: daysFrom(a.at) === 0 ? '/appointments' : `/appointments/day?date=${day}`, label: 'Appointments' };
+  const line = wayLine([...(a.lead_id ? [{ key: 'enquiry', label: 'Enquiry', sub: null, done: true }] : []), { key: 'booked', label: 'Booked', sub: dayMonth(a.booked_at), done: true }, { key: 'sure', label: 'Said they are coming', sub: a.confirmed_at ? `${dayMonth(a.confirmed_at)}, ${clock(a.confirmed_at)}` : null, done: Boolean(a.confirmed_at), skip: !a.confirmed_at && !open },
+    { key: 'came', label: a.status === 'no_show' ? 'Did not come' : came ? 'Came' : 'Comes in', sub: `${dayMonth(a.at)}, ${clock(a.at)}`, done: came, late: a.status === 'no_show' || (open && a.past) }, { key: 'seen', label: 'Seen by the doctor', sub: null, done: a.status === 'completed' }], a.status === 'cancelled');
+  const step = d.can.check_in && a.today && !video ? `appointment:${a.id}` : d.call?.mine ? `task:${d.call.id}` : null;
 
   return (
     <div>
-      <Link href={daysFrom(a.at) === 0 ? '/appointments' : `/appointments/day?date=${new Date(Date.parse(a.at) + 330 * 60_000).toISOString().slice(0, 10)}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">Appointments</span></Link>
-      {notice ? <p role="status" className="mb-3 rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold text-teal-900"><span>{notice}</span>{open ? <span data-keep-words> {when}, {a.doctor}</span> : null}</p> : null}
-      <header className="slip">
-        <Stub ticket={null} icon="appointments" time={dayMonth(a.at)} tone={a.status === 'no_show' ? 'late' : undefined} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-8 gap-y-3 p-3 sm:px-5">
-          <div className="min-w-0 flex-1 basis-72">
-            <h1 className="flex flex-wrap items-baseline gap-x-3"><Link href={`/people/${a.person_id}`} className="page-title break-words underline-offset-4 hover:underline" data-keep-words>{a.name}</Link><span className="text-base text-slate-600" data-keep-words>{[ageSex(a.age, a.sex), a.h1].filter(Boolean).join(', ')}</span></h1>
-            <p className="text-lg font-semibold first-letter:uppercase" data-keep-words>{when}</p>
-            <p className="text-base"><span data-keep-words>{[a.doctor, a.speciality].filter(Boolean).join(', ')}</span></p>
-            <p className="text-base text-slate-600"><span>{a.type}</span><span data-keep-words>, {a.centre}</span>{a.practice ? <>, <span>practice</span></> : null}</p>
-            <p className="text-base font-medium">{a.status === 'cancelled' ? <span className="text-red-800"><span>Cancelled</span>{a.cancel_reason ? <>: <span>{a.cancel_reason}</span></> : null}</span> : a.status === 'no_show' ? <span className="text-red-800">Did not come</span> : !open ? <span className="text-teal-800">Came</span>
-              : a.confirmed_at ? <span className="text-teal-800">Said they are coming</span> : <span className="text-slate-600">Not confirmed yet</span>}</p>
-          </div>
-          {a.mobile ? <a href={`tel:${a.mobile}`} className="inline-flex min-h-12 items-center rounded-lg border border-slate-300 px-4 text-xl font-bold tracking-wide" data-keep-words>{phoneText(a.mobile)}</a> : null}
-        </div>
-      </header>
+      <RoomBack {...back} />
+      {notice ? <p role="status" className="mb-3 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2.5 text-head font-semibold text-teal-900"><span>{notice}</span>{open ? <span data-keep-words> {dayWord(a.at)}, {clock(a.at)}, {plain(a.doctor)}</span> : null}</p> : null}
+      <RoomHead who={{ id: a.person_id, name: a.name, h1: a.h1, age: a.age, sex: a.sex, language: a.language, mobile: a.mobile, practice: a.practice }} chart={mayOpen('/people/x', has)} here={by.here} line={line} lineLabel="The way of this visit"
+        what={<span data-keep-words>{plain(a.doctor)}</span>} under={[a.speciality, a.centre]}
+        chips={<>{a.type ? <Chip><span>{a.type}</span></Chip> : null}{a.status === 'cancelled' ? <Chip tone="bad"><span>Cancelled</span></Chip> : a.status === 'no_show' ? <Chip tone="bad"><span>Did not come</span></Chip> : came ? <Chip tone="good"><span>Came</span></Chip> : a.confirmed_at ? <Chip tone="good"><span>Said they are coming</span></Chip> : <Chip tone="warn"><span>Not confirmed yet</span></Chip>}</>}
+        stats={<><Stat label="Day" value={<DayWords day={a.at} />} sub={daysFrom(a.at) > 1 ? <><span>in</span> <span data-keep-words>{daysFrom(a.at)} days</span></> : null} /><Stat label="Time" value={<span data-keep-words>{clock(a.at)}</span>} />
+          <Stat label="Moved" value={<span data-keep-words>{a.moved}</span>} sub={a.moved > 0 ? <span>{a.moved === 1 ? 'time' : 'times'}</span> : null} /></>} />
 
-      <div className="mt-6 max-w-2xl space-y-8">
-        {d.can.check_in && a.today && a.type_code !== 'TELECONSULT' ? <CheckInButton appointmentId={a.id} /> : d.visit_id && permissions.has('opd.view') ? <Go href={`/opd/${d.visit_id}`}>Open the OPD visit</Go> : null}
-        {d.call ? (
-          <section className={d.call.mine ? 'rounded-lg border-2 border-teal-700 p-4' : ''}><p className="text-lg font-semibold">{d.call.name}</p>
-            <p className="text-base"><span className="text-slate-600">{d.call.desk}</span>, <DueText due={dueOf(d.call.due_at)} />{d.call.attempts ? <span className="text-slate-600">, <span>tried</span> {d.call.attempts}</span> : null}</p>
-            {d.call.mine ? <p className="mt-3"><Go href={`/do/${d.call.id}`}>Call the patient</Go></p> : null}</section>
-        ) : null}
-        {d.tele && (d.can.change || d.tele.made_at) ? (
-          <section><h2 className="mb-2 text-lg font-semibold">Video call</h2>
-            <p className="mb-3 text-base text-slate-700">{!d.tele.made_at ? 'Ask the doctor for the call link, paste it here, and send the patient their own link.' : d.tele.joined_at ? <><span>The patient joined</span> {clock(d.tele.joined_at)}</> : 'The link is ready. The patient has not joined yet.'}</p>
-            {d.can.change ? <TeleconsultForm appointmentId={a.id} hasLink={Boolean(d.tele.made_at)} /> : null}</section>
-        ) : null}
-        {d.can.change ? <section><h2 className="mb-3 text-lg font-semibold">Does something change?</h2><ChangeAppointment key={a.at} id={a.id} centre={a.centre_id} doctor={d.doctors.find((x) => x.id === a.consultant_id) ?? { id: a.consultant_id, name: a.doctor ?? '', speciality: a.speciality, speciality_id: null }} past={a.past} reasons={d.reasons} /></section> : null}
-        <section className="border-t border-slate-200 pt-4 text-base text-slate-600">
-          {a.note ? <p className="mb-1 text-slate-900" data-keep-words>{a.note}</p> : null}
-          <p><span>Booked</span> {dayWord(a.booked_at)}{a.booked_by ? <span data-keep-words>, {a.booked_by}</span> : null}{a.moved > 0 ? <>, <span>{a.moved === 1 ? 'moved once' : `moved ${a.moved} times`}</span></> : null}</p>
-          {a.confirmed_at ? <p><span>Confirmed</span> {dayMonth(a.confirmed_at)}, {clock(a.confirmed_at)}{a.confirmed_by ? <span data-keep-words>, {a.confirmed_by}</span> : null}</p> : null}
-          {a.cancel_note ? <p data-keep-words>{a.cancel_note}</p> : null}
-          {a.lead_id && permissions.has('lead.view') ? <Link href={`/leads/${a.lead_id}`} className="inline-flex min-h-11 items-center font-medium text-teal-800">Open the enquiry</Link> : null}
-        </section>
+      {a.status === 'cancelled' ? <section className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-head text-red-900"><b className="font-semibold">Cancelled</b>{a.cancel_reason ? <span>{a.cancel_reason}</span> : null}{a.cancel_note ? <span data-keep-words>“{a.cancel_note}”</span> : null}</section> : null}
+
+      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+        <div className="min-w-0 space-y-3 max-xl:order-2">
+          {d.can.change ? <Panel><PanelHead title="Does something change?" /><div className="dense p-3"><ChangeAppointment key={a.at} id={a.id} centre={a.centre_id} doctor={d.doctors.find((x) => x.id === a.consultant_id) ?? { id: a.consultant_id, name: a.doctor ?? '', speciality: a.speciality, speciality_id: null }} past={a.past} reasons={d.reasons} /></div></Panel> : null}
+          {d.tele && (d.can.change || d.tele.made_at) ? (
+            <Panel><PanelHead title="Video call" /><div className="dense space-y-3 p-3"><p className="text-grid text-slate-700">{!d.tele.made_at ? 'Ask the doctor for the call link, paste it here, and send the patient their own link.' : d.tele.joined_at ? <><span>The patient joined</span> <span data-keep-words>{clock(d.tele.joined_at)}</span></> : 'The link is ready. The patient has not joined yet.'}</p>
+              {d.can.change ? <TeleconsultForm appointmentId={a.id} hasLink={Boolean(d.tele.made_at)} /> : null}</div></Panel>) : null}
+          <Panel><PanelHead title="About this visit" />
+            {a.note ? <p className="border-b border-line px-3 py-2 text-grid" data-keep-words>{a.note}</p> : null}
+            <div className="sm:grid sm:grid-cols-2 sm:divide-x sm:divide-line"><RoomFacts rows={[['Doctor', <span key="d" data-keep-words>{plain(a.doctor)}</span>, a.doctor], ['Speciality', a.speciality], ['Kind', a.type]]} />
+              <RoomFacts rows={[['Hospital', <span key="h" data-keep-words>{a.centre}</span>, a.centre], ['Booked', <span key="b" data-keep-words>{dayMonth(a.booked_at)}{a.booked_by ? `, ${plain(a.booked_by)}` : ''}</span>, a.booked_at], ['Confirmed', <span key="c" data-keep-words>{a.confirmed_at ? `${dayMonth(a.confirmed_at)}${a.confirmed_by ? `, ${plain(a.confirmed_by)}` : ''}` : ''}</span>, a.confirmed_at]]} /></div>
+            {a.lead_id && mayOpen('/leads/x', has) ? <p className="border-t border-line px-3 py-2 text-grid"><Link href={`/leads/${a.lead_id}`} className="font-medium text-teal-800 underline-offset-4 hover:underline">Open the enquiry</Link></p> : null}</Panel>
+        </div>
+        <div className="min-w-0 space-y-3 max-xl:order-1">
+          {step ? <StepAside id={step} /> : d.visit_id && mayOpen('/opd/x', has) ? <StepLink href={`/opd/${d.visit_id}`}>Open the OPD visit</StepLink> : open ? <NothingNow next={d.call ? { label: d.call.name, desk: d.call.desk, staff: null, due: d.call.due_at } : undefined} /> : null}
+          {open && !a.confirmed_at && !d.call && daysFrom(a.at) > 1 ? <p className="px-1 text-xs text-slate-600">The call to confirm comes up the day before.</p> : null}
+          <WhyAside risk={by.risk} reasons={by.reasons} steps={by.steps} person={a.person_id} phone={a.mobile} />
+        </div>
       </div>
     </div>
   );

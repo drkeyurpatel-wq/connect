@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { askForm, bedsToKeep, type AskForm, type BedToKeep } from '@/app/(staff)/queue-actions';
 import { clock, dayWord } from '@/lib/due';
 import { formatRupees } from '@/lib/format';
-import { KIND, STATUS } from '@/lib/insurance';
-import { Box, Do, Field, field, Go, Line, Rupees } from './step-parts';
+import { KIND, OPEN, STATUS, type RequestLong } from '@/lib/insurance';
+import { plain } from '@/lib/line';
+import { Box, Do, Field, field, Go, Line, Rupees, useElsewhere } from './step-parts';
 import type { Facts } from './StepBox';
 import { btn, cx } from './ui';
 
@@ -17,9 +18,9 @@ const GROUPS: [string, string][] = [['scheme', 'Government schemes'], ['insurer'
 
 /** A request to an insurer, one step at a time, without leaving the list: sent, what they answered, our answer to their question. */
 export function InsuranceStep({ q, onDone }: { q: NonNullable<Facts['insurance']>; onDone: () => void }) {
-  const [said, setSaid] = useState<Said | null>(null); const answer = 'min-h-11 xl:min-h-9';
+  const [said, setSaid] = useState<Said | null>(null); const answer = 'min-h-11 xl:min-h-9'; const away = useElsewhere(`/cashless/${q.id}`);
   return (
-    <Box title={KIND[q.kind] ?? 'Insurance request'} right={<Link href={`/cashless/${q.id}`} className="text-xs font-medium text-teal-800 underline-offset-4 hover:underline">Open the request</Link>}>
+    <Box title={KIND[q.kind] ?? 'Insurance request'} right={away ? <Link href={`/cashless/${q.id}`} className="text-xs font-medium text-teal-800 underline-offset-4 hover:underline">Open the request</Link> : null}>
       <div className="space-y-0.5"><Line label="Insurer"><span data-keep-words>{q.payer}{q.tpa ? `, ${q.tpa}` : ''}</span></Line>{q.asked ? <Line label="Asked"><span data-keep-words>{formatRupees(q.asked)}</span></Line> : null}{q.given ? <Line label="Approved"><span data-keep-words>{formatRupees(q.given)}</span></Line> : null}{q.ref ? <Line label="Their number"><span data-keep-words>{q.ref}</span></Line> : null}{q.sent_at ? <Line label="Sent"><span data-keep-words>{dayWord(q.sent_at)}, {clock(q.sent_at)}</span></Line> : null}</div>
       {q.query && q.status === 'query' ? <p className="mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950"><span className="font-semibold">The insurer asks</span>: <span data-keep-words>{q.query}</span></p> : null}
       {!q.can ? <p className="mt-2 text-grid text-slate-600"><span>{STATUS[q.status]}</span>. <span>The insurance desk is working on it.</span></p>
@@ -37,6 +38,25 @@ export function InsuranceStep({ q, onDone }: { q: NonNullable<Facts['insurance']
           </Do>)}
     </Box>
   );
+}
+
+/** The requests of one patient, on the page of the operation or of the stay: the open one with its step, the earlier ones with their way, and the way to take one back. */
+export function Requests({ list, onDone }: { list: RequestLong[]; onDone: () => void }) {
+  return <div className="divide-y divide-line overflow-hidden rounded-md border border-line bg-white">{list.map((q) => <Request key={`${q.id}${q.status}`} q={q} onDone={onDone} />)}</div>;
+}
+function Request({ q, onDone }: { q: RequestLong; onDone: () => void }) {
+  const open = OPEN.includes(q.status); const [more, setMore] = useState(false); const [back, setBack] = useState(false);
+  const way = ([['Started', q.made_at, q.made_by ? plain(q.made_by) : null], ['Sent to the insurer', q.sent_at, q.ref], ['They asked a question', q.query_at, q.query], ['We answered', q.answered_at, null], [q.status === 'withdrawn' ? 'Taken back' : STATUS[q.status] ?? 'Answered', q.decided_at, q.note]] as [string, string | null, string | null][]).filter(([, at]) => at);
+  const dates = (
+    <ol className="space-y-1 text-grid">{way.map(([label, at, text]) => <li key={label} className="flex gap-3"><span className="w-28 shrink-0 text-xs leading-5 text-slate-600" data-keep-words>{dayWord(at)}, {clock(at as string)}</span><span className="min-w-0"><span className="font-medium">{label}</span>{text ? <span className="block break-words text-slate-700" data-keep-words>{text}</span> : null}</span></li>)}</ol>);
+  if (!open) return (
+    <div><button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-3 py-1.5 text-left text-grid hover:bg-slate-50 xl:min-h-9"><span className="min-w-0 flex-1"><span className="font-medium">{KIND[q.kind] ?? q.kind}</span><span data-keep-words>, {q.payer}</span></span><span className={q.status === 'refused' ? 'font-medium text-red-700' : 'text-slate-600'}>{q.status === 'withdrawn' ? 'Taken back' : STATUS[q.status] ?? q.status}</span>{q.given ? <span data-keep-words>{formatRupees(q.given)}{q.asked && q.asked !== q.given ? ` / ${formatRupees(q.asked)}` : ''}</span> : null}<ChevronDown className={cx('h-4 w-4 text-slate-400 transition-transform', more && 'rotate-180')} aria-hidden /></button>
+      {more ? <div className="px-3 pb-3 pt-1">{dates}</div> : null}</div>);
+  return (
+    <div className={cx('[&>div:first-child]:border-b-0', way.length > 1 && 'lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:divide-x lg:divide-line')}><InsuranceStep q={q} onDone={onDone} />
+      <div className="space-y-2.5 px-3 pb-3 lg:pt-3">{way.length > 1 ? dates : null}
+        {!q.can ? null : back ? <Do what="insurance_back" id={q.id} onDone={onDone} className="space-y-2.5 rounded-md bg-slate-50 p-2.5"><Field label="Why is it taken back?"><input name="note" required maxLength={500} autoComplete="off" className={field} /></Field><div className="flex gap-1.5"><Go wide={false} kind="plain">Take the request back</Go><button type="button" onClick={() => setBack(false)} className={btn('quiet', 'md')}>Keep it</button></div></Do>
+          : <button type="button" onClick={() => setBack(true)} className="inline-flex min-h-9 items-center text-xs font-medium text-slate-600 underline underline-offset-4 xl:min-h-0">We do not need it any more</button>}</div></div>);
 }
 
 /** Starts a request beside the list: which insurer, through which TPA, how much. */

@@ -1,7 +1,7 @@
 import type { Step } from './ai';
 import { clock, dayMonth, daysFrom, dayWord, span } from './due';
 import { formatRupees } from './format';
-import type { RequestFacts } from './insurance';
+import type { RequestFacts, RequestLong } from './insurance';
 import { PAYER, plain, type Here } from './line';
 import { OT_STATUS } from './ot';
 import type { Paper, PaperCount, PapersPage } from './papers';
@@ -22,11 +22,11 @@ export type CaseRoomData = {
     payer_type: string | null; advised_at: string; planned_on: string | null; missed: boolean; decision: string | null; counsellor_id: string | null; counsellor: string | null; open: boolean; lost: boolean; lost_reason: string | null; lost_to: string | null; close_note: string | null; closed_at: string | null; estimate_paise: number | null; discount_paise: number };
   here: Here | null; payer: string | null; dates: { told: string | null; agreed: string | null; dated: string | null; called: string | null };
   row: { stage: string; since: string | null; open: boolean; risk: number; state: string | null; state_on: string | null; last: string | null; nobody: boolean; late: boolean; reasons: Reason[] } | null;
-  op: { id: string; at: string; end: string; room: string; status: string; anaesthetist: string | null; implant_needed: boolean | null; implant_ready: boolean; equipment: string | null; emergency: boolean } | null;
+  op: { id: string; at: string; end: string; room: string; status: string; surgeon?: string | null; anaesthetist: string | null; implant_needed: boolean | null; implant_ready: boolean; equipment: string | null; emergency: boolean } | null;
   kept: { bed: string; ward: string; room: string | null } | null; request: RequestFacts & { decided_at: string | null } | null; tests: RoomTest[] | null; items: RoomPaper[]; step: { id: string; code: string; own: boolean } | null; arrive: boolean;
   desk: Pick<PapersPage, 'can' | 'places'> & { case: { id: string }; team?: string[] | null }; log: LogItem[]; ai: Step[];
   ticks: Record<string, string>; papers: PaperCount | null; stay: { id: string; status: string; admitted_at: string | null; discharged_at: string | null } | null; tasks: RoomTask[]; estimates: Estimate[]; discounts: Discount[];
-  talks: { kind: string; note: string | null; decision: string | null; at: string; by: string | null }[]; insurance: { id: string; kind: string; status: string; payer: string | null; asked_paise: number | null; approved_paise: number | null; sent_at: string | null; decided_at: string | null }[] | null;
+  talks: { kind: string; note: string | null; decision: string | null; at: string; by: string | null }[]; insurance: RequestLong[] | null;
   reasons: { code: string; name: string; needs_date: boolean }[]; can: { money: boolean; work: boolean; approve: boolean; insure: boolean; theatre: boolean; checklist: boolean };
 };
 

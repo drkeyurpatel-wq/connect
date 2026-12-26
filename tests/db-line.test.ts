@@ -210,4 +210,20 @@ describe.skipIf(!DB)('the page of one operation', () => {
       `select 'cost ' || (current_setting('t.p')::jsonb::text ~ '_paise": [1-9]')::text;`, `select 'talks ' || count(*) from jsonb_array_elements(current_setting('t.p')::jsonb -> 'log') l where l ->> 'kind' in ('counselling', 'follow_up', 'consultant_callback');`);
     expect([papers, reasons, cost, talks]).toEqual(['papers true', 'reasons 0', 'cost false', 'talks 0']);
   });
+  const CASE_WITH = (more: string) => `select c.id from crm.admission_case c where c.centre_id = '${SHILAJ}' and c.closed_at is null and c.deleted_at is null and ${more} order by c.advised_at desc limit 1`;
+  it('shows the billing desk the cost and the approval, and not what was said', () => {
+    const out = tx(keep('c', CASE_WITH(`exists (select 1 from crm.insurance_request q where q.admission_case_id = c.id and q.requested_paise > 0 and q.deleted_at is null) and exists (select 1 from crm.case_contact x where x.admission_case_id = c.id) and not exists (select 1 from crm.admission a where a.admission_case_id = c.id)`)), as('61'), keep('p', `crm.case_page(${kept('c')})`),
+      `select 'asked ' || ((current_setting('t.p')::jsonb -> 'insurance' -> 0 ->> 'asked')::bigint > 0);`, `select 'can work ' || (current_setting('t.p')::jsonb -> 'insurance' -> 0 ->> 'can');`,
+      `select 'talks ' || jsonb_array_length(current_setting('t.p')::jsonb -> 'talks') || ', reasons ' || coalesce(jsonb_array_length(current_setting('t.p')::jsonb -> 'row' -> 'reasons'), 0);`);
+    expect(out).toEqual(['asked true', 'can work false', 'talks 0, reasons 0']);
+  });
+  it('opens for the surgeon of the booking when another doctor advised it, and for no other doctor', () => {
+    const other = keep('c', CASE_WITH(`c.consultant_id is not null and c.consultant_id <> (select k.id from crm.consultant k join crm.staff s on s.id = k.staff_id where s.mobile = '+919000000092') and not exists (select 1 from crm.ot_booking o where o.admission_case_id = c.id) and c.procedure_text is not null`));
+    expect(tx(other, as('92'), `select 'closed ' || (crm.case_page(${kept('c')}) is null);`)).toEqual(['closed true']);
+    expect(tx(other, BOOKING(`now() + interval '3 days'`), `update crm.ot_booking set consultant_id = (select k.id from crm.consultant k join crm.staff s on s.id = k.staff_id where s.mobile = '+919000000092') where admission_case_id = ${kept('c')};`, as('92'),
+      `select 'surgeon ' || (crm.case_page(${kept('c')}) -> 'op' ->> 'surgeon');`)).toEqual([expect.stringContaining('Arjun Mehta')]);
+  });
+  it('gives the room desk the patients who come in without a bed', () => {
+    expect(Number(tx(as('73'), `select jsonb_array_length(crm.surgery_needs('bed', '${SHILAJ}'));`)[0])).toBeGreaterThan(0);
+  });
 });

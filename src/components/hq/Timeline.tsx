@@ -61,7 +61,7 @@ export function Timeline({ log, all }: { log: LogItem[]; /** Where every step is
           </>);
         return <li key={`${l.at}${l.kind}${i}`}>{l.href ? <Link href={l.href} className="flex items-start gap-2.5 px-3 py-1 hover:bg-slate-50">{body}</Link> : <div className="flex items-start gap-2.5 px-3 py-1">{body}</div>}</li>;
       })}</ol>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-grid">{rows.length > shown.length ? <button type="button" onClick={() => setMore(true)} className="font-medium text-teal-800 hover:underline"><span>Show more</span> <span data-keep-words>({rows.length - shown.length})</span></button> : null}{all ? <Link href={all} className="font-medium text-teal-800 hover:underline">Every step with its time</Link> : null}</div>
+      {rows.length > shown.length || all ? <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-grid">{rows.length > shown.length ? <button type="button" onClick={() => setMore(true)} className="font-medium text-teal-800 hover:underline"><span>Show more</span> <span data-keep-words>({rows.length - shown.length})</span></button> : null}{all ? <Link href={all} className="font-medium text-teal-800 hover:underline">Every step with its time</Link> : null}</div> : null}
     </div>
   );
 }

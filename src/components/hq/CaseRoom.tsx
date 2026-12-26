@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ClipboardList, MoveRight, Printer } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Printer } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { agreeCost } from '@/app/(staff)/cases/actions';
 import { AdviceForm, DiscountDecideForm, DiscountRequestForm, EstimateForm, TakeForm } from '@/app/(staff)/cases/CaseForms';
@@ -9,23 +9,24 @@ import { Decision } from '@/app/(staff)/cases/[id]/Decision';
 import { caseLine, counts, firstLane, lanes, type CaseRoomData, type Lane, type LaneKey, type RoomPaper, type RoomTest } from '@/lib/case-room';
 import { clock, dayMonth, daysFrom } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
-import { STATUS } from '@/lib/insurance';
+import { OPEN } from '@/lib/insurance';
 import { PAYER, plain } from '@/lib/line';
 import { CALLS } from '@/lib/work';
 import { useFormState } from 'react-dom';
 import type { CaseState } from '@/app/(staff)/cases/actions';
 import { Paper, type Ticked } from './DeskSteps';
 import { HereBar } from './Here';
-import { AskInsurer, InsuranceStep, KeepBed } from './InsuranceStep';
+import { AskInsurer, KeepBed, Requests } from './InsuranceStep';
 import { useLive, useNow } from './live';
 import { DayWords, NothingHere, PartHead, RoomBack, RoomFacts, RoomHead, RoomPart, showPart, Stat, StepHere, WhyBox, type PartRow } from './Room';
 import { Side } from './Side';
 import { Go } from './step-parts';
+import { TheatreTeam } from './TheatreTeam';
 import { Timeline } from './Timeline';
 import { btn, Chip, cx, Meter, Panel, PanelHead } from './ui';
 
 /** Which other screens this reader may open from here. */
-export type May = { chart: boolean; stay: boolean; ot: boolean; bookOt: boolean; visit: boolean; tests: boolean; request: boolean; print: boolean; list: boolean };
+export type May = { chart: boolean; stay: boolean; bookOt: boolean; visit: boolean; tests: boolean; print: boolean; list: boolean };
 const URGENT: Record<string, string> = { urgent: 'Within days', emergency: 'Emergency' };
 const TEST: Record<RoomTest['status'], [string, 'bad' | 'warn' | 'good' | 'none']> = { advised: ['Not done yet', 'warn'], ordered: ['To do now', 'warn'], taken: ['Report awaited', 'warn'], reported: ['Doctor to see', 'warn'], seen: ['Seen by the doctor', 'good'], closed: ['Seen by the doctor', 'good'], declined: ['Does not want it', 'bad'] };
 const inDays = (on: string): [string, string] | null => { const n = daysFrom(on); return n > 1 ? ['in', `${n} days`] : null; };
@@ -34,7 +35,7 @@ const inDays = (on: string): [string, string] | null => { const n = daysFrom(on)
  * One operation on one screen, for every desk that prepares it: where it stands, what is ready and what is missing, who has it and by when, with every
  * step done in place. Counsellor, insurance desk, theatre, rooms, nursing and the unit head look at the same page.
  */
-export function CaseRoom({ first, at, me, may, start, back }: { /** The list this reader works from. */ back: { href: string; label: string }; first: CaseRoomData; /** When it was read. */ at: string; me: { staff: string; role: string | null }; may: May; start: { lane: LaneKey | null; advice: boolean } }) {
+export function CaseRoom({ first, at, me, may, start, back }: { /** The list this reader works from. */ back: { href: string; label: string }; first: CaseRoomData; /** When it was read. */ at: string; me: { staff: string; role: string | null }; may: May; start: { lane: LaneKey | null; advice: boolean; ask: boolean } }) {
   const { data: r, load, stale } = useLive<CaseRoomData>(`/api/board?what=case&id=${first.case.id}`, first); const now = useNow(at, 30); const c = r.case;
   const parts = useMemo(() => lanes(r, me.role, now), [r, me.role, now]); const [open, setOpen] = useState<LaneKey | null>(() => start.lane ?? firstLane(lanes(first, me.role, Date.parse(at)), Date.parse(at)));
   const [step, setStep] = useState<string | null>(null); const [rev, setRev] = useState(0); const [advice, setAdvice] = useState(start.advice && first.can.work);
@@ -70,7 +71,7 @@ export function CaseRoom({ first, at, me, may, start, back }: { /** The list thi
           <Panel>
             <Ready r={r} may={may} />
             <PartHead />
-            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na' && l.state !== 'later').map((l) => <RoomPart key={l.key} l={row(l)} now={now} on={open === l.key} onToggle={() => setOpen(open === l.key ? null : l.key)}><Body l={l} r={r} may={may} me={me} onOpen={openStep} onSaved={saved} /></RoomPart>)}</ul>
+            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na' && l.state !== 'later').map((l) => <RoomPart key={l.key} l={row(l)} now={now} on={open === l.key} onToggle={() => setOpen(open === l.key ? null : l.key)}><Body l={l} r={r} may={may} me={me} wantsAsk={start.ask} onOpen={openStep} onSaved={saved} /></RoomPart>)}</ul>
             {([['later', 'When the admission date is fixed'], ['na', 'Not needed for this patient']] as const).map(([state, say]) => { const rest = parts.filter((l) => l.state === state); return rest.length > 0 ? <p key={state} className="border-t border-line px-3 py-2 text-grid text-slate-600 lg:pl-11"><span>{say}</span>: {rest.map((l, i) => <span key={l.key}>{i > 0 ? ', ' : ''}<span>{l.label}</span></span>)}</p> : null; })}
           </Panel>
           {r.log.length > 0 ? <Panel><PanelHead title="What happened" note={<span>All desks, since the advice</span>} /><Timeline log={r.log} all={may.chart ? `/people/${c.person_id}?tab=history` : undefined} /></Panel> : null}
@@ -118,17 +119,16 @@ function Ready({ r, may }: { r: CaseRoomData; may: May }) {
 const row = (l: Lane): PartRow => ({ key: l.key, label: l.label, state: l.state, say: l.say, also: l.also, count: l.papers.length > 0 ? `${l.ok}/${l.papers.length}` : null, desk: l.desk, staff: l.staff, due: l.due, mine: l.mine });
 
 /** One part, opened: its step first, then its papers. */
-function Body({ l, r, may, me, onOpen, onSaved }: { l: Lane; r: CaseRoomData; may: May; me: { role: string | null }; onOpen: (id: string) => void; onSaved: () => Promise<void> }) {
-  const c = r.case; const done = () => void onSaved(); const [ask, setAsk] = useState(false);
+function Body({ l, r, may, me, wantsAsk, onOpen, onSaved }: { l: Lane; r: CaseRoomData; may: May; me: { role: string | null }; /** Came here to ask the insurer: the form is open. */ wantsAsk: boolean; onOpen: (id: string) => void; onSaved: () => Promise<void> }) {
+  const c = r.case; const done = () => void onSaved(); const [ask, setAsk] = useState(wantsAsk && l.key === 'insurance' && r.can.insure); const reqs = r.insurance ?? [];
   const top = l.key === 'cost' ? <Cost r={r} may={may} onSaved={done} />
     : l.key === 'insurance' ? (
       <div className="space-y-2.5">
-        {r.request ? <div className="overflow-hidden rounded-md border border-line bg-white [&>div]:border-b-0"><InsuranceStep key={`${r.request.id}${r.request.status}`} q={r.request} onDone={done} /></div>
-          : r.can.insure && c.open ? ask ? <AskInsurer caseId={c.id} onClose={() => setAsk(false)} onDone={() => { setAsk(false); done(); }} /> : <button type="button" onClick={() => setAsk(true)} className={cx(btn('main', 'md'))}>Start the request</button> : <p className="text-grid text-slate-600">The insurance desk starts the request.</p>}
-        {(r.insurance ?? []).filter((q) => q.id !== r.request?.id).length > 0 ? <div><p className="text-xs font-medium text-slate-600">Other requests</p><ul className="mt-1 divide-y divide-line text-grid">{(r.insurance ?? []).filter((q) => q.id !== r.request?.id).map((q) => <li key={q.id} className="flex flex-wrap items-center gap-x-3 py-1.5"><span className="min-w-0 flex-1" data-keep-words>{q.payer}</span><span className="text-slate-600">{STATUS[q.status] ?? q.status}</span>{q.approved_paise ? <span data-keep-words>{formatRupees(q.approved_paise)}</span> : null}{may.request ? <Link href={`/cashless/${q.id}`} className="font-medium text-teal-800 underline-offset-4 hover:underline">Open</Link> : null}</li>)}</ul></div> : null}
+        {reqs.length > 0 ? <Requests list={reqs} onDone={done} /> : null}
+        {reqs.some((q) => OPEN.includes(q.status)) || !c.open ? null : r.can.insure ? ask ? <AskInsurer caseId={c.id} onClose={() => setAsk(false)} onDone={() => { setAsk(false); done(); }} /> : <button type="button" onClick={() => setAsk(true)} className={btn(reqs.length > 0 ? 'plain' : 'main', 'md')}>{reqs.length > 0 ? 'Ask again' : 'Start the request'}</button> : reqs.length === 0 ? <p className="text-grid text-slate-600">The insurance desk starts the request.</p> : null}
       </div>)
     : l.key === 'fitness' ? r.tests && r.tests.length > 0 ? <div><p className="text-xs font-medium text-slate-600">Tests</p><ul className="mt-1 grid gap-x-6 text-grid sm:grid-cols-2">{r.tests.map((t) => { const [w, tone] = TEST[t.status] ?? ['Open', 'none']; const row = <><span className="min-w-0 flex-1 truncate" data-keep-words>{t.name}</span>{t.critical ? <Chip tone="bad"><span>Critical</span></Chip> : null}<Chip tone={tone}><span>{w}</span></Chip></>; return <li key={t.id}>{may.tests ? <Link href={`/diagnostics?open=order:${t.id}`} className="flex min-h-9 items-center gap-2 hover:bg-slate-50">{row}</Link> : <span className="flex min-h-9 items-center gap-2">{row}</span>}</li>; })}</ul></div> : null
-    : l.key === 'theatre' ? <Theatre r={r} may={may} />
+    : l.key === 'theatre' ? <TheatreTeam o={r.op} surgeon={r.op?.surgeon ?? c.doctor} book={may.bookOt && c.open && c.planned_on ? `/ot/new?patient=c:${c.id}` : null} can={r.can.theatre} onDone={done} />
     : l.key === 'bed' ? r.kept ? <p className="text-grid"><b className="font-semibold" data-keep-words>{r.kept.bed}</b><span data-keep-words>, {[r.kept.ward, r.kept.room].filter(Boolean).join(', ')}</span></p> : ask && r.desk.can.bed ? <KeepBed caseId={c.id} onClose={() => setAsk(false)} onDone={() => { setAsk(false); done(); }} /> : r.desk.can.bed && c.planned_on && c.open ? <button type="button" onClick={() => setAsk(true)} className={btn('main', 'md')}>Keep a bed</button> : null
     : l.key === 'told' ? r.dates.called ? null : <p className="text-grid text-slate-600">On the day before, the admission desk calls the patient: when to stop eating, what to bring, when to come and where.</p> : null;
   return (
@@ -184,17 +184,6 @@ function Agree({ id, onSaved }: { id: string; onSaved: () => void }) {
   const [state, action] = useFormState<CaseState, FormData>(agreeCost, {}); const done = useRef(onSaved); done.current = onSaved;
   useEffect(() => { if (state.stamp && !state.error) done.current(); }, [state.stamp, state.error]);
   return <form action={action}><input type="hidden" hidden name="case_id" value={id} /><Go>The family agrees</Go>{state.error ? <p role="alert" className="mt-1 text-xs font-medium text-red-700">{state.error}</p> : null}</form>;
-}
-
-function Theatre({ r, may }: { r: CaseRoomData; may: May }) {
-  const o = r.op; const c = r.case;
-  if (!o) return may.bookOt && c.open && c.planned_on ? <Link href={`/ot/new?patient=c:${c.id}`} className={btn('main', 'md')}><span>Book the theatre</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : <p className="text-grid text-slate-600">The theatre desk books the time.</p>;
-  const rows: [string, React.ReactNode, boolean?][] = [['Time', <span key="t" data-keep-words>{clock(o.at)} – {clock(o.end)}</span>], ['Surgeon', <span key="s" data-keep-words>{plain(c.doctor)}</span>], ['Anaesthetist', o.anaesthetist ? <span key="a" data-keep-words>{plain(o.anaesthetist)}</span> : <span key="a">Not written yet</span>, !o.anaesthetist],
-    ...(o.implant_needed ? [['Implant', <span key="i">{o.implant_ready ? 'Here' : 'Not here yet'}</span>, !o.implant_ready] as [string, React.ReactNode, boolean]] : []), ...(o.equipment ? [['Equipment', <span key="e" data-keep-words>{o.equipment}</span>] as [string, React.ReactNode]] : [])];
-  return (
-    <div className="flex flex-col gap-x-8 gap-y-2.5 sm:flex-row sm:items-start"><dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-1.5 text-grid sm:flex sm:flex-wrap">{rows.map(([k, v, bad]) => <div key={k}><dt className="text-xs text-slate-600">{k}</dt><dd className={cx('font-medium', bad && 'text-amber-800')}>{v}</dd></div>)}</dl>
-      {may.ot ? <Link href={`/ot/${o.id}`} className={btn('plain')}><span>{r.can.theatre ? 'Time, team and implant' : 'Open the operation'}</span><MoveRight className="h-4 w-4" aria-hidden /></Link> : null}</div>
-  );
 }
 
 const DECIDED: Record<string, string> = { thinking: 'still thinking', comparing: 'comparing with another hospital', declined: 'does not want it', date_given: 'agreed to a date' };

@@ -21,9 +21,14 @@ export function Go({ children, name, value, kind = 'main', wide = true, small }:
 }
 export const Line = ({ label, children, bad }: { label: string; children: React.ReactNode; bad?: boolean }) => <p className="flex justify-between gap-3 text-grid"><span className="text-slate-600">{label}</span><span className={cx('text-right', bad ? 'font-semibold text-red-700' : 'font-medium')}>{children}</span></p>;
 export const Box = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => <div className="border-b border-line p-3"><p className="mb-1.5 flex items-center gap-2 text-grid font-semibold"><span>{title}</span>{right ? <span className="ml-auto font-normal">{right}</span> : null}</p>{children}</div>;
-/** The way to the page of this thing. On that page itself it would lead nowhere, so it is not shown there. */
+/** Whether a link leads somewhere else. A theatre booking and a request to an insurer open on the page of the operation or of the stay: there they would lead back to the same page. */
+export function useElsewhere(href: string): boolean {
+  const path = usePathname(); const to = href.split(/[?#]/)[0];
+  return to !== path && !(/^\/(cases|inpatients)\/[0-9a-f-]{36}$/.test(path) && /^\/(ot|cashless)\/[0-9a-f-]{36}$/.test(to));
+}
+/** The way to the page of this thing, on every other page. */
 export function More({ href, children }: { href: string; children: React.ReactNode }) {
-  const path = usePathname(); if (href.split('?')[0] === path) return null;
+  if (!useElsewhere(href)) return null;
   return <Link href={href} className={cx(btn('quiet'), 'mt-1.5 w-full')}><span>{children}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>;
 }
 

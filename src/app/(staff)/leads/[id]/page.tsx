@@ -1,11 +1,19 @@
 import { notFound } from 'next/navigation';
 import Link from '@/components/shared/Link';
-import { ageSex, DueText, Go, Stub } from '@/components/line/Slip';
-import { CALL_WORD, phoneText, type Reason } from '@/lib/answers';
-import { clock, dayMonth, dayWord, dueOf } from '@/lib/due';
+import { RoomBack, RoomFacts, RoomHead, Stat } from '@/components/hq/Room';
+import { NothingNow, StepAside, StepLink, WhyAside } from '@/components/hq/StepAside';
+import { Timeline } from '@/components/hq/Timeline';
+import { Chip, Panel, PanelHead } from '@/components/hq/ui';
+import type { Reason } from '@/lib/answers';
 import { STATUS_LABEL } from '@/lib/appointments';
+import { beside } from '@/lib/beside';
+import { clock, dayMonth, dayWord, dueOf } from '@/lib/due';
+import { plain } from '@/lib/line';
+import type { LogItem } from '@/lib/patient-chart';
+import { mayOpen } from '@/lib/rights';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
+import { wayLine } from '@/lib/way';
 import { CallScripts } from './CallScripts';
 import { ChangeLead, TakeLead } from './LeadActions';
 
@@ -20,58 +28,46 @@ type Page = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAYER: Record<string, string> = { cash: 'Self-pay', insurance: 'Insurance', corporate: 'Company', pmjay: 'PMJAY', other_scheme: 'Other scheme' };
 const NEED: Record<string, string> = { surgical: 'Surgery or procedure', medical: 'Medical treatment', health_check: 'Health check', other: 'Something else' };
-const LANGUAGE: Record<string, string> = { en: 'English', gu: 'Gujarati', hi: 'Hindi' };
 
-/** One enquiry: who, about what, the next call or the booked visit, and what was said before. */
+/** One enquiry: who, about what, how far it got, the next call, and what was said before. */
 export default async function LeadPage({ params }: { params: { id: string } }) {
   const { profile, permissions } = await requireStaff();
   if (!uuid.test(params.id)) notFound();
-  const { data } = await createClient().schema('crm').rpc('lead_page', { p_lead: params.id });
+  const [{ data }, by] = await Promise.all([createClient().schema('crm').rpc('lead_page', { p_lead: params.id }), beside('lead', params.id)]);
   const d = data as Page | null;
   if (!d) notFound();
-  const l = d.lead; const next = d.appts.find((a) => a.status === 'booked');
-  const facts = ([['Asked about', l.concern ?? l.speciality], ['Speciality', l.concern ? l.speciality : null], ['Needs', l.need ? NEED[l.need] : null], ['Pays by', l.payer ? PAYER[l.payer] : null], ['Speaks', l.language ? LANGUAGE[l.language] : null], ['City', l.city], ['Hospital', l.centre], ['With', l.owner ?? 'Nobody'],
-    ['First call', l.first_minutes === null ? 'Not yet' : l.first_minutes < 60 ? `after ${l.first_minutes} min` : `after ${Math.round(l.first_minutes / 60)} h`]] as [string, string | null][]).filter(([, v]) => v);
+  const l = d.lead; const has = (p: string) => permissions.has(p); const next = d.appts.find((a) => a.status === 'booked') ?? null; const came = d.appts.find((a) => a.status === 'completed' || a.status === 'arrived') ?? null; const late = dueOf(d.call?.due_at)?.tone === 'late';
+  const first = l.first_minutes === null ? null : l.first_minutes < 60 ? `${l.first_minutes} min` : l.first_minutes < 48 * 60 ? `${Math.round(l.first_minutes / 60)} h` : `${Math.round(l.first_minutes / 1440)} d`;
+  const line = wayLine([{ key: 'enquiry', label: 'Enquiry', sub: `${dayMonth(l.since)}, ${clock(l.since)}`, done: true }, { key: 'call', label: 'First call', sub: first ? `after ${first}` : null, done: Boolean(first), late },
+    { key: 'booked', label: 'Appointment', sub: next || came ? `${dayMonth((next ?? came)!.at)}, ${clock((next ?? came)!.at)}` : null, done: Boolean(next || came), late: late || !d.call }, { key: 'came', label: 'Came to the doctor', sub: came ? dayMonth(came.at) : null, done: Boolean(came) }], Boolean(l.closed_at));
+  const log: LogItem[] = [...d.calls.map((c) => ({ at: c.at, kind: 'call', part: 'calls', what: c.what, note: c.note ?? undefined, by: c.by ?? undefined })), ...d.touches.map((t) => ({ at: t.at, kind: 'enquiry', part: 'visits', what: t.source ?? undefined, note: t.campaign ?? undefined })),
+    ...(d.touches.length === 0 ? [{ at: l.since, kind: 'enquiry', part: 'visits', what: l.source ?? undefined, note: l.campaign ?? undefined }] : [])].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <div>
-      <Link href="/leads" className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">Enquiries</span></Link>
-      <header className="slip">
-        <Stub ticket={null} icon="leads" tone={!l.closed_at && d.call ? dueOf(d.call.due_at)?.tone : undefined} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-8 gap-y-3 p-3 sm:px-5">
-          <div className="min-w-0 flex-1 basis-72">
-            <h1 className="flex flex-wrap items-baseline gap-x-3"><Link href={`/people/${l.person_id}`} className="page-title break-words underline-offset-4 hover:underline" data-keep-words>{l.name}</Link><span className="text-base text-slate-600" data-keep-words>{[ageSex(l.age, l.sex), l.h1].filter(Boolean).join(', ')}</span></h1>
-            <p className="text-lg font-semibold">{l.closed_at ? <span className="text-slate-700"><span>Closed</span>{l.reason ? <>: <span>{l.reason}</span></> : null}{l.until ? <>, <span>call again on</span> {dayMonth(l.until)}</> : null}</span> : <span>{l.first_minutes === null ? 'Not called yet' : l.stage}</span>}</p>
-            <p className="text-base text-slate-600"><span>{l.source}</span>{l.campaign ? <span data-keep-words>, {l.campaign}</span> : null}, <span data-keep-words>{dayWord(l.since)}, {clock(l.since)}</span>{l.practice ? <>, <span>practice</span></> : null}</p>
-            {l.closed_at && l.close_note ? <p className="text-base" data-keep-words>{l.close_note}</p> : null}
-          </div>
-          {l.mobile ? <a href={`tel:${l.mobile}`} className="inline-flex min-h-12 items-center rounded-lg border border-slate-300 px-4 text-xl font-bold tracking-wide" data-keep-words>{phoneText(l.mobile)}</a> : null}
-        </div>
-      </header>
+      <RoomBack {...(mayOpen('/leads', has) ? { href: '/leads', label: 'Enquiries' } : { href: '/', label: 'My work' })} />
+      <RoomHead who={{ id: l.person_id, name: l.name, h1: l.h1, age: l.age, sex: l.sex, language: l.language, mobile: l.mobile, practice: l.practice }} chart={mayOpen('/people/x', has)} here={by.here} line={line} lineLabel="The way of this enquiry"
+        what={l.concern ? <span data-keep-words>{l.concern}</span> : l.speciality ? <span>{l.speciality}</span> : <span className="text-amber-800">Nobody has asked yet what it is about</span>} under={[l.concern ? l.speciality : null, l.city, l.centre]}
+        chips={l.closed_at ? <Chip><span>Closed</span></Chip> : <><Chip tone={first ? 'none' : 'warn'}><span>{first ? l.stage : 'Not called yet'}</span></Chip>{!l.owner && !d.call ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
+        stats={<><Stat label="From" value={<span>{l.source ?? 'Not known yet'}</span>} sub={l.campaign ? <span className="block max-w-[11rem] truncate" data-keep-words>{l.campaign}</span> : null} />
+          <Stat label="First call" value={first ? <span data-keep-words>{first}</span> : <span className={late ? 'text-red-700' : 'text-amber-800'}>Not yet</span>} sub={first ? <span>after the enquiry</span> : null} />
+          <Stat label="Calls" value={<span data-keep-words>{d.calls.length}</span>} sub={l.tried ? <><span>tried</span> <span data-keep-words>{l.tried}</span></> : null} /><Stat label="With" value={l.owner ? <span className="block max-w-[10rem] truncate" data-keep-words>{plain(l.owner)}</span> : <span className="text-amber-800">Nobody</span>} /></>} />
 
-      <div className="two">
-        <div className="min-w-0 space-y-8">
-          {d.call ? (
-            <section className={d.call.mine ? 'rounded-lg border-2 border-teal-700 p-4' : 'rounded-lg border border-slate-300 bg-white p-4'}>
-              <p className="text-lg font-semibold">{d.call.name}</p>
-              <p className="text-base"><DueText due={dueOf(d.call.due_at)} />{l.tried ? <span className="text-slate-600">, <span>tried</span> {l.tried}</span> : null}{!d.call.mine ? <span className="block text-slate-600"><span>{d.call.desk}</span>{d.call.staff ? <span data-keep-words>, {d.call.staff}</span> : null}</span> : null}</p>
-              {d.call.mine ? <p className="mt-3"><Go href={`/do/${d.call.id}`}>Call the patient</Go></p> : null}
-            </section>
-          ) : null}
-          {next ? <section className="rounded-lg border border-slate-300 bg-white p-4"><p className="text-lg font-semibold"><span>Booked for</span> <span data-keep-words>{dayWord(next.at)}, {clock(next.at)}</span></p><p className="text-base text-slate-600" data-keep-words>{next.doctor}</p><p className="mt-3"><Go href={`/appointments/${next.id}`} kind="plain">Open</Go></p></section>
-            : d.can.book ? <p><Go href={`/appointments/new?lead=${l.id}`} kind={d.call?.mine ? 'plain' : 'main'}>Book an appointment</Go></p> : null}
-          {d.can.work ? <section><h2 className="mb-3 text-lg font-semibold">Without a call</h2><ChangeLead key={`${d.calls.length}-${d.call?.due_at}`} id={l.id} reasons={d.reasons} staff={d.staff} /></section> : null}
-          {d.can.work && l.owner_id !== profile.staff_id ? <TakeLead id={l.id} me={profile.staff_id} /> : null}
-          {d.can.work ? <CallScripts specialityId={l.speciality_id} /> : null}
+      {l.closed_at ? <section className="mt-3 flex flex-wrap items-baseline gap-x-2 rounded-lg border border-line bg-white px-3 py-2.5 text-head"><b className="font-semibold">Closed</b>{l.reason ? <span>{l.reason}</span> : null}{l.until ? <><span>call again on</span> <span data-keep-words>{dayMonth(l.until)}</span></> : null}{l.close_note ? <span data-keep-words>“{l.close_note}”</span> : null}<span className="ml-auto text-xs text-slate-600" data-keep-words>{dayMonth(l.closed_at)}</span></section> : null}
+
+      <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
+        <div className="min-w-0 space-y-3 max-xl:order-2">
+          <Panel><PanelHead title="What the patient wants" /><div className="sm:grid sm:grid-cols-2 sm:divide-x sm:divide-line">
+            <RoomFacts rows={[['Speciality', l.speciality], ['Needs', l.need ? NEED[l.need] ?? null : null], ['Pays by', l.payer ? PAYER[l.payer] ?? null : null]]} /><RoomFacts rows={[['City', <span key="c" data-keep-words>{l.city}</span>, l.city], ['Hospital', <span key="h" data-keep-words>{l.centre}</span>, l.centre], ['Came in', <span key="s" data-keep-words>{dayWord(l.since)}, {clock(l.since)}</span>, l.since]]} /></div></Panel>
+          {d.appts.length > 0 ? <Panel><PanelHead title="Appointments" /><ul className="divide-y divide-line text-grid">{d.appts.map((a) => <li key={a.id}><Link href={`/appointments/${a.id}`} className="flex min-h-11 flex-wrap items-center gap-x-4 px-3 py-1.5 hover:bg-slate-50 lg:min-h-9"><span className="w-40 shrink-0 font-semibold" data-keep-words>{dayWord(a.at)}, {clock(a.at)}</span><span className="min-w-0 flex-1 truncate" data-keep-words>{plain(a.doctor)}</span><span className="text-slate-600">{a.type}</span><Chip tone={a.status === 'no_show' ? 'bad' : a.status === 'completed' ? 'good' : 'none'}><span>{STATUS_LABEL[a.status] ?? a.status}</span></Chip></Link></li>)}</ul></Panel> : null}
+          {d.can.work ? <Panel><PanelHead title="Without a call" note={<span>What happened outside the list</span>} /><div className="dense space-y-3 p-3"><ChangeLead key={`${d.calls.length}-${d.call?.due_at}`} id={l.id} reasons={d.reasons} staff={d.staff} />{l.owner_id !== profile.staff_id ? <TakeLead id={l.id} me={profile.staff_id} /> : null}</div></Panel> : null}
+          <Panel><PanelHead title="What happened" /><Timeline log={log} /></Panel>
         </div>
-        <div className="min-w-0 space-y-8">
-          <dl className="divide-y divide-slate-200 border-y border-slate-200">{facts.map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-6 py-2.5 text-base"><dt className="text-slate-600">{k}</dt><dd className="font-medium" data-keep-words={k === 'City' || k === 'Hospital' || (k === 'With' && l.owner) || k === 'Asked about' ? true : undefined}>{v}</dd></div>)}</dl>
-          <section><h2 className="text-lg font-semibold">Calls</h2>
-            {d.calls.length === 0 ? <p className="mt-1 text-base text-slate-600">No call yet.</p> : (
-              <ol className="mt-1 divide-y divide-slate-200">{d.calls.map((c, i) => <li key={i} className="py-2.5 text-base"><span className="font-medium">{CALL_WORD[c.what] ?? c.what}</span> <span className="text-slate-600" data-keep-words>{dayWord(c.at)}, {clock(c.at)}{c.by ? `, ${c.by}` : ''}</span>{c.note ? <span className="block" data-keep-words>{c.note}</span> : null}</li>)}</ol>)}</section>
-          {d.appts.filter((a) => a !== next).length > 0 ? <section><h2 className="text-lg font-semibold">Earlier appointments</h2><ul className="mt-1 divide-y divide-slate-200">{d.appts.filter((a) => a !== next).map((a) => <li key={a.id} className="py-1 text-base"><Link href={`/appointments/${a.id}`} className="flex min-h-11 flex-wrap items-center gap-x-3"><span className="font-medium" data-keep-words>{dayWord(a.at)}, {clock(a.at)}</span><span className="text-slate-600" data-keep-words>{a.doctor}</span><span>{STATUS_LABEL[a.status] ?? a.status}</span></Link></li>)}</ul></section> : null}
-          {d.touches.length > 1 || d.touches.some((t) => t.campaign) ? <section><h2 className="text-lg font-semibold">Where they came from</h2><ul className="mt-1 space-y-1 text-base">{d.touches.map((t, i) => <li key={i}><span className="font-medium">{t.source}</span>{t.campaign ? <span data-keep-words>, {t.campaign}</span> : null} <span className="text-slate-600" data-keep-words>{dayWord(t.at)}</span></li>)}</ul></section> : null}
-          {permissions.has('person.view') ? <Link href={`/people/${l.person_id}`} className="inline-flex min-h-11 items-center text-base font-medium text-teal-800">Everything about this patient</Link> : null}
+        <div className="min-w-0 space-y-3 max-xl:order-1">
+          {d.call?.mine ? <StepAside id={`task:${d.call.id}`} /> : l.closed_at ? null : <NothingNow next={d.call ? { label: d.call.name, desk: d.call.desk, staff: d.call.staff, due: d.call.due_at } : undefined} />}
+          {d.can.book && !next && !d.call?.mine ? <StepLink href={`/appointments/new?lead=${l.id}`}>Book an appointment</StepLink> : null}
+          <WhyAside risk={by.risk} reasons={by.reasons} steps={by.steps} person={l.person_id} phone={l.mobile} />
+          {d.can.work && !d.call?.mine ? <div className="dense"><CallScripts specialityId={l.speciality_id} /></div> : null}
         </div>
       </div>
     </div>

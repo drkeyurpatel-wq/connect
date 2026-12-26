@@ -7,6 +7,8 @@ describe('links to screens', () => {
     expect(mayOpen('/cases/1b2c', has('case.view'))).toBe(true);
     // Theatre, rooms and wards prepare the operation too: they open its page and see less on it. The list of all surgery patients stays closed to them.
     expect(mayOpen('/cases/1b2c', has('checklist.work'))).toBe(true); expect(mayOpen('/cases', has('checklist.work'))).toBe(false); expect(mayOpen('/cases/1b2c', has('appointment.view'))).toBe(false);
+    // The billing desk opens it for the approval and the cost.
+    expect(mayOpen('/cases/1b2c', has('cashless.view'))).toBe(true);
     expect(mayOpen('/cases/1b2c/checklist#x', has('checklist.work'))).toBe(true);
     expect(mayOpen('/ot/new?patient=c:1', has('ot.view'))).toBe(false);
     expect(mayOpen('/ot/1b2c', has('ot.view'))).toBe(true);

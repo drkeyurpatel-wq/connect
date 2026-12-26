@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import type { DoState } from './do/actions';
+import type { Reason } from '@/lib/answers';
 import { parseRupees } from '@/lib/format';
 import { clean } from '@/lib/plain-error';
 
@@ -84,6 +85,7 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   insurance_sent: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'sent', p: { requested_paise: paise(f), claim_ref: f.get('claim_ref') } }) },
   insurance_answered: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'answered', p: {} }) },
   insurance_asks: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'query', p: { note: f.get('note') } }) },
+  insurance_back: { rpc: 'insurance_request_update', check: (f) => (f.get('note') ? null : 'Write why the request is taken back.'), args: (f) => ({ p_id: f.id, p_action: 'withdrawn', p: { note: f.get('note') } }) },
   insurance_said: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'decided', p: { outcome: f.get('step'), approved_paise: paise(f), note: f.get('note') } }) },
 };
 
@@ -102,6 +104,12 @@ export async function askForm(caseId: string | null, stayId: string | null): Pro
   const c = uuid.nullable().safeParse(caseId); const st = uuid.nullable().safeParse(stayId); if (!c.success || !st.success) return null;
   const { data, error } = await createClient().schema('crm').rpc('insurance_ask_form', { p_case: c.data, p_stay: st.data });
   return error ? null : (data as AskForm | null);
+}
+
+/** Why an operation starts late or is cancelled. */
+export async function otReasons(): Promise<Reason[]> {
+  const { data } = await createClient().schema('crm').from('ot_reason').select('code, name').eq('active', true).is('deleted_at', null).order('display_order');
+  return ((data ?? []) as { code: string; name: string }[]).map((r) => ({ code: r.code, name: r.name, needs_date: false }));
 }
 
 export type BedToKeep = { id: string; code: string; ward: string; room: string | null };

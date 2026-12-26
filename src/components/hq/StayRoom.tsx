@@ -8,23 +8,23 @@ import { markFit, patientLeft, planDischarge, setStep } from '@/app/(staff)/disc
 import { askOpinion, closeComplaint, closeOpinion, closeRequest, openComplaint, raiseRequest, recordRound, setFlag, setPlan, stayLists, type StayLists } from '@/app/(staff)/inpatients/actions';
 import { DayPick } from '@/components/line/pick';
 import { DISCHARGE_TYPE } from '@/lib/discharge';
-import { clock, dayMonth, dayWord, dueOf } from '@/lib/due';
-import { formatRupees } from '@/lib/format';
-import { KIND, STATUS } from '@/lib/insurance';
+import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
+import { OPEN } from '@/lib/insurance';
 import { PAYER, plain } from '@/lib/line';
 import { ABOUT, DIED, firstPart, IN_PART, isOver, leftWord, partOf, ROUND, stayLine, stayParts, type HomeStepRow, type StayPart, type StayRoomData, type StayTest } from '@/lib/stay-room';
 import { shortTitle } from '@/lib/task-title';
-import { AskInsurer, InsuranceStep } from './InsuranceStep';
+import { AskInsurer, Requests } from './InsuranceStep';
 import { useLive, useNow } from './live';
 import { DayWords, NothingHere, PartHead, RoomBack, RoomFacts, RoomHead, RoomPart, showPart, Stat, StepHere, WhyBox } from './Room';
 import { Side } from './Side';
 import { StayFamily } from './StayFamily';
+import { TheatreTeam } from './TheatreTeam';
 import { Act, Do, Field, field, Go, Pick } from './step-parts';
 import { Timeline } from './Timeline';
 import { btn, Chip, cx, Panel, PanelHead } from './ui';
 
 /** Which other screens this reader may open from here. */
-export type StayMay = { chart: boolean; case: boolean; ot: boolean; bed: boolean; tests: boolean; request: boolean; care: boolean; links: boolean };
+export type StayMay = { chart: boolean; case: boolean; bookOt: boolean; bed: boolean; tests: boolean; care: boolean; links: boolean };
 const LABEL: Partial<Record<StayPart, string>> = { insurance: 'Open the request', opinions: 'Read the question', needs: 'Open the requests', family: 'Tell the family', home: 'Open the steps' };
 const area = cx(field, 'h-auto py-2 xl:h-auto');
 
@@ -32,7 +32,7 @@ const area = cx(field, 'h-auto py-2 xl:h-auto');
  * One stay on one screen, for every desk that looks after the patient: today's plan, the operation, tests, the insurer, what the patient asked for,
  * the family, and each step of going home with the desk that has it. Everything is done in place.
  */
-export function StayRoom({ first, at, may, start, back }: { back: { href: string; label: string }; first: StayRoomData; /** When it was read. */ at: string; may: StayMay; start: StayPart | null }) {
+export function StayRoom({ first, at, may, start, back, ask = false }: { back: { href: string; label: string }; first: StayRoomData; /** When it was read. */ at: string; may: StayMay; start: StayPart | null; /** Came here to ask the insurer: the form is open. */ ask?: boolean }) {
   const { data: r, load, stale } = useLive<StayRoomData>(`/api/board?what=stay&id=${first.stay.id}`, first); const now = useNow(at, 30); const s = r.stay; const over = isOver(r);
   const parts = useMemo(() => stayParts(r, now), [r, now]); const [open, setOpen] = useState<string | null>(() => start ?? (isOver(first) ? null : firstPart(stayParts(first, Date.parse(at)), Date.parse(at))));
   const [step, setStep_] = useState<string | null>(null); const [rev, setRev] = useState(0);
@@ -40,7 +40,8 @@ export function StayRoom({ first, at, may, start, back }: { back: { href: string
   const show = useCallback((key: string) => { setOpen(key); showPart(key); }, []); const go = useCallback((href: string) => { window.location.assign(href); }, []);
   const openStep = (id: string) => { setStep_(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   const own = r.step && r.step.own ? r.step : null; const mine = own ? r.tasks.find((t) => t.task_id === own.id) ?? null : null; const at_ = mine ? partOf(mine.code) : null; const here = !step && mine && at_ && IN_PART.has(mine.code) ? at_ : null;
-  const panel = step ?? (own && !here ? `task:${own.id}` : s.status === 'arrived' && r.can.admit ? `stay:${s.id}` : null);
+  // For the theatre desk the operation itself is the next step on its day: sent for, in theatre, over, out.
+  const theatre = r.can.theatre && r.op && !['out', 'cancelled'].includes(r.op.status) && daysFrom(r.op.at) === 0 ? r.op.id : null; const panel = step ?? (own && !here ? `task:${own.id}` : s.status === 'arrived' && r.can.admit ? `stay:${s.id}` : theatre ? `theatre:${theatre}` : null);
   const next = parts.filter((l) => l.desk && l.due && l.state !== 'later').sort((a, b) => (a.due as string).localeCompare(b.due as string))[0] ?? parts.find((l) => l.desk && ['open', 'stop', 'doing'].includes(l.state));
   const waits = r.tasks.filter((t) => partOf(t.code) !== 'home' && t.task_id !== own?.id); const goes = s.goes_on ?? r.home?.planned_on ?? null; const late = parts.find((l) => l.key === 'home')?.state === 'stop'; const died = r.home?.type === DIED && r.home.status !== 'planned';
   return (
@@ -71,7 +72,7 @@ export function StayRoom({ first, at, may, start, back }: { back: { href: string
           <Panel>
             <PanelHead title={over ? 'What was done' : 'This stay'} note={over ? null : <span>Every desk, now</span>} />
             <PartHead what="How it stands" count="Done" />
-            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na').map((l) => <RoomPart key={l.key} l={l} now={now} on={open === l.key} onToggle={() => setOpen(open === l.key ? null : l.key)}><Body part={l.key as StayPart} r={r} now={now} may={may} over={over} onDone={done} onOpen={openStep} /></RoomPart>)}</ul>
+            <ul className="divide-y divide-line">{parts.filter((l) => l.state !== 'na').map((l) => <RoomPart key={l.key} l={l} now={now} on={open === l.key} onToggle={() => setOpen(open === l.key ? null : l.key)}><Body part={l.key as StayPart} r={r} now={now} may={may} over={over} wantsAsk={ask} onDone={done} onOpen={openStep} /></RoomPart>)}</ul>
             {parts.some((l) => l.state === 'na') ? <p className="border-t border-line px-3 py-2 text-grid text-slate-600 lg:pl-11"><span>Not needed for this patient</span>: {parts.filter((l) => l.state === 'na').map((l, i) => <span key={l.key}>{i > 0 ? ', ' : ''}<span>{l.label}</span></span>)}</p> : null}
           </Panel>
           {r.log.length > 0 ? <Panel><PanelHead title="What happened" note={<span>All desks, since the patient came in</span>} /><Timeline log={r.log} all={may.chart ? `/people/${s.person_id}?tab=history` : undefined} /></Panel> : null}
@@ -90,7 +91,7 @@ export function StayRoom({ first, at, may, start, back }: { back: { href: string
   );
 }
 
-type Shared = { r: StayRoomData; now: number; may: StayMay; over: boolean; onDone: () => void; onOpen: (id: string) => void };
+type Shared = { r: StayRoomData; now: number; may: StayMay; over: boolean; wantsAsk: boolean; onDone: () => void; onOpen: (id: string) => void };
 function Body({ part, ...x }: Shared & { part: StayPart }) {
   const { r } = x;
   if (part === 'bed') return <Bed {...x} />; if (part === 'plan') return <Plan {...x} />; if (part === 'op') return <Op {...x} />; if (part === 'tests') return <Tests {...x} />; if (part === 'opinions') return <Opinions {...x} />;
@@ -131,16 +132,13 @@ function Plan({ r, onDone }: Shared) {
   );
 }
 
-function Op({ r, may }: Shared) {
+function Op({ r, may, over, onDone }: Shared) {
   const o = r.op; const c = r.stay.case_id; const papers = r.papers ?? [];
   if (!o && r.again) return (
     <div className="flex flex-wrap items-center gap-3 text-grid"><p className="min-w-0 flex-1 basis-64 text-slate-700">{r.again.open ? 'The theatre time was given back. The counsellor has the patient again and asks about a new date.' : 'The counsellor has closed the case.'}</p>{may.case ? <Link href={`/cases/${r.again.id}`} className={btn(r.again.open ? 'main' : 'plain')}><span>Open the new case</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}</div>);
-  const rows: [string, React.ReactNode, boolean?][] = o ? [['Time', <span key="t" data-keep-words>{clock(o.at)} \u2013 {clock(o.end)}</span>], ['Surgeon', <span key="s" data-keep-words>{plain(r.stay.doctor)}</span>], ['Anaesthetist', o.anaesthetist ? <span key="a" data-keep-words>{plain(o.anaesthetist)}</span> : <span key="a">Not written yet</span>, !o.anaesthetist],
-    ...(o.implant_needed ? [['Implant', <span key="i">{o.implant_ready ? 'Here' : 'Not here yet'}</span>, !o.implant_ready] as [string, React.ReactNode, boolean]] : []), ...(o.equipment ? [['Equipment', <span key="e" data-keep-words>{o.equipment}</span>] as [string, React.ReactNode]] : [])] : [];
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-x-8 gap-y-2.5 sm:flex-row sm:items-start"><dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-1.5 text-grid sm:flex sm:flex-wrap">{rows.map(([k, v, bad]) => <div key={k}><dt className="text-xs text-slate-600">{k}</dt><dd className={cx('font-medium', bad && 'text-amber-800')}>{v}</dd></div>)}</dl>
-        <div className="flex flex-wrap gap-1.5">{o && may.ot ? <Link href={`/ot/${o.id}`} className={btn('plain')}><span>{r.can.theatre ? 'Time, team and implant' : 'Open the operation'}</span><MoveRight className="h-4 w-4" aria-hidden /></Link> : !o && r.can.theatre ? <Link href={`/ot/new?patient=a:${r.stay.id}`} className={btn('main')}><span>Book the theatre</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}</div></div>
+      <TheatreTeam o={o} surgeon={o?.surgeon ?? r.stay.doctor} book={may.bookOt && !over ? `/ot/new?patient=a:${r.stay.id}` : null} can={r.can.theatre && !over} onDone={onDone} />
       {papers.length > 0 ? <div><p className="text-xs font-medium text-slate-600">Papers that are missing</p><ul className="mt-1 gap-x-8 text-grid lg:columns-2">{papers.map((p) => <li key={p.name} className="flex break-inside-avoid items-baseline gap-2 py-1"><span className={cx('min-w-0 flex-1', p.stuck && 'font-medium text-red-700')}>{p.name}</span><span className="shrink-0 text-xs text-slate-600">{p.desk}</span></li>)}</ul></div> : null}
       {c && may.case ? <Link href={`/cases/${c}?part=papers`} className="inline-flex min-h-9 items-center gap-1 text-grid font-medium text-teal-800 underline-offset-4 hover:underline"><span>{papers.length > 0 ? 'Tick the papers on the page of the operation' : 'Page of the operation'}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link> : null}
     </div>
@@ -179,12 +177,11 @@ function Opinions({ r, over, onDone }: Shared) {
   );
 }
 
-function Insurer({ r, may, over, onDone }: Shared) {
-  const list = r.insurance ?? []; const cur = list.find((q) => ['to_send', 'sent', 'query'].includes(q.status)) ?? null; const rest = list.filter((q) => q !== cur); const [ask, setAsk] = useState(false);
+function Insurer({ r, over, wantsAsk, onDone }: Shared) {
+  const list = r.insurance ?? []; const cur = list.some((q) => OPEN.includes(q.status)); const [ask, setAsk] = useState(wantsAsk && r.can.insure);
   return (
     <div className="space-y-3">
-      {cur ? <div className="overflow-hidden rounded-md border border-line bg-white [&>div]:border-b-0"><InsuranceStep key={`${cur.id}${cur.status}`} q={cur} onDone={onDone} /></div> : null}
-      {rest.length > 0 ? <ul className="divide-y divide-line border-y border-line text-grid">{rest.map((q) => <li key={q.id} className="flex flex-wrap items-center gap-x-3 py-1.5"><span className="min-w-0 flex-1"><span className="font-medium">{KIND[q.kind] ?? q.kind}</span><span data-keep-words>, {q.payer}</span></span><span className="text-slate-600">{STATUS[q.status] ?? q.status}</span>{q.given ? <span data-keep-words>{formatRupees(q.given)}{q.asked && q.asked !== q.given ? ` / ${formatRupees(q.asked)}` : ''}</span> : null}{q.decided_at ? <span className="text-xs text-slate-600" data-keep-words>{dayMonth(q.decided_at)}</span> : null}{may.request ? <Link href={`/cashless/${q.id}`} className="font-medium text-teal-800 underline-offset-4 hover:underline">Open</Link> : null}</li>)}</ul> : null}
+      {list.length > 0 ? <Requests list={list} onDone={onDone} /> : null}
       {cur || over ? null : ask ? <AskInsurer caseId={r.stay.case_id} stayId={r.stay.id} onClose={() => setAsk(false)} onDone={() => { setAsk(false); onDone(); }} /> : r.can.insure ? <button type="button" onClick={() => setAsk(true)} className={btn(list.length > 0 ? 'plain' : 'main', 'md')}>{list.length > 0 ? 'Ask for more, or for the final approval' : 'Start the request'}</button> : list.length === 0 ? <p className="text-grid text-slate-600">The insurance desk starts the request.</p> : null}
     </div>
   );

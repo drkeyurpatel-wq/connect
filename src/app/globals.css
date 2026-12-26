@@ -19,6 +19,11 @@
   }
 }
 
+/* React puts hidden fields at the start of a form: they must not push the first line of it down. */
+form[class*='space-y'] > :nth-child(1 of :not(input[type='hidden'])), fieldset[class*='space-y'] > :nth-child(1 of :not(input[type='hidden'])) {
+  margin-top: 0 !important;
+}
+
 html, body {
   height: 100%;
 }
