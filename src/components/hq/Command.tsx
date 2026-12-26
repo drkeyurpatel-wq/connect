@@ -8,7 +8,8 @@ import { formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, STOPS, stopOf, type StopKey } from '@/lib/line';
 import { neededSteps, notReady, type Ready } from '@/lib/ready';
 import { createClient } from '@/lib/supabase/server';
-import { grouped, untilWhen, WATCH_AT, type Warning, type Watch } from '@/lib/watch';
+import { bedTone, lateTone, limitsOf, over, theatreTone, type Limits } from '@/lib/tones';
+import { grouped, untilWhen, watchAt, type Warning, type Watch } from '@/lib/watch';
 import { HospitalRow } from './HospitalRow';
 import { NetworkLine } from './Line';
 import { CapacityBars, Spark } from './Spark';
@@ -34,81 +35,81 @@ const mins = (v: number) => (v < 90 ? `${v} min` : `${(v / 60).toFixed(1).replac
 const goalText = (g: Goal, v: number | null) => (v === null ? '–' : g.unit === 'minutes' ? mins(v) : g.unit === 'percent' ? `${v}%` : v.toLocaleString('en-IN'));
 
 /** Everything the network has open, what is late, who is about to be lost, and whether tomorrow has enough beds. One screen, every number opens its patients. */
-export async function Command({ centre, name, wall, money, setup, ways }: { centre: string | null; name: string; wall?: boolean; money: boolean; /** May set up a hospital: is told what is still missing. */ setup?: boolean; /** How the first patients can come in. */ ways?: { href: string; label: string }[] }) {
-  const crm = createClient().schema('crm'); const [{ data, error }, state] = await Promise.all([crm.rpc('command', { p_centre: centre }), setup && !wall ? crm.rpc('hospital_ready', { p_centre: centre }) : Promise.resolve({ data: null })]); const d = data as CommandData | null; const states = (state.data ?? []) as Ready[]; const unready = states.filter(notReady); const first = states.length === 1 && unready.length === 0 && !states[0].patients ? states[0] : null;
+export async function Command({ centre, name, money, setup, ways }: { centre: string | null; name: string; money: boolean; /** May set up a hospital: is told what is still missing. */ setup?: boolean; /** How the first patients can come in. */ ways?: { href: string; label: string }[] }) {
+  const crm = createClient().schema('crm'); const [{ data, error }, state] = await Promise.all([crm.rpc('command', { p_centre: centre }), setup ? crm.rpc('hospital_ready', { p_centre: centre }) : Promise.resolve({ data: null })]); const d = data as CommandData | null; const states = (state.data ?? []) as Ready[]; const unready = states.filter(notReady); const first = states.length === 1 && unready.length === 0 && !states[0].patients ? states[0] : null;
   if (error || !d) return <Failed />;
-  const goal = (code: string, usual: number) => d.today.find((g) => g.code === code)?.target ?? usual; const lim = { call: goal('FIRST_CALL', 10), opd: goal('OPD_WAIT', 25), beds: goal('BEDS_TAKEN', 90) / 100, lost: goal('LOST', 30), ot: goal('THEATRE_LATE', 2) }; const today = d.today.filter((g) => !LIMITS.has(g.code));
+  const lim = limitsOf(Object.fromEntries(d.today.map((g) => [g.code, g.target]))); const today = d.today.filter((g) => !LIMITS.has(g.code));
   const watch = grouped(d.watch); const now = Date.parse(d.at); const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  const stations = STOPS.map((s) => ({ key: s.key, label: s.label, n: d.stops?.[s.key]?.n ?? 0, late: d.stops?.[s.key]?.late ?? 0, href: wall ? undefined : s.key === 'opd' ? '/opd?list=1' : s.href, loss: d.lost?.[s.key] ?? undefined, allow: ALLOW[s.key] }));
+  const stations = STOPS.map((s) => ({ key: s.key, label: s.label, n: d.stops?.[s.key]?.n ?? 0, late: d.stops?.[s.key]?.late ?? 0, href: s.key === 'opd' ? '/opd?list=1' : s.href, loss: d.lost?.[s.key] ?? undefined, allow: ALLOW[s.key] }));
   const short = d.beds.find((b) => b.stays + b.planned + b.usual > b.cap); const one = d.hospitals.length === 1 ? d.hospitals[0] : null;
 
   return (
-    <div className={wall ? 'min-h-dvh bg-ground p-5 text-[1.05rem]' : undefined}>
+    <div>
       <AutoRefresh seconds={60} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-xl font-semibold tracking-tight">Command centre</h1><p className="text-grid text-slate-600" data-keep-words suppressHydrationWarning>{name}, {date}, {clock(now)}</p>
-        {wall ? null : <div className="ml-auto flex items-center gap-2"><Link href="/cockpit/digest" className={btn()}><Sun className="h-4 w-4" aria-hidden /><span>Morning brief</span></Link><a href="/road?wall=1" target="_blank" rel="noreferrer" className={cx(btn(), 'hidden md:inline-flex')}><MonitorPlay className="h-4 w-4" aria-hidden /><span>Wall screen</span></a></div>}
+        <div className="ml-auto flex items-center gap-2"><Link href="/cockpit/digest" className={btn()}><Sun className="h-4 w-4" aria-hidden /><span>Morning brief</span></Link><a href="/road/wall" target="_blank" rel="noreferrer" className={cx(btn(), 'hidden md:inline-flex')}><MonitorPlay className="h-4 w-4" aria-hidden /><span>Wall screen</span></a></div>
       </div>
       {unready.length > 0 ? <NotSetUp all={states} missing={unready} /> : first ? <NoPatientYet ways={ways ?? []} /> : null}
 
       <section className="mt-3 overflow-hidden rounded-lg bg-ink-900 px-4 pb-1 pt-3 text-white">
         <div className="flex flex-wrap items-baseline gap-x-7 gap-y-1">
-          <Big v={d.people.toLocaleString('en-IN')} what="patients on the line" /><Big v={d.late.toLocaleString('en-IN')} what="late for their next step" red={d.late > 0} href={wall ? undefined : '/slipping'} />
-          {money && d.undated.value ? <Big v={formatRupeesShort(d.undated.value)} what="of advised surgery has no date" href={wall ? undefined : '/cases'} /> : <Big v={d.undated.n.toLocaleString('en-IN')} what="advised surgery and have no date" href={wall ? undefined : '/cases'} />}
+          <Big v={d.people.toLocaleString('en-IN')} what="patients on the line" /><Big v={d.late.toLocaleString('en-IN')} what="late for their next step" red={d.late > 0} href="/slipping" />
+          {money && d.undated.value ? <Big v={formatRupeesShort(d.undated.value)} what="of advised surgery has no date" href="/cases" /> : <Big v={d.undated.n.toLocaleString('en-IN')} what="advised surgery and have no date" href="/cases" />}
           <Big v={d.done_today.toLocaleString('en-IN')} what="steps done today" />
         </div>
         <div className="-mx-4 overflow-x-auto px-4"><div className="min-w-[60rem]"><NetworkLine stations={stations} /></div></div>
       </section>
 
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_330px]">
-        {one ? <div className="flex min-w-0 flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{d.desks?.length ? <Desks rows={d.desks} open={d.desks_open && !wall} now={now} /> : null}{wall ? null : <Panel><AiReady ready={d.prepared} /></Panel>}</div> : (
+        {one ? <div className="flex min-w-0 flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{d.desks?.length ? <Desks rows={d.desks} open={d.desks_open} now={now} /> : null}<Panel><AiReady ready={d.prepared} /></Panel></div> : (
           <Panel className="flex flex-col">
             <PanelHead title="Hospitals" note="Red and amber are off target. Tap a hospital to see only that one." />
             <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-grid tabular-nums">
               <thead><tr className="border-b border-line text-left text-xs text-slate-500"><th className="py-1.5 pl-3 font-medium">Hospital</th>{['Enquiries', 'First call', 'OPD wait', 'Tests open', 'No date yet', 'Insurer', 'Recovery', 'Beds taken', 'Theatre', 'Lost, 30 days'].map((c, i) => <th key={c} className={cx('px-1.5 text-right font-medium', i === 9 && 'pr-3')}>{c}</th>)}</tr></thead>
               <tbody>{d.hospitals.map((h) => {
-                const full = h.beds.total ? h.beds.taken / h.beds.total : 0; const lateShare = (x: N): Tone => (x.n > 0 && x.late / x.n > 0.5 ? 'bad' : x.n > 0 && x.late / x.n > 0.33 ? 'warn' : 'none'); const status: Tone = h.theatre.late > lim.ot || full > lim.beds + 0.05 || (h.lost ?? 0) > lim.lost * 1.2 ? 'bad' : (h.lost ?? 0) > lim.lost || (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'good'; const trend = h.trend.filter((x): x is number => x !== null);
+                const full = h.beds.total ? h.beds.taken / h.beds.total : 0; const status: Tone = h.theatre.late > lim.ot || full > lim.beds + 0.05 || (h.lost ?? 0) > lim.lost * 1.2 ? 'bad' : (h.lost ?? 0) > lim.lost || (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'good'; const trend = h.trend.filter((x): x is number => x !== null);
                 const cells: { v: string; sub?: string; t?: Tone }[] = [
-                  { v: String(h.enquiry.n), sub: h.enquiry.late ? `${h.enquiry.late} late` : undefined, t: lateShare(h.enquiry) }, { v: h.first_call === null ? '–' : mins(h.first_call), t: (h.first_call ?? 0) > lim.call * 2 ? 'bad' : (h.first_call ?? 0) > lim.call ? 'warn' : 'none' }, { v: h.opd_wait === null ? '–' : mins(h.opd_wait), t: (h.opd_wait ?? 0) > lim.opd * 1.6 ? 'bad' : (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'none' },
-                  { v: String(h.tests.n), sub: h.tests.late ? `${h.tests.late} late` : undefined, t: lateShare(h.tests) }, { v: String(h.undated.n), sub: money && h.undated.value ? formatRupeesShort(h.undated.value) : h.undated.late ? `${h.undated.late} late` : undefined, t: lateShare(h.undated) },
-                  { v: String(h.insurance.n), sub: h.insurance.late ? `${h.insurance.late} late` : undefined, t: lateShare(h.insurance) }, { v: String(h.followup.n), sub: h.followup.late ? `${h.followup.late} late` : undefined, t: lateShare(h.followup) },
+                  { v: String(h.enquiry.n), sub: h.enquiry.late ? `${h.enquiry.late} late` : undefined, t: lateTone(h.enquiry) }, { v: h.first_call === null ? '–' : mins(h.first_call), t: over(h.first_call, lim.call) }, { v: h.opd_wait === null ? '–' : mins(h.opd_wait), t: over(h.opd_wait, lim.opd, 1.6) },
+                  { v: String(h.tests.n), sub: h.tests.late ? `${h.tests.late} late` : undefined, t: lateTone(h.tests) }, { v: String(h.undated.n), sub: money && h.undated.value ? formatRupeesShort(h.undated.value) : h.undated.late ? `${h.undated.late} late` : undefined, t: lateTone(h.undated) },
+                  { v: String(h.insurance.n), sub: h.insurance.late ? `${h.insurance.late} late` : undefined, t: lateTone(h.insurance) }, { v: String(h.followup.n), sub: h.followup.late ? `${h.followup.late} late` : undefined, t: lateTone(h.followup) },
                 ];
                 return (
-                  <HospitalRow key={h.id} id={h.id} off={wall}>
+                  <HospitalRow key={h.id} id={h.id}>
                     <td className="py-1.5 pl-3"><span className="flex items-center gap-2"><span className={cx('h-8 w-1 rounded-full', status === 'bad' ? 'bg-red-600' : status === 'warn' ? 'bg-amber-500' : 'bg-emerald-600')} aria-hidden /><span><span className="block font-semibold" data-keep-words>{place(h.name)}</span><span className="block text-tiny text-slate-500"><span data-keep-words>{h.late}</span> <span>late in all</span></span></span></span></td>
                     {cells.map((c, i) => <td key={i} className="px-1.5 text-right"><span className={cx('inline-block rounded px-1.5 py-0.5 leading-tight', c.t === 'bad' ? 'bg-red-50 font-semibold text-red-700' : c.t === 'warn' ? 'bg-amber-50 font-semibold text-amber-800' : '')}>{c.v}{c.sub ? <span className={cx('block text-tiny font-normal', c.t === 'bad' || c.t === 'warn' ? '' : 'text-slate-500')}>{c.sub}</span> : null}</span></td>)}
-                    <td className="px-1.5"><span className="flex items-center justify-end gap-1.5"><span className="text-right">{h.beds.taken} / {h.beds.total}</span><Meter v={full * 100} tone={full > lim.beds + 0.05 ? 'bad' : full > lim.beds ? 'warn' : 'none'} className="w-10" /></span></td>
+                    <td className="px-1.5"><span className="flex items-center justify-end gap-1.5"><span className="text-right">{h.beds.taken} / {h.beds.total}</span><Meter v={full * 100} tone={bedTone(full, lim.beds)} className="w-10" /></span></td>
                     <td className="px-1.5 text-right"><span className={cx('inline-block rounded px-1.5 py-0.5 leading-tight', h.theatre.late > lim.ot ? 'bg-red-50 font-semibold text-red-700' : h.theatre.late > 0 ? 'bg-amber-50 font-semibold text-amber-800' : '')}>{h.theatre.done} / {h.theatre.total}{h.theatre.late ? <span className="block text-tiny font-normal">{h.theatre.late} late</span> : null}</span></td>
                     <td className="pl-1.5 pr-3"><span className="flex items-center justify-end gap-2">{trend.length > 1 ? <Spark points={trend} tone={(h.lost ?? 0) > lim.lost * 1.2 ? 'red' : 'teal'} w={44} h={20} /> : null}<span className={cx('w-8 text-right font-semibold', (h.lost ?? 0) > lim.lost * 1.2 && 'text-red-700')}>{h.lost === null ? '–' : `${h.lost}%`}</span></span></td>
                   </HospitalRow>);
               })}</tbody>
             </table></div>
-            {wall ? null : <AiReady ready={d.prepared} />}
+            <AiReady ready={d.prepared} />
           </Panel>)}
 
         <Panel className="border-ai-200">
           <PanelHead title="AI watch" icon={BrainCircuit} tone="ai"><span className="text-xs text-ai-700"><span data-keep-words>{watch.length}</span> <span>now</span></span></PanelHead>
           {watch.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing is off its limit right now.</p> : <ul className={cx('divide-y divide-line overflow-y-auto', one ? 'max-h-[32rem]' : 'max-h-[23rem]')}>{watch.map((w) => (
             <li key={w.code}>{(() => { const body = (
-              <><span className="flex items-start gap-2 text-grid font-semibold leading-snug"><span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', w.serious ? 'bg-red-600' : 'bg-amber-500')} aria-hidden /><span className="min-w-0 flex-1">{w.text}{w.value && money ? <span className="font-normal text-slate-600" data-keep-words>, {formatRupeesShort(w.value)}</span> : null}</span>{wall ? null : <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />}</span>
-                <span className="block pl-4 text-xs leading-snug text-slate-600">{w.places.length > 1 || !one ? <span className="font-medium text-slate-800" data-keep-words>{w.places.slice(0, 3).map((x) => [x.name, x.says].filter(Boolean).join(' ')).join(', ')}{w.places.length > 3 ? ` +${w.places.length - 3}` : ''}. </span> : null}<span>{w.advice}</span></span></>); return wall ? <div className="px-3 py-2">{body}</div> : <Link href={WATCH_AT[w.code] ?? '/slipping'} className="block px-3 py-2 hover:bg-ai-50">{body}</Link>; })()}<InHandLine w={w} one={Boolean(one)} wall={wall} now={now} /></li>))}</ul>}
+              <><span className="flex items-start gap-2 text-grid font-semibold leading-snug"><span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', w.serious ? 'bg-red-600' : 'bg-amber-500')} aria-hidden /><span className="min-w-0 flex-1">{w.text}{w.value && money ? <span className="font-normal text-slate-600" data-keep-words>, {formatRupeesShort(w.value)}</span> : null}</span><ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden /></span>
+                <span className="block pl-4 text-xs leading-snug text-slate-600">{w.places.length > 1 || !one ? <span className="font-medium text-slate-800" data-keep-words>{w.places.slice(0, 3).map((x) => [x.name, x.says].filter(Boolean).join(' ')).join(', ')}{w.places.length > 3 ? ` +${w.places.length - 3}` : ''}. </span> : null}<span>{w.advice}</span></span></>); return <Link href={watchAt(w.code) ?? '/slipping'} className="block px-3 py-2 hover:bg-ai-50">{body}</Link>; })()}<InHandLine w={w} one={Boolean(one)} now={now} /></li>))}</ul>}
         </Panel>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        {wall ? null : <Panel>
+        <Panel>
           <PanelHead title="Most likely to be lost" icon={TrendingDown}><Link href="/slipping?by=risk" className={btn('quiet')}><span>Open all</span><ChevronRight className="h-4 w-4" aria-hidden /></Link></PanelHead>
           {d.risky.length === 0 ? <p className="p-3 text-grid text-slate-600">Nobody is at high risk.</p> : <ul>{d.risky.slice(0, 6).map((r) => (
             <li key={r.id} className="border-b border-line last:border-0"><Link href={`${stopOf(r.stop)?.href ?? '/slipping'}?view=high&open=${encodeURIComponent(r.id)}`} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-slate-50"><Face name={r.name} /><span className="min-w-0 flex-1"><span className="flex items-baseline gap-1.5" data-keep-words><span className="truncate text-grid font-semibold">{r.name}</span><span className="shrink-0 text-tiny text-slate-500">{sexAge(r.age, r.sex)}</span></span><span className="block truncate text-xs text-slate-600"><span>{plain(r.what)}</span><span data-keep-words>, {place(r.centre)}</span></span></span>
               {money && r.value ? <span className="shrink-0 text-right text-grid font-medium tabular-nums" data-keep-words>{formatRupeesShort(r.value)}</span> : null}<Risk v={r.risk} /></Link></li>))}</ul>}
-        </Panel>}
+        </Panel>
         <Panel>
-          <PanelHead title="Beds, next 7 days" note={`of ${d.beds[0]?.cap ?? 0} beds`}>{short ? <Chip tone="bad"><span data-keep-words>{dayLabel(short.day, d.beds.indexOf(short))}</span> <span>is over</span></Chip> : <Chip tone="good">Enough beds</Chip>}{wall ? null : <Link href="/beds/forecast" className={btn('quiet')}>Day by day</Link>}</PanelHead>
+          <PanelHead title="Beds, next 7 days" note={`of ${d.beds[0]?.cap ?? 0} ${d.beds[0]?.cap === 1 ? 'bed' : 'beds'}`}>{short ? <Chip tone="bad"><span data-keep-words>{dayLabel(short.day, d.beds.indexOf(short))}</span> <span>is over</span></Chip> : <Chip tone="good">Enough beds</Chip>}<Link href="/beds/forecast" className={btn('quiet')}>Day by day</Link></PanelHead>
           <div className="px-3 pb-2.5 pt-3"><CapacityBars days={d.beds.map((b, i) => ({ label: dayLabel(b.day, i), now: i === 0, cap: Math.max(b.cap, 1), parts: [{ key: 'In bed now', n: b.stays, color: '#0f766e' }, { key: 'Planned admissions', n: b.planned, color: '#5eb8ae' }, { key: 'Usual new patients', n: b.usual, color: '#c7e4e0' }] }))} />
             <p className="mt-1 flex flex-wrap gap-x-4 text-tiny text-slate-600">{([['#0f766e', 'In bed now'], ['#5eb8ae', 'Planned'], ['#c7e4e0', 'Usual new patients']] as const).map(([c, l]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c }} aria-hidden /><span>{l}</span></span>)}</p></div>
         </Panel>
         <Panel>
-          <PanelHead title="Today against target" icon={Target}>{wall ? null : <Link href="/settings/targets" className={btn('quiet')}>Targets</Link>}</PanelHead>
+          <PanelHead title="Today against target" icon={Target}><Link href="/settings/targets" className={btn('quiet')}>Targets</Link></PanelHead>
           <ul className="divide-y divide-line text-grid">{today.map((g) => {
             const p = g.value === null || !g.target ? 0 : g.more ? (g.value / g.target) * 100 : g.value === 0 ? 100 : (g.target / g.value) * 100; const day = Math.min(1, Math.max(0.15, ((now + 330 * 60_000) % 86_400_000 / 3_600_000 - 9) / 10)); const fair = g.unit === 'count' ? p / day : p;
             const change = g.value !== null && g.usual ? Math.round(((g.value - g.usual) / g.usual) * 100) : null;
@@ -151,7 +152,7 @@ function AiReady({ ready }: { ready: Record<string, number> | null }) {
   const all = Object.values(ready ?? {}).reduce((a, n) => a + n, 0); if (all === 0) return null;
   return (
     <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-ai-200 bg-ai-50 px-3 py-2 text-grid">
-      <span className="flex items-center gap-1.5 font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span data-keep-words>{all.toLocaleString('en-IN')}</span> <span>steps ready to approve</span></span>
+      <span className="flex items-center gap-1.5 font-semibold text-ai-800"><BrainCircuit className="h-4 w-4" aria-hidden /><span data-keep-words>{all.toLocaleString('en-IN')}</span> <span>{all === 1 ? 'step ready to approve' : 'steps ready to approve'}</span></span>
       {AGENTS.filter((a) => (ready?.[a.key] ?? 0) > 0).map((a) => <span key={a.key} className="text-slate-700"><b className="font-semibold tabular-nums text-slate-900" data-keep-words>{ready?.[a.key]}</b> <span>{a.label}</span></span>)}
       <Link href="/ai" className={cx(btn('plain'), 'ml-auto border-ai-200')}><span>AI desk</span><ChevronRight className="h-4 w-4" aria-hidden /></Link>
     </div>
@@ -165,19 +166,19 @@ function Big({ v, what, red, href }: { v: string; what: string; red?: boolean; h
 
 /** The same figures for one hospital, as a row of tiles instead of a table with one line. */
 /** Who has this warning. For one hospital it can be given to somebody from here. */
-function InHandLine({ w, one, wall, now }: { w: Warning; one: boolean; wall?: boolean; now: number }) {
+function InHandLine({ w, one, now }: { w: Warning; one: boolean; now: number }) {
   const has = w.places.filter((p) => p.given);
-  if (has.length === 0) return one && !wall ? <p className="-mt-1 pb-2 pl-7 pr-3"><Link href={`/huddle?about=${w.code}`} className="text-xs font-medium text-teal-800 hover:underline">Give to somebody</Link></p> : null;
+  if (has.length === 0) return one ? <p className="-mt-1 pb-2 pl-7 pr-3"><Link href={`/huddle?about=${w.code}`} className="text-xs font-medium text-teal-800 hover:underline">Give to somebody</Link></p> : null;
   return <p className="-mt-1 pb-2 pl-7 pr-3 text-xs font-medium text-emerald-800">{one ? <><span>In hand</span>: <span data-keep-words>{plain(has[0].given?.who ?? '')}, {untilWhen(has[0].given?.due ?? null, now)}</span></> : <><span>In hand at</span> <span data-keep-words>{has.map((p) => p.name).join(', ')}</span></>}</p>;
 }
 
-function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: { call: number; opd: number; beds: number; lost: number; ot: number } }) {
+function OneHospital({ h, money, lim }: { h: Hospital; money: boolean; lim: Limits }) {
   const full = h.beds.total ? (h.beds.taken / h.beds.total) * 100 : 0; const trend = h.trend.filter((x): x is number => x !== null);
   const t: { l: string; v: string; s: React.ReactNode; tone?: Tone; href: string }[] = [
-    { l: 'Time to first call', v: h.first_call === null ? '–' : mins(h.first_call), s: `${h.enquiry.n} enquiries open`, tone: (h.first_call ?? 0) > lim.call * 2 ? 'bad' : (h.first_call ?? 0) > lim.call ? 'warn' : 'none', href: '/leads' }, { l: 'Wait in OPD', v: h.opd_wait === null ? '–' : mins(h.opd_wait), s: `${h.opd.n} patients in OPD`, tone: (h.opd_wait ?? 0) > lim.opd * 1.6 ? 'bad' : (h.opd_wait ?? 0) > lim.opd ? 'warn' : 'none', href: '/opd' },
+    { l: 'Time to first call', v: h.first_call === null ? '–' : mins(h.first_call), s: `${h.enquiry.n} ${h.enquiry.n === 1 ? 'enquiry' : 'enquiries'} open`, tone: over(h.first_call, lim.call), href: '/leads' }, { l: 'Wait in OPD', v: h.opd_wait === null ? '–' : mins(h.opd_wait), s: `${h.opd.n} ${h.opd.n === 1 ? 'patient' : 'patients'} in OPD`, tone: over(h.opd_wait, lim.opd, 1.6), href: '/opd' },
     { l: 'Tests not done', v: String(h.tests.n), s: `${h.tests.late} late`, tone: h.tests.late * 2 > h.tests.n ? 'bad' : 'none', href: '/diagnostics' }, { l: 'Surgery without a date', v: String(h.undated.n), s: money && h.undated.value ? formatRupeesShort(h.undated.value) : `${h.undated.late} late`, tone: h.undated.late * 2 > h.undated.n ? 'bad' : 'none', href: '/cases' },
-    { l: 'Insurance requests', v: String(h.insurance.n), s: `${h.insurance.late} late`, tone: h.insurance.late * 2 > h.insurance.n ? 'bad' : 'none', href: '/cashless' }, { l: 'Beds taken', v: `${h.beds.taken} / ${h.beds.total}`, s: `${h.beds.cleaning} being cleaned`, tone: full > lim.beds * 100 + 5 ? 'bad' : full > lim.beds * 100 ? 'warn' : 'none', href: '/beds' },
-    { l: 'Operations today', v: `${h.theatre.done} / ${h.theatre.total}`, s: h.theatre.late ? `${h.theatre.late} late` : 'on time', tone: h.theatre.late > lim.ot ? 'bad' : h.theatre.late > 0 ? 'warn' : 'none', href: '/ot' }, { l: 'Recovery at home', v: String(h.followup.n), s: `${h.followup.late} late`, tone: h.followup.late * 3 > h.followup.n ? 'bad' : 'none', href: '/followups' },
+    { l: 'Insurance requests', v: String(h.insurance.n), s: `${h.insurance.late} late`, tone: h.insurance.late * 2 > h.insurance.n ? 'bad' : 'none', href: '/cashless' }, { l: 'Beds taken', v: `${h.beds.taken} / ${h.beds.total}`, s: `${h.beds.cleaning} being cleaned`, tone: bedTone(full / 100, lim.beds), href: '/beds' },
+    { l: 'Operations today', v: `${h.theatre.done} / ${h.theatre.total}`, s: h.theatre.late ? `${h.theatre.late} late` : 'on time', tone: theatreTone(h.theatre.late, lim.ot), href: '/ot' }, { l: 'Recovery at home', v: String(h.followup.n), s: `${h.followup.late} late`, tone: h.followup.late * 3 > h.followup.n ? 'bad' : 'none', href: '/followups' },
   ];
   return (
     <Panel>

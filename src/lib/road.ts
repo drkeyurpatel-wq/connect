@@ -7,7 +7,7 @@ import type { Bit, ChartData, LogItem, OpenItem } from './patient-chart';
 export type Mark = { head: Bit[]; facts: [string, Bit[]][]; open: OpenItem[]; log: LogItem[] };
 
 const OF: Record<string, StopKey> = {
-  enquiry: 'enquiry', call: 'enquiry', booked: 'appointment', missed: 'appointment', appt_cancelled: 'appointment', visit: 'opd', opinion: 'opd', session_done: 'opd', session_missed: 'opd', check_done: 'opd', check_missed: 'opd', report: 'tests', test_declined: 'tests',
+  enquiry: 'enquiry', asked_again: 'enquiry', call: 'enquiry', booked: 'appointment', missed: 'appointment', appt_cancelled: 'appointment', visit: 'opd', unseen: 'opd', opinion: 'opd', session_done: 'opd', session_missed: 'opd', check_done: 'opd', check_missed: 'opd', report: 'tests', test_declined: 'tests',
   advised: 'surgery', lost: 'surgery', cost: 'surgery', counselling: 'surgery', follow_up: 'surgery', consultant_callback: 'surgery', insurer_sent: 'insurance', insurer_asked: 'insurance', insurer_approved: 'insurance', insurer_partly_approved: 'insurance', insurer_refused: 'insurance', insurer_withdrawn: 'insurance',
   emergency: 'bed', emergency_missed: 'bed', admitted: 'bed', operated: 'theatre', op_cancelled: 'theatre', went_home: 'home', left: 'home', moved_on: 'home', died: 'home', followup: 'followup', survey: 'followup', home_visit: 'followup', complaint: 'followup',
 };

@@ -295,3 +295,11 @@ a.card:hover {
 
 /* A code to scan always fills its box, whatever size it was drawn in, and never lies over the words beside it. */
 .qr-box > svg { display: block; width: 100%; height: auto; }
+
+/* A token that was just called: the box on the waiting-room screen lights up three times, so that people look up. */
+@keyframes wall-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+  50% { box-shadow: 0 0 0 0.9rem rgba(251, 191, 36, 0.95); }
+}
+.wall-nums > li { margin-right: 0; }
+.wall-ring { animation: wall-ring 1.4s ease-in-out 3; }

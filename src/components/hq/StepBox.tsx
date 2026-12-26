@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, ClipboardCheck } from 'lucide-react';
 import Link from '@/components/shared/Link';
+import { stepHere } from '@/app/(staff)/queue-actions';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
 import { DAYCARE_STATUS } from '@/lib/daycare';
@@ -15,7 +16,7 @@ import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
 import { plain } from '@/lib/line';
 import { ComingStep, type ComingFacts } from './Coming';
 import { InsuranceStep } from './InsuranceStep';
-import { Box, Do, field, Go, Line, More } from './step-parts';
+import { Box, Do, field, Go, Line, More, Sure } from './step-parts';
 import { btn, Chip, cx } from './ui';
 
 export type FreeBed = { id: string; code: string; ward: string; room: string | null; fits: boolean | null; held: boolean | null };
@@ -25,7 +26,7 @@ export type Facts = {
   stay?: { id: string; status: string; bed: string | null; ward: string | null; accepted: boolean; arrived: string; day: number; goes_on: string | null; plan: string | null; needs: string | null; fit: boolean; can_admit: boolean; can_plan: boolean; can_fit: boolean }; beds?: FreeBed[] | null;
   home?: { id: string; admission: string; status: string; type?: string; planned_on: string | null; fit_at: string | null; target: number | null; can: boolean; can_fit: boolean; steps: { id: string; name: string; desk: string | null; status: string; due: string | null; started: boolean; done_at: string | null; after: string | null; mine: boolean }[] };
   order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean; can_cancel?: boolean }; reasons?: Reason[] | null;
-  visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
+  visit?: { id: string; status: string; token: number; arrived: string; called: string | null; recalled?: string | null; /** Called and not there, since when. */ away?: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
   insurance?: RequestFacts;
   chair?: { id: string; status: string; start: string; end: string; chair: string; chair_id: string; n: number; of: number; arrived: string | null; started: string | null; sure: boolean; note: string | null; today: boolean; late: boolean; over: boolean; later: number; can: boolean; /** Who sits on the booked chair now, and the chairs that are free now. */ taken?: string | null; seats?: { id: string; name: string }[] | null };
   check?: { id: string; status: string; on: string; time: string; price: number; payer: string | null; fasting: boolean | null; sure: boolean; arrived: string | null; tests: string | null; seen: string | null; today: boolean; can: boolean; can_see: boolean };
@@ -287,11 +288,12 @@ export function Basics({ person, onDone }: { person: { id: string; age: number |
 function VisitStep({ v, onDone }: { v: NonNullable<Facts['visit']>; onDone: () => void }) {
   const waiting = v.status === 'waiting' || v.status === 'vitals_done';
   return (
-    <Box title={waiting ? 'Waiting' : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={<span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
-      <Line label="Came">{clock(v.arrived)}</Line>{v.called ? <Line label="Called in">{clock(v.called)}</Line> : null}
+    <Box title={waiting ? (v.away ? 'Called, and not there' : 'Waiting') : v.status === 'in_consult' ? 'With the doctor' : 'Before leaving'} right={<span className="text-xs text-slate-600"><span>Token</span> <b className="text-grid font-semibold text-slate-900" data-keep-words>{v.token}</b></span>}>
+      <Line label="Came">{clock(v.arrived)}</Line>{v.called ? <Line label="Called in">{clock(v.called)}{v.recalled ? <>, <span>again</span> {clock(v.recalled)}</> : null}</Line> : null}{waiting && v.away ? <Line label="Called at" bad>{clock(v.away)}</Line> : null}
       <div className="mt-2 space-y-1.5">
-        {waiting && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone} className="grid grid-cols-2 gap-1.5"><Go name="step" value="called_in">{v.free || !v.own ? 'Call in' : 'Call in next'}</Go>{v.can && v.status === 'waiting' ? <Go name="step" value="vitals_done" kind="plain">Vitals taken</Go> : v.can ? <Go name="step" value="cancelled" kind="plain">Left without seeing</Go> : null}</Do> : null}
-        {v.status === 'in_consult' ? <Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.own ? 'Write the advice' : 'Open the visit'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
+        {waiting && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone} className="grid grid-cols-2 gap-1.5">{v.away && v.can ? <Go name="step" value="here_again">Is here now</Go> : null}<Go name="step" value="called_in" kind={v.away && v.can ? 'plain' : 'main'}>{v.free || !v.own ? 'Call in' : 'Call in next'}</Go>{v.can && v.status === 'waiting' && !v.away ? <Go name="step" value="vitals_done" kind="plain">Vitals taken</Go> : null}</Do> : null}
+        {waiting && v.can ? <Sure action={stepHere} fields={{ do: 'visit', id: v.id, step: 'left_unseen' }} onDone={onDone} ask="The visit is closed, and the call centre calls the patient today with a new time." yes="Yes, the patient has left" className={cx(btn('quiet', 'md'), 'w-full')}>Left without seeing the doctor</Sure> : null}
+        {v.status === 'in_consult' ? <><Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.own ? 'Write the advice' : 'Open the visit'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link>{!v.advised && (v.own || v.can) ? <Do what="visit" id={v.id} onDone={onDone} className="grid grid-cols-2 gap-1.5"><Go name="step" value="called_again" kind="plain">Call again</Go><Go name="step" value="not_here" kind="plain">Not here</Go></Do> : null}</> : null}
         {v.status === 'consult_done' ? v.to_plan > 0 || !v.advised ? <Link href={`/opd/${v.id}`} className={cx(btn('main', 'md'), 'w-full')}><span>{v.advised ? 'Plan tests and visits' : 'Write what the doctor advised'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : v.can ? <Do what="visit_done" id={v.id} onDone={onDone}><Go>Patient can go</Go></Do> : null : null}
       </div>
       {v.status === 'consult_done' && v.to_plan > 0 ? <p className="mt-1.5 text-xs text-amber-800"><span data-keep-words>{v.to_plan}</span> <span>advised without a day yet</span></p> : null}

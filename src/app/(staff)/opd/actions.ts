@@ -32,12 +32,14 @@ export async function checkIn(_prev: OpdState, formData: FormData): Promise<OpdS
   return {};
 }
 
-/** One tap for the next step of a visit, or to take the last step back. */
+const STEPS = ['vitals_done', 'called_in', 'called_again', 'not_here', 'here_again', 'left_unseen', 'undo', 'wrong'] as const; export type VisitStepName = (typeof STEPS)[number];
+/** One tap for the next step of a visit, to take the last step back, or (`wrong`) to take back a check-in that was a mistake. */
 export async function visitStep(_prev: OpdState, formData: FormData): Promise<OpdState> {
-  const parsed = z.object({ id: uuid, step: z.enum(['vitals_done', 'called_in', 'cancelled', 'undo']) })
+  const parsed = z.object({ id: uuid, step: z.enum(STEPS) })
     .safeParse({ id: formData.get('visit_id'), step: formData.get('step') });
   if (!parsed.success) return { error: 'Visit not found.' };
-  const { error } = parsed.data.step === 'undo' ? await createClient().schema('crm').rpc('opd_undo', { p_visit: parsed.data.id }) : await createClient().schema('crm').rpc('opd_step', { p_visit: parsed.data.id, p_step: parsed.data.step });
+  const crm = createClient().schema('crm'); const { id, step } = parsed.data;
+  const { error } = step === 'undo' ? await crm.rpc('opd_undo', { p_visit: id }) : step === 'wrong' ? await crm.rpc('check_in_undo', { p_visit: id }) : await crm.rpc('opd_step', { p_visit: id, p_step: step });
   if (error) return { error: plain(error.code, error.message) };
   refresh(parsed.data.id);
   if (formData.get('then') === 'open') redirect(`/opd/${parsed.data.id}`);

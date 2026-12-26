@@ -113,6 +113,10 @@ Every event has these fields. The payload tables below list only what is specifi
 | `opd.visit.arrived` | Check-in at the desk or kiosk | `visit_id`, `appointment_id?`, `token_no`, `walk_in` |
 | `opd.visit.vitals_done` | Vitals recorded | `visit_id` |
 | `opd.visit.called_in` | Patient enters the consult room | `visit_id` |
+| `opd.visit.called_again` | The token shows and sounds once more in the waiting room | `visit_id` |
+| `opd.visit.not_here` | Called to the doctor and not there: back to waiting, behind those who are here | `visit_id` |
+| `opd.visit.here_again` | A patient who was not there when called is back | `visit_id` |
+| `opd.visit.left_unseen` | The patient gave up waiting and went home. A return visit is opened and the call centre calls the same day | `visit_id`, `waited_minutes?`, `followup_task_id` |
 | `opd.visit.consult_ended` | Consult ends | `visit_id` |
 | `opd.visit.outcome.recorded` | The outcome is picked | `visit_id`, `outcome_code`, `followup_on?` |
 | `opd.visit.completed` | The visit closes | `visit_id`, `outcome_code`, `waited_seconds` |
@@ -338,7 +342,7 @@ No event in this group carries a fee, commission or payout.
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `opd.visit.step_undone` | A step of a visit is taken back at the desk | `visit_id`, `from`, `to` |
-| `opd.visit.check_in_undone` | A check-in is taken back within 30 minutes: wrong patient or wrong doctor | `visit_id`, `appointment_id?`, `token_no` |
+| `opd.visit.check_in_undone` | A check-in is taken back on the same day: wrong patient or wrong doctor | `visit_id`, `appointment_id?`, `token_no` |
 | `visit.due.created` | A visit is due: the doctor said "come back", or a referral to another Health1 doctor | `followup_task_id`, `kind` (`review`, `referral`), `due_on`, `visit_id` |
 | `visit.due.planned` | The patient names a day for it | `followup_task_id`, `due_on` |
 | `visit.due.booked` | An appointment is made for it | `followup_task_id`, `appointment_id` |
@@ -358,6 +362,7 @@ No event in this group carries a fee, commission or payout.
 | `home_care.visit.moved` / `home_care.visit.again` | A visit at home gets another day, or a missed one a new day | `home_care_request_id`, `visit_no`, `to` (`from` and `note` when moved) |
 | `home_care.visit.done` / `home_care.visit.missed` / `home_care.accepted` / `home_care.cancelled` | A visit at home, or the request itself, moves on | `home_care_request_id`, `visit_no`, `note` |
 | `home_care.done` / `home_care.call.done` | All visits are over, and then the call that asks how it went | `home_care_request_id`, `note` |
+| `wall.screen.connected` / `wall.screen.changed` / `wall.screen.stopped` | A TV is connected with its number, shows something else, or is disconnected | `wall_screen_id`, `kind` (`opd`, `beds`, `stays`, `command`, `event`) |
 
 Tests have one path for in-patients and OPD patients. Beside the names above there are `order.advised` (the doctor asks for a test at an OPD visit), `order.planned` (`planned_on`, or `outside`: true), `order.declined` (`reason_code`), `order.seen` (`next_step`: `fine`, `come_back`, `surgery`, `call_now`), `order.patient_told` and `order.cancelled`. `subject_type` is `order`, `subject_id` the row in `crm.care_order`.
 

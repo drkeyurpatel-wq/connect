@@ -31,6 +31,10 @@ const LABELS: Record<string, string> = {
   'opd.visit.arrived': 'Arrived at OPD',
   'opd.visit.vitals_done': 'Vitals done',
   'opd.visit.called_in': 'Called in to the doctor',
+  'opd.visit.called_again': 'Called in once more',
+  'opd.visit.not_here': 'Called, and not there',
+  'opd.visit.here_again': 'Back in the waiting room',
+  'opd.visit.left_unseen': 'Left without seeing the doctor',
   'opd.visit.consult_ended': 'Consult over',
   'opd.visit.outcome.recorded': 'Visit outcome recorded',
   'opd.visit.completed': 'OPD visit done',
@@ -64,6 +68,9 @@ const LABELS: Record<string, string> = {
   'opd.visit.step_undone': 'OPD step taken back',
   'ot.details.changed': 'Theatre team or implant changed',
   'person.died': 'Recorded as died',
+  'wall.screen.connected': 'Screen on the wall connected',
+  'wall.screen.changed': 'Screen on the wall changed',
+  'wall.screen.stopped': 'Screen on the wall disconnected',
   'desk.asked': 'Another desk was asked',
   'desk.answered': 'The desk answered',
   'task.tried': 'Called, no answer',
@@ -273,6 +280,7 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   if (name === 'appointment.booked' && typeof payload.slot_start === 'string') return `for ${formatDateTimeIST(payload.slot_start)}`;
   if (name === 'appointment.rescheduled' && typeof payload.to_slot_start === 'string') return `to ${formatDateTimeIST(payload.to_slot_start)}`;
   if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
+  if (name === 'opd.visit.left_unseen' && payload.waited_minutes) return `after ${String(payload.waited_minutes)} minutes`;
   if (name === 'opd.visit.arrived' && payload.token_no !== undefined) return `token ${String(payload.token_no)}${payload.walk_in ? ', walk-in' : ''}`;
   if ((name === 'opd.visit.outcome.recorded' || name === 'opd.visit.completed') && payload.outcome_code) return String(payload.outcome_code).toLowerCase().replace(/_/g, ' ');
   if (name === 'emergency.announced' && typeof payload.expected_at === 'string') return `expected ${formatDateTimeIST(payload.expected_at)}`;

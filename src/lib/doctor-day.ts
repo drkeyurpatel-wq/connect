@@ -5,14 +5,14 @@ import { plain, type QueueRow } from './line';
 import type { OpdTest, OpdVisitDue } from './opd';
 
 type Who = { person_id: string; name: string; h1?: string; age?: number | null; sex?: string | null; tier?: string | null };
-export type InOpd = Who & { id: string; token: number; status: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; since: string; advised: boolean; outcome: string | null; why: string | null; last_on: string | null; ready: number; pr: number; type: string | null };
+export type InOpd = Who & { id: string; token: number; status: 'waiting' | 'vitals_done' | 'in_consult' | 'consult_done'; since: string; advised: boolean; outcome: string | null; why: string | null; last_on: string | null; ready: number; pr: number; /** Called and not there, since when. */ away?: string | null; type: string | null };
 export type Coming = Who & { id: string; at: string; type: string | null; type_code: string | null; confirmed: boolean; why: string | null; last_on: string | null };
 export type Gone = Who & { id: string; token: number; outcome: string | null; left_at: string | null };
 export type InBed = Who & { id: string; ticket: string | null; ward: string | null; what: string | null; day: number; home_on: string | null; no_plan: boolean };
 export type InTheatre = Who & { id: string; ticket: string | null; what: string | null; at: string; to: string; status: string; theatre: string | null; implant: boolean | null };
 export type Day = {
   at: string; day: string; doctor: { id: string; name: string }; you: { total: number | null; late: number | null; rows: QueueRow[] }; /** The doctor's OPD hours today. */ hours: { from: string; to: string; centre: string }[];
-  opd: InOpd[]; gone: Gone[]; expected: Coming[]; stays: InBed[]; theatre: InTheatre[]; /** Patients who still think about an operation. */ deciding: { n: number; late: number };
+  opd: InOpd[]; gone: Gone[]; expected: Coming[]; stays: InBed[]; theatre: InTheatre[]; /** Patients who still think about an operation. */ deciding: { n: number; late: number }; /** Gave up waiting today and went home. */ unseen?: number;
 };
 
 export type Brief = {
@@ -24,7 +24,7 @@ export type Brief = {
 };
 export type Person = { id: string; name: string; h1: string; age: number | null; sex: string | null; language: string | null; tier: string | null; city?: string | null };
 export type VisitPage = {
-  visit: { id: string; centre_id: string; token: number; status: string; day: string; today: boolean; walk_in: boolean; practice: boolean; consultant_id: string; doctor: string; speciality: string | null; arrived_at: string; vitals_at: string | null; called_at: string | null; consult_ended_at: string | null; left_at: string | null; advised: boolean; outcome: string | null; advice: Partial<Advice> | null; note: string | null; review_on: string | null; advised_by: string | null; advised_at: string | null };
+  visit: { id: string; centre_id: string; token: number; status: string; day: string; today: boolean; walk_in: boolean; practice: boolean; consultant_id: string; doctor: string; speciality: string | null; arrived_at: string; vitals_at: string | null; called_at: string | null; consult_ended_at: string | null; left_at: string | null; /** Left without having seen the doctor. */ unseen_at?: string | null; missed_call_at?: string | null; recalled_at?: string | null; advised: boolean; outcome: string | null; advice: Partial<Advice> | null; note: string | null; review_on: string | null; advised_by: string | null; advised_at: string | null };
   person: Person; tests: OpdTest[]; visits: OpdVisitDue[]; case: { id: string; what: string | null; urgency: string; counsellor: string | null; open: boolean } | null;
   common_tests: { id: string; name: string; kind: string; fasting: boolean; own: boolean; /** How often this doctor asked for it in the last months. */ often?: number }[]; kinds: { code: string; name: string }[]; reasons: { code: string; name: string; tests: boolean; visits: boolean }[]; doctors: Doctor[];
   before: { kind: string; what: string | null; doctor: string | null; state: string; state_on: string | null }[]; brief?: Brief; /** Desks that want to speak to the patient before the patient leaves. */ calls?: { desk: string; staff: string | null }[] | null; next?: { id: string; token: number } | null; can_advise: boolean; can_manage: boolean; can_plan: boolean;

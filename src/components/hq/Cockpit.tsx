@@ -82,7 +82,7 @@ export function Cells({ d, skip = [], ...at }: { d: CockpitData; skip?: string[]
         <ul className={cx('cells grid grid-cols-2 sm:grid-cols-4', cols.length > 8 && 'xl:grid-cols-7')}>{cols.map((m) => {
           const v = p.now[m.key]; const miss = missed(m, v, d.targets); const n = m.of ? p.now[m.of] : null;
           const body = <><span className="block text-xs text-slate-600">{m.label}</span><span className="flex items-baseline gap-2"><b className={cx('text-num font-semibold tabular-nums', miss === 'bad' ? 'text-red-700' : miss === 'warn' ? 'text-amber-800' : '')} data-keep-words>{show(m.kind, v)}</b><MoveMark m={m} now={v} before={p.before[m.key]} /></span>
-            <span className="block text-xs text-slate-500">{miss ? <><span>Target</span> <span data-keep-words>{show(m.kind, d.targets[m.target as string])}</span></> : n ? <><span data-keep-words>{n}</span> <span>answers</span></> : m.help ?? '\u00a0'}</span></>;
+            <span className="block text-xs text-slate-500">{miss ? <><span>Target</span> <span data-keep-words>{show(m.kind, d.targets[m.target as string])}</span></> : n ? <><span data-keep-words>{n}</span> <span>{Number(n) === 1 ? 'answer' : 'answers'}</span></> : m.help ?? '\u00a0'}</span></>;
           const to = hrefOf(m, at); return <li key={m.key} className="bg-white">{to ? <Link href={to} className="block h-full px-3 py-2.5 hover:bg-slate-50">{body}</Link> : <div className="h-full px-3 py-2.5">{body}</div>}</li>;
         })}</ul></Panel>
   );

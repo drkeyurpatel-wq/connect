@@ -85,7 +85,7 @@ export function BookChair({ first, add }: { first: ChairPlan; add: string | null
       {bad ? <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-grid text-red-800">{bad}</p> : null}
 
       <div className={cx('mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
-        <Panel className="max-xl:order-2"><PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>sessions</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
+        <Panel className="max-xl:order-2"><PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>{d.board.numbers.total === 1 ? 'session' : 'sessions'}</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
           {lanes.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No day-care chair is set up here yet. An admin adds them in Settings.</p>
             : <DayLanes day={d.day} now={today ? now : null} lanes={lanes} open={null} onOpen={() => undefined} network={false} last={19} none="No session is booked on this day." ghost={ghost} onPress={pe ? (id, at) => setHand({ chair: id, at }) : undefined} />}</Panel>
 

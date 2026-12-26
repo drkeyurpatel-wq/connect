@@ -17,10 +17,10 @@ function Words({ t }: { t: Trouble }) {
     case 'requests_late': return <><Of a={n} b={t.of ?? n} className="font-semibold" /> <span>requests from the bed were answered late</span></>;
     case 'complaint': return <><span>Complained on the ward</span>: <span>{G_CATEGORY[t.what ?? ''] ?? t.what}</span></>;
     case 'grievance': return <>{t.id ? <Link href={`/grievances/${t.id}`} className="font-medium text-teal-800 hover:underline">In the grievance register</Link> : <span>In the grievance register</span>}: <span>{G_CATEGORY[t.what ?? ''] ?? t.what}</span></>;
-    case 'operation_moved': return n === 1 ? <span>The operation was called off and moved</span> : <><span>The operation was moved</span> <N>{n}</N> <span>times</span></>;
+    case 'operation_moved': return n === 1 ? <span>The operation was called off and moved</span> : <><span>The operation was moved</span> <N>{n}</N> <span>{n === 1 ? 'time' : 'times'}</span></>;
     case 'insurer': return <><span>The insurer took</span> <N>{lasts(n * 60)}</N> <span>to approve</span></>;
     case 'longer': return <><span>Stayed</span> <N>{n}</N> <span>{n === 1 ? 'day longer than planned' : 'days longer than planned'}</span></>;
-    case 'beds': return <><span>Was moved between</span> <N>{n}</N> <span>beds</span></>;
+    case 'beds': return <><span>Was moved between</span> <N>{n}</N> <span>{n === 1 ? 'bed' : 'beds'}</span></>;
     case 'round': return <><span>Gave a low mark on the daily round</span>: <span>{G_CATEGORY[t.what ?? ''] ?? t.what}</span>, <N>{n}</N> <span>of 5</span></>;
   }
 }

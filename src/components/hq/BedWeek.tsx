@@ -43,7 +43,7 @@ export function BedWeek({ places, full, pick, to, own }: { places: BedPlace[]; f
         </table>
       </Panel>
       <div className="mt-3 space-y-3 lg:hidden">{lines.map((h) => (
-        <Panel key={h.id || 'all'}><PanelHead title={h.id ? h.name.replace(/^Health1 /, '') : h.name} note={<><span data-keep-words>{h.days[0]?.cap ?? 0}</span> <span>beds</span></>} />
+        <Panel key={h.id || 'all'}><PanelHead title={h.id ? h.name.replace(/^Health1 /, '') : h.name} note={<><span data-keep-words>{h.days[0]?.cap ?? 0}</span> <span>{(h.days[0]?.cap ?? 0) === 1 ? 'bed' : 'beds'}</span></>} />
           <ul className="divide-y divide-line text-grid">{h.days.map((d) => { const t = fullness(d, full); return (
             <li key={d.day} className={cx('flex items-center gap-2 px-3', t === 'bad' && 'bg-red-50', t === 'warn' && 'bg-amber-50')}><span className="w-[84px] shrink-0">{dayName(d.day)}</span><span className="min-w-0 flex-1"><Meter v={Math.min(100, shareOf(d))} tone={t} /></span><b className={cx('w-11 shrink-0 text-right font-semibold tabular-nums', INK[t])}>{shareOf(d)}%</b><Moves d={d} at={h.id || null} pick={pick} to={to} own={own} /></li>); })}</ul>
         </Panel>))}</div>

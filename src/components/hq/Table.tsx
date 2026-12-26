@@ -8,9 +8,9 @@ export type TCol<R> = { key: string; label: string; w?: number; right?: boolean;
  * A plain table for finished work and comparisons: the look of the queue without its machinery. The first cell carries the link, so the
  * whole row can be pressed. On a phone each row becomes a short card with the names of the columns.
  */
-export function Table<R extends { id: string }>({ id, cols, rows, href, none, tight }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string; /** Rows of one line: lower on a computer. */ tight?: boolean }) {
+export function Table<R extends { id: string }>({ id, cols, rows, href, none, way, tight }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string; /** What to press when there is nothing: a button under the words. */ way?: React.ReactNode; /** Rows of one line: lower on a computer. */ tight?: boolean }) {
   const head = Math.max(0, cols.findIndex((c) => c.main));
-  if (rows.length === 0) return <Panel className="mt-3 first:mt-0"><p className="px-4 py-10 text-center text-head font-semibold">{none}</p></Panel>;
+  if (rows.length === 0) return <Panel className="mt-3 px-4 py-10 text-center first:mt-0"><p className="text-head font-semibold">{none}</p>{way ? <div className="mt-3 flex justify-center">{way}</div> : null}</Panel>;
   return (
     <Panel className="mt-3 overflow-hidden first:mt-0">
       <table className="block w-full border-collapse text-left text-grid md:table">

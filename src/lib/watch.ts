@@ -13,21 +13,23 @@ export function untilWhen(due: string | null, now: number): string {
 }
 
 /** Where a warning is dealt with. */
-export const WATCH_AT: Record<string, string> = {
+const AT: Record<string, string> = {
   CRITICAL_UNSEEN: '/diagnostics?stage=doctor', PROBLEM_AT_HOME: '/followups?stage=problem', ICU_FULL: '/beds', THEATRE_LATE: '/ot', HOME_STUCK: '/discharge?view=late', SURGERY_QUIET: '/cases?view=high', INSURER_SLOW: '/cashless?stage=sent&view=late', TEST_WAITING: '/diagnostics?view=late',
-  OPD_WAITING: '/opd', FIRST_CALL_SLOW: '/leads?stage=new&view=late', BED_DIRTY: '/beds',
+  OPD_WAITING: '/opd', OPD_LEFT: '/opd', OPD_NOT_STARTED: '/opd', SOURCE_SILENT: '/marketing', SOURCE_JUMP: '/leads?stage=new', FIRST_CALL_SLOW: '/leads?stage=new&view=late', BED_DIRTY: '/beds',
   downloads: '/settings/audit?what=download&days=7',
 };
+/** The list behind a warning. A warning about somebody or something with a name has the name behind its code: "OPD_NOT_STARTED:Dr Shah". */
+export const watchAt = (code: string | null | undefined): string | null => (code ? AT[code.split(':')[0]] ?? null : null);
 
 /** Long waits are easier to grasp in hours. */
 export const inHours = (text: string) => text.replace(/\b(\d[\d,]*) minutes\b/g, (all, m: string) => { const v = Number(m.replace(/,/g, '')); return v < 120 ? all : `${Math.round(v / 60)} hours`; });
 
-/** The same warning at several hospitals is one line, with the worst places named. Patients are added up; a time or a number of free beds is not, there the worst hospital counts. */
+/** The same warning at several hospitals is one line, with the worst places named. Patients are added up; a time or a number of free beds is not, there the worst hospital counts. A form that is silent is silent for all of them: its hours stand in the words only. */
 export function grouped(watch: Watch[]): Warning[] {
   const by = new Map<string, Watch[]>(); for (const w of watch) by.set(w.code, [...(by.get(w.code) ?? []), w]);
   return Array.from(by.values()).map((rows) => {
-    const low = /only \{n\}/i.test(rows[0].name); const time = /\{n\} minutes/i.test(rows[0].name); const worst = [...rows].sort((a, b) => (low ? a.n - b.n : b.n - a.n)); const n = low || time ? worst[0].n : rows.reduce((a, r) => a + r.n, 0); const value = rows.reduce((a, r) => a + (r.value ?? 0), 0);
+    const low = /only \{n\}/i.test(rows[0].name); const time = /\{n\} (minutes|hours)/i.test(rows[0].name); const same = /\{n\} hours/i.test(rows[0].name); const worst = [...rows].sort((a, b) => (low ? a.n - b.n : b.n - a.n)); const n = low || time ? worst[0].n : rows.reduce((a, r) => a + r.n, 0); const value = rows.reduce((a, r) => a + (r.value ?? 0), 0);
     const text = rows.length === 1 || low || time ? worst[0].text : rows[0].name.replace('{n}', n.toLocaleString('en-IN')).replace('{x}', String(rows[0].x));
-    return { code: rows[0].code, text: inHours(text), advice: rows[0].advice, serious: rows[0].serious, value: value || null, places: worst.map((r) => ({ id: r.centre_id, name: place(r.centre), n: r.n, says: low ? null : time ? inHours(`${r.n} minutes`).replace(' minutes', ' min').replace(' hours', ' h') : String(r.n), given: r.given ?? null })), low, n };
+    return { code: rows[0].code, text: inHours(text), advice: rows[0].advice, serious: rows[0].serious, value: value || null, places: worst.map((r) => ({ id: r.centre_id, name: place(r.centre), n: r.n, says: low || same ? null : time ? inHours(`${r.n} minutes`).replace(' minutes', ' min').replace(' hours', ' h') : String(r.n), given: r.given ?? null })), low, n };
   });
 }

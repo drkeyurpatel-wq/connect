@@ -73,7 +73,7 @@ export function BookTheatre({ first }: { first: Plan }) {
 
       <div className={cx('mt-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_388px]', busy && 'pointer-events-none opacity-60')} aria-busy={busy}>
         <Panel className="max-xl:order-2">
-          <PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>operations</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
+          <PanelHead title={dayName(d.day)} note={<><span data-keep-words>{d.board.numbers.total}</span> <span>{d.board.numbers.total === 1 ? 'operation' : 'operations'}</span></>}>{pe ? <span className="hidden text-xs text-slate-600 md:inline">Press an empty place to pick a time</span> : null}</PanelHead>
           {theatres.length === 0 ? <p className="px-4 py-12 text-center text-head font-semibold">No theatre is set up here yet. An admin adds them in Settings.</p> : (
             <>
               <div className="hidden overflow-x-auto md:block" tabIndex={pe ? undefined : 0}><div className="min-w-[48rem]">
@@ -117,7 +117,7 @@ export function BookTheatre({ first }: { first: Plan }) {
                 <Field label="Start"><select value={slot ? hhmm(slot.at) : ''} disabled={!room} onChange={(e) => slot && setSlot({ ...slot, at: num(e.target.value) })} className={field} data-keep-words><option value="" disabled data-words>Pick a time</option>{times.map((h) => <option key={h} value={hhmm(h)} disabled={!force && h !== slot?.at && Boolean(slot && (hit(slot.room, h) || doc(h)))}>{say(h)}</option>)}</select></Field>
                 <Field label="Takes"><select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>{Array.from(new Set([...LENGTHS, minutes])).sort((a, b) => a - b).map((m) => <option key={m} value={m}>{lasts(m)}</option>)}</select></Field>
               </div>
-              {d.known > 0 ? <p className="text-xs text-slate-600"><span>{d.known_own ? 'This surgeon usually takes' : 'It usually takes'}</span> <b className="font-semibold text-slate-900">{lasts(d.minutes)}</b> (<span data-keep-words>{d.known}</span> <span>operations</span>)</p> : null}
+              {d.known > 0 ? <p className="text-xs text-slate-600"><span>{d.known_own ? 'This surgeon usually takes' : 'It usually takes'}</span> <b className="font-semibold text-slate-900">{lasts(d.minutes)}</b> (<span data-keep-words>{d.known}</span> <span>{d.known === 1 ? 'operation' : 'operations'}</span>)</p> : null}
               {shut && !early ? <p className="rounded-md bg-amber-50 px-2.5 py-2 text-grid text-amber-950">The theatres are closed for planned operations today. For an emergency, tick the box below.</p> : null}
               {early ? <p role="alert" className="rounded-md bg-red-50 px-2.5 py-2 text-grid text-red-800"><span>The patient comes in on</span> <span data-keep-words>{dayMonth(pe.comes_on as string)}</span>. <span>Pick that day or later.</span></p>
                 : clash ? <p role="alert" className={cx('rounded-md px-2.5 py-2 text-grid', force ? 'bg-amber-50 text-amber-950' : 'bg-red-50 text-red-800')}><span data-keep-words>{room?.name}</span> <span>is taken</span>: <span data-keep-words>{clock(clash.from)} - {clock(clash.to)}</span></p>

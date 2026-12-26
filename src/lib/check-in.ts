@@ -2,7 +2,7 @@ import type { Brief } from './doctor-day';
 import { daysFrom } from './due';
 
 /** The check-in desk: who comes today, which doctors have time, and the patient in front of the desk. */
-export type DeskDoctor = { id: string; name: string; area: string | null; sid: string | null; hours: { from: string; to: string }[]; waiting: number; inside: number; longest: string | null; to_come: number; next: string | null; each: number | null };
+export type DeskDoctor = { id: string; name: string; area: string | null; sid: string | null; /** As it is written on the door. */ room?: string | null; hours: { from: string; to: string }[]; waiting: number; inside: number; longest: string | null; to_come: number; next: string | null; each: number | null };
 export type Booked = { id: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; at: string; doctor_id: string | null; doctor: string | null; type: string | null; video: boolean; mobile: string | null; area: string | null };
 export type Done = { id: string; pid: string; token: number; name: string; doctor: string | null; at: string; undo: boolean };
 export type DeskData = { at: string; doctors: DeskDoctor[]; booked: Booked[]; done: Done[]; words?: Record<string, string[]>; why?: { code: string; name: string }[] };
@@ -13,7 +13,7 @@ export type AtDesk = {
   here: { visit: string; token: number; doctor_id: string; doctor: string | null; status: string }[]; booked: { id: string; at: string; doctor_id: string | null; doctor: string | null }[];
   last_doctor: string | null; brief: Brief; calls: Calls;
 };
-export type TokenCard = { visit: string; token: number; at: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; doctor: string; area: string | null; centre: string; before: number; inside: boolean; each: number | null; calls: Calls };
+export type TokenCard = { visit: string; token: number; at: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; doctor: string; area: string | null; room?: string | null; centre: string; before: number; inside: boolean; each: number | null; calls: Calls };
 
 type AtBooking = AtDesk['booked'][number];
 /** A booking of the next days is most likely the reason why the patient stands here today. */

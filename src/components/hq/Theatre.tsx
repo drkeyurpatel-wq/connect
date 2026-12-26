@@ -51,7 +51,7 @@ export function TheatreBoard({ first, centre, open: openAt }: { first: TheatreDa
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="text-xl font-semibold tracking-tight">Theatre</h1>
-        <p className="text-grid text-slate-600"><span data-keep-words>{d.numbers.total}</span> <span>operations</span>, <span data-keep-words>{d.numbers.done}</span> <span>done</span>, <span data-keep-words>{d.numbers.running}</span> <span>under way</span>{d.numbers.late ? <>, <span className="font-medium text-red-700"><span data-keep-words>{d.numbers.late}</span> <span>late</span></span></> : null}{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
+        <p className="text-grid text-slate-600"><span data-keep-words>{d.numbers.total}</span> <span>{d.numbers.total === 1 ? 'operation' : 'operations'}</span>, <span data-keep-words>{d.numbers.done}</span> <span>done</span>, <span data-keep-words>{d.numbers.running}</span> <span>under way</span>{d.numbers.late ? <>, <span className="font-medium text-red-700"><span data-keep-words>{d.numbers.late}</span> <span>late</span></span></> : null}{stale ? <span className="ml-2 font-medium text-amber-800">No connection. The board may be old.</span> : null}</p>
         <div className="ml-auto flex flex-wrap gap-2"><Link href="/ot?list=1" className={btn('quiet')}>As a list</Link>{d.can ? <Link href="/ot/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Book an operation</span></Link> : null}</div></div>
       <DayStrip days={d.days} day={d.day} onGo={go} />
       <div className={cx('mt-3 grid grid-cols-1 items-start gap-3', open && 'xl:grid-cols-[minmax(0,1fr)_372px]')}>

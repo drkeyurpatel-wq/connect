@@ -6,7 +6,7 @@ export type OpdTest = { id: string; name: string; kind: string; item_id: string 
 export type OpdVisitDue = { id: string; step: string; title: string; status: string; outcome: string | null; due_on: string; call_on: string | null; visit_on: string | null; consultant_id: string | null; doctor: string | null; speciality_id: string | null; speciality: string | null; note: string | null; appointment_at: string | null; reason: string | null };
 
 export const VISIT_STATUS: Record<string, string> = {
-  waiting: 'Waiting', vitals_done: 'Vitals done, waiting', in_consult: 'With the doctor', consult_done: 'Seen by the doctor', left: 'Left', cancelled: 'Check-in cancelled',
+  waiting: 'Waiting', vitals_done: 'Vitals done, waiting', in_consult: 'With the doctor', consult_done: 'Seen by the doctor', left: 'Left', cancelled: 'Check-in cancelled', unseen: 'Left without seeing the doctor',
 };
 
 /** A test that nobody has planned yet: the patient must not leave before it has a plan. */

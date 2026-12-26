@@ -33,7 +33,7 @@ export function AiDesk({ first, centre, hospital, model }: { first: DeskData; ce
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight"><BrainCircuit className="h-5 w-5 text-ai-700" aria-hidden /><span>AI desk</span></h1>
-        <p className="text-grid text-slate-600"><b className="font-semibold text-slate-900" data-keep-words>{d.all.toLocaleString('en-IN')}</b> <span>steps ready for</span> <b className="font-semibold text-slate-900" data-keep-words>{d.people.toLocaleString('en-IN')}</b> <span>patients</span>{d.value ? <>, <span data-keep-words>{formatRupeesShort(d.value)}</span> <span>of care</span></> : null}</p>
+        <p className="text-grid text-slate-600"><b className="font-semibold text-slate-900" data-keep-words>{d.all.toLocaleString('en-IN')}</b> <span>{d.all === 1 ? 'step ready for' : 'steps ready for'}</span> <b className="font-semibold text-slate-900" data-keep-words>{d.people.toLocaleString('en-IN')}</b> <span>{d.people === 1 ? 'patient' : 'patients'}</span>{d.value ? <>, <span data-keep-words>{formatRupeesShort(d.value)}</span> <span>of care</span></> : null}</p>
         <p className="ml-auto flex items-center gap-1.5 rounded-md bg-ai-50 px-2.5 py-1.5 text-xs font-medium text-ai-800"><span>The AI prepares. Nothing is sent or changed until you say yes.</span></p></div>
 
       <ul className="mt-3 flex gap-px overflow-x-auto rounded-lg border border-line bg-line">{AGENTS.filter((a) => d.manage || d.agents[a.key].n > 0 || d.agents[a.key].done > 0 || agent === a.key).map((a) => { const i = d.agents[a.key]; const on = agent === a.key; const off = centre ? i.off.includes(centre) : false; return (

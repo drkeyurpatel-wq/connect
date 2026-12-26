@@ -5828,5 +5828,17 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.eb2919d9a99f92', 'Write down a grievance', 'ફરિયાદ લખો', 'शिकायत लिखें', false),
   ('w.f3f06e0de3ca1e', 'This patient has died. If the family is unhappy about something, write it down as a grievance.', 'આ દર્દીનું અવસાન થયું છે. પરિવાર કોઈ વાતથી નારાજ હોય તો તેને ફરિયાદ તરીકે લખો.', 'इस मरीज़ का निधन हो गया है। परिवार किसी बात से नाराज़ है तो उसे शिकायत के रूप में लिखें।', false),
   ('w.f66ddb68a02fda', 'Ready, coming today', 'તૈયાર, આજે આવશે', 'तैयार, आज आएँगे', false),
-  ('w.d2414053632c5c', 'Request taken back from', 'વિનંતી પાછી લીધી:', 'अनुरोध वापस लिया:', false)
+  ('w.d2414053632c5c', 'Request taken back from', 'વિનંતી પાછી લીધી:', 'अनुरोध वापस लिया:', false),
+  ('w.662609908ab8e0', 'procedure', 'પ્રોસીજર', 'प्रोसीजर', false),
+  ('w.098f6bcd4621d3', 'test', 'તપાસ', 'जाँच', false),
+  ('w.b39024efbc6de6', 'patient', 'દર્દી', 'मरीज़', false),
+  ('w.f9f16d97c90d8c', 'doctor', 'ડૉક્ટર', 'डॉक्टर', false),
+  ('w.49ddafa93b4052', 'ward', 'વોર્ડ', 'वार्ड', false),
+  ('w.a363b8d1357510', 'answer', 'જવાબ', 'जवाब', false),
+  ('w.53e6e0a3bf6d41', 'chat waits for a reply', 'ચેટ જવાબની રાહ જુએ છે', 'चैट जवाब के इंतज़ार में', false),
+  ('w.f999cc35e37ee2', 'person on the cards in use', 'વ્યક્તિ ચાલુ કાર્ડમાં', 'व्यक्ति चालू कार्ड में', false),
+  ('w.7599894a486fe4', 'step ready for', 'પગલું તૈયાર,', 'कदम तैयार,', false),
+  ('w.f6e7c777967ab5', 'step ready to approve', 'પગલું મંજૂરી માટે તૈયાર', 'कदम मंज़ूरी के लिए तैयार', false),
+  ('w.746505f4e88aca', 'patient seen', 'દર્દી જોયા', 'मरीज़ देखा', false),
+  ('w.5fdd62934dcfd6', 'You have no open chats.', 'તમારી કોઈ ચાલુ ચેટ નથી.', 'आपकी कोई चालू चैट नहीं।', false)
 on conflict (key) do nothing;

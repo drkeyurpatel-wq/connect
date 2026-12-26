@@ -27,7 +27,7 @@ export default async function LateTasks({ searchParams }: { searchParams: { desk
   const at = (x: { desk?: string | null; page?: number }) => addressOf('/cockpit/late', { desk: x.desk === undefined ? desk : x.desk, q, page: x.page });
   return (
     <div>
-      <SubHead back="Cockpit" backTo="/cockpit" title="Late work" note={<><span data-keep-words>{desks.reduce((n, d) => n + d.n, 0).toLocaleString('en-IN')}</span> <span>steps are past their time, the oldest first</span></>} />
+      <SubHead back="Cockpit" backTo="/cockpit" title="Late work" note={<><span data-keep-words>{desks.reduce((n, d) => n + d.n, 0).toLocaleString('en-IN')}</span> <span>{desks.reduce((n, d) => n + d.n, 0) === 1 ? 'step is past its time' : 'steps are past their time, the oldest first'}</span></>} />
       {desks.length > 1 ? <nav aria-label="Desk" className="mt-3 flex flex-wrap gap-1.5 text-grid">{desks.map((d) => { const on = desk === d.id; return <Link key={d.id ?? 'none'} href={at({ desk: on ? null : d.id })} aria-current={on ? 'page' : undefined} className={cx('inline-flex h-10 items-center gap-1.5 rounded-md border px-2.5 md:h-8', on ? 'border-brand bg-teal-50 font-semibold text-teal-900' : 'border-line bg-white hover:border-brand')}><span>{d.desk ?? 'Nobody'}</span> <b className="font-semibold tabular-nums text-red-700">{d.n}</b></Link>; })}</nav> : null}
       <Bar><Find path="/cockpit/late" q={q} label="What has to be done" keep={{ desk }} /></Bar>
       {found.error && page === 0 ? <Failed /> : (

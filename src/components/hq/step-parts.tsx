@@ -53,11 +53,11 @@ export function Tap({ action, fields, children, className, label, disabled }: St
   return <Act action={action} fields={fields}><button type="submit" disabled={disabled} aria-label={label} title={label} className={className}>{children}</button></Act>;
 }
 /** A small step that cannot be taken back on the screen: the button asks once before it saves. */
-export function Sure({ action, fields, children, className, label, ask, yes }: Step & { ask: string; yes: string }) {
+export function Sure({ action, fields, children, className, label, ask, yes, onDone }: Step & { ask: string; yes: string; onDone?: () => void }) {
   const [open, setOpen] = useState(false);
   if (!open) return <button type="button" onClick={() => setOpen(true)} aria-label={label} title={label} className={className}>{children}</button>;
   return (
-    <Act action={action} fields={fields} onDone={() => setOpen(false)} className="w-64 max-w-full whitespace-normal rounded-md border border-amber-300 bg-amber-50 p-2.5 text-left">
+    <Act action={action} fields={fields} onDone={() => { setOpen(false); onDone?.(); }} className="w-64 max-w-full whitespace-normal rounded-md border border-amber-300 bg-amber-50 p-2.5 text-left">
       <p className="text-grid text-amber-950">{ask}</p>
       <div className="mt-2 flex flex-wrap gap-2"><Go kind="plain" wide={false}>{yes}</Go><button type="button" autoFocus onClick={() => setOpen(false)} className={cx(btn('quiet', 'md'), 'max-lg:h-11')}>Go back</button></div>
     </Act>

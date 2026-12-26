@@ -38,7 +38,7 @@ export default async function LoyaltyPage({ searchParams }: { searchParams: { ti
 
   return (
     <div>
-      <ListHead title="Loyalty cards" note={<><span data-keep-words>{n.members.toLocaleString('en-IN')}</span> <span>people on the cards in use</span></>}>
+      <ListHead title="Loyalty cards" note={<><span data-keep-words>{n.members.toLocaleString('en-IN')}</span> <span>{n.members === 1 ? 'person on the cards in use' : 'people on the cards in use'}</span></>}>
         {permissions.has('loyalty.manage') ? <Link href="/loyalty/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Issue a card</span></Link> : null}
       </ListHead>
       <Facts items={[

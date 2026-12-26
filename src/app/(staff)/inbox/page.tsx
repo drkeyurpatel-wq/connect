@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/shared/AutoRefresh';
+import Link from '@/components/shared/Link';
 import { Bar, Find, ListHead, Pager } from '@/components/hq/List';
 import { Seg } from '@/components/hq/Seg';
 import { PatientCell, Table } from '@/components/hq/Table';
-import { Chip } from '@/components/hq/ui';
+import { btn, Chip } from '@/components/hq/ui';
 import { Failed } from '@/components/line/Slip';
 import { clock, dayWord } from '@/lib/due';
 import { getFilters } from '@/lib/filters';
@@ -33,13 +34,13 @@ export default async function InboxPage({ searchParams }: { searchParams: { view
   return (
     <div>
       <AutoRefresh seconds={15} />
-      <ListHead title="WhatsApp" note={<><span data-keep-words>{n.unread.toLocaleString('en-IN')}</span> <span>chats wait for a reply</span></>} />
+      <ListHead title="WhatsApp" note={<><span data-keep-words>{n.unread.toLocaleString('en-IN')}</span> <span>{n.unread === 1 ? 'chat waits for a reply' : 'chats wait for a reply'}</span></>} />
       <Bar>
         <Seg label="Chats" current={view} items={VIEWS.map(([key, label]) => ({ key, label, href: at({ view: key }), n: key === 'closed' ? undefined : n[key], late: key === 'unassigned' }))} />
         <Find path="/inbox" q={q} label="Name, Health1 ID or words" keep={{ view: view === 'mine' ? null : view }} />
       </Bar>
       {found.error && page === 0 ? <Failed /> : (
-        <Table rows={(found.data ?? []) as Row[]} href={(r) => `/inbox/${r.id}`} none={q ? 'No chat fits.' : view === 'mine' ? 'You have no open chats. Look under “Nobody has it”.' : 'No chats here.'} cols={[
+        <Table rows={(found.data ?? []) as Row[]} href={(r) => `/inbox/${r.id}`} none={q ? 'No chat fits.' : view === 'mine' ? 'You have no open chats.' : 'No chats here.'} way={!q && view === 'mine' && n.unassigned > 0 ? <Link href={at({ view: 'unassigned' })} className={btn('main', 'md')}><span>Nobody has it</span> <span data-keep-words>({n.unassigned.toLocaleString('en-IN')})</span></Link> : null} cols={[
           { key: 'p', label: 'Patient', cell: (r) => <PatientCell name={r.full_name} h1={r.health1_id} /> },
           { key: 'm', label: 'Last message', cell: (r) => <span className={r.unread_count > 0 ? 'font-semibold' : 'text-slate-700'}><span className="line-clamp-2 break-words" data-keep-words>{r.last_preview ?? '–'}</span>{r.is_training || r.opted_out ? <span className="mt-0.5 flex flex-wrap gap-1">{r.is_training ? <Chip>Practice</Chip> : null}{r.opted_out ? <Chip>No promotional messages</Chip> : null}</span> : null}</span> },
           { key: 'n', label: 'New', right: true, cell: (r) => (r.unread_count > 0 ? <span className="inline-block min-w-[1.4rem] rounded-full bg-red-600 px-1.5 text-center text-xs font-semibold leading-5 text-white">{r.unread_count}</span> : '–') },

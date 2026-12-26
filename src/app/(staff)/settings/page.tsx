@@ -13,6 +13,7 @@ export default async function SettingsPage() {
   if (permissions.has('masters.manage') || permissions.has('staff.manage')) parts.unshift({ name: 'Start here', help: 'What a hospital still needs before its first patient', items: [{ href: '/settings/ready', title: 'Is the hospital ready?', intro: 'Doctors, OPD hours, staff, beds and theatres: what is there, what is missing, and the way to it.' }] });
   if (permissions.has('call.scorecard')) parts.push({ name: 'Call centre', help: 'How answered calls are marked', items: [{ href: '/settings/scorecard', title: 'Call scorecard', intro: 'What each answered call is checked against, and the weights.' }] });
   if (permissions.has('masters.manage')) {
+    parts.push({ name: 'Screens on the wall', help: 'TVs in the waiting room, at the nursing station and in the command room', items: [{ href: '/settings/screens', title: 'Screens on the wall', intro: 'Connect a TV with a number, choose what it shows, and see which ones are on. Nobody signs in on a TV.' }] });
     parts.push({ name: 'Other software', help: 'Links to the website and other systems', items: [
       { href: '/settings/connections', title: 'Connections', intro: 'Whether each link to other software is working.' },
       { href: '/settings/api-keys', title: 'API keys', intro: 'Keys that let the website and other systems send enquiries in.' }] });

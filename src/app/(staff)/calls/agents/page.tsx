@@ -38,7 +38,7 @@ export default async function CallTeamPage({ searchParams: s }: { searchParams: 
     { label: 'Reached', value: <span data-keep-words>{partOf(spoke, calls) ?? '–'}{calls > 0 ? '%' : ''}</span>, note: `of ${some(calls)} calls` },
     { label: 'Usual length', value: <span data-keep-words>{spoke > 0 ? formatDuration(Math.round(sumBy(p, (x) => x.seconds) / spoke)) : '–'}</span>, note: 'when somebody answered' },
     { label: 'Appointments booked', value: <span data-keep-words>{some(sumBy(p, (x) => x.booked))}</span>, note: d.all ? 'by the same people' : 'by you' },
-    { label: 'Score', value: <span data-keep-words>{score ?? '–'}</span>, note: <><span data-keep-words>{some(scored)}</span> <span>calls scored</span></>, tone: score !== null && scoreTone(score) === 'bad' ? 'bad' : undefined },
+    { label: 'Score', value: <span data-keep-words>{score ?? '–'}</span>, note: <><span data-keep-words>{some(scored)}</span> <span>{scored === 1 ? 'call scored' : 'calls scored'}</span></>, tone: score !== null && scoreTone(score) === 'bad' ? 'bad' : undefined },
     { label: 'Critical mistakes', value: <span data-keep-words>{some(critical)}</span>, note: 'wrong information, rudeness, emergency', tone: critical > 0 ? 'bad' : undefined }];
   const cols: NumCol<CallPerson>[] = [
     { key: 'name', label: 'Name', v: (r) => plain(r.name ?? 'Unknown'), sub: (r) => (centre || !r.places ? '' : r.places.split(', ').length > 1 ? `${r.places.split(', ').length} hospitals` : place(r.places)) },

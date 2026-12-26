@@ -21,7 +21,7 @@ export default async function TokenSlip({ params }: { params: { id: string } }) 
       <img src="/health1-logo.webp" alt="Health1" className="mx-auto h-9 w-auto" />
       <p className="mt-1 text-xs">{c.centre}</p>
       <p className="mt-3 text-sm">{say('Token')}</p><p className="text-[72px] font-bold leading-none tabular-nums">{c.token}</p>
-      <p className="mt-3 text-base font-semibold leading-tight">{plain(c.doctor)}</p>{c.area ? <p className="text-xs">{say(c.area)}</p> : null}
+      <p className="mt-3 text-base font-semibold leading-tight">{plain(c.doctor)}</p>{c.area ? <p className="text-xs">{say(c.area)}</p> : null}{c.room ? <p className="mt-1 text-base font-bold leading-tight">{say('Room')} {c.room}</p> : null}
       <p className="mt-3 border-t border-black pt-2 text-sm font-semibold leading-tight">{c.name}</p><p className="text-xs">{c.h1}</p>
       <p className="mt-2 text-xs">{dayMonth(c.at)}, {clock(c.at)}</p>
       <p className="mt-1 text-xs">{before === 0 ? say('You are next') : <>{say('Patients before you')}: {before}{m ? <>, {say('about')} {m} min</> : null}</>}</p>

@@ -50,7 +50,7 @@ export function BillForm({ cardId, members, freeConsultsLeft, freeChecksLeft, po
   const check = async () => { setBusy(true); setSaid(null); const r = await previewBill(input); setBusy(false); if (r.error) { setSum(null); setSaid({ bad: true, text: r.error }); } else setSum(r.result ?? null); };
   const save = async () => {
     setBusy(true); setSaid(null); const r = await recordBill({ ...input, billRef: ref }); setBusy(false); if (r.error) { setSaid({ bad: true, text: r.error }); return; }
-    const x = r.result ?? {}; setSaid({ bad: false, text: `Saved. The patient pays ${formatRupees(Number(x.payable_paise))} and earns ${x.points_earned} points.${x.moved_up_to ? ` The card has moved up to ${x.moved_up_to}.` : ''}` });
+    const x = r.result ?? {}; setSaid({ bad: false, text: `Saved. The patient pays ${formatRupees(Number(x.payable_paise))} and earns ${x.points_earned} ${Number(x.points_earned) === 1 ? 'point' : 'points'}.${x.moved_up_to ? ` The card has moved up to ${x.moved_up_to}.` : ''}` });
     setSum(null); setAmount(''); setRedeem(''); setFree(''); setRef(''); router.refresh();
   };
   return (

@@ -16,7 +16,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ReferralForm, VisitForm } from '../../NetForms';
 import { ReferrerLinkForm } from '../../ReferrerLinkForm';
 
-type R = { id: string; centre_name: string; kind: string; full_name: string; clinic_name: string | null; speciality_text: string | null; area: string | null; city: string | null; mobile: string | null; clinic_timings: string | null; tier: string; owner_name: string | null; notes: string | null; active: boolean; last_visit_at: string | null; next_visit_on: string | null; visit_due: boolean; referrals: number; referrals_90_days: number; stopped_sending: boolean };
+type R = { id: string; centre_name: string; kind: string; full_name: string; clinic_name: string | null; speciality_text: string | null; area: string | null; city: string | null; mobile: string | null; clinic_timings: string | null; tier: string; owner_name: string | null; notes: string | null; active: boolean; last_visit_at: string | null; next_visit_on: string | null; visit_due: boolean; referrals: number; referrals_90_days: number; stopped_sending: boolean; visit_reasons: string[] | null };
 type Visit = { id: string; visited_at: string; notes: string; next_visit_on: string | null; latitude: number | null; longitude: number | null; visited_by: string | null };
 type Sent = { id: string; person_id: string; full_name: string; health1_id: string; note: string | null; referred_on: string; share_status: boolean; seen_on: string | null; admitted_at: string | null; discharged_at: string | null; is_training: boolean };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const SIZE = 25;
@@ -26,7 +26,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
   const { permissions } = await requireStaff();
   if (!uuid.test(params.id) || (!permissions.has('network.view') && !permissions.has('network.manage'))) notFound();
   const crm = createClient().schema('crm'); const page = pageOf(searchParams.page); const [from, to] = rowsOf(page, SIZE);
-  const { data } = await crm.from('referrer_live').select('id, centre_name, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_name, notes, active, last_visit_at, next_visit_on, visit_due, referrals, referrals_90_days, stopped_sending').eq('id', params.id).maybeSingle();
+  const { data } = await crm.from('referrer_live').select('id, centre_name, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_name, notes, active, last_visit_at, next_visit_on, visit_due, referrals, referrals_90_days, stopped_sending, visit_reasons').eq('id', params.id).maybeSingle();
   const r = data as R | null; if (!r) notFound();
   const [v, s, lk] = await Promise.all([
     crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, visited_by', { count: 'exact' }).eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(20),
@@ -39,6 +39,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
       <SubHead back="Referring doctors" backTo="/network" title={plain(r.full_name)} note={<span>{[r.speciality_text ?? REFERRER_KIND[r.kind], r.clinic_name, r.area].filter(Boolean).join(', ')}</span>}>
         {r.active ? null : <Chip>No longer in touch</Chip>}{can ? <Link href={`/network/referrers/${r.id}/edit`} className={btn()}>Change details</Link> : null}
       </SubHead>
+      {r.visit_reasons?.length ? <p className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-grid text-amber-950"><b className="font-semibold">Visit now:</b> <span data-keep-words>{r.visit_reasons.join('. ')}.</span></p> : null}
       <Facts items={[
         { label: 'Sent in 90 days', value: r.referrals_90_days, note: r.stopped_sending ? <span className="font-semibold text-red-700">stopped sending</span> : 'patients' }, { label: 'Sent in all', value: r.referrals, note: 'patients' },
         { label: 'Last visit', value: r.last_visit_at ? dayMonth(r.last_visit_at) : 'Never' }, { label: 'Next visit', value: r.next_visit_on ? dayMonth(r.next_visit_on) : '–', tone: r.visit_due ? 'bad' : undefined, note: r.visit_due ? 'due' : undefined },
@@ -67,7 +68,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
                 <span className="block text-xs text-slate-600">{x.next_visit_on ? <><span>Next visit</span> <span data-keep-words>{dayMonth(x.next_visit_on)}</span>. </> : null}{x.latitude !== null && x.longitude !== null ? <a href={`https://www.google.com/maps?q=${x.latitude},${x.longitude}`} target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline">Where it was noted</a> : null}</span></li>))}</ul>}
             {(v.count ?? 0) > visits.length ? <p className="border-t border-line px-3 py-2 text-xs text-slate-500"><span>The last</span> <span data-keep-words>{visits.length}</span> <span>are shown.</span></p> : null}</Panel>
           {can && r.active ? <Panel><PanelHead title="The doctor’s own link" /><div className="space-y-2 p-3 text-grid"><p className="text-slate-700">A page the doctor opens on the phone without signing in: to send a patient with a note, and to see how the patients are doing where they agreed.</p>
-            <p className="text-slate-600">{live ? <><span>Works until</span> <span data-keep-words>{dayMonth(live.expires_at)}</span>. {live.uses ? <><span>Opened</span> <span data-keep-words>{live.uses}</span> <span>times, last on</span> <span data-keep-words>{dayMonth(live.last_used_at ?? live.created_at)}</span>.</> : <span>Not opened yet.</span>}</> : <span>No link working now.</span>}</p><ReferrerLinkForm referrerId={r.id} live={Boolean(live)} phone={r.mobile} /></div></Panel> : null}
+            <p className="text-slate-600">{live ? <><span>Works until</span> <span data-keep-words>{dayMonth(live.expires_at)}</span>. {live.uses ? <><span>Opened</span> <span data-keep-words>{live.uses}</span> <span>{live.uses === 1 ? 'time, on' : 'times, last on'}</span> <span data-keep-words>{dayMonth(live.last_used_at ?? live.created_at)}</span>.</> : <span>Not opened yet.</span>}</> : <span>No link working now.</span>}</p><ReferrerLinkForm referrerId={r.id} live={Boolean(live)} phone={r.mobile} /></div></Panel> : null}
         </aside>
       </div>
     </div>

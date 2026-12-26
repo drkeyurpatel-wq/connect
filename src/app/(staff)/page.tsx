@@ -21,6 +21,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const home = homeOf(role.role_code, Boolean(consultantId));
   if (home === 'visitors') redirect('/visitors');
   if (home === 'day') { const { data } = await createClient().schema('crm').rpc('doctor_day'); return data ? <DoctorDesk first={data as Day} open={typeof searchParams.open === 'string' ? searchParams.open : null} /> : <div><ListHead title="My day" /><Failed /></div>; }
-  if (home === 'road') { const h = await hospitalPicked(role); return <Command centre={h.id} name={h.name} money={permissions.has('financial.view')} wall={searchParams.wall === '1'} setup={permissions.has('masters.manage')} ways={firstWays((p) => permissions.has(p))} />; }
+  if (home === 'road') { const h = await hospitalPicked(role); return <Command centre={h.id} name={h.name} money={permissions.has('financial.view')} setup={permissions.has('masters.manage')} ways={firstWays((p) => permissions.has(p))} />; }
   return <QueuePage list="mine" params={searchParams} />;
 }

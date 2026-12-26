@@ -57,14 +57,14 @@ export default async function PackagesPage({ searchParams }: { searchParams: { q
 
   return (
     <div>
-      <ListHead title="Package prices" note={<><span data-keep-words>{list.total.toLocaleString('en-IN')}</span> <span>procedures</span></>}>
+      <ListHead title="Package prices" note={<><span data-keep-words>{list.total.toLocaleString('en-IN')}</span> <span>{list.total === 1 ? 'procedure' : 'procedures'}</span></>}>
         {load ? <Link href="/packages/import" className={btn()}><FileSpreadsheet className="h-4 w-4" aria-hidden /><span>Load prices from a sheet</span></Link> : null}
       </ListHead>
       <Panel className="mt-3">
         <form className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2" role="search">
           {pay ? <input type="hidden" hidden name="pay" value={pay} /> : null}
           <div className="flex w-full gap-2 sm:w-auto"><label className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-slate-300 px-2 focus-within:border-brand sm:w-72 sm:flex-none lg:h-8"><Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden /><input name="q" defaultValue={q} placeholder="Procedure or speciality" aria-label="Find a procedure" className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:!shadow-none lg:text-grid" /></label>
-          <button type="submit" className={btn()}>Find</button></div>
+          <button type="submit" className={btn()}>Find</button>{q ? <Link href={addressOf('/packages', { pay })} className={btn('quiet')}>Show all</Link> : null}</div>
           <div className="ml-auto flex flex-wrap gap-1" role="group" aria-label="Who pays">{[['', 'Everyone'], ...PAYER_ORDER.map((k) => [k, PAYER[k]])].map(([k, label]) => <Link key={k || 'all'} href={link(k)} aria-current={pay === k ? 'page' : undefined} className={cx('flex h-10 items-center rounded-md px-2.5 text-grid lg:h-8', pay === k ? 'bg-teal-50 font-semibold text-teal-900 ring-1 ring-inset ring-teal-600' : 'text-slate-700 hover:bg-slate-50')}>{label}</Link>)}</div>
         </form>
         {error ? <div className="p-3"><Failed /></div> : rows.length === 0 ? (

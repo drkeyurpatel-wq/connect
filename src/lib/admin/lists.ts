@@ -164,13 +164,14 @@ export const LISTS: ListDef[] = [
   {
     key: 'opd-timings', title: 'OPD timings', group: 'Doctors and staff', table: 'consultant_session', permission: 'masters.manage', orderBy: 'weekday',
     intro: 'The days and hours each doctor sees patients at a centre. Appointment times are worked out from these.',
-    columns: ['consultant_id', 'centre_id', 'weekday', 'start_time', 'end_time', 'active'],
+    columns: ['consultant_id', 'centre_id', 'weekday', 'start_time', 'end_time', 'room', 'active'],
     fields: [
       { name: 'consultant_id', label: 'Doctor', type: 'lookup', required: true, lookup: { table: 'consultant', label: 'full_name' } },
       centre(),
       { name: 'weekday', label: 'Day', type: 'select', required: true, asNumber: true, options: [{ value: '1', label: 'Monday' }, { value: '2', label: 'Tuesday' }, { value: '3', label: 'Wednesday' }, { value: '4', label: 'Thursday' }, { value: '5', label: 'Friday' }, { value: '6', label: 'Saturday' }, { value: '0', label: 'Sunday' }] },
       { name: 'start_time', label: 'From', type: 'time', required: true },
       { name: 'end_time', label: 'To', type: 'time', required: true },
+      { name: 'room', label: 'Room or cabin', type: 'text', max: 20, help: 'As it is written on the door, for example 104 or B-2. It stands on the token and on the screen in the waiting room.' },
       { name: 'slot_minutes', label: 'Minutes per patient', type: 'number', required: true, min: 5, max: 240, initial: '15' },
       { name: 'capacity_per_slot', label: 'Patients per time', type: 'number', required: true, min: 1, max: 50, initial: '1', help: 'How many patients can be booked for the same time.' },
       { name: 'valid_from', label: 'Starts on', type: 'date', help: 'Leave empty if it already applies.' },
@@ -377,12 +378,13 @@ export const LISTS: ListDef[] = [
   },
   {
     key: 'recall-rules', title: 'Recall rules', group: 'After going home', table: 'recall_rule', permission: 'masters.manage', orderBy: 'display_order',
-    intro: 'Call patients back so many days after a hospital stay or after their last OPD visit. Each match appears under Follow-ups for the desk named.',
+    intro: 'Call patients back so many days after a hospital stay or after their last OPD visit. Each match appears under Follow-ups for the desk named. A rule for one speciality takes the place of the general one. The rules for heart, cancer, bones, sugar and skin are drafts: the Medical Director decides on the days before they are switched on.',
     columns: ['name', 'days_after', 'active'],
     fields: [
       { name: 'name', label: 'What the desk sees', type: 'text', required: true }, { name: 'code', label: 'Short code', type: 'code', required: true },
       { name: 'basis', label: 'Counted from', type: 'select', required: true, options: [{ value: 'discharge', label: 'The day they went home' }, { value: 'opd_visit', label: 'Their last OPD visit' }] },
-      { name: 'days_after', label: 'Days after', type: 'number', required: true },
+      { name: 'days_after', label: 'Days after', type: 'number', required: true, min: 7, max: 3650, help: 'With the own rhythm below: at least this many days.' },
+      { name: 'times', label: 'Times the patient’s own usual time', type: 'number', decimals: true, min: 1, max: 6, help: 'For patients who come regularly. 2 means: somebody who usually comes every 4 weeks is called after 8. Empty: the days above count for everybody.' },
       { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'All specialities' },
       { name: 'owner_role_id', label: 'Desk that calls', type: 'lookup', required: true, lookup: { table: 'role', label: 'name' } },
       order, active,
@@ -613,12 +615,22 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'visit-rules', title: 'Whom to visit next', group: 'AI and targets', table: 'visit_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
+    intro: 'Why a referring doctor should be visited now. The list of referring doctors is sorted by these points and shows the words. {n} is the number of patients, {m} the patients of the last 30 days, {d} a day.',
+    columns: ['name', 'limit_value', 'points', 'active'],
+    fields: [
+      { name: 'name', label: 'Reason', type: 'text', required: true }, { name: 'reason', label: 'What the team reads', type: 'text', required: true },
+      { name: 'limit_value', label: 'Limit', type: 'number', required: true, min: 0, max: 1000, help: 'Fewer than before: patients a month before. Stopped: patients in all. Not visited for long, and new: days. The planned visit needs none.' },
+      { name: 'points', label: 'Points', type: 'number', required: true, decimals: true, min: 0, max: 100, help: 'Fewer than before: for each patient a month less. Sends regularly: for each patient in 90 days. The others give their points once.' }, order, active,
+    ],
+  },
+  {
     key: 'warnings', title: 'Warnings on the command centre', group: 'AI and targets', table: 'watch_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
-    intro: 'When the AI watch speaks up. {n} is the number of patients or beds, {x} is the limit below.',
+    intro: 'When the AI watch speaks up. {n} is the number of patients or beds, {x} is the limit below, {who} is the doctor or the source of enquiries it is about.',
     columns: ['name', 'limit_value', 'at_least', 'active'],
     fields: [
       { name: 'name', label: 'Words', type: 'text', required: true }, { name: 'name_one', label: 'Words for one patient', type: 'text' }, { name: 'advice', label: 'What to do about it', type: 'text' },
-      { name: 'limit_value', label: 'Limit', type: 'number', required: true, min: 0, max: 100000, help: 'In the unit named in the words: minutes, hours, days or beds.' },
+      { name: 'limit_value', label: 'Limit', type: 'number', required: true, min: 0, max: 100000, help: 'In the unit named in the words: minutes, hours, days, beds or enquiries.' },
       { name: 'at_least', label: 'Only from this many', type: 'number', required: true, min: 0, max: 1000 }, { name: 'serious', label: 'Serious (shown in red)', type: 'boolean' }, order, active,
     ],
   },

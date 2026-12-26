@@ -1,8 +1,10 @@
 'use client';
 
 import { useFormState } from 'react-dom';
+import { Sure } from '@/components/hq/step-parts';
 import { Save } from '@/components/line/pick';
-import { checkIn, finishVisit, visitStep, type OpdState } from './actions';
+import { buttonClass } from '@/components/line/Slip';
+import { checkIn, finishVisit, visitStep, type OpdState, type VisitStepName } from './actions';
 
 /** The patient with an appointment has come: gives the token. */
 export function CheckInButton({ appointmentId }: { appointmentId: string }) {
@@ -14,7 +16,7 @@ export function CheckInButton({ appointmentId }: { appointmentId: string }) {
 }
 
 /** One tap for the next step of an OPD visit. */
-export function VisitButton({ visit, step, children, kind = 'main', then, wide }: { visit: string; step: 'vitals_done' | 'called_in' | 'cancelled' | 'undo'; children: React.ReactNode; kind?: 'main' | 'plain'; then?: 'open' | 'list'; wide?: boolean }) {
+export function VisitButton({ visit, step, children, kind = 'main', then, wide }: { visit: string; step: VisitStepName; children: React.ReactNode; kind?: 'main' | 'plain'; then?: 'open' | 'list'; wide?: boolean }) {
   const [state, action] = useFormState<OpdState, FormData>(visitStep, {});
   return (
     <form action={action}>
@@ -33,3 +35,6 @@ export function FinishButton({ visit, wide }: { visit: string; wide?: boolean })
       {state.error ? <p role="alert" className="mt-1 max-w-[18rem] text-grid font-medium text-red-800">{state.error}</p> : null}</form>
   );
 }
+
+/** The patient gave up waiting and has gone. The call centre calls with a new time. */
+export const LeftUnseen = ({ visit }: { visit: string }) => <Sure action={visitStep} fields={{ visit_id: visit, step: 'left_unseen' }} ask="The visit is closed, and the call centre calls the patient today with a new time." yes="Yes, the patient has left" className={buttonClass('plain')}>Left without seeing the doctor</Sure>;
