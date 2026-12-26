@@ -9,14 +9,13 @@ import { visitStep, type OpdState } from '@/app/(staff)/opd/actions';
 import { advisedWords, startFrom, type Brief, type ComingPage, type Person, type VisitPage } from '@/lib/doctor-day';
 import { clock, dayMonth, dayWord, span } from '@/lib/due';
 import { plain, sexAge, singular } from '@/lib/line';
-import { testState, testToPlan, visitState, visitToPlan, VISIT_STATUS, type OpdVisitDue } from '@/lib/opd';
+import { testState, testToPlan, visitName, visitState, visitToPlan, VISIT_STATUS } from '@/lib/opd';
 import { poll } from '@/lib/presence';
 import { btn, Chip, cx, Face, type Tone } from './ui';
 
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 /** The words the booking puts in front are for the front desk; the doctor needs what comes after them. */
 const reasonOf = (t: string) => t.replace(/^Come back to see .*?(?=Report to discuss)/, '').trim();
-export const visitName = (x: OpdVisitDue) => (x.step === 'REFERRAL' ? `See ${plain(x.doctor) || (x.speciality ? `a doctor of ${x.speciality}` : 'another doctor')}` : `Come back to ${plain(x.doctor) || 'the doctor'} on ${dayMonth(x.due_on)}`);
 
 const K = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-2 px-3 py-1.5"><dt className="text-slate-600">{k}</dt><dd className="min-w-0">{children}</dd></div>;
 /** Where a test stands, for the doctor who asked for it. */

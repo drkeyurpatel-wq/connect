@@ -1,5 +1,6 @@
 /** The OPD screens in words: where a visit stands, and what was planned for each part of the advice. */
-import { clock, dayWord } from './due';
+import { clock, dayMonth, dayWord } from './due';
+import { plain } from './line';
 
 export type OpdTest = { id: string; name: string; kind: string; item_id: string | null; urgency: string; status: string; place: string | null; planned_on: string | null; fasting: boolean; reason: string | null };
 export type OpdVisitDue = { id: string; step: string; title: string; status: string; outcome: string | null; due_on: string; call_on: string | null; visit_on: string | null; consultant_id: string | null; doctor: string | null; speciality_id: string | null; speciality: string | null; note: string | null; appointment_at: string | null; reason: string | null };
@@ -10,6 +11,8 @@ export const VISIT_STATUS: Record<string, string> = {
 
 /** A test that nobody has planned yet: the patient must not leave before it has a plan. */
 export const testToPlan = (t: OpdTest) => t.status === 'advised' && !t.planned_on;
+/** A visit the doctor asked for, in words: to come back, or to see another doctor. */
+export const visitName = (x: OpdVisitDue) => (x.step === 'REFERRAL' ? `See ${plain(x.doctor) || (x.speciality ? `a doctor of ${x.speciality}` : 'another doctor')}` : `Come back to ${plain(x.doctor) || 'the doctor'} on ${dayMonth(x.due_on)}`);
 export const visitToPlan = (v: OpdVisitDue) => v.status === 'due' && !v.appointment_at && !v.call_on;
 
 /** What will happen with a test, in fixed words, with the date or reason after it. */

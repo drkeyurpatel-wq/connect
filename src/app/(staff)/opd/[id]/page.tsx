@@ -1,14 +1,14 @@
 import { notFound } from 'next/navigation';
 import { Check, ChevronLeft } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { Story, visitName } from '@/components/hq/Consult';
+import { Story } from '@/components/hq/Consult';
 import { Wanted } from '@/components/hq/Here';
 import { btn, Chip, cx, Face, Panel, PanelHead } from '@/components/hq/ui';
 import { State } from '@/components/line/LineRows';
 import { startFrom, type VisitPage } from '@/lib/doctor-day';
 import { clock, dayMonth, dayWord, span } from '@/lib/due';
 import { plain, sexAge } from '@/lib/line';
-import { testState, testToPlan, visitState, visitToPlan, VISIT_STATUS } from '@/lib/opd';
+import { testState, testToPlan, VISIT_STATUS, visitName, visitState, visitToPlan } from '@/lib/opd';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
 import { KIND } from '@/lib/work';
@@ -63,10 +63,10 @@ export default async function VisitPageView({ params, searchParams }: { params: 
 
           {v.advised && !edit ? (
             <Panel><PanelHead title={open ? 'Before the patient leaves' : 'What was advised'} note={open && left > 0 ? <span className="font-medium text-amber-800"><span data-keep-words>{left}</span> <span>to plan</span></span> : open ? <span className="font-medium text-teal-800">Everything is planned</span> : null}>{open && d.can_advise ? <Link href={`/opd/${v.id}?edit=1`} className={cx(btn('quiet'), '-mr-1')}>Correct the advice</Link> : null}</PanelHead>
-              {open && left > 0 ? <p className="border-b border-line px-3 py-2 text-grid text-slate-600">{d.can_plan ? 'Plan each one with the patient. Whatever has no plan is lost.' : 'The front desk plans these with the patient.'}</p> : null}
-              {open && toTest.length > 0 ? <section className="border-b border-line p-3"><h2 className="mb-2 text-head font-semibold">{toTest.length === 1 ? 'Test' : 'Tests'}</h2>{d.can_plan ? <TestPlan key={toTest.map((t) => t.id).join()} visit={v.id} tests={toTest} reasons={d.reasons.filter((r) => r.tests)} /> : <ul className="text-grid">{toTest.map((t) => <li key={t.id} className="font-medium" data-keep-words>{t.name}</li>)}</ul>}</section> : null}
-              {open ? toVisit.map((x) => <section key={x.id} className="border-b border-line p-3"><h2 className="mb-2 text-head font-semibold" data-keep-words>{visitName(x)}</h2>{x.note ? <p className="-mt-1 mb-2 text-grid text-slate-600" data-keep-words>{x.note}</p> : null}{d.can_plan ? <VisitPlan visit={v.id} due={x} centre={v.centre_id} doctors={d.doctors} reasons={d.reasons.filter((r) => r.visits)} canCheckIn={d.can_manage} /> : null}</section>) : null}
-              {planned.length + (d.case ? 1 : 0) > 0 ? <ul className="divide-y divide-line text-grid">
+              {open && left > 0 ? <p className="px-3 py-2 text-grid text-slate-600">{d.can_plan ? 'Plan each one with the patient. Whatever has no plan is lost.' : 'The front desk plans these with the patient.'}</p> : null}
+              {open && toTest.length > 0 ? <section className="dense border-t border-line p-3"><h2 className="mb-2 text-head font-semibold">{toTest.length === 1 ? 'Test' : 'Tests'}</h2>{d.can_plan ? <TestPlan key={toTest.map((t) => t.id).join()} visit={v.id} tests={toTest} reasons={d.reasons.filter((r) => r.tests)} /> : <ul className="text-grid">{toTest.map((t) => <li key={t.id} className="font-medium" data-keep-words>{t.name}</li>)}</ul>}</section> : null}
+              {open ? toVisit.map((x) => <section key={x.id} className="dense border-t border-line p-3"><h2 className="mb-2 text-head font-semibold" data-keep-words>{visitName(x)}</h2>{x.note ? <p className="-mt-1 mb-2 text-grid text-slate-600" data-keep-words>{x.note}</p> : null}{d.can_plan ? <VisitPlan visit={v.id} due={x} centre={v.centre_id} doctors={d.doctors} reasons={d.reasons.filter((r) => r.visits)} canCheckIn={d.can_manage} /> : null}</section>) : null}
+              {planned.length + (d.case ? 1 : 0) > 0 ? <ul className="divide-y divide-line border-t border-line text-grid first:border-t-0">
                 {d.case ? <li className="flex items-center gap-2.5 px-3 py-2"><Done /><span className="min-w-0 flex-1"><b className="block font-semibold" data-keep-words>{d.case.what ?? 'Admission'}</b><span className="block text-slate-600">{d.case.counsellor ? <><span>Counsellor</span> <span data-keep-words>{plain(d.case.counsellor)}</span>. </> : null}{open ? <span>Take the patient to the counsellor now.</span> : <span>The counsellor takes it from here.</span>}</span></span>{permissions.has('case.view') ? <Link href={`/cases/${d.case.id}`} className={btn()}>Open</Link> : null}</li> : null}
                 {planned.map((x) => <li key={x.id} className="flex items-center gap-2.5 px-3 py-2"><Done /><span className="min-w-0 flex-1 font-medium" data-keep-words>{x.what}</span><span className="text-right text-slate-600"><span>{x.word}</span>{x.rest ? <span data-keep-words> {plain(x.rest)}</span> : null}</span></li>)}</ul> : null}
               {d.tests.length === 0 && d.visits.length === 0 && !d.case ? <p className="px-3 py-3 text-head font-semibold">{v.outcome}</p> : null}
