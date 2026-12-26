@@ -46,12 +46,12 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 ## 3. The live database
 
 - Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
-- Migrations up to **`0220`** are applied. Next number: **0221**. Nothing calls `crm.journey_map` any more since the merge: take its execute right away with the next migration, when nobody wants to go back to the version before. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- Migrations up to **`0221`** are applied. Next number: **0222**. Nothing calls `crm.journey_map` any more since the merge: take its execute right away with the next migration, when nobody wants to go back to the version before. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
 - **The deployed code on `main` uses the same database**, so every migration has to work with the code that is live, until the new code is.
 - **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
 - Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.
 - After a change: security advisor, and the same function read back and compared with the copy.
-- Demo data: Shilaj only (30 patients of the story, 90 days of history), made by the staff record "Health1 Demo Data". The other five hospitals are empty. `supabase/seed/demo/99_remove.sql` hides all of it.
+- Demo data: Shilaj only (30 patients of the story, 90 days of history), made by the staff record "Health1 Demo Data". The other five hospitals are empty. `supabase/seed/demo/99_remove.sql` hides all of it when the owner asks: run it as it is first (it only tries, and names what was entered by hand with a demo login), show him that list, then with `v_try` false. The demo logins end with it, so his own login has to be ready.
 
 ## 4. Testing
 

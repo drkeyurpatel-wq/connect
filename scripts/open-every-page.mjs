@@ -2,8 +2,9 @@
  * Opens every page of the menu in a real browser, on the deployed app or on a copy, signed in as one person. Reads only.
  * It says how long each page takes, which one fails, and whether a tap in the menu brings the page.
  *
- *   BASE=https://… MOBILE=… PIN=… [SHARE=<link from Vercel for a protected preview>] [W=360 H=740] [OUT=<folder for pictures>] node scripts/open-every-page.mjs
+ *   BASE=https://… MOBILE=… PIN=… [SHARE=<link from Vercel for a protected preview>] [W=360 H=740] [OUT=<folder for pictures>] [HOURS=64] node scripts/open-every-page.mjs
  *
+ * HOURS: how far the clock of a test copy runs ahead; without it the browser and the server show different times, and React complains.
  * Give MOBILE and PIN on the command line only; never write them into a file of the project.
  */
 import { createRequire } from 'node:module';
@@ -11,7 +12,9 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { BASE = '', SHARE, MOBILE = '', PIN = '', OUT, HTTPS_PROXY } = process.env, W = Number(process.env.W ?? 1440), H = Number(process.env.H ?? 900);
 const local = /localhost|127\.0\.0\.1/.test(BASE); const browser = await chromium.launch(HTTPS_PROXY && !local ? { proxy: { server: HTTPS_PROXY } } : {});
-const page = await (await browser.newContext({ viewport: { width: W, height: H }, isMobile: W < 600, hasTouch: W < 600 })).newPage(); page.setDefaultTimeout(30_000);
+const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: W < 600, hasTouch: W < 600 });
+if (process.env.HOURS) { await context.clock.install({ time: Date.now() + Number(process.env.HOURS) * 3_600_000 }); await context.clock.resume(); }
+const page = await context.newPage(); page.setDefaultTimeout(30_000);
 let faults = 0; const fault = (m) => { faults += 1; console.log(`  ! ${m}`); };
 // Vercel's own toolbar on previews is not part of the app.
 page.on('requestfailed', (r) => { if (!/vercel\.live/.test(r.url()) && !/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) fault(`not loaded: ${r.url().replace(BASE, '')}`); });

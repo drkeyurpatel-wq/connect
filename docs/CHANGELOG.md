@@ -1,5 +1,15 @@
 # H1 Connect — changelog
 
+## 27 Dec 2026 — The revamp is live, and the demo data can go in one step
+
+- **Pull request 8 is merged**: the live site shows the new version. Before the merge the deployed preview was opened with a real browser, signed in as the demo CMD, on a computer and on a phone of 360 pixels: every page of the menu, no fault. `scripts/open-every-page.mjs` does this again at any time.
+- **Taking the demo data away** (`supabase/seed/demo/99_remove.sql`, written anew). The old script took only what a demo login had made itself. What the app made for demo patients by itself stayed: on the live database 432 tasks, 539 messages and 94 AI cards, among them open work on the desks' lists. Now everything about a demo patient goes, whoever made it, also open work about a demo bed, a visitor's complaint or a low review, and the demo patients in the daily counts. It only tries as long as `v_try` is true, says what would go, and names every patient somebody entered by hand with a demo login. Tried on two copies, one with six hospitals and 8,000 practice patients; afterwards every page of a CMD and of the call centre opened without a fault.
+- **A day whose patients are gone counts nobody any more** (`0221`): when the only patient of a day was put away, the old number stayed in "Lost in 30 days" for ever.
+- `GET /api/health` answers anew at every call; it had been made once while building.
+- A test of the calls made its own rows for every kind of call, so that it no longer needs a certain hour of the practice day.
+
+How to test: `npx vitest run tests/db-day-with-nobody.test.ts tests/db-answers.test.ts` with the test copy; the removal with `psql -d <a copy> -f supabase/seed/demo/99_remove.sql`.
+
 ## 26 Dec 2026 — The hospital-network revamp
 
 The owner's word: "Epic, eClinicalWorks, Athena level software with AI layers that makes sure pt goes from landing page to the full cycle including post op followup… network of 6 hospitals, 1000s of patients every months". The design is in `docs/superpowers/specs/2026-12-25-enterprise-platform-design.md`, how the HMIS is built on it in `docs/HMIS_SKELETON.md`, one page for each desk in `docs/guides/desks.md`.
