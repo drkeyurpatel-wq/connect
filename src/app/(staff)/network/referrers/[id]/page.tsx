@@ -10,12 +10,13 @@ import { place, plain } from '@/lib/line';
 import { REFERRER_KIND } from '@/lib/network';
 import { addressOf, pageOf, rowsOf } from '@/lib/paged';
 import { requireStaff } from '@/lib/staff';
+import { staffNames } from '@/lib/staff-names';
 import { createClient } from '@/lib/supabase/server';
 import { ReferralForm, VisitForm } from '../../NetForms';
 import { ReferrerLinkForm } from '../../ReferrerLinkForm';
 
 type R = { id: string; centre_name: string; kind: string; full_name: string; clinic_name: string | null; speciality_text: string | null; area: string | null; city: string | null; mobile: string | null; clinic_timings: string | null; tier: string; owner_name: string | null; notes: string | null; active: boolean; last_visit_at: string | null; next_visit_on: string | null; visit_due: boolean; referrals: number; referrals_90_days: number; stopped_sending: boolean };
-type Visit = { id: string; visited_at: string; notes: string; next_visit_on: string | null; latitude: number | null; longitude: number | null; by: { full_name: string } | null };
+type Visit = { id: string; visited_at: string; notes: string; next_visit_on: string | null; latitude: number | null; longitude: number | null; visited_by: string | null };
 type Sent = { id: string; person_id: string; full_name: string; health1_id: string; note: string | null; referred_on: string; share_status: boolean; seen_on: string | null; admitted_at: string | null; discharged_at: string | null; is_training: boolean };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; const SIZE = 25;
 
@@ -27,11 +28,11 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
   const { data } = await crm.from('referrer_live').select('id, centre_name, kind, full_name, clinic_name, speciality_text, area, city, mobile, clinic_timings, tier, owner_name, notes, active, last_visit_at, next_visit_on, visit_due, referrals, referrals_90_days, stopped_sending').eq('id', params.id).maybeSingle();
   const r = data as R | null; if (!r) notFound();
   const [v, s, lk] = await Promise.all([
-    crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, by:visited_by(full_name)', { count: 'exact' }).eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(20),
+    crm.from('referrer_visit').select('id, visited_at, notes, next_visit_on, latitude, longitude, visited_by', { count: 'exact' }).eq('referrer_id', r.id).is('deleted_at', null).order('visited_at', { ascending: false }).limit(20),
     crm.from('referral_live').select('id, person_id, full_name, health1_id, note, referred_on, share_status, seen_on, admitted_at, discharged_at, is_training', { count: 'exact' }).eq('referrer_id', r.id).order('referred_on', { ascending: false }).order('id').range(from, to),
     crm.from('referrer_link').select('created_at, last_used_at, uses, expires_at').eq('referrer_id', r.id).is('revoked_at', null).is('deleted_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const live = lk.data as { created_at: string; last_used_at: string | null; uses: number; expires_at: string } | null; const visits = (v.data ?? []) as unknown as Visit[]; const can = permissions.has('network.manage');
+  const live = lk.data as { created_at: string; last_used_at: string | null; uses: number; expires_at: string } | null; const visits = (v.data ?? []) as unknown as Visit[]; const names = await staffNames(visits.map((x) => x.visited_by)); const can = permissions.has('network.manage');
   return (
     <div>
       <SubHead back="Referring doctors" backTo="/network" title={plain(r.full_name)} note={<span>{[r.speciality_text ?? REFERRER_KIND[r.kind], r.clinic_name, r.area].filter(Boolean).join(', ')}</span>}>
@@ -61,7 +62,7 @@ export default async function ReferrerPage({ params, searchParams }: { params: {
           <Panel><PanelHead title="Visits" note={<span data-keep-words>{(v.count ?? 0).toLocaleString('en-IN')}</span>} />
             {can ? <div className="border-b border-line p-3"><VisitForm referrerId={r.id} today={todayIST()} /></div> : null}
             {visits.length === 0 ? <p className="p-3 text-grid text-slate-600">No visit noted yet.</p> : <ul className="divide-y divide-line text-grid">{visits.map((x) => (
-              <li key={x.id} className="px-3 py-2"><b className="font-semibold" data-keep-words>{dayMonth(x.visited_at)}, {clock(x.visited_at)}</b>{x.by ? <span className="text-slate-600" data-keep-words>, {plain(x.by.full_name)}</span> : null}<span className="block whitespace-pre-line break-words" data-keep-words>{x.notes}</span>
+              <li key={x.id} className="px-3 py-2"><b className="font-semibold" data-keep-words>{dayMonth(x.visited_at)}, {clock(x.visited_at)}</b>{x.visited_by && names[x.visited_by] ? <span className="text-slate-600" data-keep-words>, {plain(names[x.visited_by])}</span> : null}<span className="block whitespace-pre-line break-words" data-keep-words>{x.notes}</span>
                 <span className="block text-xs text-slate-600">{x.next_visit_on ? <><span>Next visit</span> <span data-keep-words>{dayMonth(x.next_visit_on)}</span>. </> : null}{x.latitude !== null && x.longitude !== null ? <a href={`https://www.google.com/maps?q=${x.latitude},${x.longitude}`} target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline">Where it was noted</a> : null}</span></li>))}</ul>}
             {(v.count ?? 0) > visits.length ? <p className="border-t border-line px-3 py-2 text-xs text-slate-500"><span>The last</span> <span data-keep-words>{visits.length}</span> <span>are shown.</span></p> : null}</Panel>
           {can && r.active ? <Panel><PanelHead title="The doctor’s own link" /><div className="space-y-2 p-3 text-grid"><p className="text-slate-700">A page the doctor opens on the phone without signing in: to send a patient with a note, and to see how the patients are doing where they agreed.</p>
