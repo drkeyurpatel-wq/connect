@@ -93,6 +93,15 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Faults found with these parts**: one patient who had died stopped the morning job that makes the calls to patients who should come back, for everybody and for up to 30 days (`0211`); a TV for all hospitals together could not be connected (`0215`).
 
+**An independent review of these parts** (`0216`, `0217`). Nine findings, each with a test that fails without its fix; one of them led to a second place.
+- **One computer can no longer close a form for everybody.** A page used to take 30 enquiries a minute from all its visitors together, so a script could keep the patients of an advertisement out and fill the call centre's list with invented names. Now requests count for the address they come from: 30 in ten minutes, 200 in a day. The same for the registration to an event, and for connecting a TV. Whoever is refused reads the telephone numbers of the hospitals.
+- In "Next two weeks" one blocked half hour took the whole OPD of a doctor out of the free times. Only the blocked times count now, as on the booking page.
+- With a call-back rule for one speciality switched on, a patient whose day for that rule was long past was called by no rule at all.
+- A patient marked "not here" is here again when the vitals are taken.
+- Practice patients raise no warning on the command centre any more. A warning with a long name that was given to somebody in the huddle says who has it.
+- The pages for a call, a patient, an emergency and a grievance open on iPads and iPhones from before 2023 (Safari older than 16.4) too.
+- A patient on record with a name in mixed letters ("Ramesh પટેલ") is found by the whole name. Drafts of advertisements are read only by those who work with campaigns of that hospital.
+
 **The last check** (27 sign-ins through every page of a hospital without patients, and the version that is live against the changed database)
 - A doctor no longer sees the button "Wall screen" on Beds and In-patients: a picture of a whole ward is not for a doctor who sees the own patients only, and the button led to "This page is not here".
 - On a TV hung upright the first letters of every patient, the doctor and all names of the stops fit.
@@ -112,7 +121,7 @@ Kiran Shah was taken from the advertisement to the first call at home with the d
 
 **Languages**: about 5,900 labels in Gujarati and Hindi, also those with numbers or names in them. First draft; a native speaker has to check them.
 
-How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 808 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
+How it was tested: on a copy of the database with six hospitals and about 8,000 made-up patients. Every screen and link opened as each of 22 logins on a computer and as 14 of them at phone width; the saves of every page done in the browser; one patient walked from the landing page to the follow-up call, each step by the desk that does it; every screen as every desk in a hospital that has nothing yet, and in one that is set up and has no patient; 825 automatic tests, and 20 more that wait for a key of the language model; the tests for rights and amounts; accessibility checks. The version that was live before was opened against the changed database too, and works.
 
 Not tested: real WhatsApp sending, the language model with a real key, the live site's speed (it cannot be reached from the build machine).
 

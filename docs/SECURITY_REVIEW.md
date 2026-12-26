@@ -30,7 +30,7 @@ Middleware path matching; signature and key checks on the v1 webhooks; API keys,
 - **The journey engine does not compare a journey's centre with the event's centre.** With fix 1 no staff member can raise an arbitrary event any more, so this is a second line of defence, not an open door.
 - **A known staff mobile can still be locked out by a stranger** typing wrong PINs. That is the price of a lock per account; a supervisor's PIN link clears it.
 - **A 6-digit PIN remains guessable over a long time** across many accounts (about 20 tries a day per account now). Longer PINs or a second factor for group roles are the real answer; that is an owner decision.
-- **Public forms can be called directly**, skipping the hidden spam field; the limit is 30 a minute per campaign. Campaign click counts can be inflated.
+- **Public forms can be called directly**, skipping the hidden spam field. Since 26 December the limit counts for each address (`0217`), so one computer cannot close a form for everybody. Campaign click counts can still be inflated.
 - **Project settings I cannot see from here**: whether email sign-up is switched off in Supabase Auth (it should be: staff accounts are made by the app), and leaked-password protection (the advisor says it is off).
 
 ## Follow-up the same day, on the owner's word
@@ -130,3 +130,16 @@ A reviewer who had not worked on the app read the database functions of migratio
 
 **Not tested by the reviewer**: real WhatsApp and telephony (not connected), the real language model (no key), many people at once.
 
+# Fourth review, 26 December 2026: screens on the wall, warnings, advertisements
+
+A review of everything between `0207` and `0215` by a reader who had not written it. Nine findings, three of them about safety; the other six stand in `docs/CHANGELOG.md`. All are closed in `0216` and `0217`, on the live database too.
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | Medium | The numbers for new TV screens had one limit for the whole world: 60 empty requests every ten minutes from one computer kept every hospital from connecting a screen. | 20 for one address, 300 through one server, 1,000 altogether (`0216`). |
+| 2 | Medium | The same pattern at the enquiry form and the registration to an event: 30 a minute from one computer kept every patient out. Known since the first review and accepted then. | 30 in ten minutes and 200 a day for one address, 300 and 2,000 through one server, 120 a minute for a page (`0217`). The app hands the address of the visitor on; somebody who calls the database past the app and makes one up is counted by the connection. |
+| 3 | Low | Whoever works with campaigns of one hospital could read the drafts of advertisements of the others through the API. | Only campaigns of the own hospitals and those for all of them (`0216`). |
+
+**Stays as it is**: many computers at once can still fill a form; the warning "a source brings many times more than usual" shows it within minutes. A block at the hosting (Vercel firewall) is the next step if it ever happens.
+
+**Tests that keep it closed**: `tests/db-front-door.test.ts`, `tests/db-walls.test.ts`, `tests/db-ad-words.test.ts`.
