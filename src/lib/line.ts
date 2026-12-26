@@ -38,7 +38,7 @@ export const placeOnLine = (key: string) => STOPS.findIndex((s) => s.key === key
 export const stageLabel = (stop: string, stage: string): string => stopOf(stop)?.stages.find((s) => s.code === stage)?.label ?? stopOf(stop)?.label ?? 'Other work';
 
 /** Where a patient is at this moment. */
-export type Here = { place: 'opd' | 'bed' | 'chair'; spot?: string; doctor?: string; since?: string };
+export type Here = { place: 'opd' | 'bed' | 'chair' | 'check'; spot?: string; doctor?: string; since?: string };
 export type QueueRow = {
   id: string; pid: string | null; name: string | null; h1: string | null; age: number | null; sex: string | null; lang: string | null; centre_id: string; centre: string; what: string | null; doctor: string | null; stop: string; stage: string; state: string | null; state_on: string | null;
   plan_on: string | null; at: string | null; since: string | null; ticket: string | null; task: string | null; code: string | null; title: string | null; type: string | null; subject_type: string | null; subject_id: string | null; desk: string | null; staff: string | null; due: string | null; late: boolean; late_from: string | null;

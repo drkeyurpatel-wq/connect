@@ -266,6 +266,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `teleconsult.link.issued`, `teleconsult.patient_joined` | Video-call link made for the patient; the patient tapped Join | `teleconsult_id`, `appointment_id` |
 | `second_opinion.received`, `.assigned`, `.given`, `.shared`, `.cancelled` | A second-opinion request moves on | `second_opinion_id`, `ref`, `consultant_id`, `advice`, `how`, `note` |
 | `health_check.booked`, `.confirmed`, `.arrived`, `.tests_done`, `.reviewed`, `.done`, `.no_show`, `.cancelled` | A health check moves on | `health_check_id`, `plan`, `booked_for`, `note`, `by_system` |
+| `health_check.moved` | A health check gets another day or time | `health_check_id`, `from`, `to` |
 | `consultant.launch.started`, `.step_done`, `.step_reopened`, `.done`, `.stopped` | New consultant launch | `consultant_launch_id`, `consultant_id`, `joining_on`, `step`, `note` |
 | `home_care.requested`, `.accepted`, `.cancelled`, `.visit.done`, `.visit.missed`, `.done`, `.call.done` | Home care after going home | `home_care_request_id`, `services`, `visit_no`, `note` |
 | `visitor.pass.issued`, `visitor.pass.stopped` | A visitor or attendant pass is given or stopped | `visitor_pass_id`, `kind` |
@@ -275,6 +276,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `admission_case.preop_call` | The day-before-admission call | `admission_case_id`, `outcome` (ready, needs_change, not_reached), `note` |
 | `daycare.booked` | A day-care session or course is booked | `series_id`, `chair`, `sessions`, `first_at`, `purpose` |
 | `daycare.arrived`, `daycare.in_chair`, `daycare.done`, `daycare.no_show`, `daycare.cancelled`, `daycare.booked` (undo) | A day-care session moves on | `session_id`, `series_id`, `cycle_no`, `note`, `later_cancelled`, `by_system` |
+| `daycare.moved` | A session gets another day, time or chair, alone or with the rest of its course | `session_id`, `series_id`, `cycle_no`, `from`, `to`, `chair`, `sessions` (how many were moved) |
 | `camp.screened` | A person is screened at a health camp | `camp_screening_id`, `campaign_id`, `flags`, `needs_doctor`, `lead_id` |
 | `grievance.received` | A grievance is recorded, or a ward complaint enters the register | `grievance_id`, `ref_no`, `channel`, `category`, `severity` (`complaint_id` for ward complaints) |
 | `grievance.acknowledged` / `assigned` / `investigated` / `resolved` / `closed` / `reopened` | A step on a grievance | `grievance_id`, `ref_no`, `severity` |

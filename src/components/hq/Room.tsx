@@ -38,7 +38,7 @@ export function RoomHead({ who, what, under, chips, here, chart, stats, line, li
           <Face name={who.name} size="lg" />
           <div className="min-w-0"><h1 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold leading-tight">{chart ? <Link href={`/people/${who.id}`} className="underline-offset-4 hover:underline" data-keep-words>{who.name}</Link> : <span data-keep-words>{who.name}</span>}<span className="text-grid font-normal text-slate-600" data-keep-words>{[sexAge(who.age, who.sex), who.h1].filter(Boolean).join(', ')}</span></h1>
             <p className="mt-0.5 text-head font-semibold">{what}</p>
-            <p className="text-grid text-slate-600"><span data-keep-words>{under.filter(Boolean).join(', ')}</span>{who.language && LANG[who.language] ? <>, <span>{LANG[who.language]}</span></> : null}</p>
+            <p className="text-grid text-slate-600"><span data-keep-words>{under.filter(Boolean).join(', ')}</span>{who.language && LANG[who.language] ? <>{under.some(Boolean) ? ', ' : null}<span>{LANG[who.language]}</span></> : null}</p>
             <p className="mt-1 flex flex-wrap gap-1.5 empty:hidden">{chips}{here ? <HereChip h={here} /> : null}{who.practice ? <Chip><span>Practice</span></Chip> : null}</p></div>
         </div>
         <dl className="grid flex-auto grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-none sm:gap-x-0 sm:divide-x sm:divide-line [&>div]:sm:px-4 [&>div:first-child]:sm:pl-0 [&>div:last-child]:sm:pr-0">{stats}</dl>

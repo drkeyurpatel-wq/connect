@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
+import { Armchair, BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, House, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
@@ -22,6 +22,7 @@ const KIND: Record<string, Look> = {
   died: { icon: CircleSlash2, word: 'Died' }, left: { icon: DoorOpen, word: 'Left the hospital' }, moved_on: { icon: DoorOpen, word: 'Went to another hospital' },
   came: { icon: DoorOpen, word: 'Came to the hospital' }, ward_ok: { icon: BedDouble, word: 'Received in the ward' }, day_plan: { icon: ClipboardList, word: 'Plan for the day' }, test_asked: { icon: FlaskConical, word: 'Test ordered', as: 'name' }, test_seen: { icon: FlaskConical, word: 'The doctor has seen', as: 'fact' }, asked_doctor: { icon: Stethoscope, word: 'Asked', as: 'fact' }, doctor_said: { icon: Stethoscope, word: 'Opinion of', as: 'fact' },
   round: { icon: Smile, word: 'Bedside round' }, asked_for: { icon: ConciergeBell, word: 'The patient asked for', as: 'word' }, family_told: { icon: Users, word: 'The family was told' }, fit: { icon: DoorOpen, word: 'Fit to go home' }, home_step: { icon: ClipboardCheck, word: 'Going home', as: 'name' },
+  session_done: { icon: Armchair, word: 'Day-care done', as: 'fact' }, session_missed: { icon: CalendarX2, word: 'Did not come to', as: 'fact' }, check_done: { icon: ClipboardCheck, word: 'Health check done', as: 'fact' }, check_missed: { icon: CalendarX2, word: 'Did not come to', as: 'fact' }, opinion: { icon: Stethoscope, word: 'Second opinion of', as: 'fact' }, home_visit: { icon: House, word: 'Visit at home' },
   complaint: { icon: MessageSquareWarning, word: 'Complaint', as: 'fact' }, message_in: { icon: MessageCircle, word: 'Message from the patient' }, message_out: { icon: MessageCircle, word: 'Message sent' }, survey: { icon: Smile, word: 'Feedback, score', as: 'fact' }, paper: { icon: FileText, word: 'Paper added', as: 'fact' },
 };
 const PARTS: [string, string][] = [['', 'Everything'], ['visits', 'Visits'], ['tests', 'Tests'], ['stay', 'Operation and stay'], ['calls', 'Calls and messages'], ['money', 'Cost and insurance'], ['papers', 'Papers and steps']];

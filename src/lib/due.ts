@@ -14,6 +14,12 @@ export function span(ms: number): string {
   return d === 1 ? '1 day' : `${d} days`;
 }
 
+/** How long something takes, to the minute: "45 min", "2 h 15 min". `span` rounds, which is right for waiting and wrong for planning. */
+export function lasts(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes)); const h = Math.floor(m / 60); const r = m % 60;
+  return h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r} min`;
+}
+
 /** "4:30 pm" in India time. */
 export function clock(iso: string | number): string {
   const d = new Date((typeof iso === 'number' ? iso : Date.parse(iso)) + IST);

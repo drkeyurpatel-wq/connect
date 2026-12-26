@@ -58,7 +58,7 @@ export async function tickPaper(item: string, status: 'done' | 'waived' | 'block
 type Fields = { id: string | null; get: (k: string) => string | null };
 /** Rupees as they were typed, in paise. A wrong amount is found before anything is saved. */
 const paise = (f: Fields) => { const v = f.get('amount'); return v ? parseRupees(v) : null; };
-const word = /^[a-z_]{2,20}$/; const day = /^\d{4}-\d{2}-\d{2}$/;
+const word = /^[a-z_]{2,20}$/; const day = /^\d{4}-\d{2}-\d{2}$/; const hhmm = /^\d{2}:\d{2}$/;
 const badAmount = (f: Fields) => (f.get('amount') && paise(f) === null ? 'The amount must be in rupees, for example 85000.' : null);
 /** Every next step that can be done in the panel: which function carries it out, and with what. The function decides whether the person may. */
 const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null; args: (f: Fields) => Record<string, unknown> }> = {
@@ -81,6 +81,10 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   basics: { rpc: 'person_basics', check: (f) => (f.get('age') || f.get('gender') ? null : 'Fill in the age, or man or woman.'), args: (f) => ({ p_person: f.id, p_age: f.get('age') ? Number(f.get('age')) : null, p_gender: f.get('gender') ?? null }) },
   visit_done: { rpc: 'opd_finish', args: (f) => ({ p_visit: f.id }) },
   check_in: { rpc: 'opd_check_in', args: (f) => ({ p_appointment: f.id }) },
+  session: { rpc: 'daycare_step', check: (f) => (f.get('step')?.startsWith('cancel') && !f.get('note') ? 'Write why the session is cancelled.' : null), args: (f) => ({ p_session: f.id, p_step: f.get('step'), p_note: f.get('note') }) },
+  seat: { rpc: 'daycare_seat', check: (f) => (f.get('chair') ? null : 'Pick the chair.'), args: (f) => ({ p_session: f.id, p_chair: f.get('chair') }) },
+  check: { rpc: 'health_check_step', check: (f) => (f.get('step') === 'cancel' && !f.get('note') ? 'Write why the health check is cancelled.' : null), args: (f) => ({ p_check: f.id, p_step: f.get('step'), p_note: f.get('note') }) },
+  check_move: { rpc: 'health_check_move', check: (f) => (day.test(f.get('on') ?? '') ? null : 'Pick the new day.'), args: (f) => ({ p_check: f.id, p_day: f.get('on'), p_time: hhmm.test(f.get('at') ?? '') ? f.get('at') : null }) },
   insurance_new: { rpc: 'insurance_request_create', check: (f) => (!uuid.safeParse(f.get('payer')).success ? 'Pick the insurer or scheme.' : badAmount(f)), args: (f) => ({ p: { [f.get('at_stay') === 'yes' ? 'admission_id' : 'admission_case_id']: f.id, kind: f.get('kind') ?? 'preauth', payer_id: f.get('payer'), tpa_name: f.get('tpa'), requested_paise: paise(f), note: f.get('note') } }) },
   insurance_sent: { rpc: 'insurance_request_update', check: badAmount, args: (f) => ({ p_id: f.id, p_action: 'sent', p: { requested_paise: paise(f), claim_ref: f.get('claim_ref') } }) },
   insurance_answered: { rpc: 'insurance_request_update', args: (f) => ({ p_id: f.id, p_action: 'answered', p: {} }) },
@@ -92,7 +96,7 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
 export async function stepHere(_prev: DoState, form: FormData): Promise<DoState> {
   const step = STEPS[String(form.get('do') ?? '')]; const id = uuid.safeParse(form.get('id'));
   if (!step || !id.success) return { error: 'Something went wrong. Open the list again.' };
-  const get = (k: string) => { const v = text(form.get(k)); if (!v) return null; if (k === 'bed') return uuid.safeParse(v).success ? v : null; if (k === 'step' || k === 'to') return word.test(v) ? v : null; return v.slice(0, 500); };
+  const get = (k: string) => { const v = text(form.get(k)); if (!v) return null; if (k === 'bed' || k === 'chair') return uuid.safeParse(v).success ? v : null; if (k === 'step' || k === 'to') return word.test(v) ? v : null; return v.slice(0, 500); };
   const f = { id: id.data, get }; const wrong = step.check?.(f); if (wrong) return { error: wrong };
   const { error } = await createClient().schema('crm').rpc(step.rpc, step.args(f));
   return error ? { error: clean(error.code, error.message) } : { ok: Date.now() };

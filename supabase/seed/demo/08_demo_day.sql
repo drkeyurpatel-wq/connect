@@ -150,3 +150,17 @@ begin
   return coalesce(cardinality(v), 0);
 end $fn$;
 revoke execute on function crm_private.demo_day(uuid, int, int), crm_private.demo_clock(boolean) from public, anon, authenticated;
+
+-- The start of a practice day: makes today's patients for every hospital, once, and brings the day up to the minute. After that demo_clock() is enough.
+create or replace function crm_private.demo_morning() returns date language plpgsql set search_path = '' as $fn$
+declare v_today date := crm_private.today_ist(); r record;
+begin
+  if exists (select 1 from crm_private.demo_state where day = v_today) then perform crm_private.demo_clock(); return v_today; end if;
+  for r in select c.id, x.v, x.e from (values ('SHILAJ', 70, 26), ('VASTRAL', 45, 16), ('GANDHINAGAR', 40, 14), ('HIMMATNAGAR', 35, 9), ('MODASA', 25, 8), ('PALANPUR', 25, 7)) x(code, v, e) join crm.centre c on c.code = x.code where c.active and c.deleted_at is null loop
+    perform crm_private.demo_day(r.id, r.v, r.e);
+  end loop;
+  insert into crm_private.demo_state (day, living_until, clock_at) values (v_today, v_today + 60, null) on conflict (only_row) do update set day = excluded.day, clock_at = null;
+  perform crm_private.demo_clock(true);
+  return v_today;
+end $fn$;
+revoke execute on function crm_private.demo_morning() from public, anon, authenticated;

@@ -27,7 +27,7 @@ const MAKE: Record<string, string[]> = {
   SURGERY_REDATE: [`${pick(`select b.id, b.person_id from crm.ot_booking b join crm.admission_case a on a.id = b.admission_case_id where b.status = 'booked' and b.centre_id = '${SHILAJ}' and a.closed_at is null`)} ${task('SURGERY_REDATE', 'ot_booking')}`,
     `${pick(`select id, person_id from crm.admission_case where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null and planned_admission_on is not null`)} ${task('SURGERY_REDATE', 'admission_case')}`],
   DAYCARE_CONFIRM: [`${CHAIR} ${task('DAYCARE_CONFIRM', 'daycare_session')}`], DAYCARE_MISSED: [`${CHAIR} ${task('DAYCARE_MISSED', 'daycare_session')}`],
-  HC_CONFIRM: [`${CHECK} ${task('HC_CONFIRM', 'health_check')}`], HC_REPEAT: [`${CHECK} ${task('HC_REPEAT', 'health_check')}`],
+  HC_CONFIRM: [`${CHECK} ${task('HC_CONFIRM', 'health_check')}`], HC_REPEAT: [`${CHECK} ${task('HC_REPEAT', 'health_check')}`], HC_MISSED: [`${CHECK} ${task('HC_MISSED', 'health_check')}`],
   INSURANCE_TELL: [`${pick(`select q.id, q.person_id from crm.insurance_request q join crm.admission_case a on a.id = q.admission_case_id where q.centre_id = '${SHILAJ}' and a.closed_at is null and q.deleted_at is null`)} ${task('INSURANCE_TELL', 'insurance_request')}`],
 };
 

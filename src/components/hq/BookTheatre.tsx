@@ -5,7 +5,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { BrainCircuit, ChevronLeft, Search } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { placeCase, type OtState } from '@/app/(staff)/ot/actions';
-import { clock, dayMonth, dayWord, span } from '@/lib/due';
+import { clock, dayMonth, dayWord, lasts } from '@/lib/due';
 import { PAYER, plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { useNow } from './live';
@@ -111,9 +111,9 @@ export function BookTheatre({ first }: { first: Plan }) {
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 max-sm:[&>*:first-child]:col-span-2">
                 <Field label="Theatre"><select value={slot?.room ?? ''} onChange={(e) => setSlot({ room: e.target.value, at: slot?.at ?? num(theatres.find((q) => q.id === e.target.value)?.opens ?? '08:00') })} className={field} data-keep-words><option value="" disabled data-words>Pick one</option>{theatres.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}</select></Field>
                 <Field label="Start"><select value={slot ? hhmm(slot.at) : ''} disabled={!room} onChange={(e) => slot && setSlot({ ...slot, at: num(e.target.value) })} className={field} data-keep-words><option value="" disabled data-words>Pick a time</option>{times.map((h) => <option key={h} value={hhmm(h)} disabled={!force && h !== slot?.at && Boolean(slot && (hit(slot.room, h) || doc(h)))}>{say(h)}</option>)}</select></Field>
-                <Field label="Takes"><select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>{Array.from(new Set([...LENGTHS, minutes])).sort((a, b) => a - b).map((m) => <option key={m} value={m}>{span(m * 60_000)}</option>)}</select></Field>
+                <Field label="Takes"><select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>{Array.from(new Set([...LENGTHS, minutes])).sort((a, b) => a - b).map((m) => <option key={m} value={m}>{lasts(m)}</option>)}</select></Field>
               </div>
-              {d.known > 0 ? <p className="text-xs text-slate-600"><span>{d.known_own ? 'This surgeon usually takes' : 'It usually takes'}</span> <b className="font-semibold text-slate-900">{span(d.minutes * 60_000)}</b> (<span data-keep-words>{d.known}</span> <span>operations</span>)</p> : null}
+              {d.known > 0 ? <p className="text-xs text-slate-600"><span>{d.known_own ? 'This surgeon usually takes' : 'It usually takes'}</span> <b className="font-semibold text-slate-900">{lasts(d.minutes)}</b> (<span data-keep-words>{d.known}</span> <span>operations</span>)</p> : null}
               {early ? <p role="alert" className="rounded-md bg-red-50 px-2.5 py-2 text-grid text-red-800"><span>The patient comes in on</span> <span data-keep-words>{dayMonth(pe.comes_on as string)}</span>. <span>Pick that day or later.</span></p>
                 : clash ? <p role="alert" className={cx('rounded-md px-2.5 py-2 text-grid', force ? 'bg-amber-50 text-amber-950' : 'bg-red-50 text-red-800')}><span data-keep-words>{room?.name}</span> <span>is taken</span>: <span data-keep-words>{clock(clash.from)} - {clock(clash.to)}</span></p>
                 : twice ? <p role="alert" className={cx('rounded-md px-2.5 py-2 text-grid', force ? 'bg-amber-50 text-amber-950' : 'bg-red-50 text-red-800')}><span>The surgeon operates then in</span> <span data-keep-words>{twice.where}, {clock(twice.from)} - {clock(twice.to)}</span></p>

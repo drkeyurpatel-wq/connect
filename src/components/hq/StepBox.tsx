@@ -5,11 +5,14 @@ import { ArrowRight, Check, ClipboardCheck } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, fieldClass, ReasonPick } from '@/components/line/pick';
 import type { Reason } from '@/lib/answers';
+import { DAYCARE_STATUS } from '@/lib/daycare';
 import { clock, dayWord, dueOf, span } from '@/lib/due';
+import { formatRupees } from '@/lib/format';
+import { HC_STATUS } from '@/lib/healthcheck';
 import type { RequestFacts } from '@/lib/insurance';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
 import { InsuranceStep } from './InsuranceStep';
-import { Box, Do, Go, Line, More } from './step-parts';
+import { Box, Do, field, Go, Line, More } from './step-parts';
 import { btn, Chip, cx } from './ui';
 
 export type FreeBed = { id: string; code: string; ward: string; room: string | null; fits: boolean | null; held: boolean | null };
@@ -21,20 +24,24 @@ export type Facts = {
   order?: { id: string; status: string; taken_label: string | null; ready_label: string | null; urgency: string; place: string | null; critical: boolean; planned_on: string | null; taken_at: string | null; reported_at: string | null; booked?: string | null; next_step: string | null; note: string | null; fasting: boolean; in_bed: boolean; own: boolean; can_step: boolean; can_see: boolean; can_plan: boolean }; reasons?: Reason[] | null;
   visit?: { id: string; status: string; token: number; arrived: string; called: string | null; advised: boolean; can: boolean; own: boolean; free: boolean; to_plan: number };
   insurance?: RequestFacts;
+  chair?: { id: string; status: string; start: string; end: string; chair: string; chair_id: string; n: number; of: number; arrived: string | null; started: string | null; sure: boolean; note: string | null; today: boolean; late: boolean; over: boolean; later: number; can: boolean; /** Who sits on the booked chair now, and the chairs that are free now. */ taken?: string | null; seats?: { id: string; name: string }[] | null };
+  check?: { id: string; status: string; on: string; time: string; price: number; payer: string | null; fasting: boolean | null; sure: boolean; arrived: string | null; tests: string | null; seen: string | null; today: boolean; can: boolean; can_see: boolean };
   appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
   case?: { id: string; planned_on: string | null; room: string | null; papers: { total: number; ok: number; late: number } | null; can_arrive: boolean; theatre: 'no' | 'booked' | 'open'; can_theatre: boolean; bed: string | null; can_bed: boolean };
 };
 
 /** Whether the box has something to show for this patient. */
-export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
-export function StepBox({ m, papers, room, onDone }: { m: Facts; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
+export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The same panel asks the patient whether the day is right: another day and cancelling stand among the answers. */ asked?: boolean; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
   if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
   if (m.home) return <HomeStep h={m.home} onDone={onDone} />;
   if (m.order) return <TestStep o={m.order} reasons={m.reasons ?? []} onDone={onDone} />;
   if (m.visit) return <VisitStep v={m.visit} onDone={onDone} />;
+  if (m.chair) return <ChairStep s={m.chair} asked={asked} onDone={onDone} />;
+  if (m.check) return <CheckStep h={m.check} asked={asked} onDone={onDone} />;
   if (m.appointment?.today && m.appointment.can && !m.appointment.video) return <Box title="Appointment today" right={<span className="text-xs text-slate-600" data-keep-words>{clock(m.appointment.at)}</span>}><Do what="check_in" id={m.appointment.id} onDone={onDone}><Go>Patient is here: check in</Go></Do><More href={`/appointments/${m.appointment.id}`}>Change or cancel</More></Box>;
   if (m.insurance) return <InsuranceStep q={m.insurance} onDone={onDone} />;
   if (m.case && room) return m.case.can_arrive ? <Box title="Admission" right={<span className="text-xs text-slate-600" data-keep-words>{dayWord(m.case.planned_on)}</span>}><Do what="arrived" id={m.case.id} onDone={onDone}><Go>Patient has arrived</Go></Do></Box> : null;
@@ -130,6 +137,65 @@ function TestStep({ o, reasons, onDone }: { o: NonNullable<Facts['order']>; reas
     </Box>);
   if (o.status === 'seen') return <Box title="The doctor has seen it" right={urgent}><p className="flex gap-2 text-grid"><ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden /><span><b className="font-semibold">{SEEN.find((x) => x[0] === o.next_step)?.[1] ?? 'All fine'}</b>{o.note ? <span data-keep-words>. {o.note}</span> : null}</span></p></Box>;
   return null;
+}
+
+/** Another day or another time for a health check. The hour stays as it is unless it is changed. */
+function MoveTo({ id, at, onDone, onBack }: { id: string; at: string; onDone: () => void; onBack: () => void }) {
+  return (
+    <Do what="check_move" id={id} onDone={onDone} className="mt-2 space-y-2.5"><DayPick label="Which day?" from="today" />
+      <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">At what time?</span><input name="at" type="time" required defaultValue={at} className={field} /></label>
+      <div className="grid grid-cols-2 gap-1.5"><Go>Save</Go><button type="button" onClick={onBack} className={PLAIN}>Back</button></div></Do>
+  );
+}
+const PLAIN = cx(btn('plain', 'md'), 'max-lg:h-11');
+
+/** A patient in the day-care: here, in the chair, done. Another day is picked with the day of all chairs in view. */
+function ChairStep({ s, asked, onDone }: { s: NonNullable<Facts['chair']>; asked?: boolean; onDone: () => void }) {
+  const [part, setPart] = useState<'' | 'cancel'>(''); const booked = s.status === 'booked'; const done = () => { setPart(''); onDone(); };
+  return (
+    <Box title="Day-care" right={<Chip tone={s.late || s.over ? 'bad' : booked ? 'none' : 'good'}>{s.late ? 'Late' : s.over ? 'Over its time' : DAYCARE_STATUS[s.status]?.label ?? 'Closed'}</Chip>}>
+      <div className="space-y-0.5"><Line label="Chair"><span data-keep-words>{s.chair}</span></Line><Line label="Time"><span data-keep-words>{dayWord(s.start)}, {clock(s.start)} – {clock(s.end)}</span></Line>
+        {s.of > 1 ? <Line label="Session"><span data-keep-words>{s.n} / {s.of}</span></Line> : null}{booked && !s.today ? <Line label="Patient confirmed">{s.sure ? 'Yes' : 'Not yet'}</Line> : null}{s.status === 'arrived' && s.arrived ? <Line label="Waiting for" bad={Date.now() - Date.parse(s.arrived) > 30 * 60_000}><span data-keep-words>{span(Date.now() - Date.parse(s.arrived))}</span></Line> : null}</div>
+      {!s.can ? null : part === 'cancel' ? (
+        <Do what="session" id={s.id} onDone={done} className="mt-2 space-y-2"><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Why is it cancelled?</span><input name="note" required maxLength={300} className={field} /></label>
+          <Go name="step" value="cancel" kind="plain">Cancel this session</Go>{s.later > 0 ? <Go name="step" value="cancel_rest" kind="plain"><span>Stop the course</span> <span className="font-normal" data-keep-words>({s.later + 1})</span></Go> : null}
+          <p className="text-xs text-slate-600">A cancelled session is given a new day by the front desk. A stopped course is over.</p><button type="button" onClick={() => setPart('')} className={cx(btn('quiet'), 'w-full')}>Back</button></Do>
+      ) : (
+        <div className="mt-2 space-y-1.5">
+          {booked && s.today ? <Do what="session" id={s.id} onDone={done} className="space-y-1.5"><Go name="step" value="arrived">Patient is here</Go><div className={cx('grid gap-1.5', !s.taken && 'grid-cols-2')}>{s.taken ? null : <Go name="step" value="in_chair" kind="plain">Already in the chair</Go>}<Go name="step" value="no_show" kind="plain">Did not come</Go></div></Do> : null}
+          {s.status === 'arrived' ? <>{s.taken ? <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-grid text-amber-950"><span data-keep-words>{s.chair}</span> <span>is still taken</span>{s.taken !== '-' ? <>: <span data-keep-words>{s.taken}</span></> : null}</p> : null}
+            {(s.seats ?? []).length > 0 ? <Do what="seat" id={s.id} onDone={done} className="space-y-1.5"><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">On which chair?</span><select name="chair" defaultValue={s.seats![0].id} className={field} data-keep-words>{s.seats!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><Go>In the chair now</Go></Do> : <p className="text-grid text-slate-600">No chair is free now.</p>}
+            <Do what="session" id={s.id} onDone={done}><Go name="step" value="undo" kind="plain">Not here after all</Go></Do></> : null}
+          {s.status === 'in_chair' ? <Do what="session" id={s.id} onDone={done}><Go name="step" value="done">Done, goes home</Go></Do> : null}
+          {booked && !asked ? <div className="grid grid-cols-2 gap-1.5"><Link href={`/daycare/new?move=${s.id}`} className={PLAIN}>Another day</Link><button type="button" onClick={() => setPart('cancel')} className={PLAIN}>Cancel</button></div> : null}
+        </div>)}
+      <More href={`/daycare/${s.id}`}>{s.of > 1 ? 'The whole course' : 'Open the session'}</More>
+    </Box>
+  );
+}
+
+const CHECKS: ['arrived' | 'tests' | 'seen' | 'done', string][] = [['arrived', 'Patient is here'], ['tests', 'All tests are done'], ['seen', 'The doctor has seen the report'], ['done', 'The patient has the report']];
+/** A health check: here, tests done, seen by the doctor, report given. The report given is what brings the patient back next year. */
+function CheckStep({ h, asked, onDone }: { h: NonNullable<Facts['check']>; asked?: boolean; onDone: () => void }) {
+  const [part, setPart] = useState<'' | 'move' | 'cancel'>(''); const booked = h.status === 'booked'; const done = () => { setPart(''); onDone(); }; const times: Record<string, string | null> = { arrived: h.arrived, tests: h.tests, seen: h.seen, done: null };
+  return (
+    <Box title="Health check" right={<Chip tone={booked ? 'none' : 'good'}>{HC_STATUS[h.status]?.label ?? 'Closed'}</Chip>}>
+      <div className="space-y-0.5"><Line label="Comes at"><span data-keep-words>{dayWord(h.on)}, {clock(`${h.on}T${h.time}:00+05:30`)}</span></Line><Line label="Price"><span data-keep-words>{formatRupees(h.price)}</span></Line>{h.payer ? <Line label="Paid by"><span data-keep-words>{h.payer}</span></Line> : null}{booked && !h.today ? <Line label="Patient confirmed">{h.sure ? 'Yes' : 'Not yet'}</Line> : null}</div>
+      {booked && h.fasting ? <p className="mt-1.5 text-grid text-amber-800">Needs an empty stomach.</p> : null}
+      {booked ? null : <ol className="mt-2 space-y-1">{CHECKS.map(([k, l]) => <li key={k} className="flex items-center gap-2 text-grid"><span className={cx('grid h-4 w-4 shrink-0 place-items-center rounded-full border', times[k] ? 'border-brand bg-brand text-white' : 'border-slate-300')} aria-hidden>{times[k] ? <Check className="h-3 w-3" strokeWidth={3} /> : null}</span><span className={cx('min-w-0 flex-1', times[k] ? 'text-slate-600' : 'font-medium')}>{l}</span>{times[k] ? <span className="text-xs tabular-nums text-slate-500" data-keep-words>{dayWord(times[k] as string) === 'today' ? clock(times[k] as string) : dayWord(times[k] as string)}</span> : null}</li>)}</ol>}
+      {part === 'move' ? <MoveTo id={h.id} at={h.time} onDone={done} onBack={() => setPart('')} /> : part === 'cancel' ? (
+        <Do what="check" id={h.id} onDone={done} className="mt-2 space-y-2"><input type="hidden" hidden name="step" value="cancel" /><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Why is it cancelled?</span><input name="note" required maxLength={300} className={field} /></label><div className="grid grid-cols-2 gap-1.5"><Go>Cancel the check</Go><button type="button" onClick={() => setPart('')} className={PLAIN}>Back</button></div></Do>
+      ) : (
+        <div className="mt-2.5 space-y-1.5">
+          {booked && h.today && h.can ? <Do what="check" id={h.id} onDone={done} className="grid grid-cols-2 gap-1.5"><Go name="step" value="arrived">Patient is here</Go><Go name="step" value="no_show" kind="plain">Did not come</Go></Do> : null}
+          {h.status === 'arrived' && h.can ? <Do what="check" id={h.id} onDone={done} className="space-y-1.5"><Go name="step" value="tests_done">All tests are done</Go><Go name="step" value="undo" kind="plain">Not here after all</Go></Do> : null}
+          {h.status === 'tests_done' && (h.can || h.can_see) ? <Do what="check" id={h.id} onDone={done} className="space-y-1.5">{h.can ? <Go name="step" value="done">The patient has the report</Go> : null}<Go name="step" value="reviewed" kind={h.can ? 'plain' : 'main'}>The doctor has seen the report</Go></Do> : null}
+          {h.status === 'reviewed' && h.can ? <Do what="check" id={h.id} onDone={done}><Go name="step" value="done">The patient has the report</Go></Do> : null}
+          {booked && h.can && !asked ? <div className="grid grid-cols-2 gap-1.5"><button type="button" onClick={() => setPart('move')} className={PLAIN}>Another day</button><button type="button" onClick={() => setPart('cancel')} className={PLAIN}>Cancel</button></div> : null}
+        </div>)}
+      <More href={`/health-checks/${h.id}`}>What is checked</More>
+    </Box>
+  );
 }
 
 /** What the front desk still has to ask: without age and sex the doctor and the lab work blind. Shows only while something is missing. */

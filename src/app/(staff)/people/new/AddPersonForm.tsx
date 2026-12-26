@@ -6,13 +6,14 @@ import Link from '@/components/shared/Link';
 import { MobileField } from '@/components/line/KnownNumber';
 import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
 import { buttonClass } from '@/components/line/Slip';
+import { AFTER, type After } from '@/lib/after-adding';
 import { addPerson, type AddPersonState } from '../actions';
 
 const Label = ({ children }: { children: React.ReactNode }) => <span className="mb-1 block text-base font-semibold">{children}</span>;
 
 /** A new patient record. The mobile number comes first, so someone already on record is found before a second record is made. */
-export function AddPersonForm({ start, next }: { start: { name: string; mobile: string }; next?: 'book' }) {
-  const open = next === 'book' ? '/appointments/new?person={id}' : '/people/{id}'; const verb = next === 'book' ? 'Book' : 'Open';
+export function AddPersonForm({ start, next }: { start: { name: string; mobile: string }; next?: After }) {
+  const open = next ? AFTER[next].to : '/people/{id}'; const verb = next ? AFTER[next].verb : 'Open';
   const [state, action] = useFormState<AddPersonState, FormData>(addPerson, {});
   const v = state.values ?? {}; const matches = state.matches ?? [];
   const [sex, setSex] = useState(''); const [language, setLanguage] = useState('gu');
@@ -38,7 +39,7 @@ export function AddPersonForm({ start, next }: { start: { name: string; mobile: 
           <ul className="mt-2 space-y-2">{matches.map((m) => <li key={m.person_id} className="flex flex-wrap items-center gap-3"><span className="min-w-0 flex-1 text-lg font-semibold" data-keep-words>{m.full_name} <span className="text-base font-normal text-slate-700">{m.health1_id}</span></span><Link href={open.replace('{id}', m.person_id)} className={buttonClass('main')}>{verb}</Link></li>)}</ul>
           <div className="mt-4"><Save name="confirm_new" value="yes" kind="plain">This is someone else. Add them</Save></div>
         </div>
-      ) : <Save wide>{next === 'book' ? 'Save, then pick the time' : 'Save the patient'}</Save>}
+      ) : <Save wide>{next ? AFTER[next].save : 'Save the patient'}</Save>}
     </form>
   );
 }

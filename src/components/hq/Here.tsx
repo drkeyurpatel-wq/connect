@@ -5,7 +5,7 @@ import { cx } from './ui';
 
 /** Where a patient is at this moment: in the OPD, in a bed, or in the day-care. */
 export function HereWord({ h }: { h: Here }) {
-  return h.place === 'opd' ? <><span>OPD, token</span> <span data-keep-words>{h.spot}</span></> : h.place === 'bed' ? <><span>Bed</span> <span data-keep-words>{h.spot}</span></> : <span>Day-care</span>;
+  return h.place === 'opd' ? <><span>OPD, token</span> <span data-keep-words>{h.spot}</span></> : h.place === 'bed' ? <><span>Bed</span> <span data-keep-words>{h.spot}</span></> : h.place === 'check' ? <span>Health check</span> : <span>Day-care</span>;
 }
 
 /** On a row of a list: this patient is in the hospital right now. */

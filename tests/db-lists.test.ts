@@ -50,7 +50,8 @@ describe.skipIf(!DB)('the numbers above a list', () => {
 
 describe.skipIf(!DB)('package prices', () => {
   it('reach the last operation of the alphabet, page by page, each once', () => {
-    const [total, seen, twice] = lines('95', `with t as (select (crm.price_list('${SHILAJ}', null, null, 0, 50) ->> 'total')::int as n), p as (select r ->> 'procedure_id' as id, g.i from t cross join generate_series(0, 20) g(i) cross join lateral jsonb_array_elements(crm.price_list('${SHILAJ}', null, null, g.i, 50) -> 'rows') r),
+    const MANY = `reset role; with p as (insert into crm.procedure (code, name) select 'ZZT' || n, 'Zz operation ' || lpad(n::text, 3, '0') from generate_series(1, 230) n returning id, name) insert into crm.tariff_package (centre_id, procedure_id, name, room_type, payer_type, amount_paise) select '${SHILAJ}', id, name, 'General', 'cash', 100000 from p; set local role authenticated;`;
+    const [total, seen, twice] = lines('95', MANY, `with t as (select (crm.price_list('${SHILAJ}', null, null, 0, 50) ->> 'total')::int as n), p as (select r ->> 'procedure_id' as id, g.i from t cross join generate_series(0, 20) g(i) cross join lateral jsonb_array_elements(crm.price_list('${SHILAJ}', null, null, g.i, 50) -> 'rows') r),
       k as (select p.id, count(distinct p.i) as pages from p group by p.id) select unnest(array[(select n from t), (select count(*) from k), (select count(*) from k where pages > 1)]);`);
     expect(Number(total)).toBeGreaterThan(200); expect(seen).toBe(total); expect(twice).toBe('0');
   });

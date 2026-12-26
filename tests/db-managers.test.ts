@@ -63,8 +63,8 @@ describe.skipIf(!DB)('the huddle', () => {
 
 describe.skipIf(!DB)('the reports', () => {
   it('a patient who died is never counted among those who went home', () => {
-    expect(run(`select count(*) from crm.discharge_case where discharge_type = 'death' and left_at >= now() - interval '29 days' and deleted_at is null and not is_training`)).not.toBe('0');
-    expect(lines('94', `with c as (select crm.cockpit(${P}) -> 'all' -> 'now' as v) select case when (c.v ->> 'home')::int + (c.v ->> 'died')::int = (select count(*) from crm.discharge_case x where x.left_at >= (${D} - 29)::timestamp at time zone 'Asia/Kolkata' and x.deleted_at is null and not x.is_training) and (c.v ->> 'died')::int > 0 then 'yes' else 'no' end from c;`)).toEqual(['yes']);
+    const DIED = `reset role; update crm.discharge_case set discharge_type = 'death' where id = (select id from crm.discharge_case where left_at >= now() - interval '20 days' and discharge_type = 'routine' and deleted_at is null and not is_training order by left_at desc limit 1); set local role authenticated;`;
+    expect(lines('94', DIED, `with c as (select crm.cockpit(${P}) -> 'all' -> 'now' as v) select case when (c.v ->> 'home')::int + (c.v ->> 'died')::int = (select count(*) from crm.discharge_case x where x.left_at >= (${D} - 29)::timestamp at time zone 'Asia/Kolkata' and x.deleted_at is null and not x.is_training) and (c.v ->> 'died')::int > 0 then 'yes' else 'no' end from c;`)).toEqual(['yes']);
   });
   it('every report opens for a unit head and is refused or empty for a desk', () => {
     const fns = ['report_beds', 'report_calls', 'report_calls_summary', 'report_conversion', 'report_discharge_steps', 'report_experience', 'report_followup', 'report_lost_reasons', 'report_opd', 'report_opd_outcomes', 'report_outcomes', 'report_referrers', 'report_stays', 'report_tasks', 'report_theatre', 'report_theatre_reasons'];

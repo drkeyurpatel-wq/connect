@@ -37,11 +37,11 @@ export type SideData = {
   ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces; /** Another step of this person for the same patient, for after a save. */ go_on?: string | null;
 } & Facts;
 /** Work whose button is already in the box of the next step. */
-const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT']);
+const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT', 'HC_REPORT']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['papers', 'Papers and consent'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 /** Rows that are about the place itself: there it is no news that the patient is in the house. */
-const IN_HOUSE = new Set(['opd', 'stay', 'home', 'theatre', 'chair', 'daycare']);
+const IN_HOUSE = new Set(['opd', 'stay', 'home', 'theatre', 'chair', 'daycare', 'health_check']);
 const TICK_WORD: Record<string, string> = { done: 'done', doing: 'under way', open: 'open', na: 'not needed', stop: 'stopped' };
 /** The number for WhatsApp, without the plus sign. */
 const upFirst = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -61,7 +61,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; /** Work that is about no patient: an action of the meeting, a contract, a bed to clean. */ const nobody = !name && (d ? !d.person && Boolean(d.task) : Boolean(row && !row.pid)); const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
-  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit));
+  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check));
   const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
   const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
@@ -108,7 +108,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
                   {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{d.task.code === 'CASE_ESTIMATE' ? 'Write the cost' : act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
               {paper ? desk : null}
-              {all ? null : <StepBox key={`${d.row?.kind}:${d.row?.sid}:${d.row?.stage}`} m={d} papers={mine.some((m) => m.paper)} room={Boolean(room)} onDone={save} />}
+              {all ? null : <StepBox key={`${d.row?.kind}:${d.row?.sid}:${d.row?.stage}`} m={d} papers={mine.some((m) => m.paper)} room={Boolean(room)} asked={Boolean(d.card) && /^(DAYCARE|HC)_CONFIRM$/.test(d.task?.code ?? '')} onDone={save} />}
               {pe && (pe.age === null || pe.sex === null) && (d.visit?.can || (d.appointment?.can && d.appointment.today)) && !over ? <Basics key={`${pe.id}${pe.age}${pe.sex}`} person={pe} onDone={() => saved()} /> : null}
               {paper ? null : desk}
               {!call && !d.task && !over && !hasStep(d) && d.row && kindHref(d.row.kind, d.row.sid) ? <div className="border-b border-line p-3 last:border-0"><p className="mb-2 text-grid text-slate-600">Nothing is due yet. The desk gets it on its day.</p><Link href={kindHref(d.row.kind, d.row.sid) as string} className={cx(btn('plain', 'md'), 'w-full')}><span>Open</span><ArrowRight className="h-4 w-4" aria-hidden /></Link></div> : null}

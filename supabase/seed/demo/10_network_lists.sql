@@ -1,0 +1,248 @@
+-- Demo data at network scale, part 10: everything beside the main line. Day-care chairs with chemotherapy, dialysis and infusions; health checks; doctors who
+-- have just joined; loyalty cards; referring doctors and companies; WhatsApp; package prices; grievances, reviews and feedback; visitor passes; health camps;
+-- care at home and second opinions. Uses the made-up patients of 06 to 08. Every row is created_by the demo staff record, so 99_remove.sql takes it away with
+-- the rest. Can be run again: what exists stays, only what is missing is added.
+
+-- 0. The made-up patients and the made-up staff, in an order of their own, so that every list gets different people.
+create or replace function crm_private.demo_list_people() returns table (id uuid, centre_id uuid, full_name text, gender text, n bigint) language sql stable set search_path = '' as $$
+  select p.id, p.centre_id, p.full_name, p.gender, row_number() over (order by md5(p.id::text)) from crm.person p
+  where p.created_by = (select s.id from crm.staff s where s.mobile = '+919000000090') and p.deleted_at is null and p.merged_into_id is null and p.died_on is null and not p.is_training
+$$;
+create or replace function crm_private.demo_list_staff(p_n bigint) returns uuid language sql stable set search_path = '' as $$
+  select x.id from (select s.id, row_number() over (order by md5(s.id::text)) - 1 as n, count(*) over () as c from crm.staff s where s.deleted_at is null and s.created_by = (select d.id from crm.staff d where d.mobile = '+919000000090')) x where x.n = p_n % greatest(x.c, 1)
+$$;
+revoke execute on function crm_private.demo_list_people(), crm_private.demo_list_staff(bigint) from public, anon, authenticated;
+
+-- 1. Companies with a contract, and doctors who send patients.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist();
+begin
+  if v_demo is null then raise exception 'Run 01_people_and_places.sql first'; end if;
+  if (select count(*) from crm.corporate_account where created_by = v_demo) < 40 then
+    insert into crm.corporate_account (centre_id, kind, name, contact_name, employee_count, credit_days, owner_staff_id, created_by)
+      select c.id, 'corporate', (array['Sardar Textiles', 'Gujarat Chemicals', 'Vastral Auto Parts', 'Modasa Dairy Union', 'Himmat Ceramics', 'Palan Agro', 'Narmada Pharma', 'Sabar Steel', 'Kankaria Motors', 'Shree Logistics'])[1 + g % 10] || (array['', ' Unit 2', ' Unit 3', ' Offices', ' Plant', ' Depot'])[1 + g / 10] || ' (demo)', 'HR manager', 100 + g * 37, 30, crm_private.demo_list_staff(g), v_demo
+      from generate_series(1, 59) g join lateral (select id from crm.centre where deleted_at is null and active order by display_order offset g % 6 limit 1) c on true;
+    insert into crm.corporate_contract (centre_id, corporate_account_id, title, starts_on, ends_on, created_by)
+      select a.centre_id, a.id, 'Rate contract', v_today - 300, v_today - 15 + ((row_number() over (order by md5(a.id::text))) * 7 % 400)::int, v_demo from crm.corporate_account a where a.created_by = v_demo;
+  end if;
+  if (select count(*) from crm.referrer where created_by = v_demo) < 300 then
+    insert into crm.referrer (centre_id, kind, full_name, clinic_name, speciality_text, area, city, mobile, tier, owner_staff_id, created_at, created_by)
+      select p.centre_id, case when p.n % 7 = 0 then 'clinic' when p.n % 11 = 0 then 'hospital' else 'doctor' end, 'Dr ' || split_part(p.full_name, ' ', 1) || ' ' || split_part(q.full_name, ' ', 2) || ' (demo)', (array['Sai Clinic', 'Shree Hospital', 'Care Clinic', 'Aarogya Clinic', 'Navjivan Hospital', 'Family Clinic', 'City Nursing Home'])[1 + p.n % 7],
+        (array['General practice', 'Paediatrics', 'Gynaecology', 'Orthopaedics', 'Physician', 'ENT'])[1 + p.n % 6], (array['Bopal', 'Ghuma', 'Thaltej', 'Naroda', 'Nikol', 'Sector 21', 'Bayad', 'Idar', 'Deesa', 'Prantij'])[1 + p.n % 10], null, '+919' || lpad((100000000 + p.n * 7717)::text, 9, '0'),
+        (array['A', 'B', 'B', 'C', 'C'])[1 + p.n % 5], crm_private.demo_list_staff(p.n), now() - make_interval(days => (p.n % 600)::int), v_demo
+      from crm_private.demo_list_people() p join crm_private.demo_list_people() q on q.n = p.n + 1500 where p.n <= 640;
+    insert into crm.referrer_visit (centre_id, referrer_id, visited_by, visited_at, notes, next_visit_on, created_by)
+      select r.centre_id, r.id, r.owner_staff_id, now() - make_interval(days => (r.k * 13 % 100)::int, hours => (r.k % 7)::int), (array['Met at the clinic', 'Told about the joint replacement day', 'Asked for the discharge summary of the patient', 'Wants a talk for the doctors of the area'])[1 + r.k % 4], v_today + (r.k * 11 % 60)::int - 12, v_demo
+      from (select x.*, row_number() over (order by md5(x.id::text)) as k from crm.referrer x where x.created_by = v_demo and x.tier <> 'C') r;
+    insert into crm.referral (centre_id, referrer_id, person_id, referred_on, created_by)
+      select r.centre_id, r.id, p.id, v_today - (p.n * 7 % 240)::int, v_demo from crm_private.demo_list_people() p
+        join lateral (select x.id, x.centre_id from crm.referrer x where x.created_by = v_demo and x.centre_id = p.centre_id order by md5(x.id::text || (p.n * p.n % 60)::text) limit 1) r on true where p.n between 1 and 2200;
+  end if;
+end $$;
+
+-- 2. Day-care: chairs, and courses that began before today and go on after it.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); c record; h record; d date; k int; v_from timestamptz; v_min int; v_st text; v_person uuid; v_people uuid[]; v_doc uuid; v_i int := 0; v_series uuid; v_no int; v_of int; v_what text; v_id uuid; v_hours time[] := array['08:00', '10:30', '13:00', '15:30']::time[]; v_seen jsonb := '{}'; v_key text; e int; w int;
+begin
+  if v_demo is null then raise exception 'Run 01_people_and_places.sql first'; end if;
+  for c in select ce.id, ce.name, x.n, x.busy from (values ('SHILAJ', 8, 0.86), ('VASTRAL', 5, 0.8), ('GANDHINAGAR', 5, 0.72), ('HIMMATNAGAR', 4, 0.7), ('MODASA', 3, 0.6), ('PALANPUR', 3, 0.62)) x(code, n, busy) join crm.centre ce on ce.code = x.code loop
+    insert into crm.daycare_chair (centre_id, code, name, kind, active, display_order, created_by)
+      select c.id, 'DC' || g, case when g % 8 in (0, 1, 2) then 'Chemo chair ' when g % 8 in (3, 4) then 'Dialysis ' when g % 8 = 5 then 'Transfusion chair ' else 'Infusion chair ' end || g,
+        case when g % 8 in (0, 1, 2) then 'chemo' when g % 8 in (3, 4) then 'dialysis' when g % 8 = 5 then 'transfusion' else 'infusion' end, true, g, v_demo
+      from generate_series(1, c.n) g where not exists (select 1 from crm.daycare_chair y where y.centre_id = c.id and y.code = 'DC' || g);
+    if (select count(*) from crm.daycare_session s where s.centre_id = c.id and s.created_by = v_demo) > 50 then continue; end if; -- loaded already
+    select array_agg(p.id order by md5(p.id::text || 'chair')) into v_people from crm.person p where p.centre_id = c.id and p.created_by = v_demo and p.deleted_at is null and p.merged_into_id is null and p.died_on is null and not p.is_training and p.date_of_birth < v_today - interval '25 years';
+    if coalesce(array_length(v_people, 1), 0) < 50 then continue; end if;
+    for h in select ch.* from crm.daycare_chair ch where ch.centre_id = c.id and ch.created_by = v_demo and ch.deleted_at is null and ch.active order by ch.display_order loop
+      select co.id into v_doc from crm.consultant co join crm.speciality sp on sp.id = co.speciality_id where co.centre_id = c.id and co.active and co.deleted_at is null
+        order by (sp.code = any (case h.kind when 'chemo' then array['oncology', 'surgical_oncology'] when 'dialysis' then array['nephrology'] else array['internal_medicine', 'gastroenterology'] end)) desc, md5(co.id::text) limit 1;
+      for d in select x::date from generate_series(v_today - 42, v_today + 24, interval '1 day') x where extract(isodow from x) < 7 loop
+        for k in 1 .. 4 loop
+          if random() > (c.busy * case when d > v_today + 7 then 0.7 when k = 4 then 0.7 else 1 end) then continue; end if;
+          e := (d - date '2026-01-05') + (h.display_order * 35 + k * 21) % 126; -- courses do not all begin in the same week
+          -- A course keeps its chair and its hour: chemotherapy every three weeks, dialysis every second day, the rest comes once.
+          v_key := h.id || ':' || k || ':' || case h.kind when 'chemo' then (e % 21)::text || ':' || (e / 126)::text when 'dialysis' then ((extract(isodow from d)::int) % 2)::text || ':' || (e / 28)::text else d::text end;
+          if v_seen ? v_key then v_series := (v_seen -> v_key ->> 's')::uuid; v_person := (v_seen -> v_key ->> 'p')::uuid; w := (v_seen -> v_key ->> 'i')::int;
+          else v_i := v_i + 1; v_series := gen_random_uuid(); v_person := v_people[1 + v_i % array_length(v_people, 1)]; w := v_i; v_seen := v_seen || jsonb_build_object(v_key, jsonb_build_object('s', v_series, 'p', v_person, 'i', v_i)); end if;
+          v_of := case h.kind when 'chemo' then 6 when 'dialysis' then 12 else 1 end; v_no := case h.kind when 'chemo' then 1 + (e % 126) / 21 when 'dialysis' then 1 + (e % 28) * 12 / 28 else 1 end;
+          v_what := case h.kind when 'chemo' then (array['Chemotherapy, FOLFOX', 'Chemotherapy, paclitaxel', 'Chemotherapy, AC', 'Chemotherapy, gemcitabine'])[1 + w % 4] when 'dialysis' then 'Dialysis' when 'transfusion' then (array['Blood transfusion, 2 units', 'Platelets'])[1 + w % 2] else (array['Iron infusion', 'Zoledronic acid', 'Immunoglobulin', 'Antibiotic, IV'])[1 + w % 4] end;
+          v_min := case h.kind when 'infusion' then 75 when 'transfusion' then 120 when 'dialysis' then 135 else 140 end;
+          v_from := (d + v_hours[k]) at time zone 'Asia/Kolkata';
+          v_st := case when d < v_today then case when random() < 0.055 then 'no_show' when random() < 0.05 then 'cancelled' else 'done' end
+                       when d > v_today then 'booked' when v_from + make_interval(mins => v_min) < now() then case when random() < 0.06 then 'no_show' else 'done' end
+                       when v_from < now() - interval '20 minutes' then case when random() < 0.12 then 'booked' when random() < 0.12 then 'arrived' else 'in_chair' end when v_from < now() + interval '25 minutes' then 'arrived' else 'booked' end;
+          insert into crm.daycare_session (centre_id, chair_id, person_id, consultant_id, series_id, cycle_no, cycles_total, purpose, starts_at, ends_at, status, arrived_at, started_at, ended_at, confirmed_at, note, created_at, created_by)
+          values (c.id, h.id, v_person, v_doc, v_series, v_no, v_of, v_what, v_from, v_from + make_interval(mins => v_min), v_st, case when v_st in ('arrived', 'in_chair', 'done') then least(now(), v_from - interval '12 minutes' + random() * interval '20 minutes') end,
+            case when v_st in ('in_chair', 'done') then least(now(), v_from + random() * interval '15 minutes') end, case when v_st = 'done' then least(now(), v_from + make_interval(mins => v_min) + random() * interval '12 minutes') end,
+            case when d <= v_today + 1 and random() < 0.75 then v_from - interval '22 hours' end, case when v_i % 19 = 0 then 'Needs a wheelchair from the gate' when v_i % 23 = 0 then 'Difficult vein, ask the senior nurse' end, least(now(), v_from - interval '9 days'), v_demo) returning id into v_id;
+          if v_st = 'no_show' and d >= v_today - 6 and random() < 0.7 then perform crm_private.new_task('DAYCARE_MISSED', c.id, v_person, 'daycare_session', v_id, 'Missed a day-care session: ' || v_what || case when v_of > 1 then ', ' || v_no || ' of ' || v_of else '' end); end if;
+        end loop;
+      end loop;
+    end loop;
+  end loop;
+end $$;
+
+-- 3. Health checks: every working day at every hospital, some paid by a company.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); c record; d date; k int; v_n int; v_people uuid[]; v_i int := 0; v_st text; v_from timestamptz; pl crm.health_plan; v_person uuid; v_id uuid; v_corp uuid;
+begin
+  for c in select ce.id, x.n from (values ('SHILAJ', 14), ('VASTRAL', 7), ('GANDHINAGAR', 8), ('HIMMATNAGAR', 5), ('MODASA', 4), ('PALANPUR', 4)) x(code, n) join crm.centre ce on ce.code = x.code loop
+    if (select count(*) from crm.health_check y where y.centre_id = c.id and y.created_by = v_demo) > 40 then continue; end if;
+    select array_agg(p.id order by md5(p.id::text || 'check')) into v_people from crm.person p where p.centre_id = c.id and p.created_by = v_demo and p.deleted_at is null and p.merged_into_id is null and p.died_on is null and not p.is_training and p.gender in ('male', 'female') and p.date_of_birth < v_today - interval '25 years';
+    if coalesce(array_length(v_people, 1), 0) < 50 then continue; end if;
+    for d in select x::date from generate_series(v_today - 45, v_today + 12, interval '1 day') x where extract(isodow from x) < 7 union all select x::date from generate_series(v_today - 339, v_today - 334, interval '1 day') x where extract(isodow from x) < 7 loop
+      v_n := greatest(1, round(c.n * (0.6 + random() * 0.7) * case when d > v_today + 5 then 0.4 else 1 end))::int;
+      for k in 1 .. v_n loop
+        v_i := v_i + 1; v_person := v_people[1 + v_i % array_length(v_people, 1)];
+        select y.* into pl from crm.health_plan y join crm.person p on p.id = v_person where y.active and y.deleted_at is null and (y.for_gender = 'any' or y.for_gender = p.gender) and p.date_of_birth < v_today - make_interval(years => y.min_age) order by md5(y.code || v_i) limit 1;
+        select a.id into v_corp from crm.corporate_account a where a.centre_id = c.id and a.deleted_at is null and random() < 0.3 order by md5(a.id::text || v_i) limit 1;
+        v_from := (d + time '07:30' + make_interval(mins => 15 * (k % 14))) at time zone 'Asia/Kolkata';
+        v_st := case when d > v_today then 'booked' when d < v_today - 4 then case when random() < 0.07 then 'no_show' else 'done' end when d < v_today then case when random() < 0.08 then 'no_show' when random() < 0.22 then 'tests_done' when random() < 0.12 then 'reviewed' else 'done' end
+                     when now() > v_from + interval '4 hours' then case when random() < 0.5 then 'tests_done' when random() < 0.4 then 'reviewed' else 'done' end when now() > v_from + interval '10 minutes' then case when random() < 0.12 then 'booked' when now() > v_from + interval '150 minutes' and random() < 0.6 then 'tests_done' else 'arrived' end else 'booked' end;
+        insert into crm.health_check (centre_id, person_id, plan_id, plan_name, price_paise, corporate_account_id, booked_for, arrive_at, status, confirmed_at, arrived_at, tests_done_at, reviewed_at, done_at, created_at, created_by)
+        values (c.id, v_person, pl.id, pl.name, pl.price_paise, v_corp, d, (v_from at time zone 'Asia/Kolkata')::time, v_st, case when d <= v_today + 1 and random() < 0.8 then v_from - interval '20 hours' end,
+          case when v_st in ('arrived', 'tests_done', 'reviewed', 'done') then least(now(), v_from + random() * interval '18 minutes') end, case when v_st in ('tests_done', 'reviewed', 'done') then least(now(), v_from + interval '130 minutes' + random() * interval '50 minutes') end,
+          case when v_st in ('reviewed', 'done') then least(now(), v_from + interval '5 hours') end, case when v_st = 'done' then least(now(), v_from + interval '27 hours') end, least(now(), v_from - interval '5 days'), v_demo) returning id into v_id;
+        if v_st = 'no_show' and d >= v_today - 5 and random() < 0.8 then perform crm_private.new_task('HC_MISSED', c.id, v_person, 'health_check', v_id, 'Did not come for the health check: ' || pl.name); end if;
+        if v_st = 'tests_done' then perform crm_private.new_task('HC_REPORT', c.id, v_person, 'health_check', v_id); end if;
+        if d < v_today - 334 and v_st = 'done' and random() < 0.35 then perform crm_private.new_task('HC_REPEAT', c.id, v_person, 'health_check', v_id); end if;
+      end loop;
+    end loop;
+  end loop;
+end $$;
+
+-- 4. Doctors who joined lately: what has to be done for them, and what is done.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); r record; v_id uuid; s record;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', (select auth_user_id from crm.staff where id = v_demo), 'role', 'authenticated')::text, true);
+  for r in select x.id, x.k from (select co.id, row_number() over (order by md5(co.id::text || 'joined')) as k from crm.consultant co where co.created_by = v_demo and co.active and co.deleted_at is null and co.centre_id = (select id from crm.centre where code = 'SHILAJ') and not exists (select 1 from crm.consultant_launch l where l.consultant_id = co.id)) x where x.k <= 4
+             and (select count(*) from crm.consultant_launch) < 4 loop
+    v_id := crm_private.launch_start(r.id, v_today - (array[4, 19, 47, 88])[r.k], null);
+    for s in select st.id from crm.launch_step st where st.launch_id = v_id and st.deleted_at is null and st.due_on < v_today - 2 and random() < 0.85 loop perform crm_private.launch_step_set(s.id, true, null); end loop;
+  end loop;
+end $$;
+
+-- 5. Loyalty cards, with the bills they were used for.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist();
+begin
+  if (select count(*) from crm.loyalty_card where created_by = v_demo) > 100 then return; end if;
+  insert into crm.loyalty_card (centre_id, card_no, holder_person_id, tier_id, bought_tier_id, status, starts_on, ends_on, created_by)
+    select p.centre_id, 'H1C-9' || lpad(p.n::text, 5, '0'), p.id, t.id, t.id, case when p.n % 9 = 0 then 'expired' else 'active' end, v_today - (p.n * 7 % 340)::int - case when p.n % 9 = 0 then 380 else 0 end, v_today - (p.n * 7 % 340)::int - case when p.n % 9 = 0 then 380 else 0 end + 365, v_demo
+    from crm_private.demo_list_people() p join lateral (select y.id from crm.loyalty_tier y where y.deleted_at is null order by y.rank offset (case when p.n % 10 < 6 then 0 when p.n % 10 < 9 then 1 else 2 end) limit 1) t on true
+    where p.n <= 1900 and not exists (select 1 from crm.loyalty_card k where k.holder_person_id = p.id);
+  insert into crm.loyalty_member (centre_id, card_id, person_id, created_by) select k.centre_id, k.id, k.holder_person_id, v_demo from crm.loyalty_card k where k.created_by = v_demo and not exists (select 1 from crm.loyalty_member m where m.card_id = k.id and m.person_id = k.holder_person_id);
+  insert into crm.loyalty_ledger (centre_id, card_id, person_id, kind, area, amount_paise, discount_paise, payable_paise, points_earned, created_at, created_by)
+    select k.centre_id, k.id, k.holder_person_id, 'bill', (array['opd', 'diagnostics', 'pharmacy', 'inpatient'])[1 + (abs(hashtext(k.id::text)) + g) % 4], x.a, x.a / 10, x.a - x.a / 10, (x.a / 10000)::int, now() - make_interval(days => (abs(hashtext(k.id::text || g)) % 200)), v_demo
+    from crm.loyalty_card k cross join generate_series(1, 2) g cross join lateral (select (400 + abs(hashtext(k.card_no || g)) % 5200)::bigint * 100 as a) x where k.created_by = v_demo and k.card_no like 'H1C-9%';
+end $$;
+
+-- 6. WhatsApp, with the last words of each talk.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090');
+begin
+  if (select count(*) from crm.conversation where created_by = v_demo) > 100 then return; end if;
+  insert into crm.conversation (centre_id, person_id, channel, status, assigned_staff_id, last_inbound_at, last_message_at, last_preview, unread_count, created_by)
+    select p.centre_id, p.id, 'whatsapp', case when p.n % 3 = 0 then 'closed' else 'open' end, case when p.n % 4 = 0 then null else crm_private.demo_list_staff(p.n) end, x.at, x.at,
+      (array['Is the doctor there tomorrow?', 'What will the operation cost?', 'I will come at 11', 'Please send my report', 'Thank you', 'Can I change my appointment to Monday?', 'My father has fever after the operation'])[1 + p.n % 7], case when p.n % 5 = 0 and p.n % 3 <> 0 then 1 + (p.n % 4)::int else 0 end, v_demo
+    from crm_private.demo_list_people() p cross join lateral (select now() - make_interval(mins => (p.n * 37 % 26000)::int) as at) x where p.n between 1 and 1300 and not exists (select 1 from crm.conversation v where v.person_id = p.id);
+  insert into crm.whatsapp_message (centre_id, conversation_id, person_id, direction, body, status, sent_at, created_at, created_by)
+    select c.centre_id, c.id, c.person_id, m.d, m.b, case m.d when 'in' then 'received' else 'read' end, c.last_message_at - m.ago, c.last_message_at - m.ago, v_demo from crm.conversation c
+      cross join lateral (values ('in', 'Hello, I was at the hospital last week.', interval '3 hours'), ('out', 'Hello, this is Health1. How can we help you?', interval '170 minutes'), ('in', c.last_preview, interval '0')) m(d, b, ago) where c.created_by = v_demo;
+end $$;
+
+-- 7. Package prices for every hospital, kind of room and payer.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090');
+begin
+  if (select count(*) from crm.tariff_package where created_by = v_demo) > 200 then return; end if;
+  insert into crm.procedure (code, name, speciality_id, expected_stay_days, active, created_by)
+    select 'DEMO-P' || g, x.name, (select y.id from crm.speciality y where y.code = x.spec and y.deleted_at is null limit 1), x.stay, true, v_demo from (values (1, 'Total knee replacement, one side', 'joint_replacement', 4), (2, 'Total knee replacement, both sides', 'joint_replacement', 6), (3, 'Total hip replacement', 'joint_replacement', 5), (4, 'Knee arthroscopy', 'orthopedics', 1),
+      (5, 'Angiography', 'cardiology', 1), (6, 'Angioplasty, one stent', 'cardiology', 2), (7, 'Angioplasty, two stents', 'cardiology', 3), (8, 'Pacemaker', 'cardiology', 3), (9, 'Hernia repair, keyhole', 'general_surgery', 1), (10, 'Gall bladder removal, keyhole', 'general_surgery', 2), (11, 'Appendix removal, keyhole', 'general_surgery', 2), (12, 'Piles operation', 'general_surgery', 1),
+      (13, 'Normal delivery', 'gynecology', 2), (14, 'Caesarean section', 'gynecology', 3), (15, 'Hysterectomy, keyhole', 'gynecology', 3), (16, 'Fibroid removal', 'gynecology', 2), (17, 'Kidney stone, ureteroscopy', 'urology', 1), (18, 'Kidney stone, PCNL', 'urology', 3), (19, 'Prostate, TURP', 'urology', 3), (20, 'Spine decompression', 'spine_surgery', 3),
+      (21, 'Spine fusion, one level', 'spine_surgery', 5), (22, 'Brain tumour operation', 'neurosurgery', 7), (23, 'Cataract, one eye', 'ophthalmology', 0), (24, 'Tonsils', 'ent', 1), (25, 'Sinus operation, endoscopic', 'ent', 1), (26, 'Thyroid operation', 'surgical_oncology', 2), (27, 'Breast cancer operation', 'surgical_oncology', 3), (28, 'Colon operation', 'gi_surgery', 6)) x(g, name, spec, stay)
+    where not exists (select 1 from crm.procedure y where y.code = 'DEMO-P' || x.g);
+  insert into crm.tariff_package (centre_id, procedure_id, name, room_type, payer_type, amount_paise, stay_days, inclusions, created_by)
+    select c.id, r.id, r.name, k.room, y.pay, round(((22000 + abs(hashtext(r.code)) % 260000) * k.f * y.f * (0.92 + (abs(hashtext(c.id::text)) % 12) / 100.0)) / 500) * 500 * 100, r.expected_stay_days, 'Room, theatre, surgeon, nursing and usual medicines', v_demo
+    from crm.procedure r cross join crm.centre c cross join (values ('General', 1.0), ('Twin sharing', 1.22), ('Private', 1.5), ('Deluxe', 1.9)) k(room, f) cross join (values ('cash', 1.0), ('insurance', 1.08), ('pmjay', 0.6)) y(pay, f) where r.created_by = v_demo and r.code like 'DEMO-P%' and c.deleted_at is null and c.active and (y.pay <> 'pmjay' or k.room = 'General');
+end $$;
+
+-- 8. Grievances and reviews.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090');
+begin
+  if (select count(*) from crm.grievance where created_by = v_demo) < 100 then
+    insert into crm.grievance (centre_id, ref_no, person_id, channel, category, severity, detail, status, received_at, acknowledged_at, owner_staff_id, target_at, root_cause, corrective_action, resolved_at, complainant_informed, complainant_satisfied, created_by)
+      select p.centre_id, 'GRV-D-' || lpad(p.n::text, 5, '0'), p.id, (array['desk', 'phone', 'ward', 'whatsapp', 'feedback'])[1 + p.n % 5], x.kind, x.sev, x.txt, x.st, x.at, case when x.st <> 'open' then x.at + make_interval(hours => 1 + (p.n % 26)::int) end, crm_private.demo_list_staff(p.n), x.at + case x.sev when 'critical' then interval '2 days' when 'major' then interval '7 days' else interval '3 days' end,
+        case when x.st in ('resolved', 'closed') then 'Nobody told the family what comes next' end, case when x.st in ('resolved', 'closed') then 'The desk now tells every family at 11 am and 5 pm' end, case when x.st in ('resolved', 'closed') then x.at + make_interval(days => 1 + (p.n % 5)::int) end, x.st in ('resolved', 'closed') and p.n % 4 <> 0, case when x.st in ('resolved', 'closed') then (array['yes', 'yes', 'no', 'not_known'])[1 + p.n % 4] end, v_demo
+      from crm_private.demo_list_people() p cross join lateral (select (array['billing', 'waiting', 'nursing', 'cleanliness', 'doctor', 'food', 'behaviour'])[1 + p.n % 7] as kind, case when p.n % 29 = 0 then 'critical' when p.n % 6 = 0 then 'major' else 'minor' end as sev,
+          (array['The bill was not explained to us', 'Waited two hours for the doctor', 'The call bell was not answered at night', 'The bathroom was not clean', 'The doctor did not explain the report', 'The food came cold', 'The guard spoke rudely to my mother'])[1 + p.n % 7] as txt,
+          now() - make_interval(days => (p.n * 3 % 170)::int, hours => 3) as at, case when p.n * 3 % 170 < 4 then (array['open', 'acknowledged', 'investigating'])[1 + p.n % 3] when p.n * 3 % 170 < 9 then (array['investigating', 'resolved', 'closed'])[1 + p.n % 3] else 'closed' end as st) x where p.n between 2300 and 2720;
+  end if;
+  if (select count(*) from crm.review where created_by = v_demo) < 100 then
+    insert into crm.review (centre_id, consultant_id, platform, rating, reviewer_name, review_text, reviewed_on, replied_at, created_by)
+      select p.centre_id, k.id, (array['google', 'google', 'google', 'practo', 'justdial'])[1 + p.n % 5], case when p.n % 9 = 0 then 1 + (p.n % 3)::int else 4 + (p.n % 2)::int end, p.full_name, case when p.n % 9 = 0 then (array['Long wait at the billing desk', 'Parking is a problem', 'Nobody told us when the doctor comes'])[1 + p.n % 3] else (array['Good care and clean rooms', 'The doctor explained everything', 'The staff was very kind'])[1 + p.n % 3] end,
+        crm_private.today_ist() - (p.n * 5 % 300)::int, case when p.n % 7 <> 0 then now() - make_interval(days => (p.n * 5 % 300)::int) end, v_demo
+      from crm_private.demo_list_people() p join lateral (select y.id from crm.consultant y where y.centre_id = p.centre_id and y.active and y.deleted_at is null order by md5(y.id::text || p.n) limit 1) k on true where p.n between 2800 and 3400;
+  end if;
+end $$;
+
+-- 9. The gate: attendants and visitors of the patients in bed.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090');
+begin
+  if (select count(*) from crm.visitor_pass where created_by = v_demo) > 40 then return; end if;
+  insert into crm.visitor_pass (centre_id, admission_id, person_id, kind, name, relation, token_hash, short_code, expires_at, inside, last_in_at, created_by)
+    select a.centre_id, a.id, a.person_id, case when g = 1 then 'attendant' else 'visitor' end, (array['Ramesh', 'Kavita', 'Nilesh', 'Asha', 'Bharat', 'Hina'])[1 + (abs(hashtext(a.id::text)) + g) % 6] || ' ' || split_part(p.full_name, ' ', 2), (array['Son', 'Wife', 'Brother', 'Daughter'])[1 + (abs(hashtext(a.id::text)) + g) % 4],
+      md5(a.id::text || g || 'demo pass') || md5(a.id::text || g), translate(upper(substr(md5(a.id::text || g || 'c'), 1, 6)), '01', 'XY'), now() + interval '5 days', g = 1 or abs(hashtext(a.id::text)) % 3 = 0, now() - make_interval(mins => 20 + abs(hashtext(a.id::text || g)) % 300), v_demo
+    from crm.admission a join crm.person p on p.id = a.person_id cross join generate_series(1, 2) g where a.status = 'admitted' and a.deleted_at is null and p.created_by = v_demo;
+  insert into crm.visitor_scan (centre_id, pass_id, direction, result, created_at) select v.centre_id, v.id, case when g = 2 then 'out' else 'in' end, case when g = 3 and abs(hashtext(v.id::text)) % 6 = 0 then 'outside_hours' when g = 2 then 'out' else 'ok' end, v.last_in_at - make_interval(mins => (3 - g) * 25)
+    from crm.visitor_pass v cross join generate_series(1, 3) g where v.created_by = v_demo;
+end $$;
+
+-- 10. Health camps, care at home and second opinions.
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist();
+begin
+  if (select count(*) from crm.campaign where created_by = v_demo and kind = 'camp') < 20 then
+    insert into crm.campaign (centre_id, source_id, code, name, starts_on, active, kind, short_code, created_by)
+      select c.id, (select y.id from crm.source y where y.deleted_at is null order by (y.code ilike '%camp%') desc, y.code limit 1), 'DEMO-CAMP-' || g, (array['Knee and joint', 'Heart', 'Women''s health', 'Diabetes', 'Bone density'])[1 + g % 5] || ' camp, ' || (array['Bopal', 'Bayad', 'Idar', 'Deesa', 'Prantij', 'Sector 7'])[1 + g % 6] || ' (demo)', v_today - g * 6, g < 4, 'camp', 'democ' || lpad(g::text, 4, '0'), v_demo
+      from generate_series(1, 36) g join lateral (select id from crm.centre where deleted_at is null and active order by display_order offset g % 6 limit 1) c on true where not exists (select 1 from crm.campaign y where y.code = 'DEMO-CAMP-' || g);
+    insert into crm.camp_screening (centre_id, campaign_id, person_id, age_years, gender, bp_systolic, bp_diastolic, sugar_mg_dl, sugar_kind, spo2, flags, needs_doctor, screened_at, created_by)
+      select k.centre_id, k.id, p.id, 30 + (p.n % 50)::int, coalesce(p.gender, 'female'), 108 + (p.n * 7 % 70)::int, 70 + (p.n * 3 % 40)::int, 90 + (p.n * 11 % 180)::int, 'random', 95 + (p.n % 5)::int, case when p.n * 7 % 70 > 40 then array['high_bp'] when p.n * 11 % 180 > 130 then array['high_sugar'] else '{}'::text[] end, p.n * 7 % 70 > 40 or p.n * 11 % 180 > 130, (k.starts_on + time '10:00') at time zone 'Asia/Kolkata' + make_interval(mins => (p.n % 300)::int), v_demo
+      from crm_private.demo_list_people() p join lateral (select x.id, x.centre_id, x.starts_on from crm.campaign x where x.created_by = v_demo and x.code like 'DEMO-CAMP-%' and x.centre_id = p.centre_id order by md5(x.id::text || p.n) limit 1) k on true where p.n between 3500 and 5200;
+  end if;
+  if (select count(*) from crm.home_care_request where created_by = v_demo) < 30 then
+    insert into crm.home_care_request (centre_id, person_id, services, address, contact_mobile, start_on, visits_planned, every_days, status, accepted_at, created_at, created_by)
+      select p.centre_id, p.id, case p.n % 3 when 0 then array['nurse', 'dressing'] when 1 then array['physio'] else array['injection'] end, p.n || ', Shanti Nagar, near the temple', '+919' || lpad((200000000 + p.n)::text, 9, '0'), v_today - (p.n % 9)::int, 5, 2, case when p.n % 5 = 0 then 'requested' else 'active' end, case when p.n % 5 <> 0 then now() - make_interval(days => 1 + (p.n % 9)::int) end, now() - make_interval(days => 2 + (p.n % 9)::int), v_demo
+      from crm_private.demo_list_people() p where p.n between 5300 and 5460;
+    insert into crm.home_care_visit (centre_id, request_id, person_id, visit_no, visit_on, status, done_at) select r.centre_id, r.id, r.person_id, g, r.start_on + (g - 1) * 2, case when r.start_on + (g - 1) * 2 < v_today then 'done' else 'planned' end, case when r.start_on + (g - 1) * 2 < v_today then (r.start_on + (g - 1) * 2 + time '11:00') at time zone 'Asia/Kolkata' end
+      from crm.home_care_request r cross join generate_series(1, 5) g where r.created_by = v_demo and r.status = 'active';
+  end if;
+  if (select count(*) from crm.second_opinion where created_by = v_demo) < 30 then
+    insert into crm.second_opinion (centre_id, ref, person_id, speciality_id, consultant_id, source, question, status, opinion, advice, opinion_at, shared_how, shared_at, created_at, created_by)
+      select p.centre_id, 'SO-D-' || p.n, p.id, k.speciality_id, case when x.st <> 'received' then k.id end, 'phone', (array['I was told I need an operation. Is there another way?', 'Two doctors say different things about my knee.', 'Is it safe to wait with this operation?'])[1 + p.n % 3], x.st, case when x.st in ('opinion_given', 'shared') then 'The operation is the right way. It can wait four weeks.' end, case when x.st in ('opinion_given', 'shared') then (array['agree', 'surgery_advised', 'more_tests', 'visit_needed'])[1 + p.n % 4] end,
+        case when x.st in ('opinion_given', 'shared') then x.at + interval '2 days' end, case when x.st = 'shared' then 'call' end, case when x.st = 'shared' then x.at + interval '3 days' end, x.at, v_demo
+      from crm_private.demo_list_people() p join lateral (select y.id, y.speciality_id from crm.consultant y where y.centre_id = p.centre_id and y.active and y.deleted_at is null order by md5(y.id::text || p.n) limit 1) k on true
+        cross join lateral (select case when p.n % 40 < 2 then 'received' when p.n % 40 < 5 then 'with_doctor' when p.n % 40 < 7 then 'opinion_given' else 'shared' end as st, now() - make_interval(days => case when p.n % 40 < 7 then (p.n % 4)::int else 5 + (p.n % 60)::int end) as at) x where p.n between 5500 and 5660;
+  end if;
+end $$;
+
+-- 11. The day of the day-care and of the health checks goes on by itself, like the rest of the practice day: here, in the chair, done.
+create or replace function crm_private.demo_clock_lists() returns void language plpgsql set search_path = '' as $fn$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090'); v_today date := crm_private.today_ist(); h int := 0;
+begin
+  update crm.daycare_session s set status = x.st, arrived_at = case when x.st in ('arrived', 'in_chair', 'done') then coalesce(s.arrived_at, s.starts_at - interval '8 minutes' + x.k * interval '20 seconds') end, started_at = case when x.st in ('in_chair', 'done') then coalesce(s.started_at, s.starts_at + x.k * interval '12 seconds') end, ended_at = case when x.st = 'done' then coalesce(s.ended_at, s.ends_at + x.k * interval '8 seconds') end
+  from (select y.id, y.k, case when y.k < 5 then case when now() > y.starts_at + interval '70 minutes' then 'no_show' else 'booked' end when now() > y.ends_at + y.k * interval '8 seconds' then 'done' when now() > y.starts_at + y.k * interval '12 seconds' then 'in_chair' when now() > y.starts_at - interval '8 minutes' + y.k * interval '20 seconds' then 'arrived' else 'booked' end as st
+        from (select z.*, abs(hashtext(z.id::text)) % 100 as k from crm.daycare_session z where z.created_by = v_demo and z.deleted_at is null and z.status in ('booked', 'arrived', 'in_chair') and (z.starts_at at time zone 'Asia/Kolkata')::date = v_today) y) x
+  where x.id = s.id and x.st <> s.status;
+  update crm.health_check c set status = x.st, arrived_at = case when x.st in ('arrived', 'tests_done', 'reviewed', 'done') then coalesce(c.arrived_at, x.at + x.k * interval '10 seconds') end, tests_done_at = case when x.st in ('tests_done', 'reviewed', 'done') then coalesce(c.tests_done_at, x.at + interval '130 minutes' + x.k * interval '30 seconds') end, reviewed_at = case when x.st in ('reviewed', 'done') then coalesce(c.reviewed_at, x.at + interval '5 hours') end
+  from (select y.id, y.k, y.at, case when y.k < 6 then case when now() > y.at + interval '3 hours' then 'no_show' else 'booked' end when now() > y.at + interval '5 hours' and y.k < 45 then 'reviewed' when now() > y.at + interval '130 minutes' + y.k * interval '30 seconds' then 'tests_done' when now() > y.at + y.k * interval '10 seconds' then 'arrived' else 'booked' end as st
+        from (select z.*, (z.booked_for + z.arrive_at) at time zone 'Asia/Kolkata' as at, abs(hashtext(z.id::text)) % 100 as k from crm.health_check z where z.created_by = v_demo and z.deleted_at is null and z.status in ('booked', 'arrived', 'tests_done') and z.booked_for = v_today) y) x
+  where x.id = c.id and x.st <> c.status;
+end $fn$;
+revoke execute on function crm_private.demo_clock_lists() from public, anon, authenticated;
+select crm_private.demo_clock_lists();
+select crm_private.line_refresh(null);
+analyze;

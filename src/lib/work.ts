@@ -9,7 +9,7 @@ export type WorkAction = { verb: string; href: string; tick?: undefined } | { ve
 /** Calls to a patient. They open on one page with the number, what to say and large answers, one patient after another. */
 export const CALLS = [
   'LEAD_FIRST_CONTACT', 'LEAD_RETRY', 'LEAD_CALLBACK', 'MISSED_CALLBACK', 'APPT_CONFIRM', 'NO_SHOW_CALLBACK', 'VISIT_BOOK', 'TEST_CALL', 'TEST_TELL', 'CASE_FOLLOW_UP', 'ADMIT_MISSED', 'SURGERY_REDATE',
-  'INSURANCE_TELL', 'PREOP_CALL', 'DAYCARE_CONFIRM', 'DAYCARE_MISSED', 'HC_CONFIRM', 'HC_REPEAT', 'FOLLOWUP', 'FOLLOWUP_UNREACHED',
+  'INSURANCE_TELL', 'PREOP_CALL', 'DAYCARE_CONFIRM', 'DAYCARE_MISSED', 'HC_CONFIRM', 'HC_MISSED', 'HC_REPEAT', 'FOLLOWUP', 'FOLLOWUP_UNREACHED',
 ] as const;
 const isCall = (code: string) => (CALLS as readonly string[]).includes(code);
 
@@ -70,7 +70,7 @@ export function iconFor(code: string): string {
 
 /** What an open thing on a patient's line is called. */
 export const KIND: Record<string, string> = {
-  lead: 'Enquiry', appointment: 'Appointment', daycare: 'Day-care session', health_check: 'Health check', missed_visit: 'Did not come', missed_daycare: 'Missed day-care', unreached: 'Could not be reached', redate: 'Operation cancelled',
+  lead: 'Enquiry', appointment: 'Appointment', daycare: 'Day-care session', health_check: 'Health check', missed_visit: 'Did not come', missed_daycare: 'Did not come', unreached: 'Could not be reached', redate: 'Operation cancelled',
   problem: 'Problem after going home', opd: 'In OPD', opinion: 'Second opinion', order: 'Test', case: 'Surgery or admission advised', insurance: 'Insurance', stay: 'In bed', cross_consult: 'Another doctor’s opinion',
   theatre: 'Operation', home: 'Going home', followup: 'Follow-up call', review: 'Come back to the doctor', referral: 'See another doctor', homecare: 'Home care',
 };

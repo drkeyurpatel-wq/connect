@@ -99,18 +99,24 @@ export function answersFor(card: Card): Answer[] {
     ];
     case 'DAYCARE_CONFIRM': return [
       { key: 'coming', label: 'Yes, coming', after: 'The day-care desk will expect the patient.' },
+      { key: 'move', label: 'Wants another day', after: '', href: `/daycare/new?move=${card.task.subject_id ?? ''}` },
       { key: 'not_coming', label: 'Not coming', after: 'The chair is given up. We call again to fix another day.', note: 'Why not?' },
     ];
     case 'HC_CONFIRM': return [
       { key: 'coming', label: 'Yes, coming', after: 'The front desk will expect the patient.' },
+      { key: 'move', label: 'Wants another day', after: 'We call again the day before the new day.', fields: ['on'], day: { label: 'Which day?', from: 'tomorrow' } },
       { key: 'not_coming', label: 'Not coming', after: 'The health check is cancelled.', note: 'Why not?' },
     ];
     case 'DAYCARE_MISSED': return [
-      { key: 'book', label: 'Book another session', after: '', href: `/daycare/new?person=${person}` },
+      { key: 'book', label: 'Book another session', after: '', href: `/daycare/new?person=${person}${card.task.subject_type === 'daycare_session' ? `&again=${card.task.subject_id}` : ''}` },
       { key: 'stopped', label: 'Not coming for it any more', after: 'It is closed.', note: 'What did the patient say?' },
     ];
+    case 'HC_MISSED': return [
+      { key: 'book', label: 'Book it again', after: '', href: `/health-checks/new?person=${person}${card.task.subject_type === 'health_check' ? `&again=${card.task.subject_id}` : ''}` },
+      { key: 'declined', label: 'Does not want it', after: 'It is closed, with the reason.', fields: ['reason'] },
+    ];
     case 'HC_REPEAT': return [
-      { key: 'book', label: 'Book the health check', after: '', href: `/health-checks/new?person=${person}` },
+      { key: 'book', label: 'Book the health check', after: '', href: `/health-checks/new?person=${person}${card.task.subject_type === 'health_check' ? `&again=${card.task.subject_id}` : ''}` },
       { key: 'declined', label: 'Not this year', after: 'It is closed, with the reason.', fields: ['reason'] },
     ];
     case 'FOLLOWUP': return card.followup?.step.startsWith('OUTCOMEQ:') ? [
