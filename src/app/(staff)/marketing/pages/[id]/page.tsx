@@ -26,12 +26,12 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
         {live ? <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer" className={cx(btn(), 'h-11 md:h-8')}><ExternalLink className="h-3.5 w-3.5" aria-hidden /><span>Open it</span></a> : null}
         {can ? <StatusForm id={page.id} live={live} /> : null}
       </SubHead>
-      {!live && hasSample(blocks) ? <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-grid text-amber-900">Lines that start with {SAMPLE.trim()} are samples. Change or remove them before the page goes live.</p> : null}
+      {!live && hasSample(blocks) ? <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-grid text-amber-900">The lines that start with {SAMPLE.trim()} only show how it could read. Change or take out those parts before the page goes live.</p> : null}
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24.5rem]">
         <div className="min-w-0 space-y-3">
           <Panel className="overflow-hidden"><PanelHead title="Parts of the page" note="From top to bottom" />
             {blocks.length === 0 ? <p className="p-3 text-grid text-slate-600">Nothing here yet. Add the first part below.</p> : <ol className="divide-y divide-line">{blocks.map((b, i) => (
-              <li key={i} className="flex items-center gap-2 px-3 py-2 text-grid"><span className="w-5 shrink-0 text-right tabular-nums text-slate-500" data-keep-words>{i + 1}</span><span className="min-w-0 flex-1"><b className="block font-semibold">{BLOCKS[b.type].label}</b><span className="block truncate text-slate-600" data-keep-words>{blockSummary(b)}</span></span>
+              <li key={i} className="flex items-center gap-2 px-3 py-2 text-grid"><span className="w-5 shrink-0 text-right tabular-nums text-slate-500" data-keep-words>{i + 1}</span><span className="min-w-0 flex-1"><b className="block font-semibold">{BLOCKS[b.type].label}</b><span className="block truncate text-slate-600" data-keep-words>{blockSummary(b)}</span></span>{!live && hasSample([b]) ? <Chip tone="warn">Still a sample</Chip> : null}
                 {can ? <span className="flex shrink-0 items-center">
                   <Link href={`/marketing/pages/${page.id}/block/${i}`} aria-label={`Change ${BLOCKS[b.type].label}`} title="Change" className={small}><Pencil className="h-3.5 w-3.5" aria-hidden /></Link>
                   {(['up', 'down', 'remove'] as const).map((what) => { const off = (what === 'up' && i === 0) || (what === 'down' && i === blocks.length - 1); const Icon = what === 'up' ? ArrowUp : what === 'down' ? ArrowDown : X; const word = what === 'up' ? 'Move up' : what === 'down' ? 'Move down' : 'Take out'; return (
