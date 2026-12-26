@@ -57,5 +57,10 @@ describe('the page of one operation', () => {
     expect(w.map((s) => s.state)).toEqual(['done', 'done', 'done', 'late', 'next', 'next', 'next']); expect(w.slice(0, 3).map((s) => s.gap)).toEqual(['1 d', '3 d', null]);
     expect(caseLine(room({ case: { lost: true, open: false, closed_at: day(-1) } })).at(-1)).toMatchObject({ key: 'lost', state: 'late' }); expect(caseLine(room({ case: { needs_theatre: false } })).some((s) => s.key === 'op')).toBe(false);
   });
+  it('does not ask for a call or a bed when the patient lies in one', () => {
+    const r = room({ stay: { id: 's', status: 'admitted', admitted_at: day(-1), discharged_at: null } as never, here: { place: 'bed', spot: 'GW-04' } as never, ticks: { room: 'done', told: 'done' }, items: [paper({ group: 'room', auto: 'BED_HELD', status: 'done' }), paper({ id: '2', group: 'instructions', status: 'waived' })] });
+    expect([of(r, 'bed').state, words(of(r, 'bed').say), of(r, 'told').state, words(of(r, 'told').say)]).toEqual(['done', 'In bed GW-04', 'done', 'The patient has come in']);
+    expect(words(of({ ...r, dates: { ...r.dates, called: day(-2) } }, 'told').say)).toContain('Called');
+  });
   it('counts late and stuck papers', () => { expect(counts(room({ items: [paper({ late: true }), paper({ id: '2', status: 'blocked' }), paper({ id: '3', status: 'waived' })] }))).toEqual({ total: 3, ok: 1, late: 1, stuck: 1 }); });
 });

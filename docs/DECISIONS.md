@@ -334,6 +334,9 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - The theatre desk must say whether an implant is needed. An admission without an operation asks only for the papers that apply.
 - A family with a fixed date is not called "silent" before five days.
 - Work that a desk cannot do at night waits for the morning: office desks 8 am to 8 pm, wards, theatre, tests and the admission desk day and night. Both in Settings.
+- **Work that is given with a limit of a few hours belongs to today's list until midnight, in the evening for the next eight hours.** Only a day that somebody picked puts work under "Later".
+- **A patient who is booked for another day and comes today: the app asks what becomes of the booking**, and proposes "Comes today instead" for the same doctor. The other booking is moved, not cancelled, so nothing counts as "did not come".
+- **Papers about identity and money stay with their desk until the patient goes home; papers about the room and the instructions are past once the patient lies in bed**, those for the operation once it has begun. Closed that way they read "not needed", never "done".
 - Work for a doctor who has no login goes to the desk beside the doctor, with the doctor's name after the action.
 - A patient nobody has can be given to a person and then gets a next step of the right kind. Giving an enquiry or a surgery patient to a colleague hands over the whole patient.
 
@@ -392,6 +395,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 - A new enquiry goes to somebody who is at work now. A missed call of a patient we know is answered in the panel, with what is open for that patient beside it.
 - **The app proposes the speciality from the caller's own words** by a list of words in three languages (`crm.speciality_word`). It proposes, a person decides. Words that can mean an emergency ask a question first. The Medical Director has to check the list.
 - Booking starts with the doctor's first free time in the week of the wish; a time that is already given says so before saving. One doctor, one time, one patient, except where the calendar allows more.
+- **An enquiry says what it is about in this order**: the patient's own words, the speciality, the page or campaign the patient answered to, and only then where it came from.
 - A closed enquiry needs a reason. "Only a question" is one of them and does not count as lost.
 - The campaign counts everyone who came through its page. Its value is the estimates of those patients and needs the right to see amounts.
 
@@ -399,6 +403,7 @@ The scope in `docs/call-centre-module.md` differs from the build brief in a few 
 
 - Announced on the phone, seen by the whole hospital as a red line within a minute, on every screen. Fifteen minutes after the expected time the desk is late with saying whether the patient came; after an hour without an answer the patient counts as not come, and the call centre calls.
 - **A patient without a name can be admitted.** The record gets a working name and somebody has the task to find out who it is. When the name turns out to be a known patient, the two records are joined; joining can be taken apart again.
+- **An emergency operation can be booked at any hour**, also when the theatre is closed for planned work or taken; the person who books says that it is one.
 - Two records are not joined while both are in a bed, or when both have a loyalty card.
 - An emergency admission asks for its own short list of papers. Whether medico-legal papers belong there is the owner's decision.
 

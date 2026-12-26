@@ -24,7 +24,7 @@ const TICKS: Record<string, { verb: string; tick: Tick }> = {
 const SCREENS: Record<string, [verb: string, href: string]> = {
   EXIT_PLAN: ['Plan', '/opd/{id}'], OPD_ADVICE_MISSING: ['Fill in', '/opd/{id}'], OPD_INVESTIGATION_CHECK: ['Open', '/opd/{id}'],
   DIAGNOSTIC_ORDER: ['Open', '/diagnostics?open=order:{id}'], HC_REPORT: ['Open', '/health-checks/{id}'],
-  CASE_ESTIMATE: ['Open', '/cases/{id}'], DISCOUNT_DECIDE: ['Decide', '/cases/{id}'], CHECKLIST_ITEM: ['Open', '/cases/checklist/{id}'],
+  CASE_ESTIMATE: ['Write the cost', '/cases/{id}?tab=cost'], DISCOUNT_DECIDE: ['Decide', '/cases/{id}?tab=cost'], CHECKLIST_ITEM: ['Open', '/cases/checklist/{id}'],
   CASHLESS_SEND: ['Open', '/cashless/{id}'], CASHLESS_CHASE: ['Open', '/cashless/{id}'], CASHLESS_QUERY: ['Open', '/cashless/{id}'],
   ADMIT_TO_BED: ['Give a bed', '/admissions?open=stay:{id}'], EMERGENCY_COMING: ['Get ready', '/admissions/direct?coming={id}'],
   DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], DISCHARGE_LEAVE: ['Open', '/discharge/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}?tab=family#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],

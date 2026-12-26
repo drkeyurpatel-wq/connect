@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Columns3, Printer, RotateCcw, Search, UserRoundPlus, X } from 'lucide-react';
 import { checkInHere, takeBackCheckIn, type CheckInInput } from '@/app/(staff)/opd/actions';
 import Link from '@/components/shared/Link';
-import { bookedLike, inOrder, presence, waitFor, type AtDesk, type Booked, type DeskData, type DeskDoctor, type Found, type TokenCard } from '@/lib/check-in';
+import { bookedLike, bookingAt, inOrder, meantDoctor, presence, waitFor, type AtDesk, type Booked, type DeskData, type DeskDoctor, type Found, type TokenCard } from '@/lib/check-in';
 import { clock, dayWord } from '@/lib/due';
 import { plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
@@ -21,6 +21,9 @@ const NOBODY: New = { name: '', mobile: '', age: '', gender: '', city: '', langu
 const LANG: [string, string][] = [['gu', 'Gujarati'], ['hi', 'Hindi'], ['en', 'English']]; const SEX: [string, string][] = [['male', 'Man'], ['female', 'Woman'], ['other', 'Other']];
 const hhmm = (t: string) => clock(`2026-01-01T${t}:00+05:30`);
 
+/** The day in words, so that "today" and "tomorrow" can be translated. */
+const Day = ({ at }: { at: string }) => { const w = dayWord(at); return /\d/.test(w) ? <span data-keep-words>{w}</span> : <span>{w}</span>; };
+
 /** Buttons of which one is picked. */
 function Pick({ label, options, value, onPick }: { label: string; options: [string, string][]; value: string; onPick: (v: string) => void }) {
   return <div role="group" aria-label={label}><span className="mb-1 block text-xs font-medium text-slate-600">{label}</span><div className="flex flex-wrap gap-1.5">{options.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(value === k ? '' : k)} className={cx(btn('plain'), 'max-xl:h-11 xl:!h-9', value === k && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></div>;
@@ -30,7 +33,7 @@ function Pick({ label, options, value, onPick }: { label: string; options: [stri
 export function CheckIn({ first, centre, start, known }: { first: DeskData; centre: string; /** Typed on another screen, or a patient who was picked there. */ start: string; known: { id: string; name: string } | null }) {
   const { data: d, load, stale } = useLive<DeskData>(`/api/board?what=desk&centre=${centre}`, first, 20); const now = useNow(d.at); const words = first.words ?? {}; const why = first.why ?? [];
   const [typed, setTyped] = useState(start); const [found, setFound] = useState<Found[] | null>(null); const [looking, setLooking] = useState(false); const [who, setWho] = useState<Who>(known ? { kind: 'known', ...known } : null); const [at, setAt] = useState<AtDesk | null>(null);
-  const [fresh, setFresh] = useState<New>(NOBODY); const [doctor, setDoctor] = useState<string | null>(null); const [problem, setProblem] = useState(''); const [basics, setBasics] = useState({ age: '', gender: '' });
+  const [fresh, setFresh] = useState<New>(NOBODY); const [doctor, setDoctor] = useState<string | null>(null); const [problem, setProblem] = useState(''); /** Is the open booking this visit? Null until the desk says so. */ const [same, setSame] = useState<boolean | null>(null); const [basics, setBasics] = useState({ age: '', gender: '' });
   const [card, setCard] = useState<TokenCard | null>(null); const [error, setError] = useState<string | null>(null); const [busy, save] = useTransition(); const box = useRef<HTMLInputElement>(null); const [mark, setMark] = useState(0);
 
   const booked = useMemo(() => bookedLike(d.booked, typed), [d.booked, typed]); const others = useMemo(() => (found ?? []).filter((f) => !booked.some((b) => b.pid === f.person_id)), [found, booked]);
@@ -50,20 +53,20 @@ export function CheckIn({ first, centre, start, known }: { first: DeskData; cent
   useEffect(() => {
     setAt(null); if (!pid) return; let on = true;
     void poll(`/api/board?what=at-desk&id=${pid}&centre=${centre}`).then(async (r) => { const x = await r.json(); if (!on) return; if (!r.ok) { setError(x.error); return; } const a = x as AtDesk; setAt(a);
-      const today = a.booked.find((b) => b.id === booking) ?? a.booked.find((b) => dayWord(b.at) === 'today'); setDoctor((v) => v ?? today?.doctor_id ?? null); }).catch(() => setError('No connection. Try again.'));
+      setDoctor((v) => v ?? a.booked.find((b) => b.id === booking)?.doctor_id ?? meantDoctor(a.booked)); }).catch(() => setError('No connection. Try again.'));
     return () => { on = false; };
   }, [pid, booking, centre]);
 
-  const clear = useCallback(() => { setWho(null); setTyped(''); setFound(null); setDoctor(null); setProblem(''); setFresh(NOBODY); setBasics({ age: '', gender: '' }); setError(null); setCard(null); setTimeout(() => box.current?.focus(), 0); }, []);
-  const pick = (id: string, name: string, b?: Booked) => { setError(null); setCard(null); setDoctor(b?.doctor_id ?? null); setWho({ kind: 'known', id, name, booking: b?.id }); };
+  const clear = useCallback(() => { setSame(null); setWho(null); setTyped(''); setFound(null); setDoctor(null); setProblem(''); setFresh(NOBODY); setBasics({ age: '', gender: '' }); setError(null); setCard(null); setTimeout(() => box.current?.focus(), 0); }, []);
+  const pick = (id: string, name: string, b?: Booked) => { setSame(null); setError(null); setCard(null); setDoctor(b?.doctor_id ?? null); setWho({ kind: 'known', id, name, booking: b?.id }); };
   const addNew = () => { setError(null); setCard(null); setDoctor(null); setFresh({ ...NOBODY, name: isNumber ? '' : typed.trim(), mobile: isNumber ? digits : '' }); setWho({ kind: 'new' }); };
   const send = (i: CheckInInput) => save(async () => { setError(null); const r = await checkInHere(i); if (r.card) { clear(); setCard(r.card); window.dispatchEvent(new Event('h1:changed')); void load(); } else setError(r.error ?? 'The patient could not be checked in.'); });
   const undo = (visit: string) => save(async () => { setError(null); const r = await takeBackCheckIn(visit); if (r.error) setError(r.error); else { window.dispatchEvent(new Event('h1:changed')); void load(); if (card?.visit === visit) clear(); } });
-  const today = at?.booked.find((b) => b.id === booking || dayWord(b.at) === 'today'); const already = at?.here.find((h) => h.doctor_id === doctor);
+  const today = at?.booked.find((b) => b.id === booking || dayWord(b.at) === 'today'); const { used, open, likely } = bookingAt(at?.booked ?? [], doctor); const instead = open !== null && (same ?? likely); const already = at?.here.find((h) => h.doctor_id === doctor);
   const go = () => {
     if (!doctor) { setError('Pick the doctor.'); return; }
     const base = { centre, doctor, reason: problem }; if (who?.kind === 'new') send({ ...base, ...fresh });
-    else if (who) send(today && today.doctor_id === doctor ? { ...base, appointment: today.id, age: basics.age, gender: basics.gender } : { ...base, person: who.id, age: basics.age, gender: basics.gender });
+    else if (who) send(used ? { ...base, appointment: used.id, age: basics.age, gender: basics.gender } : { ...base, person: who.id, insteadOf: instead ? open.id : undefined, age: basics.age, gender: basics.gender });
   };
   const list: { key: string; run: () => void }[] = [...booked.map((b) => ({ key: b.id, run: () => pick(b.pid, b.name, b) })), ...others.map((o) => ({ key: o.person_id, run: () => pick(o.person_id, o.name) }))];
   const onKey = (e: React.KeyboardEvent) => {
@@ -101,7 +104,7 @@ export function CheckIn({ first, centre, start, known }: { first: DeskData; cent
           <Panel>
             {who.kind === 'known' ? (
               <div className="flex items-start gap-3 border-b border-line p-3"><Face name={who.name} size="lg" /><div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{who.name}</h2><p className="text-xs text-slate-600" data-keep-words>{at ? [sexAge(at.person.age, at.person.sex), at.person.h1, at.person.mobile, at.person.city].filter(Boolean).join(', ') : '\u00a0'}</p>
-                <p className="mt-1 flex flex-wrap gap-1.5">{today ? <Chip tone="good"><span>Booked for</span> <span data-keep-words>{clock(today.at)}, {plain(today.doctor)}</span></Chip> : null}{at?.here.map((h) => <Chip key={h.visit} tone="warn"><span>Already here</span>: <span data-keep-words>{h.token}, {plain(h.doctor)}</span></Chip>)}{at?.booked.filter((b) => b !== today).slice(0, 1).map((b) => <Chip key={b.id}><span>Next visit</span> <span data-keep-words>{dayWord(b.at)}, {plain(b.doctor)}</span></Chip>)}</p></div>
+                <p className="mt-1 flex flex-wrap gap-1.5">{today ? <Chip tone="good"><span>Booked for</span> <span data-keep-words>{clock(today.at)}, {plain(today.doctor)}</span></Chip> : null}{at?.here.map((h) => <Chip key={h.visit} tone="warn"><span>Already here</span>: <span data-keep-words>{h.token}, {plain(h.doctor)}</span></Chip>)}{at?.booked.filter((b) => b !== today && b !== open).slice(0, 1).map((b) => <Chip key={b.id}><span>Next visit</span> <span data-keep-words>{dayWord(b.at)}, {plain(b.doctor)}</span></Chip>)}</p></div>
                 <button type="button" onClick={clear} className={btn('quiet')}><X className="h-4 w-4" aria-hidden /><span>Another patient</span></button></div>
             ) : (
               <div className="flex items-center gap-2 border-b border-line p-3"><h2 className="text-name font-semibold">New patient</h2><button type="button" onClick={clear} className={cx(btn('quiet'), 'ml-auto')}><X className="h-4 w-4" aria-hidden /><span>Back to the list</span></button></div>
@@ -110,12 +113,15 @@ export function CheckIn({ first, centre, start, known }: { first: DeskData; cent
             <form onSubmit={(e) => { e.preventDefault(); go(); }} className="space-y-3 p-3">
               {who.kind === 'new' ? <NewFields v={fresh} set={(v) => { setFresh(v); setError(null); }} known={others} onKnown={(o) => pick(o.person_id, o.name)} /> : null}
               {at && (at.person.age === null || at.person.sex === null) ? <div className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5">{at.person.age === null ? <Field label="Age"><input value={basics.age} onChange={(e) => setBasics({ ...basics, age: e.target.value })} type="number" inputMode="numeric" min={0} max={120} autoComplete="off" className={cx(field, '!w-20')} /></Field> : null}{at.person.sex === null ? <Pick label="Man or woman" options={SEX} value={basics.gender} onPick={(v) => setBasics({ ...basics, gender: v })} /> : null}<span className="pb-2 text-xs text-amber-900">Missing on the record: ask and fill in</span></div> : null}
+              {open ? <div role="group" aria-labelledby="open-booking" className="rounded-md border border-teal-300 bg-teal-50 p-2.5">
+                <p id="open-booking" className="text-grid text-slate-900"><span>Booked for</span> <b className="font-semibold"><Day at={open.at} /><span data-keep-words>, {clock(open.at)}, {plain(open.doctor)}</span></b></p>
+                <div className="mt-2 flex flex-wrap gap-1.5">{([[true, dayWord(open.at) === 'today' ? 'Sees this doctor instead' : 'Comes today instead'], [false, 'That visit stays as well']] as const).map(([v, l]) => <button key={l} type="button" aria-pressed={instead === v} onClick={() => setSame(v)} className={cx(btn('plain'), 'max-xl:h-11 xl:!h-9', instead === v && '!border-brand !bg-brand !text-white')}>{l}</button>)}</div></div> : null}
               <div><Field label="What is the problem? The doctor reads it before the patient comes in"><input value={problem} onChange={(e) => setProblem(e.target.value)} maxLength={200} autoComplete="off" className={field} /></Field>
                 {picked?.sid && words[picked.sid]?.length ? <div className="mt-1.5 flex flex-wrap gap-1.5">{words[picked.sid].map((w) => <button key={w} type="button" onClick={() => setProblem(w)} className={cx('h-9 rounded-full border px-3 text-xs xl:h-7 xl:px-2.5', problem === w ? 'border-brand bg-teal-50 font-medium text-teal-900' : 'border-slate-300 bg-white text-slate-700 hover:border-brand')} data-keep-words>{w}</button>)}</div> : null}</div>
               {who.kind === 'new' ? <Pick label="Ask: why did you choose Health1?" options={why.map((w) => [w.code, w.name])} value={fresh.why} onPick={(v) => { setFresh({ ...fresh, why: v }); setError(null); }} /> : null}
               {already ? <p className="text-grid font-medium text-amber-800"><span>This patient already has a token for this doctor</span>: <span data-keep-words>{already.token}</span></p> : null}
               {error ? <p role="alert" className="rounded bg-red-50 px-2.5 py-2 text-grid font-medium text-red-800">{error}</p> : null}
-              <div className="sticky bottom-0 -mx-3 -mb-3 flex flex-wrap items-center gap-3 border-t border-line bg-white p-3 max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
+              <div className="save-bar sticky bottom-0 -mx-3 -mb-3 flex flex-wrap items-center gap-3 border-t border-line bg-white p-3 max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
                 <div className="min-w-0 flex-1 text-grid">{picked ? <><span className="block truncate font-semibold" data-keep-words>{plain(picked.name)}</span><Queue d={picked} /></> : <button type="button" onClick={() => document.getElementById('doctors')?.scrollIntoView({ block: 'start' })} className="min-h-11 text-left font-medium text-amber-800 underline-offset-2 hover:underline xl:min-h-0 xl:cursor-default xl:no-underline">Pick the doctor</button>}</div>
                 <button type="submit" disabled={busy || Boolean(already) || (who.kind === 'known' && !at)} className={cx(btn('main', 'md'), 'px-5')}>{busy ? 'Saving' : 'Check in, give token'}</button></div>
             </form>

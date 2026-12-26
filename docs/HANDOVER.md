@@ -28,14 +28,14 @@ Read `CLAUDE.md` and `docs/BUILD_PLAN.md` first; they are the brief and the spec
 - A function, list or constant from a `'use client'` file can never be used on the server; it type-checks and fails only when the page opens. `node scripts/check-client-calls.mjs` finds it.
 - Never import `next/link` directly; use `src/components/shared/Link.tsx`. In forms with `space-y-*` write `<input type="hidden" hidden …>`.
 - A function that shows patients writes the audit log, so it must be volatile.
-- `crm_private.put_in(signature, marker, pairs)` changes a piece of a long function. When an older file is run again, the later pieces have to be run again too; each migration names what it builds on.
+- `crm_private.put_in(signature, marker, pairs)` changes a piece of a long function. When an older file is run again, the later pieces have to be run again too; each migration names what it builds on. `0197` follows `0151`; `0198` follows every file that writes the lists (`0129`, `0145`, `0146`, `0150`, `0152`, `0164`, `0178`, `0182`, `0193`); `0199` follows `0036`, `0112`, `0132` and `0179`; `0200` follows `0111`, `0120`, `0132`, `0158`, `0163`, `0182` and `0199`.
 - Names of colleagues come from `crm_private.staff_name(id)` or `staffNames()`; most roles may not read the staff table.
 - Postgres: `null` in `not (a or b)`; `text || null` is null; `now()` is the start of the transaction; qualify every column in a function that returns a table.
 
 ## 3. The live database
 
 - Supabase project `yqyfmnemvedpqnkfraro`, also serving the website. Work only in `crm` and `crm_private`.
-- Migrations up to **`0196`** are applied. Next number: **0197**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
+- Migrations up to **`0200`** are applied. Next number: **0201**. Once this version is on `main`, nothing calls `crm.journey_map` any more: take its execute right away then. On the live project `0147` is recorded as `0147_theatre_plan`, the file is `0147_book_a_theatre.sql`.
 - **The deployed code on `main` uses the same database**, so every migration has to work with it too until the merge.
 - **Never put DELETE, DROP or TRUNCATE into SQL for the live project**, not even in a trial that rolls back or in a comment. Use `create or replace`, `alter policy`, `revoke`, `deleted_at`.
 - Trials: one `do $$ … raise exception 'TRIAL …' $$` block, which always rolls back.

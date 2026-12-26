@@ -19,7 +19,7 @@ Two rules hold for everyone:
 3. Choose what was agreed: **Book a visit**, **Call again later**, **Only a question**, **Does not want to come**, **Somebody calls back**.
 4. **Comes now, emergency**: say how the patient comes and in how many minutes. The hospital sees it within a minute and gets ready.
 
-**Calls to make**: tap **Start with the first**. What to say stands beside the patient, with the names filled in. Tap what the patient answered; the next patient opens by itself. **No answer** and **Call again later** bring the call back.
+**Calls to make**: tap **Start with the first**. What to say stands beside the patient, with the names filled in. Tap what the patient answered; the next patient opens by itself. **No answer** and **Call again later** bring the call back. An enquiry from an advertisement says which one it was and which day the patient asked for; that day is picked already when you book.
 
 **What comes back to you by itself**: new enquiries (within 5 minutes), missed calls, tomorrow's appointments to confirm, patients who did not come, tests that were advised and not done, emergencies that never arrived.
 
@@ -33,7 +33,8 @@ Two rules hold for everyone:
 1. Tap the patient on the list, or type name or number for someone without an appointment.
 2. New patient? Name, number, year of birth or age. The app says when they may be on record already.
 3. Pick the doctor. Free doctors and the length of each queue stand beside the names. The token shows at once: read it out, or **Print the token**.
-4. Wrong patient or doctor? **Take back**, within 30 minutes and as long as the doctor has not seen them.
+4. **Booked for another day, and here today?** The app shows the booking. **Comes today instead** moves it, so nobody rings for a visit that took place. **That visit stays as well** if the patient still wants it.
+5. Wrong patient or doctor? **Take back**, within 30 minutes and as long as the doctor has not seen them.
 
 **OPD now** shows every room: who is inside, who is next, how long each one waits.
 
@@ -104,7 +105,7 @@ Every request stands under its step: **To send**, **With the insurer**, **Insure
 - The day before: call, go through fasting, papers, time to come and who comes along.
 - The patient is here: say so, then **Give a bed**. Beds that fit stand first; one that is being cleaned shows since when.
 - **Emergency or direct**: for patients without an appointment. Pick how they came, the doctor, the bed. **Nobody knows** who it is? The patient still gets a bed, and a task asks for the name later.
-- Papers of a patient can be ticked on the phone beside the bed, also without a network.
+- Papers of a patient can be ticked on the phone beside the bed, also without a network. A photo ID, an insurance card or a deposit that was still missing at the admission stays on your list until the patient goes home.
 
 ---
 
@@ -136,6 +137,7 @@ Every request stands under its step: **To send**, **With the insurer**, **Insure
 **Your screens**: My work, Surgery, Beds, Theatre, Coming in.
 
 - **Book an operation**: pick the patient, then a time. The first times at which surgeon, theatre and bed are all free are offered. The app says so when the surgeon has OPD patients then.
+- **An emergency** is booked at any hour: tick the box, and the first theatre with nobody in it is offered as **Now**.
 - Say whether an implant is needed, and tick it when it is there.
 - On the day one tap for each step: patient sent for, in theatre, started, ended, out. The family is told by itself where the patient is.
 - Late or cancelled? Pick the reason. A cancelled operation gets a new date with the counsellor; it never just disappears.

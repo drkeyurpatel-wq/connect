@@ -23,7 +23,7 @@ export function Tick({ name, children, note, on, value, need }: { name: string; 
 export function Foot({ save, saving = 'Saving', error, done, children, off }: { save: string; saving?: string; error?: string; done?: string; children?: React.ReactNode; off?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
+    <div className="save-bar sticky bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] max-lg:bottom-[calc(56px+env(safe-area-inset-bottom))]">
       <div className="min-w-0 flex-1 text-grid" aria-live="polite">{error ? <p role="alert" className="font-medium text-red-800">{error}</p> : done ? <p role="status" className="font-medium text-emerald-800">{done}</p> : <div className="text-slate-600">{children}</div>}</div>
       <button type="submit" disabled={pending || off} className={cx(btn('main', 'md'), 'max-sm:w-full max-lg:h-12')}>{pending ? saving : save}</button>
     </div>

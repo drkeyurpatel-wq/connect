@@ -59,7 +59,7 @@ export function WeekPick({ b, wish, part, seen, hospitals, onPicked, best: small
         </div>
         {b.failed ? <p role="alert" className="px-3 py-2 text-grid text-red-800">The free times could not be loaded. Try again.</p> : null}
         {b.rows.length === 0 ? <p className="px-4 py-10 text-center text-head font-semibold">{week.doctors.length === 0 ? 'No doctor has OPD timings at this hospital yet. An admin adds them in Settings, under OPD timings.' : 'No doctor fits.'}</p> : (
-          <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Free times by doctor and day">
+          <div className="relative scroll-pl-[11.75rem] overflow-x-auto" tabIndex={0} role="group" aria-label="Free times by doctor and day">
             <table className="w-full min-w-[40rem] border-collapse text-grid">
               <thead><tr className="border-b border-line bg-slate-50 text-xs text-slate-600"><th scope="col" className="sticky left-0 z-10 w-[11.5rem] bg-slate-50 px-3 py-1.5 text-left font-medium">Doctor</th>
                 {week.days.map((d, i) => <th key={d} scope="col" className={cx('px-1 py-1.5 text-center font-medium', i === wished && 'bg-ai-50 text-ai-800')}><DayName day={d} />{i === wished ? <span className="block text-tiny">asked for</span> : null}</th>)}</tr></thead>

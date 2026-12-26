@@ -46,6 +46,17 @@ The owner's word: "Epic, eClinicalWorks, Athena level software with AI layers th
 - Every screen was opened as every desk in a hospital without patients. Two faults came out: the command centre did not open for a hospital without beds or without an operation that day (`0193`), and the list of home care did not open since `0191`. A new test asks the database for every query in the code, so that such a screen cannot go out again.
 - A desk whose list is empty sees what it can begin with; every empty list says how a patient comes onto it.
 
+**One patient walked through the whole hospital as a demonstration** (`0197` to `0200`)
+Kiran Shah was taken from the advertisement to the first call at home with the demo logins only, on a copy of the live database. What stood in the way is gone:
+- Somebody who is booked for another day and comes today: the check-in desk asks **"Comes today instead"**. Until now it made a second visit and left the booking open, so the call centre rang for a visit that had taken place, and the patient counted as "did not come" (`0197`).
+- Work that is given in the evening with a limit of a few hours stands under "To do now", not under "Later" until the next morning; every red line about an emergency is shown, not only the first three (`0198`).
+- Papers after the admission: the bed that was kept is ticked when the patient lies in it; a photo ID, an insurance card, a deposit or an approval that is still missing stays with its desk until the patient goes home; what is past for the room is closed by itself (`0199`).
+- An enquiry of somebody who left only a name and a number reads what the patient answered to: the page or the campaign, instead of "Social media message or comment" (`0200`).
+- An emergency operation can be booked at any hour, "Now" included, and today's list offers no time that has passed.
+- The panel no longer says "your desk has nothing more to do" while it asks for the next step; the call of the day before stands on the chart; a return visit that took place reads "Came"; the doctor's first screen opens the first report when nobody waits.
+- On a phone: the calling page, the emergency page and the page editor fit the screen, and no field hides behind the Save bar when the keyboard is open.
+- `docs/DEMO-JOURNEY.md` and `docs/DEMO.md` are written from that walk.
+
 **Rights and safety** (`0134` to `0141`, `0174`, `0180`, `0181`, `0194`)
 - Own patients of doctors and the rule for amounts hold in every table and function. Two tests in `supabase/tests` prove it. Details in `docs/SECURITY_REVIEW.md`.
 - Screens lock after 30 minutes. Downloads are logged every time.

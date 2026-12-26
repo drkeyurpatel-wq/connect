@@ -28,6 +28,23 @@ html, body {
   height: 100%;
 }
 
+/* What the keyboard or a link brings into view must not end up behind the bar at the top, the red line, the bar at the bottom of a phone, or the bar with the Save button. */
+html:has(.dense) {
+  scroll-padding-top: calc(68px + var(--alerts, 0px));
+  scroll-padding-bottom: 12px;
+}
+html:has(.save-bar) {
+  scroll-padding-bottom: 92px;
+}
+@media (max-width: 1023px) {
+  html:has(.dense) {
+    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  html:has(.save-bar) {
+    scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+}
+
 body {
   @apply bg-white text-slate-900;
   font-family: var(--font-latin), var(--font-gu), var(--font-hi), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -41,6 +58,14 @@ body {
  * Status colours (green, amber, red) are kept for on time, due soon and late, and nothing else.
  */
 @layer base {
+  /* A long name in one cell of a grid must not make the whole page wider than the phone. */
+  .grid > * {
+    min-width: 0;
+  }
+  /* A strip that runs on to the side brings the button that has the keyboard fully into view. */
+  .overflow-x-auto {
+    scroll-padding-inline: 16px;
+  }
   /* A group of choices may be narrower than its longest row; without this it pushes the page sideways on a phone. */
   fieldset {
     min-width: 0;

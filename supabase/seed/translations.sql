@@ -5808,5 +5808,14 @@ insert into crm.translation (key, en, gu, hi, reviewed) values
   ('w.dc150893161ca1', 'Everyone who went home comes here: the call of the next day, then the visits and tests that follow.', 'ઘરે ગયેલા બધા દર્દી અહીં આવે છે: બીજા દિવસનો કૉલ, પછી આગળની મુલાકાતો અને તપાસ.', 'घर गए सब मरीज़ यहाँ आते हैं: अगले दिन का कॉल, फिर आगे की विज़िट और जाँचें।', false),
   ('w.cd856cde5f3961', 'Patients come here when their day of admission is fixed, and in an emergency.', 'દાખલ થવાનો દિવસ નક્કી થાય ત્યારે, અને ઇમરજન્સીમાં, દર્દી અહીં આવે છે.', 'भर्ती का दिन तय होने पर, और इमरजेंसी में, मरीज़ यहाँ आते हैं।', false),
   ('w.168c9737de72cc', 'Your sign-in is not joined to a doctor yet', 'તમારું લૉગિન હજી કોઈ ડૉક્ટર સાથે જોડાયેલું નથી', 'आपका लॉगिन अभी किसी डॉक्टर से जुड़ा नहीं है', false),
-  ('w.2df967b6afb132', 'Until then you see no patients. Ask the unit head or the app admin to open Settings, Staff, your name, and choose the doctor.', 'ત્યાં સુધી તમને દર્દીઓ દેખાશે નહીં. યુનિટ હેડ કે એપ એડમિનને કહો: Settings, Staff, તમારું નામ ખોલીને ડૉક્ટર પસંદ કરે.', 'तब तक आपको मरीज़ नहीं दिखेंगे। यूनिट हेड या ऐप एडमिन से कहें: Settings, Staff, आपका नाम खोलकर डॉक्टर चुनें।', false)
+  ('w.2df967b6afb132', 'Until then you see no patients. Ask the unit head or the app admin to open Settings, Staff, your name, and choose the doctor.', 'ત્યાં સુધી તમને દર્દીઓ દેખાશે નહીં. યુનિટ હેડ કે એપ એડમિનને કહો: Settings, Staff, તમારું નામ ખોલીને ડૉક્ટર પસંદ કરે.', 'तब तक आपको मरीज़ नहीं दिखेंगे। यूनिट हेड या ऐप एडमिन से कहें: Settings, Staff, आपका नाम खोलकर डॉक्टर चुनें।', false),
+  ('w.4688303a6ec241', 'Taken apart again on', 'ફરી અલગ કર્યા:', 'फिर अलग किए गए:', false),
+  ('w.16f8e9d67f2a48', 'Open the other record', 'બીજો રેકોર્ડ ખોલો', 'दूसरा रिकॉर्ड खोलें', false),
+  ('w.70eee322fa64ab', 'Comes today instead', 'તે દિવસને બદલે આજે આવ્યા', 'उस दिन की जगह आज आए हैं', false),
+  ('w.0a3fa6afb9b519', 'Sees this doctor instead', 'તેમને બદલે આ ડૉક્ટરને બતાવશે', 'उनकी जगह इन डॉक्टर को दिखाएँगे', false),
+  ('w.201981c9e1eed5', 'That visit stays as well', 'તે મુલાકાત પણ રહેશે', 'वह विज़िट भी रहेगी', false),
+  ('w.cca8c760e39782', 'Emergency: at any hour, even if the theatre or the surgeon is taken', 'ઇમરજન્સી: ગમે તે સમયે, થિયેટર કે સર્જન વ્યસ્ત હોય તોપણ', 'इमरजेंसी: किसी भी समय, थिएटर या सर्जन व्यस्त हों तब भी', false),
+  ('w.b623821743d4fb', 'The theatres are closed for planned operations today. For an emergency, tick the box below.', 'આજે નક્કી કરેલા ઓપરેશન માટે થિયેટર બંધ છે. ઇમરજન્સી હોય તો નીચેના ખાનામાં ટિક કરો.', 'आज तय किए गए ऑपरेशन के लिए थिएटर बंद हैं। इमरजेंसी हो तो नीचे के खाने में टिक करें।', false),
+  ('w.13ef3dc23c058f', 'nobody is in it', 'અત્યારે ખાલી છે', 'अभी खाली है', false),
+  ('w.a8cf288c72b061', 'The patient is already in bed', 'દર્દી બેડ પર આવી ગયા છે', 'मरीज़ बेड पर आ चुके हैं', false)
 on conflict (key) do nothing;

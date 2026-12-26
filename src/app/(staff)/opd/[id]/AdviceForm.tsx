@@ -105,7 +105,7 @@ export function AdviceForm({ visit, common, kinds, doctors, doctorName, start, h
       {outOn ? <Block title="Go to another hospital"><label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Which hospital, and why?</span><input value={out} onChange={(e) => setOut(e.target.value)} maxLength={200} autoComplete="off" className={fieldClass} /></label></Block> : null}
       <label className="block"><span className="mb-1 block text-head font-semibold xl:text-grid">Note <span className="font-normal text-slate-600">(only if needed)</span></span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className={`${fieldClass} py-2.5`} /></label>
       <Problem error={miss && missing ? missing : state.error} />
-      <div className={here ? 'sticky bottom-0 -mx-3 flex flex-wrap gap-2 border-t border-line bg-white px-3 py-2.5' : 'flex flex-wrap gap-2'}>
+      <div className={here ? 'save-bar sticky bottom-0 -mx-3 flex flex-wrap gap-2 border-t border-line bg-white px-3 py-2.5' : 'flex flex-wrap gap-2'}>
         {here?.next ? <Save name="next" value={here.next.id}><span>Save, call token</span> <span className="ml-1" data-keep-words>{here.next.token}</span></Save> : null}
         <Save kind={here?.next ? 'plain' : 'main'} name="next" value="">Save the advice</Save>
       </div>

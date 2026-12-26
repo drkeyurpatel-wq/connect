@@ -13,6 +13,7 @@ import { AGAIN, answersFor, EMERGENCY, NO_ANSWER, phoneText, type Answer, type C
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, type Here, type QueueRow } from '@/lib/line';
+import { myTurn } from '@/lib/my-turn';
 import { WATCH_AT } from '@/lib/watch';
 import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
@@ -70,7 +71,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   const naming = Boolean(d?.task?.mine && d.task.code === 'WHO_IS_IT' && pe); const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion || d.coming));
   const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed && !naming ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
-  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
+  const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine && !myTurn(d)); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
     <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[calc(68px+var(--alerts,0px))] xl:z-10 xl:max-h-[calc(100dvh-84px-var(--alerts,0px))] xl:rounded-lg xl:border xl:border-line'}>
       {bare ? null : (
@@ -111,7 +112,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
                   <p className="text-xs text-slate-600"><TaskWho t={d.task} due={due} /></p>
                   {d.task.by ? <p className="text-xs text-slate-600"><span>Given by</span> <span data-keep-words>{plain(d.task.by)}</span></p> : null}
                   {d.task.about && WATCH_AT[d.task.about] ? <Link href={WATCH_AT[d.task.about]} className={cx(btn('plain', 'md'), 'mt-2 w-full')}><span>{d.task.about === 'downloads' ? 'Open the list' : 'Open these patients'}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
-                  {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{d.task.code === 'CASE_ESTIMATE' ? 'Write the cost' : act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
+                  {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
               {naming && pe && !over ? <WhoIsIt key={pe.id} person={pe} onDone={save} /> : null}
               {paper ? desk : null}
@@ -185,12 +186,12 @@ export function UnhappyFacts({ f }: { f: NonNullable<Card['feedback']> }) {
 /** Why we call, in one or two lines. */
 function CallFacts({ card }: { card: Card }) {
   const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, emergency: em, feedback: fb, task: t } = card; const out: React.ReactNode[] = [];
-  if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
+  if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.campaign || l.source ? <span className="text-slate-600"><span>From</span> {l.campaign ? <span data-keep-words>{l.campaign}</span> : <span>{l.source}</span>}, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
   if (l?.wants_on) out.push(<b className="font-semibold text-teal-900"><Wish on={l.wants_on} part={l.wants_part} /></b>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
   if (f?.home) out.push(<span className="text-slate-600"><span>Went home</span> <Day on={f.home.on} />{f.home.op_on ? <>, <span>operation</span> <Day on={f.home.op_on} /></> : null}</span>);
-  if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
+  if (c) out.push(<>{c.planned_on ? <><span>Admission</span> <span data-keep-words>{dayWord(c.planned_on)}</span>. </> : null}<span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
   if (em) out.push(<><b className="font-semibold" data-keep-words>{em.what}</b>. <span>Expected</span> <span data-keep-words>{dayWord(em.at)}, {clock(em.at)}</span>{em.note ? <span data-keep-words>. {em.note}</span> : null}</>);
   if (q) out.push(<InsurerSaid q={q} />); if (so) out.push(<OpinionSaid o={so} />);
   if (fb) out.push(<UnhappyFacts f={fb} />);

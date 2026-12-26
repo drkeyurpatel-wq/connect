@@ -18,11 +18,15 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
 
   -- The Instagram campaign and its landing page.
-  insert into crm.campaign (centre_id, source_id, code, name, kind, short_code, active, starts_on, budget_paise, note, created_by)
+  insert into crm.campaign (centre_id, source_id, code, name, kind, short_code, active, starts_on, budget_paise, note, speciality_id, created_by)
   values (v_shilaj, (select id from crm.source where code = 'SOCIAL'), 'IG-KNEE-DEC26', 'Instagram: knee pain? walk again (demo)', 'online', 'kneeig', true, d0 - 35, 5000000,
-    'Instagram reel and story ads pointing to the knee-care landing page', v_demo) returning id into v_camp;
+    'Instagram reel and story ads pointing to the knee-care landing page', (select speciality_id from crm.consultant where id = v_mehta), v_demo) returning id into v_camp;
   v_page := crm.landing_page_create(jsonb_build_object('centre_id', v_shilaj, 'title', 'Knee pain? Walk again with Health1 (demo)', 'slug', 'knee-care-demo', 'template', 'specialty', 'language', 'en'));
-  update crm.landing_page set campaign_id = v_camp where id = v_page;
+  update crm.landing_page set campaign_id = v_camp, blocks = $j$[
+    {"type":"hero","heading":"Knee pain? Walk again.","subheading":"See an orthopaedic doctor at Health1 Shilaj."},
+    {"type":"text","heading":"How the visit goes","body":"The doctor asks about your pain and examines the knee.\nIf a test is needed, it is done in the same hospital.\nYou go home with a clear plan: exercises, medicines, or the talk about an operation."},
+    {"type":"faq","heading":"Common questions","items":["Does every knee pain need an operation? | No. The doctor examines you first and explains the choices.","What should I bring? | Old reports, X-rays and the list of your medicines.","Can my family come with me? | Yes, please bring somebody who helps you at home.","Do you take insurance? | Yes. Bring your card, the insurance desk checks it with you."]},
+    {"type":"form","heading":"Book a visit"}]$j$::jsonb where id = v_page;
   begin perform crm.landing_page_set_status(v_page, 'published'); exception when others then null; end;
 
   -- 1. Enquiry from the landing page, tied to the campaign.

@@ -86,7 +86,7 @@ const SAY: Record<LaneKey, (r: CaseRoomData, left: RoomPaper[], now: number) => 
     const time: Bit[] = [d(o.room), ', ', day(o.at), ', ', d(`${clock(o.at)} – ${clock(o.end)}`)];
     if (o.status !== 'booked') return { say: [...time, ', ', OT_STATUS[o.status] ?? o.status] };
     const gaps: Bit[] = [...(o.implant_needed && !o.implant_ready ? ['The implant is not here yet' as Bit] : []), ...(o.anaesthetist ? [] : ['No anaesthetist yet' as Bit])];
-    const early = r.case.planned_on !== null && daysFrom(o.at) < daysFrom(r.case.planned_on); const rest = missing(left.filter((p) => !['THEATRE_BOOKED', 'THEATRE_TEAM', 'IMPLANT_READY'].includes(p.auto ?? '')));
+    const early = r.stay === null && r.case.planned_on !== null && daysFrom(o.at) < daysFrom(r.case.planned_on); const rest = missing(left.filter((p) => !['THEATRE_BOOKED', 'THEATRE_TEAM', 'IMPLANT_READY'].includes(p.auto ?? '')));
     if (early) return { say: time, also: { bits: ['This is before the patient comes in'], bad: true } };
     return { say: time, also: gaps.length > 0 ? { bits: gaps.length > 1 ? [gaps[0], ', ', gaps[1]] : gaps, bad: daysFrom(o.at) <= 1 } : rest.length > 0 ? { bits: rest } : o.anaesthetist ? { bits: ['Anaesthesia', ': ', d(plain(o.anaesthetist))] } : null };
   },
@@ -98,6 +98,7 @@ const SAY: Record<LaneKey, (r: CaseRoomData, left: RoomPaper[], now: number) => 
     return { say: [...(r.case.room_type ? [d(r.case.room_type), 'asked for' as Bit, ', ' as Bit] : []), r.case.room_type ? 'no bed kept yet' : 'No bed kept yet'], also };
   },
   told: (r) => {
+    if (r.stay && !r.dates.called) return { say: ['The patient has come in'] };
     if (r.ticks.told === 'done') return { say: r.dates.called ? ['Called', day(r.dates.called), ', ', 'the patient knows everything'] : ['The patient knows everything'] };
     const on = r.case.planned_on; const call = on ? new Date(Date.parse(`${on}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : null;
     return { say: call && daysFrom(call) > 0 ? ['The call comes up', day(call)] : ['Not called yet'] };

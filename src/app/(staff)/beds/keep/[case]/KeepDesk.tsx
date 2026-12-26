@@ -23,7 +23,7 @@ export function KeepDesk({ caseId, beds, wants, kept }: { caseId: string; beds: 
               <fieldset key={w} className="mb-3 last:mb-0"><legend className="mb-1.5 text-grid font-semibold"><span data-keep-words>{w}</span>{room.length === 1 && !w.toLowerCase().includes(room[0].toLowerCase()) ? <span className="font-normal text-slate-600">, <span>{room[0]}</span></span> : null}</legend>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">{rows.map((b) => <button key={b.id} type="button" aria-pressed={bed === b.id} onClick={() => setBed(b.id)} className={cx('flex h-12 items-center justify-center gap-1.5 rounded-md border text-head font-semibold tabular-nums', bed === b.id ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white hover:border-brand hover:bg-teal-50')}>{bed === b.id ? <Check className="h-4 w-4" aria-hidden /> : null}<span data-keep-words>{b.code}</span></button>)}</div></fieldset>); })}</div>)}
         </div>}
-        {beds.length > 0 ? <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-lg border-t border-line bg-white px-3 py-2.5 max-lg:bottom-16">
+        {beds.length > 0 ? <div className="save-bar sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-lg border-t border-line bg-white px-3 py-2.5 max-lg:bottom-16">
           <p className="min-w-0 flex-1 text-grid">{state.error ? <span role="alert" className="font-medium text-red-700">{state.error}</span> : one ? <><b className="font-semibold" data-keep-words>{one.code}</b>, <span data-keep-words>{one.ward}</span></> : <span className="text-slate-600">Pick a bed</span>}</p><Keep code={one?.code ?? null} /></div> : null}
       </Panel>
     </form>

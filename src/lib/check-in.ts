@@ -1,4 +1,5 @@
 import type { Brief } from './doctor-day';
+import { daysFrom } from './due';
 
 /** The check-in desk: who comes today, which doctors have time, and the patient in front of the desk. */
 export type DeskDoctor = { id: string; name: string; area: string | null; sid: string | null; hours: { from: string; to: string }[]; waiting: number; inside: number; longest: string | null; to_come: number; next: string | null; each: number | null };
@@ -13,6 +14,23 @@ export type AtDesk = {
   last_doctor: string | null; brief: Brief; calls: Calls;
 };
 export type TokenCard = { visit: string; token: number; at: string; pid: string; name: string; h1: string; age: number | null; sex: string | null; doctor: string; area: string | null; centre: string; before: number; inside: boolean; each: number | null; calls: Calls };
+
+type AtBooking = AtDesk['booked'][number];
+/** A booking of the next days is most likely the reason why the patient stands here today. */
+const SOON = 7;
+
+/** The doctor whom the patient is booked with: today, else within the next days. The desk can pick another one. */
+export const meantDoctor = (booked: AtBooking[], now = Date.now()): string | null => (booked.find((b) => daysFrom(b.at, now) === 0) ?? booked.find((b) => daysFrom(b.at, now) <= SOON))?.doctor_id ?? null;
+
+/**
+ * What the check-in does with the patient's bookings. `used`: today's booking with this doctor is checked in. Otherwise `open` is the booking that would stay open, and the desk says whether it is this visit;
+ * `likely` when it is with the same doctor and within a week.
+ */
+export function bookingAt(booked: AtBooking[], doctor: string | null, now = Date.now()): { used: AtBooking | null; open: AtBooking | null; likely: boolean } {
+  const used = booked.find((b) => b.doctor_id === doctor && daysFrom(b.at, now) === 0) ?? null; if (used || !doctor) return { used, open: null, likely: false };
+  const open = booked.find((b) => b.doctor_id === doctor) ?? booked[0] ?? null;
+  return { used: null, open, likely: open !== null && open.doctor_id === doctor && daysFrom(open.at, now) <= SOON };
+}
 
 /** Minutes since midnight in India. */
 export const minuteIST = (now: number) => { const d = new Date(now + 5.5 * 3600_000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };

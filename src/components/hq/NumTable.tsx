@@ -22,7 +22,7 @@ export function NumTable<R>({ id, title, note, cols, rows, keyOf, sort, up, by, 
   return (
     <Panel id={id} className="mt-3 overflow-hidden">
       <PanelHead title={title} note={note}>{children}{all && rows.length > shown.length ? <Link href={all} className={btn('quiet')}><span>All</span> <span data-keep-words>{rows.length}</span><ChevronRight className="h-4 w-4" aria-hidden /></Link> : null}</PanelHead>
-      <div className="hidden overflow-x-auto md:block"><table className="w-full whitespace-nowrap text-grid">
+      <div className="hidden scroll-pl-52 overflow-x-auto md:block"><table className="w-full whitespace-nowrap text-grid">
         <thead>
           {grouped ? <tr className="border-b border-line bg-slate-50 text-xs text-slate-600"><th rowSpan={2} aria-sort={aria(first.key)} className="sticky left-0 bg-slate-50 px-3 text-left font-medium">{head(first, false)}</th>{groups.map(({ g, n }, i) => <th key={g} colSpan={n} className={cx('px-2 pt-1.5 text-left font-semibold text-slate-800', i > 0 && 'border-l border-line')}>{g}</th>)}</tr> : null}
           <tr className="border-b border-line bg-slate-50 text-xs text-slate-600">{grouped ? null : <th aria-sort={aria(first.key)} className="sticky left-0 h-8 bg-slate-50 px-3 text-left font-medium">{head(first, false)}</th>}{rest.map((c, i) => <th key={c.key} aria-sort={aria(c.key)} className={cx('px-2 font-medium', grouped && 'pb-1.5', c.kind === 'text' ? 'text-left' : 'text-right', starts(i) && 'border-l border-line', i === rest.length - 1 && 'pr-3')}>{head(c, c.kind !== 'text')}</th>)}</tr></thead>

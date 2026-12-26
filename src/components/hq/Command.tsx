@@ -121,14 +121,16 @@ export async function Command({ centre, name, wall, money, setup, ways }: { cent
   );
 }
 
-/** For those who set hospitals up: which of them cannot take a patient yet, and the way to what is missing. */
+/** For those who set hospitals up: which of them cannot take a patient yet, and the way to what is missing. When little is missing it is named. */
 function NotSetUp({ all, missing }: { all: Ready[]; missing: Ready[] }) {
-  const one = all.length === 1 ? all[0] : null; const s = one ? neededSteps(one) : [];
+  const one = all.length === 1 ? all[0] : null; const s = one ? neededSteps(one) : []; const open = s.filter((x) => x.state === 'open');
   return (
     <div role="note" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-grid text-amber-950">
       <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1">{one ? <><b className="font-semibold">This hospital is not set up yet.</b> <span>{`${s.filter((x) => x.state === 'done').length} of ${s.length} steps are done.`}</span></> : <><b className="font-semibold">{missing.length === 1 ? 'One hospital is not set up yet:' : `${missing.length} hospitals are not set up yet:`}</b> <span data-keep-words>{missing.map((h) => place(h.name)).join(', ')}</span></>}</span>
-      <Link href={one ? `/settings/ready?hospital=${one.id}` : '/settings/ready?hospital=all'} className={cx(btn('plain'), 'max-lg:h-11')}>See what is missing</Link>
+      <span className="min-w-0 flex-1">{!one ? <><b className="font-semibold">{missing.length === 1 ? 'One hospital is not set up yet:' : `${missing.length} hospitals are not set up yet:`}</b> <span data-keep-words>{missing.map((h) => place(h.name)).join(', ')}</span></>
+        : open.length <= 2 ? <><b className="font-semibold">Still missing at this hospital:</b> <span>{open.map((x) => x.label).join(', ')}</span></>
+        : <><b className="font-semibold">This hospital is not set up yet.</b> <span>{`${s.filter((x) => x.state === 'done').length} of ${s.length} steps are done.`}</span></>}</span>
+      <Link href={one ? `/settings/ready?hospital=${one.id}` : '/settings/ready?hospital=all'} className={cx(btn('plain'), 'max-lg:h-11')}>{one && open.length <= 2 ? 'Add it now' : 'See what is missing'}</Link>
     </div>
   );
 }

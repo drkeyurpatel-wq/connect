@@ -105,7 +105,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | Event | Raised when | Payload |
 | --- | --- | --- |
 | `appointment.booked` | A slot is booked | `appointment_id`, `lead_id?`, `slot_start`, `type_code`, `booked_via` |
-| `appointment.rescheduled` | The slot changes | `appointment_id`, `from_slot_start`, `to_slot_start` |
+| `appointment.rescheduled` | The slot changes. `came` when the patient came on another day than the booked one | `appointment_id`, `from_slot_start`, `to_slot_start`, `came?`, `from_consultant_id?` |
 | `appointment.cancelled` | Cancelled | `appointment_id`, `reason_code`, `cancelled_by` |
 | `appointment.reminder.sent` | A reminder leaves | `appointment_id`, `hours_before` |
 | `appointment.no_show` | The patient did not come | `appointment_id` |

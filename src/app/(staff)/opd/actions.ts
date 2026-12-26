@@ -121,7 +121,7 @@ export async function finishVisit(_prev: OpdState, formData: FormData): Promise<
   redirect('/opd');
 }
 
-export type CheckInInput = { centre: string; doctor?: string; appointment?: string; person?: string; name?: string; mobile?: string; age?: string; gender?: string; city?: string; language?: string; why?: string; reason?: string; practice?: boolean };
+export type CheckInInput = { centre: string; doctor?: string; appointment?: string; /** A booking for another day or another doctor that becomes this visit. */ insteadOf?: string; person?: string; name?: string; mobile?: string; age?: string; gender?: string; city?: string; language?: string; why?: string; reason?: string; practice?: boolean };
 /** The check-in desk: a booked patient, a known one or a new one. Gives the token without leaving the page. */
 export async function checkInHere(i: CheckInInput): Promise<{ card?: TokenCard; error?: string }> {
   const text = (v: string | undefined, max: number) => { const t = v?.trim(); return t ? t.slice(0, max) : undefined; };
@@ -133,7 +133,7 @@ export async function checkInHere(i: CheckInInput): Promise<{ card?: TokenCard; 
   else {
     if (!uuid.safeParse(i.doctor).success) return { error: 'Pick the doctor.' };
     p = { ...p, centre_id: i.centre, consultant_id: i.doctor };
-    if (i.person) { if (!uuid.safeParse(i.person).success) return { error: 'Patient not found.' }; p = { ...p, person_id: i.person }; }
+    if (i.person) { if (!uuid.safeParse(i.person).success) return { error: 'Patient not found.' }; if (i.insteadOf && !uuid.safeParse(i.insteadOf).success) return { error: 'Appointment not found.' }; p = { ...p, person_id: i.person, instead_of: i.insteadOf }; }
     else {
       const name = text(i.name, 120); const mobile = normaliseMobile(i.mobile ?? '');
       if (!name || name.length < 2) return { error: 'Write the name of the patient.' };

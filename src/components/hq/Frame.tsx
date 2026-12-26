@@ -44,23 +44,23 @@ function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first:
 
 /** What cannot wait stands as a red line on every screen of the desk until somebody has dealt with it: an emergency on its way, one that never came, a critical result. */
 function Alerts({ rows, at }: { rows: Alert[]; at: string }) {
-  const now = useNow(at); const box = useRef<HTMLDivElement>(null); /** A phone shows the most urgent line, and the others when asked. */ const [all, setAll] = useState(false);
+  const now = useNow(at); const box = useRef<HTMLDivElement>(null); /** A phone shows the most urgent line, a computer the first three; the others when asked. */ const [all, setAll] = useState(false); const more = rows.length - 3;
   // Panels that stay in view while scrolling start below the red line, however many lines it has.
   useEffect(() => {
     const el = box.current; if (!el) return; const root = document.documentElement; const put = () => root.style.setProperty('--alerts', `${el.offsetHeight}px`); put(); const ro = new ResizeObserver(put); ro.observe(el);
     return () => { ro.disconnect(); root.style.removeProperty('--alerts'); };
   }, []);
   return (
-    <div ref={box} role="alert" className="sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden">{rows.map((a, i) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
-      <Link key={a.id} href={alertHref(a)} className={cx('min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9', i > 0 && !all ? 'hidden sm:flex' : 'flex')}>
+    <div ref={box} role="alert" className={cx('sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden', all && 'max-h-[45vh] overflow-y-auto')}>{rows.map((a, i) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
+      <Link key={a.id} href={alertHref(a)} className={cx('min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9', all || i === 0 ? 'flex' : i < 3 ? 'hidden sm:flex' : 'hidden')}>
         <Siren className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{a.practice ? <><span>Practice</span>: </> : null}<span>{w.head}</span>{w.rest ? <span data-keep-words>: {w.rest}</span> : null}</b><span data-keep-words>, {plain(a.name)}{a.ticket && !a.title.includes(a.ticket) ? `, ${a.ticket}` : ''}</span></span>
         <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{Math.abs(m) < 1 ? <span>now</span> : m > 0 ? <><span>in</span> <span data-keep-words>{span(m * 60_000)}</span></> : <><span data-keep-words>{span(-m * 60_000)}</span> <span>late</span></>}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>); })}
-      {rows.length > 1 && !all ? <button type="button" onClick={() => setAll(true)} className="flex min-h-9 w-full items-center gap-1.5 px-3 text-xs font-semibold hover:bg-red-800 focus-visible:!outline-white sm:hidden"><ChevronDown className="h-3.5 w-3.5" aria-hidden /><span data-keep-words>{rows.length - 1}</span> <span>more like this</span></button> : null}</div>
+      {rows.length > 1 && !all ? <button type="button" onClick={() => setAll(true)} className={cx('flex min-h-9 w-full items-center gap-1.5 px-3 text-xs font-semibold hover:bg-red-800 focus-visible:!outline-white sm:px-4', more < 1 && 'sm:hidden')}><ChevronDown className="h-3.5 w-3.5" aria-hidden /><span className="sm:hidden" data-keep-words>{rows.length - 1}</span>{more > 0 ? <span className="hidden sm:inline" data-keep-words>{more}</span> : null} <span>more like this</span></button> : null}</div>
   );
 }
 
 /** Which numbers stand beside a menu entry, from the pulse of the hospital. */
-const countOf = (p: Pulse | null, i: NavItem): { n: number; late: number } | null => (!p ? null : i.stop ? p.stops[i.key] ?? { n: 0, late: 0 } : i.key === 'work' ? { n: p.mine.now, late: p.mine.late } : i.key === 'slipping' ? { n: p.late, late: p.late } : i.key === 'ai' ? { n: p.prepared ?? 0, late: 0 } : null);
+const countOf = (p: Pulse | null, i: NavItem): { n: number; late: number } | null => (!p ? null : i.stop ? p.stops[i.key] ?? { n: 0, late: 0 } : i.key === 'work' ? { n: p.mine.now, late: p.mine.now > 0 ? p.mine.late : 0 } : i.key === 'slipping' ? { n: p.late, late: p.late } : i.key === 'ai' ? { n: p.prepared ?? 0, late: 0 } : null);
 
 function Entries({ groups, on, pulse, big }: { groups: NavGroup[]; on: string; pulse: Pulse | null; big?: boolean }) {
   const here = pulse?.mine.here ?? 0;

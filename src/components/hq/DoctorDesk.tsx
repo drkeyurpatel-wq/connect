@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BedDouble, Check, ChevronLeft, FileCheck2, FlaskConical, HeartPulse, PenLine, Stethoscope, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
-import { firstOpen, type Coming, type Day, type InOpd, type InTheatre } from '@/lib/doctor-day';
+import { opensWith, visitKind, type Coming, type Day, type InOpd, type InTheatre } from '@/lib/doctor-day';
 import { clock, dayMonth, dayWord, dueOf, span } from '@/lib/due';
 import { plain, sexAge, type QueueRow } from '@/lib/line';
 import { OT_STATUS } from '@/lib/ot';
@@ -14,7 +14,6 @@ import { Side } from './Side';
 import { hour, hourOf } from './Theatre';
 import { btn, Chip, cx, Panel, PanelHead } from './ui';
 
-const visitKind = (id: string) => /^(opd|appointment):/.test(id);
 const longDay = (d: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 const num = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
 const ICON: Record<string, LucideIcon> = { TEST_SEE: FlaskConical, CRITICAL_RESULT: FlaskConical, CHECKLIST_ITEM: FileCheck2, CROSS_CONSULT: Stethoscope, SO_OPINION: Stethoscope };
@@ -28,20 +27,20 @@ type Tab = 'opd' | 'you' | 'bed' | 'ot';
 export function DoctorDesk({ first, open: openAt }: { first: Day; open: string | null }) {
   const { data: d, load, stale } = useLive<Day>('/api/board?what=day', first, 30); const now = useNow(d.at); const [rev, setRev] = useState(0); const [tab, setTab] = useState<Tab>('opd');
   // The visit stays open while a report or a paper is looked at beside it, and what was ticked for one patient stays while another one is open.
-  const [visit, setVisit] = useState<string | null>(openAt && visitKind(openAt) ? openAt : firstOpen(first)); const [beside, setBeside] = useState<string | null>(openAt && !visitKind(openAt) ? openAt : null); const [kept, setKept] = useState<string[]>([]); const [drafts, setDrafts] = useState<Record<string, boolean>>({}); const [touched, setTouched] = useState(Boolean(openAt)); const [note, setNote] = useState<string | null>(null);
+  const [visit, setVisit] = useState<string | null>(() => opensWith(first, openAt).visit); const [beside, setBeside] = useState<string | null>(() => opensWith(first, openAt).beside); const [kept, setKept] = useState<string[]>([]); const [drafts, setDrafts] = useState<Record<string, boolean>>({}); const [touched, setTouched] = useState(Boolean(openAt)); /** On a phone: the doctor opened the visit, so closing a report leads back to it, and otherwise to the lists. */ const [mine, setMine] = useState(Boolean(openAt && visitKind(openAt))); const [note, setNote] = useState<string | null>(null);
   const [wide, setWide] = useState(false); useEffect(() => { const m = window.matchMedia('(min-width: 1280px)'); const on = () => setWide(m.matches); on(); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
   const keep = (id: string | null) => { const u = new URL(window.location.href); if (id) u.searchParams.set('open', id); else u.searchParams.delete('open'); window.history.replaceState(window.history.state, '', u.pathname + u.search); };
   // Another patient starts at the top, also when the last form was long.
   const top = () => { if (window.innerWidth >= 1280 && window.scrollY > 60) window.scrollTo({ top: 0 }); };
-  const show = useCallback((id: string) => { setTouched(true); setNote(null); keep(id); top(); if (visitKind(id)) { setBeside(null); setVisit((old) => { if (old && old !== id) setKept((k) => (k.includes(old) ? k : [...k, old])); return id; }); } else setBeside(id); }, []);
-  const back = useCallback(() => { if (beside) { setBeside(null); keep(touched ? visit : null); } else { setTouched(false); keep(null); } }, [beside, touched, visit]);
-  useBackCloses(wide ? 0 : (touched && visit ? 1 : 0) + (beside ? 1 : 0), back);
+  const show = useCallback((id: string) => { setTouched(true); setNote(null); keep(id); top(); if (visitKind(id)) { setMine(true); setBeside(null); setVisit((old) => { if (old && old !== id) setKept((k) => (k.includes(old) ? k : [...k, old])); return id; }); } else setBeside(id); }, []);
+  const back = useCallback(() => { if (beside) { setBeside(null); keep(mine ? visit : null); if (!mine) setTouched(false); } else { setTouched(false); setMine(false); keep(null); } }, [beside, mine, visit]);
+  useBackCloses(wide || !touched ? 0 : (mine && visit ? 1 : 0) + (beside ? 1 : 0), back);
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input, select, textarea, [role=dialog]')) back(); }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, [back]);
   const changed = () => { window.dispatchEvent(new Event('h1:changed')); setRev((n) => n + 1); void load(); };
   const saved = (from: string, called: string | null, name: string) => { setKept((k) => k.filter((x) => x !== from)); setDrafts((x) => ({ ...x, [from]: false })); changed(); if (called) { setVisit(`opd:${called}`); setBeside(null); keep(`opd:${called}`); setNote(name); top(); } };
 
   const room = d.opd.filter((v) => v.status === 'in_consult' || (v.status === 'consult_done' && !v.advised)); const wait = d.opd.filter((v) => v.status === 'waiting' || v.status === 'vitals_done'); const planning = d.opd.filter((v) => v.status === 'consult_done' && v.advised);
-  const next = wait.find((v) => `opd:${v.id}` !== visit) ?? null; const you = d.you.rows; const youRow = you.find((r) => r.id === beside) ?? null; const shown = visit && (wide || touched) ? Array.from(new Set([...kept.filter((k) => drafts[k]), visit])) : [];
+  const next = wait.find((v) => `opd:${v.id}` !== visit) ?? null; const you = d.you.rows; const youRow = you.find((r) => r.id === beside) ?? null; const shown = visit && (wide || mine) ? Array.from(new Set([...kept.filter((k) => drafts[k]), visit])) : [];
   const after = (id: string) => { const i = you.findIndex((r) => r.id === id); const n = you[i + 1] ?? you.find((r) => r.id !== id); if (n) show(n.id); else back(); };
   const seen = d.gone.length + planning.length; const tabs: [Tab, string, number, boolean][] = [['opd', 'OPD', room.length + wait.length, false], ['you', 'For you', d.you.total ?? you.length, Boolean(d.you.late)], ['bed', 'In bed', d.stays.length, false], ['ot', 'Theatre', d.theatre.length, false]];
 
@@ -64,7 +63,7 @@ export function DoctorDesk({ first, open: openAt }: { first: Day; open: string |
         <div className={cx('min-w-0', !wide && !touched && 'max-xl:hidden')}>
           {note ? <p role="status" className="mb-2 flex items-center gap-2 rounded-md bg-teal-50 px-3 py-2 text-grid text-teal-950 max-xl:fixed max-xl:inset-x-3 max-xl:bottom-20 max-xl:z-50 max-xl:shadow-lg"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span><span>Saved for</span> <b className="font-semibold" data-keep-words>{plain(note)}</b></span></p> : null}
           {shown.map((id) => <div key={id} hidden={id !== visit || Boolean(beside)} className={cx('rounded-lg border border-line bg-white', id === visit && !beside && !wide && 'fixed inset-0 z-40 overflow-y-auto rounded-none border-0')}><Consult id={id} rev={rev} next={id.startsWith('opd:') ? next : null} onOpen={show} onCalled={changed} onDraft={(on) => setDrafts((x) => (Boolean(x[id]) === on ? x : { ...x, [id]: on }))} onSaved={(called, name) => saved(id, called, name)} onClose={back} /></div>)}
-          {beside ? <>{visit && wide ? <button type="button" onClick={back} className={cx(btn('quiet'), 'mb-1.5 -ml-1')}><ChevronLeft className="h-4 w-4" aria-hidden /><span>Back to the patient in the OPD</span></button> : null}<Side key={beside} id={beside} rev={rev} row={youRow} run={false} onClose={back} onSaved={() => changed()} onSkip={() => after(beside)} onOpen={show} /></> : null}
+          {beside && (wide || touched) ? <>{visit && wide ? <button type="button" onClick={back} className={cx(btn('quiet'), 'mb-1.5 -ml-1')}><ChevronLeft className="h-4 w-4" aria-hidden /><span>Back to the patient in the OPD</span></button> : null}<Side key={beside} id={beside} rev={rev} row={youRow} run={false} onClose={back} onSaved={() => changed()} onSkip={() => after(beside)} onOpen={show} /></> : null}
           {!visit && !beside && wide ? <Panel className="px-6 py-16 text-center"><p className="text-head font-semibold">Nobody is waiting for you</p><p className="mt-1 text-grid text-slate-600">Patients show here when the front desk checks them in.</p></Panel> : null}
         </div>
 

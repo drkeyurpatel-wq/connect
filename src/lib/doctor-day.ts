@@ -46,6 +46,15 @@ export function firstOpen(d: Day): string | null {
   return room ? `opd:${room.id}` : d.expected[0] ? `appointment:${d.expected[0].id}` : d.you.rows[0]?.id ?? null;
 }
 
+/** A visit or an appointment, and not a report, a paper or a question. */
+export const visitKind = (id: string): boolean => /^(opd|appointment):/.test(id);
+
+/** What stands in the middle when the day is opened: the visit, and over it the report or the paper that was asked for. Without a patient in the OPD the first thing "for you" opens at once. */
+export function opensWith(d: Day, asked: string | null): { visit: string | null; beside: string | null } {
+  const own = firstOpen(d); const id = asked ?? own; if (id && visitKind(id)) return { visit: id, beside: null };
+  return { visit: own && visitKind(own) ? own : null, beside: id };
+}
+
 /** What was advised, as short pieces, for the last visit in the patient's story. */
 export function advisedWords(l: NonNullable<Brief['last']>): { label: string; names?: string }[] {
   const out: { label: string; names?: string }[] = [];

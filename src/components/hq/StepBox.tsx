@@ -92,8 +92,8 @@ function StayStep({ s, beds, onDone }: { s: NonNullable<Facts['stay']>; beds: Fr
     <Box title={s.ward ?? 'In bed'} right={<span className="text-xs text-slate-600"><span>Day</span> <span data-keep-words>{s.day}</span></span>}>
       <Line label="Bed"><span data-keep-words>{s.bed ?? '–'}</span></Line><Line label={s.goes_on && daysFrom(s.goes_on) < 0 ? 'Was to go home' : 'Goes home'} bad={!s.goes_on || daysFrom(s.goes_on) < 0}>{s.goes_on ? dayWord(s.goes_on) : <span>No day fixed</span>}</Line>
       {s.plan ? <p className="mt-1.5 rounded-md bg-slate-50 px-2.5 py-2 text-grid" data-keep-words>{s.plan}</p> : <p className="mt-1.5 text-grid font-medium text-amber-800">No plan for today</p>}
-      {!s.accepted && s.can_admit ? <Do what="received" id={s.id} onDone={onDone} className="mt-2"><Go>Received in the ward</Go></Do> : null}
-      {plan ? (
+      {/* Not in the ward yet: one step, and nothing beside it. */}
+      {!s.accepted && s.can_admit ? <Do what="received" id={s.id} onDone={onDone} className="mt-2"><Go>Received in the ward</Go></Do> : plan ? (
         <Do what="plan" id={s.id} onDone={() => { setPlan(false); onDone(); }} className="mt-2 space-y-2.5"><label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">Plan for today</span><textarea name="note" required maxLength={500} rows={3} defaultValue={s.plan ?? ''} className={cx(fieldClass, 'py-1.5')} /></label><DayPick label="Goes home on" from="today" value={s.goes_on ?? undefined} /><Go>Save the plan</Go></Do>
       ) : <div className="mt-2 grid grid-cols-2 gap-1.5">{s.can_plan ? <button type="button" onClick={() => setPlan(true)} className={cx(btn(s.plan ? 'plain' : 'main', 'md'))}>{s.plan ? 'Change the plan' : 'Write the plan'}</button> : null}{s.can_fit && !s.fit ? <Do what="fit" id={s.id} onDone={onDone}><Go kind="plain">Fit to go home</Go></Do> : null}</div>}
       <More href={`/inpatients/${s.id}`}>Open the stay</More>

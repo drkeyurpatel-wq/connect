@@ -51,7 +51,7 @@ One patient line for six hospitals, from the first click to the calls after goin
 | Security review | Done, everything found is closed |
 | A hospital without any patient yet | Done: every screen opened as every desk, two faults found and fixed |
 | Keyboard only, 200 % zoom, screen reader names on the newest pages | To do |
-| Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | To do, still describes the old screens |
+| Script for a demonstration (`docs/DEMO.md`, `docs/DEMO-JOURNEY.md`) | Done: written from one patient walked through all desks with the demo logins |
 | Practice data at network size | Built and tested on the copy; loading it needs the owner's word |
 
 ## 4. From the plan, not started

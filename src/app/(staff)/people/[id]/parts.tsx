@@ -68,7 +68,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
     crm.from('person').select('household_id').eq('id', id).maybeSingle(),
     crm.from('consent_current').select('purpose, channel, granted, captured_at').eq('person_id', id),
     has('person.merge') && open ? crm.rpc('person_possible_duplicates', { p_person: id }) : Promise.resolve({ data: [] }),
-    crm.from('person_merge_log').select('id, reason, merged_at, other:merged_person_id(full_name, health1_id)').eq('kept_person_id', id).is('undone_at', null).is('deleted_at', null).order('merged_at', { ascending: false }),
+    crm.from('person_merge_log').select('id, reason, merged_at, undone_at, other:merged_person_id(id, full_name, health1_id)').eq('kept_person_id', id).is('deleted_at', null).order('merged_at', { ascending: false }),
     crm.from('programme_registration').select('id, status, registered_at, needs_review, programme:programme_id(name)').eq('person_id', id).is('deleted_at', null),
   ]);
   const household = (me as { household_id: string | null } | null)?.household_id;
@@ -76,7 +76,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
   const members = (family ?? []) as { id: string; full_name: string; health1_id: string; relationship: string | null }[];
   const consents = (consent ?? []) as { purpose: string; channel: string; granted: boolean; captured_at: string }[];
   const dupes = (duplicates ?? []) as Duplicate[];
-  const merges = (mergeRows ?? []) as unknown as { id: string; reason: string; merged_at: string; other: { full_name: string; health1_id: string } | null }[];
+  const merges = (mergeRows ?? []) as unknown as { id: string; reason: string; merged_at: string; undone_at: string | null; other: { id: string; full_name: string; health1_id: string } | null }[];
   const regs = (registrations ?? []) as unknown as { id: string; status: string; registered_at: string; needs_review: boolean; programme: { name: string } | null }[];
   return (
     <Two>
@@ -109,7 +109,7 @@ export async function FamilyPart({ id, open, has }: PartProps) {
       </Card>
       {merges.length > 0 ? (
         <Card title="Records merged into this one">
-          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-grid"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : <span data-words>Another record</span>}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
+          <ul className="space-y-3">{merges.map((m) => <li key={m.id} className="text-grid"><span className="block font-medium" data-keep-words>{m.other ? `${m.other.full_name}, ${m.other.health1_id}` : <span data-words>Another record</span>}</span><span className="block text-slate-600">{formatDateIST(m.merged_at)}, {m.reason}</span>{m.undone_at ? <span className="block font-medium text-emerald-800"><span>Taken apart again on</span> <span data-keep-words>{formatDateIST(m.undone_at)}</span>{m.other ? <>. <Link href={`/people/${m.other.id}`} className="text-teal-800 underline underline-offset-2">Open the other record</Link></> : null}</span> : has('person.merge') ? <UndoMergeForm logId={m.id} personId={id} /> : null}</li>)}</ul>
         </Card>
       ) : null}
       {regs.length > 0 ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookedLike, inOrder, minuteIST, presence, waitFor, type Booked, type DeskDoctor } from '@/lib/check-in';
+import { bookedLike, bookingAt, inOrder, meantDoctor, minuteIST, presence, waitFor, type Booked, type DeskDoctor } from '@/lib/check-in';
 import { navFor } from '@/lib/menu';
 
 const at = (hhmm: string) => Date.parse(`2026-12-26T${hhmm}:00+05:30`);
@@ -40,4 +40,19 @@ describe('the check-in desk', () => {
     const keys = (role: string, rights: string[]) => navFor(role, (p) => rights.includes(p), false).flatMap((g) => g.items.map((i) => i.key));
     expect(keys('front_desk', ['opd.manage', 'opd.view', 'appointment.view'])).toContain('checkin'); expect(keys('front_desk', ['opd.view'])).not.toContain('checkin'); expect(keys('counsellor', ['case.view', 'opd.view'])).not.toContain('checkin');
   });
+});
+
+describe('a patient with a booking', () => {
+  const now = at('19:30'); const b = (id: string, day: string, doctor: string, hhmm = '10:00') => ({ id, at: `${day}T${hhmm}:00+05:30`, doctor_id: doctor, doctor });
+  const today = b('t', '2026-12-26', 'mehta'); const tomorrow = b('m', '2026-12-27', 'mehta'); const later = b('l', '2027-01-20', 'mehta'); const other = b('o', '2026-12-28', 'shah');
+
+  it('is meant for the doctor of the booking when that is within a week', () => {
+    expect(meantDoctor([later, today], now)).toBe('mehta'); expect(meantDoctor([tomorrow], now)).toBe('mehta'); expect(meantDoctor([other, later], now)).toBe('shah'); expect(meantDoctor([later], now)).toBeNull(); expect(meantDoctor([], now)).toBeNull();
+  });
+  it('is checked in with the booking of today', () => { expect(bookingAt([today, tomorrow], 'mehta', now)).toEqual({ used: today, open: null, likely: false }); });
+  it('who comes before the booked day most likely comes for the same thing', () => { expect(bookingAt([tomorrow], 'mehta', now)).toEqual({ used: null, open: tomorrow, likely: true }); });
+  it('a booking weeks away or with somebody else stays, unless the desk says otherwise', () => {
+    expect(bookingAt([later], 'mehta', now)).toEqual({ used: null, open: later, likely: false }); expect(bookingAt([today], 'shah', now)).toEqual({ used: null, open: today, likely: false }); expect(bookingAt([other, later], 'mehta', now)).toEqual({ used: null, open: later, likely: false });
+  });
+  it('nothing is asked before a doctor is picked', () => { expect(bookingAt([tomorrow], null, now)).toEqual({ used: null, open: null, likely: false }); });
 });
