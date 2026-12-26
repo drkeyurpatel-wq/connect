@@ -71,6 +71,19 @@ export async function dropSpend(_prev: MarketingState, formData: FormData): Prom
   return { saved: true };
 }
 
+/** Keeps a text of a campaign as a draft or as ready to use, or takes it out. The database reads it for words that may not be used. */
+export async function saveCampaignText(_prev: MarketingState, formData: FormData): Promise<MarketingState> {
+  const get = (k: string) => String(formData.get(k) ?? ''); const what = get('what');
+  const parsed = z.object({ id: uuid.or(z.literal('')), campaign: uuid, place: z.enum(['whatsapp', 'meta_title', 'meta_text', 'google_title', 'google_text']), language: z.enum(['en', 'gu', 'hi']), body: z.string().trim().max(1200) })
+    .safeParse({ id: get('id'), campaign: get('campaign'), place: get('place'), language: get('language'), body: get('body').replace(/\r\n/g, '\n') });
+  if (!parsed.success || !['draft', 'ready', 'remove'].includes(what)) return { error: 'Write the text first.' };
+  const d = parsed.data;
+  const { error } = await createClient().schema('crm').rpc('campaign_text_save', { p: what === 'remove' ? { id: d.id, remove: true } : { ...(d.id ? { id: d.id } : { campaign: d.campaign, place: d.place, language: d.language }), body: d.body, ready: what === 'ready', by_model: get('by_model') === '1' } });
+  if (error) return { error: error.code === '42501' ? 'You are not allowed to write for this campaign.' : clean(error.code, error.message) };
+  revalidatePath(`/marketing/${d.campaign}`);
+  return { saved: true };
+}
+
 /** Money spent on a campaign outside the ad platforms. */
 export async function addSpend(_prev: MarketingState, formData: FormData): Promise<MarketingState> {
   const parsed = z.object({ id: uuid, on: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/), what: z.string().trim().max(200) })

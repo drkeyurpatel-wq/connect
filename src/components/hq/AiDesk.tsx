@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrainCircuit, Check, MessageCircle, Power, SkipForward, UserRound, X } from 'lucide-react';
 import { approveSteps, switchAgent } from '@/app/(staff)/ai-actions';
 import Link from '@/components/shared/Link';
-import { AGENTS, verbOf, type AgentKey, type DeskData, type DeskRow } from '@/lib/ai';
-import { formatRupeesShort } from '@/lib/format';
+import { AGENTS, verbOf, type AgentKey, type DeskData, type DeskRow, type ModelUse } from '@/lib/ai';
+import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { place, plain, sexAge, singular, stageLabel, stopOf } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { useBackCloses } from './live';
@@ -16,7 +16,7 @@ import { btn, Chip, cx, Face, Panel, Risk, Why } from './ui';
  * The AI desk: five agents that prepare the next step for every patient, and a person who decides. Steps that only move work inside the
  * hospital can be approved together; messages go out one after the other, because a person should read what a patient will read.
  */
-export function AiDesk({ first, centre, hospital, model }: { first: DeskData; centre: string | null; hospital: string; /** A language model is connected. */ model: boolean }) {
+export function AiDesk({ first, centre, hospital, model, use }: { first: DeskData; centre: string | null; hospital: string; /** A language model is connected. */ model: boolean; use: ModelUse | null }) {
   const [d, setD] = useState(first); const [agent, setAgent] = useState<AgentKey | ''>(''); const [rule, setRule] = useState(''); const [page, setPage] = useState(0); const [open, setOpen] = useState<string | null>(null); const [picked, setPicked] = useState(new Set<string>()); const [busy, setBusy] = useState(false); const [note, setNote] = useState<string | null>(null); const n = useRef(0);
   const load = useCallback(async (a: string, r: string, pg: number) => {
     const me = ++n.current; setBusy(true); const q = new URLSearchParams({ ...(centre ? { centre } : {}), ...(a ? { agent: a } : {}), ...(r ? { rule: r } : {}), page: String(pg) });
@@ -65,13 +65,13 @@ export function AiDesk({ first, centre, hospital, model }: { first: DeskData; ce
             <div className="flex gap-1.5 border-t border-line p-3">{cur.pid ? <Link href={`/people/${cur.pid}?open=${cur.line}`} className={cx(btn('plain', 'md'), 'flex-1')}><UserRound className="h-4 w-4" aria-hidden /><span>Open the chart</span></Link> : null}<button type="button" disabled={at < 0 || at >= d.rows.length - 1} onClick={() => setOpen(d.rows[at + 1]?.id ?? null)} className={cx(btn('plain', 'md'), 'flex-1')}><SkipForward className="h-4 w-4" aria-hidden /><span>Next one</span></button></div>
           </aside>) : null}
       </div>
-      {d.manage && d.model ? <ModelLine on={model} m={d.model} centre={centre} hospital={hospital} busy={busy} turn={turn} /> : null}
+      {d.manage && d.model ? <ModelLine on={model} use={use} m={d.model} centre={centre} hospital={hospital} busy={busy} turn={turn} /> : null}
     </div>
   );
 }
 
 /** For managers: whether a language model is connected, what it does, and the switches of one hospital. */
-function ModelLine({ on, m, centre, hospital, busy, turn }: { on: boolean; m: NonNullable<DeskData['model']>; centre: string | null; hospital: string; busy: boolean; turn: (use: 'ask' | 'draft', on: boolean) => Promise<void> }) {
+function ModelLine({ on, use, m, centre, hospital, busy, turn }: { on: boolean; use: ModelUse | null; m: NonNullable<DeskData['model']>; centre: string | null; hospital: string; busy: boolean; turn: (use: 'ask' | 'draft', on: boolean) => Promise<void> }) {
   const uses: ['ask' | 'draft', string][] = [['ask', 'Questions'], ['draft', 'Wording of messages']];
   return (
     <section className="mt-3 rounded-lg border border-line bg-white p-3">
@@ -81,7 +81,8 @@ function ModelLine({ on, m, centre, hospital, busy, turn }: { on: boolean; m: No
         {on ? <span className="text-xs text-slate-600"><span>Asked in the last 7 days</span>: <span data-keep-words>{m.n.toLocaleString('en-IN')}</span></span> : null}
         {on && centre ? <span className="ml-auto flex flex-wrap gap-1.5">{uses.map(([k, label]) => { const off = m.off.some((x) => x.centre === centre && x.use === k); return <button key={k} type="button" disabled={busy} aria-pressed={!off} onClick={() => void turn(k, off)} className={btn('quiet')}><Power className="h-3.5 w-3.5" aria-hidden /><span>{label}</span>: <span>{off ? 'off' : 'on'}</span></button>; })}</span> : null}
       </div>
-      <p className="mt-1 max-w-prose text-xs leading-relaxed text-slate-600">{on ? 'It reads questions the app does not understand by itself and offers other wordings for messages. Names, numbers and dates never leave our server, and every text is kept in the log.' : 'The steps on this page come from the app’s own rules and your own data. With a language model staff can also ask in longer sentences, in Gujarati or Hindi, and get help with the wording of messages.'}</p>
+      <p className="mt-1 max-w-prose text-xs leading-relaxed text-slate-600">{on ? 'It reads questions the app does not understand by itself, offers other wordings for messages and texts for advertisements. Names, numbers and dates of patients never leave our server, and every text is kept in the log.' : 'The steps on this page come from the app’s own rules and your own data. With a language model staff can also ask in longer sentences, in Gujarati or Hindi, and get help with the wording of messages.'}</p>
+      {on && use ? <p className={cx('mt-1 text-xs', use.limit !== null && use.paise >= use.limit ? 'font-semibold text-red-700' : 'text-slate-600')}><span>This month, all hospitals</span>: <span data-keep-words>{formatRupees(use.paise)}{use.limit !== null ? ` of ${formatRupees(use.limit)}` : ''}</span>. {use.limit !== null && use.paise >= use.limit ? <span>The budget is used up: it is not asked any more this month. </span> : null}<Link href="/settings/ai-budget" className="font-medium text-brand hover:underline">Change the budget</Link></p> : null}
       {on && !centre ? <p className="mt-1 text-xs text-slate-600">Pick one hospital at the top to switch it off there.</p> : on && centre ? <p className="mt-1 text-xs text-slate-600"><span>The switches count for</span> <span data-keep-words>{hospital}</span>.</p> : null}
     </section>
   );

@@ -3,7 +3,7 @@ import type { Connector, ConnectorHealth, InboundResult, SendResult } from '../t
 
 /**
  * The language model (Claude, by Anthropic). It is switched off until ANTHROPIC_API_KEY and ANTHROPIC_MODEL are set; everything that uses it then
- * works by the app's own rules, as before. It only answers what it is asked: it is never given a name, a number or a Health1 ID (src/lib/ai-mask.ts),
+ * works by the app's own rules, as before. It only answers what it is asked: it is never given a name, a number or a Health1 ID of a patient (src/lib/ai-mask.ts),
  * and nothing it writes is sent or saved before a person has read it.
  */
 export type ClaudeAsk = { system: string; text: string; /** The answer must be JSON of this shape. */ schema?: Record<string, unknown>; /** The most the answer may take, thinking included. */ room: number };

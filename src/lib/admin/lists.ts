@@ -614,6 +614,27 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'ad-words', title: 'Words of advertisements', group: 'AI and targets', table: 'ad_word', permission: 'masters.manage', orderBy: 'word',
+    intro: 'What an advertisement, a landing page or a promotional message may not say, and what needs a second look. A text with a forbidden word cannot be marked ready, and a page with one cannot go live. This is a first list: the Medical Director should check it.',
+    columns: ['word', 'why', 'stop', 'active'],
+    fields: [
+      { name: 'word', label: 'Word', type: 'text', required: true, help: 'One word or a few words that stand together, in any language. For example: guarantee, best hospital, ગેરંટી.' },
+      { name: 'why', label: 'Reason', type: 'text', required: true, help: 'The person who writes reads this. Say what to write instead.' },
+      { name: 'stop', label: 'Forbidden', type: 'boolean', help: 'Yes: the text cannot be used until the word is gone. No: the writer is only asked to look again.' }, active,
+    ],
+  },
+  {
+    key: 'ai-budget', title: 'Budget of the language model', group: 'AI and targets', table: 'ai_limit', permission: 'masters.manage', orderBy: 'created_at', noAdd: true,
+    intro: 'What the language model may cost in one month, for all hospitals together. When the budget is used up it is not asked any more until the next month, and the app works by its own rules, as without it.',
+    columns: ['name', 'month_paise', 'in_paise', 'out_paise', 'active'],
+    fields: [
+      { name: 'name', label: 'Name', type: 'text', required: true },
+      { name: 'month_paise', label: 'At most in one month', type: 'rupees', required: true },
+      { name: 'in_paise', label: 'Price for one million tokens read', type: 'rupees', required: true, help: 'From the price list of the model that is connected, in rupees and rounded up. A token is about four letters of English.' },
+      { name: 'out_paise', label: 'Price for one million tokens written', type: 'rupees', required: true }, { ...active, help: 'No: there is no limit.' },
+    ],
+  },
+  {
     key: 'risk-rules', title: 'What raises the risk of losing a patient', group: 'AI and targets', table: 'risk_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
     intro: 'The risk of a patient is the sum of these points, from 0 to 99, and always shows its reasons. Points below 0 make the risk smaller, for example for a confirmed visit.',
     columns: ['name', 'points', 'max_points', 'active'],

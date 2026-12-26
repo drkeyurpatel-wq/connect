@@ -28,3 +28,5 @@ export function verbOf(s: Step): { verb: string; fact: string | null } {
 }
 /** WhatsApp with the message already typed, for the time the app cannot send by itself. */
 export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+/** What the language model was used for this month, in all hospitals, and what it cost. Amounts in paise. */
+export type ModelUse = { calls: number; people: number; failed: number; thrown_away: number; paise: number; limit: number | null };

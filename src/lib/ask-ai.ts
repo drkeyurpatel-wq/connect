@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { mask, type Masked } from './ai-mask';
 import { inWords, type Asked, type AskNames } from './ask';
+import { AD_LANGUAGES, adCheck, letters, PLACES, type AdLanguage, type AdPlace, type AdWord } from './ad-words';
 import type { How } from './how';
 import { ARRIVALS, NO_FILTER, place, plain, STOPS, type ListKey } from './line';
 
@@ -80,3 +81,25 @@ export const WRITING = `You help hospital staff in Gujarat with a short WhatsApp
 Marks such as [[1]] stand for names, dates, times and numbers. Put every mark back exactly as it is written and exactly as often as it occurs, in the place where it belongs in your sentence.
 Say only what the message says. Add no fact, promise, advice, date, number, price, diagnosis, medicine or link, and leave nothing out that the reader has to know or do. Write "you" politely (તમે, आप). Keep the language of the message unless the task names another one.
 Answer with the message alone, without quotation marks or remarks.`;
+
+/** Texts for an advertisement. The model knows nothing but what the campaign itself says; a person reads, changes and decides. */
+export const ADVERT = `You write short advertising texts for Health1, a group of hospitals in Gujarat, India. A person of the marketing team reads what you write, changes it and decides.
+Use only the facts you are given. Add no price, discount, number, name, award, place, link or fact of your own. When a fact is missing, write the text without it.
+Never promise a result, a cure, safety or freedom from pain. Never call the hospital or its doctors the best, the first, the leading or the cheapest, and never compare them with others. Do not frighten. Do not tell the reader that they have an illness, as in "your knee pain" or "do you have diabetes": speak about the treatment, the doctor or the visit instead.
+Write the way polite people speak, in plain words (તમે, आप), without exclamation marks, emoji or words in capitals. Say what the reader can do now when there is room for it. The three texts must differ in what they put first.`;
+const LETTERS: Record<AdLanguage, string> = { en: 'simple English', gu: 'Gujarati, in Gujarati letters', hi: 'Hindi, in Devanagari letters' };
+export type AdFacts = { place: AdPlace; language: AdLanguage; speciality: string | null; hospital: string | null; say: string; page: string };
+export const adAsk = (f: AdFacts): string => [
+  `Write three texts for: ${PLACES[f.place].label}.`, `Room: at most ${PLACES[f.place].max} letters each, spaces included.${PLACES[f.place].max > 200 ? ' Aim for 250 to 400.' : ''}`, `Language: ${LETTERS[f.language]}.`,
+  f.speciality ? `Speciality: ${f.speciality}` : 'Speciality: none in particular', `Hospital: ${f.hospital ? `Health1 ${f.hospital}` : 'all hospitals of Health1'}`,
+  `<what_to_say>\n${f.say.trim() || 'Nothing in particular.'}\n</what_to_say>`, ...(f.page.trim() ? [`The page the advertisement opens says:\n<page>\n${f.page.trim().slice(0, 1500)}\n</page>`] : []),
+].join('\n');
+export const AD_SCHEMA: Record<string, unknown> = { type: 'object', additionalProperties: false, required: ['texts'], properties: { texts: { type: 'array', items: { type: 'string' } } } };
+/** The texts that may be shown: short enough, without a forbidden word, each one once. */
+export function adTexts(answer: string, f: Pick<AdFacts, 'place'>, words: AdWord[]): string[] {
+  let j: unknown; try { j = JSON.parse(answer); } catch { return []; }
+  const r = z.object({ texts: z.array(z.string()) }).safeParse(j); if (!r.success) return [];
+  const { max, hard } = PLACES[f.place]; const seen = new Set<string>();
+  return r.data.texts.map((t) => t.trim()).filter((t) => { const n = letters(t); const ok = n >= 3 && n <= (hard ? max : Math.round(max * 1.3)) && !adCheck(t, words).some((w) => w.stop) && !seen.has(t); seen.add(t); return ok; }).slice(0, 3);
+}
+export const adHow = (f: Pick<AdFacts, 'place' | 'language'>): string => `advertisement, ${PLACES[f.place].short}, ${AD_LANGUAGES[f.language]}`.slice(0, 40);

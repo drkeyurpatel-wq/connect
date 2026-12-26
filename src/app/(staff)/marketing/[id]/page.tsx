@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { PatientRoad } from '@/components/hq/Campaign';
+import { CampaignTexts, type AdText } from '@/components/hq/CampaignTexts';
 import { ChangeBox, CodeBox, SpendBox, type CampaignFacts, type Spend } from '@/components/hq/CampaignTools';
 import { MoveMark } from '@/components/hq/Cockpit';
 import { Facts, type Fact } from '@/components/hq/List';
@@ -12,6 +13,7 @@ import { SubHead } from '@/components/hq/Table';
 import { btn, Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
 import { Failed } from '@/components/line/Slip';
 import Link from '@/components/shared/Link';
+import type { AdWord } from '@/lib/ad-words';
 import { todayIST } from '@/lib/appointments';
 import { back, each, fairBefore, type CampaignData, type CampaignRow } from '@/lib/campaigns';
 import { show, type Kind } from '@/lib/cockpit';
@@ -25,6 +27,7 @@ import { addressOf } from '@/lib/paged';
 import { plusDays, readPeriod, type Period } from '@/lib/period';
 import { siteOrigin } from '@/lib/site';
 import { requireStaff } from '@/lib/staff';
+import { staffNames } from '@/lib/staff-names';
 import { createClient } from '@/lib/supabase/server';
 
 const ID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
@@ -35,11 +38,13 @@ type Search = { by?: string; days?: string; from?: string; to?: string; sort?: s
 export default async function CampaignPage({ params, searchParams: s }: { params: { id: string }; searchParams: Search }) {
   const { role, permissions } = await requireStaff(); if (!permissions.has('marketing.view') || !ID.test(params.id)) notFound();
   const crm = createClient().schema('crm'); const today = todayIST(); const centre = role?.centre_id ?? getFilters().centre ?? null; const path = `/marketing/${params.id}`;
-  const [one, pageRow, spent, sp] = await Promise.all([
+  const [one, pageRow, spent, sp, written, words] = await Promise.all([
     crm.from('campaign').select('id, name, code, kind, speciality_id, short_code, target_url, budget_paise, starts_on, ends_on, note, active, created_at, source:source_id(name), centre:centre_id(name), about:speciality_id(name)').eq('id', params.id).is('deleted_at', null).maybeSingle(),
     crm.from('landing_page').select('id, slug, title, status').eq('campaign_id', params.id).is('deleted_at', null).order('status', { ascending: false }).limit(1).maybeSingle(),
     crm.from('offline_spend').select('id, spent_on, amount_paise, description').eq('campaign_id', params.id).is('deleted_at', null).order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(400),
-    permissions.has('marketing.manage') ? crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name') : null]);
+    permissions.has('marketing.manage') ? crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name') : null,
+    crm.from('campaign_text').select('id, place, language, body, ready_at, ready_by').eq('campaign_id', params.id).is('deleted_at', null).order('place').order('language').order('created_at').limit(200),
+    crm.from('ad_word').select('word, why, stop').eq('active', true).limit(1000)]);
   const c = one.data as unknown as Campaign | null; if (!c) notFound();
   const lp = pageRow.data as { id: string; slug: string; title: string; status: string } | null; const live = lp?.status === 'published';
   // A campaign is first looked at as a whole: from its first day, at most a year back.
@@ -69,17 +74,19 @@ export default async function CampaignPage({ params, searchParams: s }: { params
     n('booked', 'Booked', { desk: true }), n('came', 'Came'), n('advised', 'Advised', { help: 'Surgery or admission advised' }), n('admitted', 'Admitted'), ...(by === 'hospital' ? [{ key: 'one', label: 'One admission', kind: 'rupees' as const, v: (r: CampaignRow) => each(r.spend, r.admitted), total: (x: CampaignRow[]) => each(sumBy(x, (r) => r.spend), sumBy(x, (r) => r.admitted)) }] : []),
     ...(d?.money ? [{ key: 'value', label: 'Estimates', kind: 'rupees' as const, help: 'Of those admitted, not bills', v: (r: CampaignRow) => r.value }] : []),
   ];
-  const may = permissions.has('marketing.manage');
+  const may = permissions.has('marketing.manage'); const drafts = (written.data ?? []) as (Omit<AdText, 'ready_name'> & { ready_by: string | null })[]; const people = await staffNames(drafts.map((t) => t.ready_by));
+  const texts: AdText[] = drafts.map(({ ready_by, ...t }) => ({ ...t, ready_name: ready_by ? people[ready_by] ?? null : null }));
   return (
     <div>
       {head}
       {error || !d ? <div className="mt-3"><Failed /></div> : <Facts items={facts} />}
       <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        {error || !d ? <div /> : <div className="min-w-0">
+        <div className="min-w-0">{error || !d ? null : <>
           <PatientRoad now={a} days={d.days} list={(step) => list(step)} />
           {centre || c.centre ? null : <div className="mt-3"><Seg label="Compare by" current={by} items={[['hospital', 'Hospital'], ['speciality', 'Speciality']].map(([key, label]) => ({ key, label, href: addressOf(path, { by: key, ...parts }) }))} /></div>}
-          <NumTable title={by === 'hospital' ? 'Hospital by hospital' : 'What they asked about'} cols={cols} rows={rows.filter((r) => r.leads > 0 || (r.spend ?? 0) > 0)} keyOf={(r) => r.key} sort={cols.some((x) => x.key === s.sort) ? s.sort! : 'leads'} up={s.up === '1'} by={(key, u) => here({ sort: key, up: u && '1' })} none="No enquiry in these days." total="All together" names={by === 'hospital'} />
-        </div>}
+          <NumTable title={by === 'hospital' ? 'Hospital by hospital' : 'What they asked about'} cols={cols} rows={rows.filter((r) => r.leads > 0 || (r.spend ?? 0) > 0)} keyOf={(r) => r.key} sort={cols.some((x) => x.key === s.sort) ? s.sort! : 'leads'} up={s.up === '1'} by={(key, u) => here({ sort: key, up: u && '1' })} none="No enquiry in these days." total="All together" names={by === 'hospital'} /></>}
+          {may || texts.length > 0 ? <CampaignTexts campaign={c.id} rows={texts} words={(words.data ?? []) as AdWord[]} may={may} /> : null}
+        </div>
         <div className="min-w-0 space-y-3">
           {link && svg && png ? <CodeBox svg={svg} png={png} link={link} name={c.name} opens={live ? 'Opens the landing page of this campaign.' : c.target_url ? 'Opens the page you chose.' : 'Opens the enquiry form of Health1.'} /> : null}
           <Panel className="overflow-hidden"><PanelHead title="Landing page">{lp ? <Link href={`/marketing/pages/${lp.id}`} className={cx(btn(), 'max-lg:h-11')}>{may ? 'Change' : 'Look'}</Link> : may ? <Link href={`/marketing/pages/new?campaign=${c.id}`} className={cx(btn(), 'max-lg:h-11')}>Make one</Link> : null}</PanelHead>

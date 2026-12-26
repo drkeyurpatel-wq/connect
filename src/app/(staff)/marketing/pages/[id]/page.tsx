@@ -1,10 +1,12 @@
 import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { PageBlocks } from '@/components/public/PageBlocks';
+import { AdWords } from '@/components/hq/CampaignTexts';
 import { Sure, Tap } from '@/components/hq/step-parts';
 import { SubHead } from '@/components/hq/Table';
 import { btn, Chip, cx, field, Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
+import { adCheck, pageWords, type AdWord } from '@/lib/ad-words';
 import { BLOCKS, BLOCK_TYPES, blockSummary, hasSample, LANGUAGES, readBlocks, SAMPLE, type Lang } from '@/lib/pages';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
@@ -17,9 +19,10 @@ type Page = { id: string; slug: string; title: string; language: Lang; status: s
 /** One landing page: its parts from top to bottom, how a phone shows it, and the button that puts it live. */
 export default async function PageEdit({ params }: { params: { id: string } }) {
   const { permissions } = await requireStaff(); if ((!permissions.has('marketing.view') && !permissions.has('marketing.manage')) || !ID.test(params.id)) notFound();
-  const { data } = await createClient().schema('crm').from('landing_page').select('id, slug, title, language, status, blocks, campaign_id, programme_id, programme:programme_id(name), campaign:campaign_id(name, centre_id)').eq('id', params.id).is('deleted_at', null).maybeSingle();
+  const crm = createClient().schema('crm');
+  const [{ data }, words] = await Promise.all([crm.from('landing_page').select('id, slug, title, language, status, blocks, campaign_id, programme_id, programme:programme_id(name), campaign:campaign_id(name, centre_id)').eq('id', params.id).is('deleted_at', null).maybeSingle(), crm.from('ad_word').select('word, why, stop').eq('active', true).limit(1000)]);
   const page = data as unknown as Page | null; if (!page) notFound();
-  const can = permissions.has('marketing.manage'); const blocks = readBlocks(page.blocks); const live = page.status === 'published'; const hasForm = blocks.some((b) => b.type === 'form'); const small = cx(btn('quiet'), 'max-lg:h-11 max-lg:w-11 lg:h-7 lg:w-7 !px-0 justify-center');
+  const can = permissions.has('marketing.manage'); const blocks = readBlocks(page.blocks); const found = adCheck(pageWords(page.title, blocks), (words.data ?? []) as AdWord[]); const stop = found.some((w) => w.stop); const live = page.status === 'published'; const hasForm = blocks.some((b) => b.type === 'form'); const small = cx(btn('quiet'), 'max-lg:h-11 max-lg:w-11 lg:h-7 lg:w-7 !px-0 justify-center');
   return (
     <div>
       <SubHead back="Landing pages" backTo="/marketing/pages" title={page.title} note={<><Chip tone={live ? 'good' : undefined}>{live ? 'Live' : 'Draft'}</Chip> <span data-keep-words>/p/{page.slug}</span></>}>
@@ -29,6 +32,7 @@ export default async function PageEdit({ params }: { params: { id: string } }) {
         {can ? <StatusForm id={page.id} live={live} /> : null}
       </SubHead>
       {!live && hasSample(blocks) ? <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-grid text-amber-900">The lines that start with {SAMPLE.trim()} only show how it could read. Change or take out those parts before the page goes live.</p> : null}
+      {can && found.length ? <div className={cx('mt-3 rounded-md border px-3 py-2', stop ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50')}><p className={cx('text-grid font-semibold', stop ? 'text-red-900' : 'text-amber-900')}>{stop ? (live ? 'This page is live and says what an advertisement of a hospital may not say. Change these words.' : 'Change these words before the page goes live.') : 'Look at these words once more.'}</p><AdWords found={found} /></div> : null}
       <div className="mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24.5rem]">
         <div className="min-w-0 space-y-3">
           <Panel className="overflow-hidden"><PanelHead title="Parts of the page" note="From top to bottom" />
