@@ -8,7 +8,7 @@ export type WorkAction = { verb: string; href: string; tick?: undefined } | { ve
 
 /** Calls to a patient. They open on one page with the number, what to say and large answers, one patient after another. */
 export const CALLS = [
-  'LEAD_FIRST_CONTACT', 'LEAD_RETRY', 'LEAD_CALLBACK', 'MISSED_CALLBACK', 'APPT_CONFIRM', 'NO_SHOW_CALLBACK', 'VISIT_BOOK', 'TEST_CALL', 'TEST_TELL', 'CASE_FOLLOW_UP', 'ADMIT_MISSED', 'SURGERY_REDATE',
+  'LEAD_FIRST_CONTACT', 'LEAD_RETRY', 'LEAD_CALLBACK', 'MISSED_CALLBACK', 'APPT_CONFIRM', 'NO_SHOW_CALLBACK', 'EMERGENCY_MISSED', 'VISIT_BOOK', 'TEST_CALL', 'TEST_TELL', 'CASE_FOLLOW_UP', 'ADMIT_MISSED', 'SURGERY_REDATE',
   'INSURANCE_TELL', 'PREOP_CALL', 'DAYCARE_CONFIRM', 'DAYCARE_MISSED', 'HC_CONFIRM', 'HC_MISSED', 'HC_REPEAT', 'FOLLOWUP', 'FOLLOWUP_UNREACHED', 'SO_SHARE', 'SO_ASK',
 ] as const;
 const isCall = (code: string) => (CALLS as readonly string[]).includes(code);
@@ -26,7 +26,7 @@ const SCREENS: Record<string, [verb: string, href: string]> = {
   DIAGNOSTIC_ORDER: ['Open', '/diagnostics?open=order:{id}'], HC_REPORT: ['Open', '/health-checks/{id}'],
   CASE_ESTIMATE: ['Open', '/cases/{id}'], DISCOUNT_DECIDE: ['Decide', '/cases/{id}'], CHECKLIST_ITEM: ['Open', '/cases/checklist/{id}'],
   CASHLESS_SEND: ['Open', '/cashless/{id}'], CASHLESS_CHASE: ['Open', '/cashless/{id}'], CASHLESS_QUERY: ['Open', '/cashless/{id}'],
-  ADMIT_TO_BED: ['Give a bed', '/admissions?open=stay:{id}'],
+  ADMIT_TO_BED: ['Give a bed', '/admissions?open=stay:{id}'], EMERGENCY_COMING: ['Get ready', '/admissions/direct?coming={id}'],
   DISCHARGE_STEP: ['Open', '/discharge/step/{id}'], DISCHARGE_LEAVE: ['Open', '/discharge/{id}'], FAMILY_DAILY: ['Send', '/inpatients/{id}?tab=family#family'], CROSS_CONSULT: ['Open', '/inpatients/consult/{id}'],
   COMPLAINT_CLOSE: ['Open', '/complaints/{id}'], SERVICE_REQUEST: ['Open', '/requests/{id}'], SERVICE_RECOVERY: ['Open', '/surveys/recovery/{id}'], REVIEW_LOW: ['Reply', '/marketing/reviews/{id}'],
   GRIEVANCE_ACK: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_CRITICAL: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MAJOR: ['Open', '/grievances/{id}'], GRIEVANCE_RESOLVE_MINOR: ['Open', '/grievances/{id}'], GRIEVANCE_REVIEW: ['Open', '/grievances/{id}'],
@@ -59,7 +59,7 @@ export function iconFor(code: string): string {
   if (/^CASHLESS/.test(code)) return 'insurance';
   if (/^(CASE|CHECKLIST|DISCOUNT|SURGERY)/.test(code)) return 'surgery';
   if (/^(EXIT|OPD|SO_)/.test(code)) return 'opd';
-  if (/^(ADMIT|WARD|BED|FAMILY|CROSS)/.test(code)) return 'beds';
+  if (/^(ADMIT|WARD|BED|FAMILY|CROSS|EMERGENCY)/.test(code)) return 'beds';
   if (/^DISCHARGE/.test(code)) return 'discharge';
   if (/^(GRIEVANCE|COMPLAINT|SERVICE|REVIEW)/.test(code)) return 'complaints';
   if (/^(HOMECARE|FOLLOWUP|READMISSION)/.test(code)) return 'followups';
@@ -71,13 +71,13 @@ export function iconFor(code: string): string {
 /** What an open thing on a patient's line is called. */
 export const KIND: Record<string, string> = {
   lead: 'Enquiry', appointment: 'Appointment', daycare: 'Day-care session', health_check: 'Health check', missed_visit: 'Did not come', missed_daycare: 'Did not come', unreached: 'Could not be reached', redate: 'Operation cancelled',
-  problem: 'Problem after going home', opd: 'In OPD', opinion: 'Second opinion', order: 'Test', case: 'Surgery or admission advised', insurance: 'Insurance', stay: 'In bed', cross_consult: 'Another doctor’s opinion',
+  problem: 'Problem after going home', opd: 'In OPD', opinion: 'Second opinion', order: 'Test', case: 'Surgery or admission advised', insurance: 'Insurance', stay: 'In bed', emergency: 'Emergency on the way', cross_consult: 'Another doctor’s opinion',
   theatre: 'Operation', home: 'Going home', followup: 'Follow-up call', review: 'Come back to the doctor', referral: 'See another doctor', homecare: 'Home care',
 };
 
 const LIST: Record<string, string> = {
   lead: '/leads/{id}', appointment: '/appointments/{id}', daycare: '/daycare/{id}', health_check: '/health-checks/{id}', opd: '/opd/{id}', opinion: '/opinions/{id}', order: '/diagnostics?open=order:{id}',
-  case: '/cases/{id}', insurance: '/cashless/{id}', stay: '/inpatients/{id}', theatre: '/ot/{id}', home: '/discharge/{id}', followup: '/followups/{id}', homecare: '/home-care/{id}',
+  case: '/cases/{id}', insurance: '/cashless/{id}', stay: '/inpatients/{id}', emergency: '/admissions/direct?coming={id}', theatre: '/ot/{id}', home: '/discharge/{id}', followup: '/followups/{id}', homecare: '/home-care/{id}',
 };
 /** The screen of an open thing, or null when the patient's page is the place for it. */
 export const kindHref = (kind: string, id: string): string | null => (LIST[kind] ? LIST[kind].replace('{id}', id) : null);

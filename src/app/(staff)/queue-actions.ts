@@ -29,7 +29,7 @@ export async function saveCallHere(_prev: DoState, form: FormData): Promise<DoSt
   if (!task.success || !answer) return { error: 'Pick what happened on the call.' };
   const p = {
     note: text(form.get('note')), slot: text(form.get('slot')), consultant_id: text(form.get('consultant_id')), on: text(form.get('on')), at: text(form.get('at')), reason: text(form.get('reason')),
-    lost_to: text(form.get('lost_to')), have_report: form.get('have_report') === 'yes', tests: form.getAll('tests').map(String),
+    what: text(form.get('what')), minutes: text(form.get('minutes')), came_by: text(form.get('came_by')), centre_id: uuid.safeParse(form.get('centre_id')).data, lost_to: text(form.get('lost_to')), have_report: form.get('have_report') === 'yes', tests: form.getAll('tests').map(String),
   };
   if (form.get('needs_slot') && !p.slot) return { error: 'Pick the doctor, the day and the time.' };
   if (form.get('needs_tests') && p.tests.length === 0) return { error: 'Tick the tests you spoke about.' };
@@ -70,6 +70,10 @@ const STEPS: Record<string, { rpc: string; check?: (f: Fields) => string | null;
   bed_ready: { rpc: 'bed_set_status', args: (f) => ({ p_bed: f.id, p_status: 'ready', p_note: null }) },
   received: { rpc: 'admission_ward_accept', args: (f) => ({ p_admission: f.id }) },
   arrived: { rpc: 'admission_arrive', args: (f) => ({ p_case: f.id }) },
+  /** From the chart: this patient is told to come at once. The id is the patient's. */
+  announce: { rpc: 'emergency_announce', check: (f) => (!f.get('what') ? 'Write what happened.' : !uuid.safeParse(f.get('centre_id')).success ? 'Pick the hospital.' : null), args: (f) => ({ p: { person_id: f.id, centre_id: f.get('centre_id'), what: f.get('what'), minutes: f.get('minutes'), came_by: f.get('came_by') } }) },
+  /** An emergency on its way: comes later, needed no bed, or never came. */
+  coming: { rpc: 'emergency_step', check: (f) => (f.get('step') === 'seen' && !f.get('note') ? 'Write what was done for the patient.' : null), args: (f) => ({ p_id: f.id, p_step: f.get('step'), p: { note: f.get('note'), minutes: f.get('minutes') } }) },
   plan: { rpc: 'stay_set_plan', args: (f) => ({ p_admission: f.id, p_plan: f.get('note'), p_expected_discharge_on: day.test(f.get('on') ?? '') ? f.get('on') : null }) },
   fit: { rpc: 'discharge_mark_fit', args: (f) => ({ p_admission: f.id, p_type: 'routine' }) },
   going: { rpc: 'discharge_step_set', args: (f) => ({ p_step: f.id, p_status: f.get('step') === 'skipped' ? 'skipped' : 'done', p_note: f.get('note') }) },

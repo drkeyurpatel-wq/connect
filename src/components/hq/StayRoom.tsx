@@ -8,6 +8,7 @@ import { markFit, patientLeft, planDischarge, setStep } from '@/app/(staff)/disc
 import { askOpinion, closeComplaint, closeOpinion, closeRequest, openComplaint, raiseRequest, recordRound, setFlag, setPlan, stayLists, type StayLists } from '@/app/(staff)/inpatients/actions';
 import { DayPick } from '@/components/line/pick';
 import { DISCHARGE_TYPE } from '@/lib/discharge';
+import { cameBy } from '@/lib/coming';
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { OPEN } from '@/lib/insurance';
 import { PAYER, plain } from '@/lib/line';
@@ -49,7 +50,7 @@ export function StayRoom({ first, at, may, start, back, ask = false }: { back: {
       <RoomBack {...back} stale={stale} />
       <RoomHead who={{ id: s.person_id, name: s.name, h1: s.h1, age: s.age, sex: s.sex, language: s.language, mobile: s.mobile, practice: s.practice }} chart={may.chart} line={stayLine(r)} lineLabel="The way of this stay"
         what={s.what ? <span data-keep-words>{s.what}</span> : <span className="text-slate-600">What for is not written</span>} under={[plain(s.doctor), s.speciality, s.area, s.city]}
-        chips={<>{s.died_on ? <Chip><span>Died on</span> <span data-keep-words>{dayMonth(s.died_on)}</span></Chip> : r.home && ['against_advice', 'referred_out'].includes(r.home.type) && r.home.status !== 'planned' ? <Chip tone="warn"><span>{r.home.type === 'referred_out' ? 'To another hospital' : 'Against the doctor\u2019s advice'}</span></Chip> : null}{s.kind === 'emergency' ? <Chip tone="bad"><span>Emergency</span></Chip> : null}{r.row?.nobody && !over ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
+        chips={<>{s.died_on ? <Chip><span>Died on</span> <span data-keep-words>{dayMonth(s.died_on)}</span></Chip> : r.home && ['against_advice', 'referred_out'].includes(r.home.type) && r.home.status !== 'planned' ? <Chip tone="warn"><span>{r.home.type === 'referred_out' ? 'To another hospital' : 'Against the doctor\u2019s advice'}</span></Chip> : null}{s.kind === 'emergency' ? <Chip tone="bad"><span><span>Emergency</span>{cameBy(s.came_by) ? <>, <span data-keep-words={s.came_by === '108' || undefined}>{cameBy(s.came_by)}</span></> : null}</span></Chip> : null}{r.row?.nobody && !over ? <Chip tone="bad"><span>No desk has this</span></Chip> : null}</>}
         stats={<>
           <Stat label={over ? 'Was in' : 'Bed'} value={s.bed ? <span data-keep-words>{s.bed}</span> : <span className={over ? 'text-slate-500' : 'text-red-700'}>No bed yet</span>} sub={s.ward ? <span data-keep-words>{s.ward}</span> : null} />
           <Stat label={over ? 'Days in hospital' : 'Day'} value={<span data-keep-words>{s.day}</span>} sub={s.days ? <><span>planned</span> <span data-keep-words>{s.days}</span></> : null} />

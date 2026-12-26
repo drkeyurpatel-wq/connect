@@ -5,7 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { AGAIN, answersFor, NO_ANSWER, type Card } from '../src/lib/answers';
+import { AGAIN, answersFor, EMERGENCY, NO_ANSWER, type Card } from '../src/lib/answers';
 import { CALLS } from '../src/lib/work';
 
 const DB = process.env.TEST_DB ?? ''; const SHILAJ = 'a7a61b81-4fb0-433b-a3d9-7b892ef5a5ea';
@@ -28,6 +28,7 @@ const MAKE: Record<string, string[]> = {
     `${pick(`select id, person_id from crm.admission_case where centre_id = '${SHILAJ}' and closed_at is null and deleted_at is null and planned_admission_on is not null`)} ${task('SURGERY_REDATE', 'admission_case')}`],
   DAYCARE_CONFIRM: [`${CHAIR} ${task('DAYCARE_CONFIRM', 'daycare_session')}`], DAYCARE_MISSED: [`${CHAIR} ${task('DAYCARE_MISSED', 'daycare_session')}`],
   HC_CONFIRM: [`${CHECK} ${task('HC_CONFIRM', 'health_check')}`], HC_REPEAT: [`${CHECK} ${task('HC_REPEAT', 'health_check')}`], HC_MISSED: [`${CHECK} ${task('HC_MISSED', 'health_check')}`],
+  EMERGENCY_MISSED: [`insert into crm.emergency_coming (centre_id, person_id, what, expected_at, status) values ('${SHILAJ}', p, 'Practice emergency', now() - interval '70 minutes', 'no_show') returning id into x; ${task('EMERGENCY_MISSED', 'emergency_coming')}`],
   INSURANCE_TELL: [`${pick(`select q.id, q.person_id from crm.insurance_request q join crm.admission_case a on a.id = q.admission_case_id where q.centre_id = '${SHILAJ}' and a.closed_at is null and q.deleted_at is null`)} ${task('INSURANCE_TELL', 'insurance_request')}`],
 };
 
@@ -42,12 +43,14 @@ describe.skipIf(!DB)('every answer of every call can be saved', () => {
       const got = run(`begin; ${as} ${set} select 'CARD' || crm.call_card(${T})::text; rollback;`); const text = line(got, 'CARD'); expect(text, got.err).toBeTruthy(); const card = JSON.parse(text as string) as Card;
       const slots = (d: string) => line(run(`begin; ${as} select 'S' || coalesce((select z ->> 0 from (select jsonb_array_elements(crm.slots_ahead('${d}', '${SHILAJ}', '${day(1)}', 14)) -> 'free' as z) q where jsonb_array_length(z) > 0 limit 1), ''); rollback;`), 'S');
       const list = answersFor(card); expect(list.length).toBeGreaterThan(0);
-      for (const a of [...list, NO_ANSWER, AGAIN]) {
+      for (const a of [...list, NO_ANSWER, AGAIN, ...(list.some((x) => x.key === EMERGENCY.key) ? [] : [EMERGENCY])]) {
         if (a.href) continue; const f = a.fields ?? []; const p: Record<string, unknown> = a.note ? { note: 'Practice note' } : {};
         if (f.includes('slot')) { const own = card.appointment?.consultant_id ?? card.followup?.consultant_id ?? card.case?.consultant_id; for (const d of [own, ...(card.doctors ?? []).map((x) => x.id)]) { const at = d ? slots(d) : ''; if (at) { p.slot = at; p.consultant_id = d; break; } } expect(p.slot, `${code} ${a.key}: no free time to pick`).toBeTruthy(); }
         if (f.includes('on')) p.on = day(3); if (f.includes('at')) p.at = `${day(1)}T06:00:00Z`; if (f.includes('reason')) { p.reason = card.reasons?.[0]?.code; p.lost_to = 'Another hospital'; p.on ??= day(20); }
-        if (f.includes('tests')) p.tests = card.tests?.map((x) => x.id); if (f.includes('report')) p.have_report = true;
-        const saved = run(`begin; ${as} ${set} select crm.call_save(${T}, '${a.key}', '${JSON.stringify(p).replace(/'/g, "''")}'::jsonb); rollback;`); expect(saved.err, `${code}, ${card.task.subject_type}: ${a.label}`).toBeUndefined();
+        if (f.includes('tests')) p.tests = card.tests?.map((x) => x.id); if (f.includes('report')) p.have_report = true; if (f.includes('coming')) { p.what = 'Practice emergency'; p.minutes = 20; p.came_by = 'own'; }
+        const saved = run(`begin; ${as} ${set} select crm.call_save(${T}, '${a.key}', '${JSON.stringify(p).replace(/'/g, "''")}'::jsonb); rollback;`); // Whoever is in a bed already cannot be on the way: that refusal is right.
+        if (a.key === EMERGENCY.key && saved.err?.includes('in the hospital already')) continue;
+        expect(saved.err, `${code}, ${card.task.subject_type}: ${a.label}`).toBeUndefined();
       }
     }
   }, 60_000);

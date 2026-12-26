@@ -8,11 +8,13 @@ import Link from '@/components/shared/Link';
 import type { Aside } from '@/lib/aside';
 import { phoneText } from '@/lib/answers';
 import { suggest, type FoundPatient } from '@/lib/caller';
+import type { OnTheWay } from '@/lib/coming';
 import { byWard, doctorsInOrder, type DirectData, type FreeBed } from '@/lib/direct';
 import { clock } from '@/lib/due';
 import { place, plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { AlsoOpen } from './AlsoOpen';
+import { CameBy, ComingList } from './Coming';
 import { FinderBox, fromTyped, useFind } from './Finder';
 import { HereBar } from './Here';
 import { useLive } from './live';
@@ -25,25 +27,27 @@ const NEW: New = { name: '', mobile: '', age: '', sex: '', practice: false }; co
 const picked = '!border-brand !bg-brand !text-white';
 
 /** An emergency, or a patient the doctor sends straight in: who it is (or nobody knows), what happened, the doctor and the bed on one screen. Papers follow when the patient lies in bed. */
-export function Emergency({ first, known }: { first: DirectData; known: { id: string; name: string } | null }) {
+export function Emergency({ first, known, coming }: { first: DirectData; known: { id: string; name: string } | null; /** The announcement this page was opened for. */ coming?: string | null }) {
+  const told = first.coming.find((x) => x.id === coming) ?? null;
   const router = useRouter(); const { data: d, load, stale } = useLive<DirectData>(`/api/board?what=direct&centre=${first.centre}`, first, 20);
-  const [typed, setTyped] = useState(''); const [who, setWho] = useState<Who>(known ? { kind: 'known', ...known } : null); const [v, setV] = useState<New>(NEW); const [beside, setBeside] = useState<Aside | null>(null);
-  const [kind, setKind] = useState<'emergency' | 'direct'>('emergency'); const [what, setWhat] = useState(''); const [theatre, setTheatre] = useState(false); const [q, setQ] = useState(''); const [doctor, setDoctor] = useState(''); const [bed, setBed] = useState<FreeBed | null>(null);
+  const [typed, setTyped] = useState(''); const [who, setWho] = useState<Who>(told ? { kind: 'known', id: told.pid, name: told.name } : known ? { kind: 'known', ...known } : null); const [v, setV] = useState<New>(NEW); const [beside, setBeside] = useState<Aside | null>(null);
+  const [kind, setKind] = useState<'emergency' | 'direct'>('emergency'); const [what, setWhat] = useState(told?.what ?? ''); const [by, setBy] = useState(told?.came_by ?? ''); const [theatre, setTheatre] = useState(false); const [q, setQ] = useState(''); const [doctor, setDoctor] = useState(''); const [bed, setBed] = useState<FreeBed | null>(null);
   const [error, setError] = useState<string | null>(null); const [done, setDone] = useState<(Admitted & { name: string; bed: string; doctor: string }) | null>(null); const [busy, save] = useTransition(); const [round, setRound] = useState(0); const top = useRef<HTMLDivElement>(null);
 
   const guess = useMemo(() => suggest(what, first.words), [what, first.words]); const doctors = useMemo(() => doctorsInOrder(d.doctors, guess?.speciality ?? '', q), [d.doctors, guess, q]); const wards = useMemo(() => byWard(d.beds), [d.beds]); const doc = d.doctors.find((x) => x.id === doctor) ?? null;
-  const pid = who?.kind === 'known' ? who.id : null;
+  const pid = who?.kind === 'known' ? who.id : null; const row = d.coming.find((x) => x.pid === pid) ?? null;
   useEffect(() => { setBeside(null); if (!pid) return; let on = true; void poll(`/api/board?what=aside&id=${pid}&centre=${first.centre}`).then(async (r) => { const x = await r.json(); if (on && r.ok) setBeside(x as Aside); }).catch(() => undefined); return () => { on = false; }; }, [pid, first.centre]);
   // The bed that was picked may have been given to somebody else in the meantime.
   useEffect(() => { if (bed && !d.beds.some((b) => b.id === bed.id)) { setError(`Bed ${bed.code} was just taken. Pick another one.`); setBed(null); } }, [d.beds, bed]);
   const number = v.mobile.replace(/\D/g, ''); const same = useFind(who?.kind === 'new' && number.length >= 10 ? number.slice(-10) : '').look?.rows ?? [];
 
   const inBed = beside?.person.here?.place === 'bed'; const dead = Boolean(beside?.person.died_on); const name = who?.kind === 'known' ? who.name : who?.kind === 'unknown' ? v.name.trim() || UNKNOWN[v.sex] || 'Unknown patient' : who ? v.name.trim() : '';
-  const pick = (o: FoundPatient) => { setError(null); setWho({ kind: 'known', id: o.person_id, name: o.name }); };
-  const clear = useCallback(() => { setWho(null); setTyped(''); setV(NEW); setWhat(''); setTheatre(false); setKind('emergency'); setQ(''); setDoctor(''); setBed(null); setError(null); setRound((n) => n + 1); }, []);
+  const pick = (o: FoundPatient) => { setError(null); setWho({ kind: 'known', id: o.person_id, name: o.name }); const c = d.coming.find((x) => x.pid === o.person_id); if (c) { setWhat((w) => w || c.what); setBy((w) => w || (c.came_by ?? '')); } };
+  const take = (c: OnTheWay) => { setError(null); setKind('emergency'); setWho({ kind: 'known', id: c.pid, name: c.name }); setWhat(c.what); setBy(c.came_by ?? ''); };
+  const clear = useCallback(() => { setWho(null); setTyped(''); setV(NEW); setWhat(''); setBy(''); setTheatre(false); setKind('emergency'); setQ(''); setDoctor(''); setBed(null); setError(null); setRound((n) => n + 1); }, []);
   const go = () => {
     if (!who) { setError('Who is it? Find the patient, add a new one, or say that nobody knows.'); return; } if (!doctor) { setError('Pick the doctor.'); return; } if (!bed) { setError('Pick a free bed.'); return; }
-    const i: AdmitInput = { centre: first.centre, doctor, bed: bed.id, kind, what, theatre, ...(who.kind === 'known' ? { person: who.id } : { name: v.name, mobile: v.mobile, age: v.age, sex: v.sex, practice: v.practice, unknown: who.kind === 'unknown' }) };
+    const i: AdmitInput = { centre: first.centre, doctor, bed: bed.id, kind, what, theatre, by, ...(who.kind === 'known' ? { person: who.id } : { name: v.name, mobile: v.mobile, age: v.age, sex: v.sex, practice: v.practice, unknown: who.kind === 'unknown' }) };
     save(async () => { setError(null); const r = await admitNow(i); if (!r.done) { setError(r.error ?? 'The patient could not be admitted.'); if (r.refused) void load(); return; } setDone({ ...r.done, name, bed: bed.code, doctor: doc?.name ?? '' }); clear(); void load(); window.dispatchEvent(new Event('h1:changed')); top.current?.scrollIntoView({ block: 'start' }); });
   };
   const put = (k: 'name' | 'mobile' | 'age') => (e: React.ChangeEvent<HTMLInputElement>) => { setV({ ...v, [k]: e.target.value }); setError(null); };
@@ -57,11 +61,12 @@ export function Emergency({ first, known }: { first: DirectData; known: { id: st
         <p className="min-w-0 flex-1"><b className="font-semibold">Admitted</b>: <span data-keep-words>{done.name}, {done.bed}, {plain(done.doctor)}</span></p><Link href={`/inpatients/${done.stay}`} className={btn()}>Open the stay</Link><Link href={`/cases/${done.kase}/checklist`} className={btn('main')}>Papers now</Link></div> : null}
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_19rem_21rem]">
         <div className="min-w-0 space-y-3 lg:col-span-2 xl:col-span-1">
+          <ComingList rows={d.coming} at={d.at} picked={d.coming.find((x) => x.pid === pid)?.id ?? null} onPick={take} onDone={() => { clear(); void load(); window.dispatchEvent(new Event('h1:changed')); }} />
           <Panel>
             {who === null ? <><PanelHead title="Who is it?" /><FinderBox key={round} typed={typed} onType={(x) => { setTyped(x); setError(null); }} onPick={pick} onNew={() => { setV({ ...NEW, ...fromTyped(typed) }); setWho({ kind: 'new' }); setError(null); }} autoFocus
               more={<button type="button" onClick={() => { setV(NEW); setWho({ kind: 'unknown' }); setError(null); }} className={cx(btn('plain', 'md'), 'max-xl:h-12 xl:h-[42px]')}><CircleHelp className="h-4 w-4" aria-hidden /><span>Nobody knows</span></button>} /></>
               : who.kind === 'known' ? (
-                <><div className="flex items-start gap-3 p-3"><Face name={who.name} size="lg" /><div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{who.name}</h2><p className="text-xs text-slate-600" data-keep-words>{beside ? [sexAge(beside.person.age, beside.person.sex), beside.person.h1, beside.person.phones.map(phoneText).join(', '), beside.person.city].filter(Boolean).join(', ') : ' '}</p>{dead ? <p className="mt-1"><Chip tone="bad">The patient has died</Chip></p> : null}</div>
+                <><div className="flex items-start gap-3 p-3"><Face name={who.name} size="lg" /><div className="min-w-0 flex-1"><h2 className="text-name font-semibold leading-tight" data-keep-words>{who.name}</h2><p className="text-xs text-slate-600" data-keep-words>{beside ? [sexAge(beside.person.age, beside.person.sex), beside.person.h1, beside.person.phones.map(phoneText).join(', '), beside.person.city].filter(Boolean).join(', ') : row ? [sexAge(row.age, row.sex), row.h1].filter(Boolean).join(', ') : ' '}</p>{dead ? <p className="mt-1"><Chip tone="bad">The patient has died</Chip></p> : null}</div>
                   <button type="button" onClick={() => { setWho(null); setError(null); }} className={btn('quiet')}><X className="h-4 w-4" aria-hidden /><span>Another patient</span></button></div>
                   {beside?.person.here ? <HereBar h={beside.person.here} talk={false} /> : null}
                   {beside && beside.open.length > 0 ? <div className="border-t border-line px-3 py-2"><p className="text-xs font-semibold text-slate-700">Open for this patient</p><AlsoOpen rows={beside.open} person={who.id} /></div> : null}</>
@@ -81,6 +86,7 @@ export function Emergency({ first, known }: { first: DirectData; known: { id: st
             <div role="group" aria-label="Is it an emergency?" className="flex flex-wrap gap-1.5">{([['emergency', 'Emergency'], ['direct', 'Sent in by the doctor']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cx(btn('plain', 'md'), 'max-lg:h-11 lg:h-9', kind === k && picked)}>{l}</button>)}</div>
             <div><label htmlFor="what" className="mb-1 block text-head font-semibold">{kind === 'direct' ? 'What for?' : 'What happened?'}</label><input id="what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} autoComplete="off" placeholder="Chest pain for one hour, sweating" className={field} />
               {guess ? <p className="mt-1.5 flex items-center gap-1.5 text-grid text-ai-800" role="status"><BrainCircuit className="h-4 w-4 shrink-0" aria-hidden /><span className="text-slate-700"><b className="font-semibold text-ai-800">{first.doctors.find((x) => x.speciality_id === guess.speciality)?.speciality}</b> <span>doctors stand first, because of</span> <span data-keep-words>“{guess.word}”</span></span></p> : null}</div>
+            <CameBy label="How did the patient come?" value={by} onPick={setBy} />
             <label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" checked={theatre} onChange={(e) => setTheatre(e.target.checked)} className="h-4 w-4 accent-teal-700" /><span>An operation or a procedure is needed. The theatre desk is told at once.</span></label>
           </Panel>
         </div>

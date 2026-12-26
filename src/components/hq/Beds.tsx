@@ -3,8 +3,10 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Ban, Brush, CalendarRange, Clock3, DoorOpen, House, Lock, MonitorPlay, Plus, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
+import type { OnTheWay } from '@/lib/coming';
 import { daysFrom, dayWord, span } from '@/lib/due';
 import { place, plain, sexAge } from '@/lib/line';
+import { ComingList } from './Coming';
 import { HospitalTab } from './HospitalRow';
 import { useLive, useNow, useOpen } from './live';
 import { Side } from './Side';
@@ -17,7 +19,7 @@ type Want = { id: string; adm: string; pid: string; name: string; age: number | 
 type Keep = { id: string; person_id: string; name: string; what: string | null; doctor: string | null; planned_on: string; room_type: string | null };
 export type BedData = {
   at: string; hospitals: { id: string; name: string; total: number; taken: number; free: number; cleaning: number; icu_free: number }[]; numbers: { free: number; taken: number; cleaning: number; kept: number; out: number; home_today: number; coming: number };
-  wards: Ward[]; wants: Want[]; keep: Keep[]; can: { admit: boolean; beds: boolean };
+  /** Emergencies on their way. */ on_the_way: OnTheWay[]; wards: Ward[]; wants: Want[]; keep: Keep[]; can: { admit: boolean; beds: boolean };
 };
 const short = (name: string) => { const p = plain(name).split(/\s+/); return p.length > 1 ? `${p[0][0]}. ${p[p.length - 1]}` : p[0]; };
 const LOOK: Record<Bed['s'], string> = {
@@ -67,8 +69,9 @@ export function BedBoard({ first, centre, open: openAt, show, picker }: { first:
       {picker && d.hospitals.length > 1 ? <div className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-6">{d.hospitals.map((h) => { const pc = h.total ? (h.taken / h.total) * 100 : 0; return <HospitalTab key={h.id} id={h.id} on={h.id === centre}><span className="flex items-baseline justify-between gap-2 text-grid"><span className="truncate font-medium" data-keep-words>{place(h.name)}</span><span className="text-xs tabular-nums text-slate-600" data-keep-words>{h.taken} / {h.total}</span></span><Meter v={pc} tone={pc > 95 ? 'bad' : pc > 88 ? 'warn' : 'none'} className="mt-1.5" /><span className={cx('mt-1 block text-tiny', h.icu_free === 0 ? 'font-medium text-red-700' : 'text-slate-500')}>{h.icu_free === 0 ? 'no ICU bed free' : <><span data-keep-words>{h.icu_free}</span> <span>ICU free</span></>}</span></HospitalTab>; })}</div> : null}
       <ul className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-6">{TILES.map((t) => { const on = t.key !== null && only === t.key; const body = <><b className="block text-num font-semibold tabular-nums">{t.of(d.numbers)}</b><span className="block truncate text-xs text-slate-600">{t.label}</span></>; return <li key={t.label}>{t.key ? <button type="button" aria-pressed={on} onClick={() => setOnly(on ? null : t.key)} className={cx('block h-full w-full px-3 py-1.5 text-left', on ? 'bg-teal-50 shadow-[inset_0_-2px_0_#0f766e]' : 'bg-white hover:bg-slate-50')}>{body}</button> : <Link href={t.label === 'Coming in today' ? '/admissions' : '/discharge'} className="block h-full bg-white px-3 py-1.5 hover:bg-slate-50">{body}</Link>}</li>; })}</ul>
 
-      <div className={cx('mt-3 grid items-start gap-3', open ? 'xl:grid-cols-[minmax(0,1fr)_372px]' : d.wants.length + d.keep.length > 0 ? 'xl:grid-cols-[300px_minmax(0,1fr)]' : '')}>
-        {!open && d.wants.length + d.keep.length > 0 ? <div className="space-y-3">
+      <div className={cx('mt-3 grid items-start gap-3', open ? 'xl:grid-cols-[minmax(0,1fr)_372px]' : d.wants.length + d.keep.length + d.on_the_way.length > 0 ? 'xl:grid-cols-[300px_minmax(0,1fr)]' : '')}>
+        {!open && d.wants.length + d.keep.length + d.on_the_way.length > 0 ? <div className="space-y-3">
+          <ComingList rows={d.on_the_way} at={d.at} network={network} admit={d.can.admit} open={setOpen} />
           {d.wants.length > 0 ? <Panel><PanelHead title="Needs a bed now" note={<span data-keep-words>{d.wants.length}</span>} />
             <ul className="divide-y divide-line">{d.wants.map((w) => <li key={w.id} className="px-3 py-2"><button type="button" onClick={() => setOpen(w.id)} className="block w-full text-left"><span className="flex items-baseline gap-2"><span className="truncate text-grid font-semibold" data-keep-words>{w.name}</span><span className="shrink-0 text-tiny text-slate-500" data-keep-words>{sexAge(w.age, w.sex)}</span><span className={cx('ml-auto flex shrink-0 items-center gap-1 text-xs', w.late ? 'font-semibold text-red-700' : 'text-slate-600')} data-keep-words><Clock3 className="h-3 w-3" aria-hidden />{span(now - Date.parse(w.since))}</span></span><span className="block truncate text-xs text-slate-600" data-keep-words>{[w.what, plain(w.doctor), network ? place(w.centre) : null].filter(Boolean).join(', ')}</span></button>
               <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs"><span className={cx('rounded px-1.5 py-px', w.type === 'emergency' ? 'bg-red-50 font-medium text-red-800' : 'bg-slate-100')}>{w.type === 'emergency' ? 'Emergency' : 'At the desk'}</span><ArrowRight className="h-3 w-3 shrink-0 text-slate-400" aria-hidden /><span className="rounded bg-slate-100 px-1.5 py-px">{w.needs}</span>{w.bed && d.can.admit ? <StepForm what="give_bed" id={w.adm} fields={{ bed: w.bed }} onDone={saved} className="ml-auto"><span>{w.held ? 'Admit to' : 'Give'}</span> <span data-keep-words>{w.code}</span></StepForm> : <span className={cx('ml-auto', !w.bed && 'font-medium text-red-700')}>{w.bed ? <span data-keep-words>{w.code}</span> : 'none free'}</span>}</div></li>)}</ul></Panel> : null}
@@ -88,7 +91,7 @@ export function BedBoard({ first, centre, open: openAt, show, picker }: { first:
 /** A bed without a patient: what it is waiting for, and the one step. */
 function BedSide({ b, now, can, onClose, onDone }: { b: Bed & { ward: string }; now: number; can: boolean; onClose: () => void; onDone: () => void }) {
   return (
-    <aside aria-label={b.code} className="fixed inset-x-0 bottom-0 z-40 rounded-t-xl border border-line bg-white shadow-2xl xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:rounded-lg xl:shadow-none">
+    <aside aria-label={b.code} className="fixed inset-x-0 bottom-0 z-40 rounded-t-xl border border-line bg-white shadow-2xl xl:sticky xl:inset-auto xl:top-[calc(68px+var(--alerts,0px))] xl:z-10 xl:rounded-lg xl:shadow-none">
       <div className="flex items-start gap-3 border-b border-line p-3"><div className="min-w-0 flex-1"><h2 className="text-name font-semibold" data-keep-words>{b.code}</h2><p className="text-xs text-slate-600"><span data-keep-words>{b.ward}</span>{b.room ? <>, <span>{b.room}</span></> : null}</p></div><button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" aria-hidden /></button></div>
       <div className="space-y-2 p-3 text-grid">
         {b.s === 'cleaning' ? <p className={b.late ? 'font-semibold text-red-700' : ''}><span>Being cleaned for</span> <span>{span(now - Date.parse(b.since ?? ''))}</span></p> : b.s === 'reserved' ? <p><span>Kept for</span> <b className="font-semibold" data-keep-words>{b.who ?? '–'}</b>{b.on ? <span data-keep-words>, {dayWord(b.on)}</span> : null}</p> : b.s === 'ready' ? <p>This bed is free.</p> : b.s === 'occupied' ? <p>Another doctor’s patient is in this bed.</p> : <p><span>{b.s === 'maintenance' ? 'Under repair' : 'Kept empty'}</span>{b.note ? <span data-keep-words>: {b.note}</span> : null}</p>}

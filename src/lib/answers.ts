@@ -18,6 +18,7 @@ export type Card = {
   case?: { id: string; procedure: string | null; doctor: string | null; consultant_id: string | null; advised_at: string; planned_on: string | null; decision: string | null; estimate_shared: boolean; open: boolean; needs_theatre?: boolean };
   insurance?: { id: string; payer: string | null; status: string; note: string | null; /** In paise, for desks that may see amounts. */ asked?: number | null; given?: number | null };
   /** A second opinion that has to be told, or was told and the patient is thinking. */
+  /** An emergency that did not come. */ emergency?: { id: string; what: string; came_by: string | null; at: string; note: string | null };
   opinion?: { id: string; ref: string; question: string; text: string | null; advice: string | null; consultant_id: string | null; speciality_id: string | null; doctor: string | null; told_at: string | null; said: string | null };
   tests?: CardTest[]; doctors?: Doctor[];
   ask?: { id: string; question: string; answer: string | null; from_desk: string | null; from_name: string; at: string };
@@ -25,7 +26,7 @@ export type Card = {
   also: { kind: string; what: string | null; doctor: string | null; state: string; state_on: string | null; desk: string | null }[];
 };
 
-export type Field = 'slot' | 'on' | 'at' | 'reason' | 'tests' | 'report';
+export type Field = 'slot' | 'on' | 'at' | 'reason' | 'tests' | 'report' | 'coming';
 export type Answer = {
   key: string; label: string; after: string; fields?: Field[];
   /** The question above the day, and the first day that can be picked. */
@@ -37,6 +38,8 @@ export type Answer = {
 };
 
 export const NO_ANSWER: Answer = { key: 'no_answer', label: 'No answer', after: 'It comes back on the list for another try.' };
+/** On every call: the patient needs help now, whatever the call was about. The hospital sees it at once. */
+export const EMERGENCY: Answer = { key: 'emergency', label: 'Needs help now, comes to us', after: 'The hospital sees it at once and gets ready. If nobody comes, we call again.', fields: ['coming'] };
 export const AGAIN: Answer = { key: 'again', label: 'Call again later', after: 'It comes back on the list at that time.', fields: ['at'] };
 
 /** The answers of one call, most useful first. "No answer" and "Call again later" are on every call, in the same place. */
@@ -68,6 +71,12 @@ export function answersFor(card: Card): Answer[] {
     case 'NO_SHOW_CALLBACK': return [
       { key: 'book', label: 'Book again', after: 'The front desk will expect the patient.', fields: ['slot'] },
       { key: 'declined', label: 'Does not want to come', after: 'It is closed, with the reason.', fields: ['reason'] },
+    ];
+    // Told to come at once, and nobody arrived.
+    case 'EMERGENCY_MISSED': return [
+      { key: 'emergency', label: 'Is on the way now', after: 'The hospital sees it at once and gets ready.', fields: ['coming'] },
+      { key: 'book', label: 'Better, wants a visit', after: 'The front desk will expect the patient.', fields: ['slot'] },
+      { key: 'declined', label: 'Not coming', after: 'It is closed, with the reason.', fields: ['reason'] },
     ];
     case 'TEST_CALL': return [
       { key: 'later', label: 'Will come for the test', after: 'We call again if the patient does not come that day.', fields: ['tests', 'on'], day: { label: 'Which day?', from: 'today' } },

@@ -1,4 +1,4 @@
-import { dayMonth, daysFrom, dayWord, span } from './due';
+import { clock, dayMonth, daysFrom, dayWord, span } from './due';
 import { formatRupeesShort } from './format';
 import type { Step } from './ai';
 import { plain, STOPS, type StopKey } from './line';
@@ -38,6 +38,7 @@ export function whereNow(c: ChartData): Bit[] {
   const f = c.facts; if (c.person.died_on) return ['Died on', d(dayMonth(c.person.died_on))];
   if (f.inside) return f.inside.bed ? ['In bed', d(f.inside.bed), ', ', 'day', d(f.inside.day)] : ['Arrived, waiting for a bed'];
   if (f.in_opd) return ['In the OPD', ', ', 'token', d(f.in_opd.token)];
+  const e = c.open.find((o) => o.kind === 'emergency'); if (e) return e.at ? ['Comes as an emergency', ', ', d(clock(e.at))] : ['Comes as an emergency'];
   if (f.home_since && -daysFrom(f.home_since.slice(0, 10)) <= 120) return ['At home since', d(dayMonth(f.home_since))];
   if (f.case?.open) return f.case.planned_on ? ['Comes in', d(dayWord(f.case.planned_on))] : ['At home, no admission date yet'];
   if (f.next_visit) return ['Next visit', d(dayWord(f.next_visit.at))];
@@ -48,8 +49,8 @@ export type LineStop = { key: string; label: string; sub: string | null; state: 
 /** The ten stops with this patient's own dates. A patient without an operation or a stay sees only the stops that concern them. */
 export function patientLine(c: ChartData): LineStop[] {
   const f = c.facts; const at = new Map(c.road.map((r) => [r.code, r.at])); at.set('insurance', f.insurance ? f.insurance.decided_at ?? f.insurance.sent_at : null);
-  const indoor = Boolean(f.case || f.inside || f.theatre || at.get('bed') || at.get('home')); const insured = Boolean(f.insurance || (f.payer_type && f.payer_type !== 'cash'));
-  const stops = STOPS.filter((s) => (['enquiry', 'appointment', 'opd', 'tests', 'followup'].includes(s.key) ? true : indoor && (s.key !== 'insurance' || insured)));
+  const indoor = Boolean(f.case || f.inside || f.theatre || at.get('bed') || at.get('home')); const insured = Boolean(f.insurance || (f.payer_type && f.payer_type !== 'cash')); const coming = c.open.some((o) => o.kind === 'emergency');
+  const stops = STOPS.filter((s) => (['enquiry', 'appointment', 'opd', 'tests', 'followup'].includes(s.key) ? true : indoor ? s.key !== 'insurance' || insured : coming && ['bed', 'home'].includes(s.key)));
   const ONE: Record<string, string> = { enquiry: 'Enquiry', appointment: 'Appointment', surgery: 'Surgery plan' };
   const reached = stops.reduce((m, s, i) => (at.get(s.key) || c.open.some((o) => o.stop === s.key) ? i : m), -1);
   let last: string | null = null;
@@ -63,6 +64,7 @@ export function patientLine(c: ChartData): LineStop[] {
 /** What the record says about this patient, in at most six short sentences: worked out from the facts, so it is never made up. */
 export function summary(c: ChartData, now = Date.now()): Sentence[] {
   const f = c.facts; const k = f.case; const out: Sentence[] = []; const add = (bits: Bit[], strong?: boolean) => out.push({ bits, strong }); const doctor = f.doctors?.[0] ? plain(f.doctors[0]) : null;
+  const e = c.open.find((o) => o.kind === 'emergency'); if (e) add(['Comes as an emergency', ': ', d(e.what), ...(e.at ? ([', ', 'expected at', d(clock(e.at))] as Bit[]) : [])], true);
   if (f.inside) add([f.inside.bed ? 'In bed for' : 'Here for', d(ago(f.inside.since, now)), ...(f.inside.goes_on ? ([', ', 'goes home', d(dayWord(f.inside.goes_on))] as Bit[]) : [', ', 'no day for going home yet'])], !f.inside.goes_on);
   if (f.theatre?.out_at && (f.inside || f.home_since)) add([d(f.theatre.what), 'done', d(dayWord(f.theatre.out_at))]);
   else if (f.theatre && f.theatre.status === 'booked') add([d(f.theatre.what), 'booked for', d(dayWord(f.theatre.at))]);
@@ -91,7 +93,8 @@ export function summary(c: ChartData, now = Date.now()): Sentence[] {
 
 /** What to do next, taken from the rules that raised the risk, with the open thing each one belongs to. */
 export function nextMoves(c: ChartData): { text: string; id: string }[] {
-  const seen = new Set<string>(); const out: { text: string; id: string }[] = [];
-  for (const o of [...c.open].filter((x) => x.may).sort((a, b) => b.risk - a.risk)) for (const r of [...o.reasons].sort((a, b) => b.points - a.points)) if (r.advice && !seen.has(r.advice)) { seen.add(r.advice); out.push({ text: r.advice, id: o.id }); }
+  const seen = new Set<string>(); const out: { text: string; id: string }[] = []; const urgent = c.open.some((x) => x.may && x.kind === 'emergency');
+  // While an emergency is on its way, nothing else is suggested.
+  for (const o of [...c.open].filter((x) => x.may && (!urgent || x.kind === 'emergency')).sort((a, b) => b.risk - a.risk)) for (const r of [...o.reasons].sort((a, b) => b.points - a.points)) if (r.advice && !seen.has(r.advice)) { seen.add(r.advice); out.push({ text: r.advice, id: o.id }); }
   return out.slice(0, 3);
 }

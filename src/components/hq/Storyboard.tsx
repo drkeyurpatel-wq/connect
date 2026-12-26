@@ -32,7 +32,7 @@ export function Storyboard({ c, quick }: { c: ChartData; quick: { href: string; 
     </>
   );
   return (
-    <section className="overflow-hidden rounded-lg border border-line bg-white xl:sticky xl:top-[68px] xl:max-h-[calc(100dvh-84px)] xl:overflow-y-auto">
+    <section className="overflow-hidden rounded-lg border border-line bg-white xl:sticky xl:top-[calc(68px+var(--alerts,0px))] xl:max-h-[calc(100dvh-84px-var(--alerts,0px))] xl:overflow-y-auto">
       <div className="bg-ink-900 p-3 text-white">
         <div className="flex items-center gap-3"><Face name={p.name} size="lg" /><div className="min-w-0 flex-1"><h1 className="break-words text-name font-semibold leading-tight" data-keep-words>{p.name}</h1><p className="text-xs text-teal-100" data-keep-words>{[sexAge(p.age, p.sex), p.h1].filter(Boolean).join(', ')}</p></div></div>
         <p className="mt-2.5 rounded bg-white/10 px-2 py-1 text-xs font-medium"><Say bits={whereNow(c)} /></p>

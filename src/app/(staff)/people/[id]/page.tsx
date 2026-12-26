@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ChartNow } from '@/components/hq/ChartNow';
+import { Announce } from '@/components/hq/Coming';
 import { MiniLine, PatientLine } from '@/components/hq/Line';
 import { Storyboard } from '@/components/hq/Storyboard';
 import { cx, Panel, PanelHead } from '@/components/hq/ui';
@@ -43,7 +44,7 @@ export default async function PatientPage({ params, searchParams }: { params: { 
         <nav aria-label="Parts of the chart" className="mt-2 flex gap-1 overflow-x-auto border-b border-line">{TABS.map(([k, l]) => <Link key={k} href={at(k)} scroll={false} aria-current={tab === k ? 'page' : undefined} className={cx('shrink-0 border-b-2 px-3 py-2.5 text-grid lg:py-2', tab === k ? 'border-brand font-semibold text-teal-900' : 'border-transparent text-slate-600 hover:text-slate-900')}>{l}</Link>)}</nav>
 
         {tab === 'visits' ? <VisitsPart {...part} /> : tab === 'papers' ? <PapersPart {...part} /> : tab === 'family' ? <FamilyPart {...part} /> : tab === 'history' ? <HistoryPart {...part} steps={searchParams.steps === 'all'} /> : (
-          <ChartNow c={c} at={new Date().toISOString()} start={c.open.some((o) => o.may && o.id === searchParams.open) ? (searchParams.open as string) : null} ask={live && !p.died_on ? <AskDesk person={p.id} centre={centre} /> : null} asks={c.asks.length > 0 ? (
+          <ChartNow c={c} at={new Date().toISOString()} start={c.open.some((o) => o.may && o.id === searchParams.open) ? (searchParams.open as string) : null} ask={live && !p.died_on ? <div className="flex flex-wrap items-start gap-x-3 gap-y-2"><AskDesk person={p.id} centre={centre} />{!f.inside && (has('contact.view') || has('admission.manage')) && !c.open.some((o) => o.kind === 'emergency') ? <Announce person={p.id} centre={centre} /> : null}</div> : null} asks={c.asks.length > 0 ? (
             <Panel><PanelHead title="Questions between desks" note={<span data-keep-words>{c.asks.length}</span>} />
               <ul className="divide-y divide-line">{c.asks.map((q) => <li key={q.id} className="px-3 py-2 text-grid"><p className="font-medium" data-keep-words>{q.question}</p><p className="text-xs text-slate-600"><span data-keep-words>{plain(q.from_name)}</span> <span>asked</span> <span>{q.to_desk}</span>, <span data-keep-words>{dayWord(q.created_at)}, {clock(q.created_at)}</span></p>{q.answer ? <p className="mt-1 border-l-2 border-teal-600 pl-2.5"><span data-keep-words>{q.answer}</span> <span className="text-xs text-slate-600" data-keep-words>{plain(q.answered_by)}, {dayWord(q.answered_at)}</span></p> : <p className="text-xs font-medium text-amber-800">Not answered yet</p>}</li>)}</ul></Panel>) : null} />)}
       </div>

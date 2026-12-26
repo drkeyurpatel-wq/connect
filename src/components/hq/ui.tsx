@@ -18,11 +18,11 @@ export function Why({ children }: { children: string }) {
 export function Panel({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
   return <section id={id} className={cx('min-w-0 rounded-lg border border-line bg-white', className)}>{children}</section>;
 }
-export function PanelHead({ title, note, children, icon: Icon, tone }: { title: string; note?: React.ReactNode; children?: React.ReactNode; icon?: LucideIcon; tone?: 'ai' }) {
+export function PanelHead({ title, note, children, icon: Icon, tone }: { title: string; note?: React.ReactNode; children?: React.ReactNode; icon?: LucideIcon; tone?: 'ai' | 'bad' }) {
   return (
-    <header className={cx('flex min-h-10 items-center gap-2 border-b border-line px-3 py-1.5', tone === 'ai' && 'rounded-t-lg border-ai-100 bg-ai-50')}>
-      {Icon ? <Icon className={cx('h-4 w-4 shrink-0', tone === 'ai' ? 'text-ai-700' : 'text-slate-500')} aria-hidden /> : null}
-      <h2 className={cx('whitespace-nowrap text-head font-semibold', tone === 'ai' && 'text-ai-800')}>{title}</h2>
+    <header className={cx('flex min-h-10 items-center gap-2 border-b border-line px-3 py-1.5', tone === 'ai' && 'rounded-t-lg border-ai-100 bg-ai-50', tone === 'bad' && 'rounded-t-lg border-red-200 bg-red-50')}>
+      {Icon ? <Icon className={cx('h-4 w-4 shrink-0', tone === 'ai' ? 'text-ai-700' : tone === 'bad' ? 'text-red-700' : 'text-slate-500')} aria-hidden /> : null}
+      <h2 className={cx('whitespace-nowrap text-head font-semibold', tone === 'ai' && 'text-ai-800', tone === 'bad' && 'text-red-900')}>{title}</h2>
       {note ? <span className="min-w-0 truncate text-xs text-slate-500">{note}</span> : null}
       {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
     </header>

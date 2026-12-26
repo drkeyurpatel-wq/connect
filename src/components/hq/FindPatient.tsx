@@ -56,7 +56,7 @@ export function FindPatient({ first, start, centre, may }: { first: Look; start:
                 <tbody ref={list}>{rows.map((o, i) => <Row key={o.person_id} o={o} on={at?.person_id === o.person_id} onMark={() => setMark(i)} />)}</tbody></table></div>
             </>)}
         </Panel>
-        <div className="hidden xl:sticky xl:top-[68px] xl:block">{at && !none ? <Preview key={at.person_id} o={at} centre={centre} may={may} /> : null}</div>
+        <div className="hidden xl:sticky xl:top-[calc(68px+var(--alerts,0px))] xl:block">{at && !none ? <Preview key={at.person_id} o={at} centre={centre} may={may} /> : null}</div>
       </div>
     </div>
   );

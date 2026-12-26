@@ -13,6 +13,7 @@ import type { RequestFacts } from '@/lib/insurance';
 import { OPINION_ADVICE } from '@/lib/opinion';
 import { OT_STATUS, OUT_TO, otNextSteps } from '@/lib/ot';
 import { plain } from '@/lib/line';
+import { ComingStep, type ComingFacts } from './Coming';
 import { InsuranceStep } from './InsuranceStep';
 import { Box, Do, field, Go, Line, More } from './step-parts';
 import { btn, Chip, cx } from './ui';
@@ -29,6 +30,8 @@ export type Facts = {
   chair?: { id: string; status: string; start: string; end: string; chair: string; chair_id: string; n: number; of: number; arrived: string | null; started: string | null; sure: boolean; note: string | null; today: boolean; late: boolean; over: boolean; later: number; can: boolean; /** Who sits on the booked chair now, and the chairs that are free now. */ taken?: string | null; seats?: { id: string; name: string }[] | null };
   check?: { id: string; status: string; on: string; time: string; price: number; payer: string | null; fasting: boolean | null; sure: boolean; arrived: string | null; tests: string | null; seen: string | null; today: boolean; can: boolean; can_see: boolean };
   appointment?: { id: string; at: string; confirmed: boolean; today: boolean; video: boolean; can: boolean };
+  /** An emergency on its way. */
+  coming?: ComingFacts;
   /** Care at home: which visit is next, one that was missed and has no new day, and whether the last call is still to be made. */
   care?: { id: string; status: string; what: string; address: string; visits: number; every: number; start: string; note: string | null; done: number; visit: { id: string; n: number; on: string } | null; missed: { id: string; n: number; on: string; why: string | null } | null; call: boolean; can: boolean };
   /** A second opinion: the question, whom to give it to, and whether the reader is the doctor. */
@@ -37,10 +40,11 @@ export type Facts = {
 };
 
 /** Whether the box has something to show for this patient. */
-export const hasStep = (m: Facts) => Boolean(m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || m.care || (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
+export const hasStep = (m: Facts) => Boolean(m.coming || m.theatre || m.stay || m.home || m.order || m.visit || m.insurance || m.chair || m.check || m.care || (m.opinion && ['received', 'with_doctor'].includes(m.opinion.status) && (m.opinion.can || m.opinion.mine)) || (m.appointment?.today && m.appointment.can && !m.appointment.video) || (m.case && (m.case.can_arrive || m.case.papers || (m.case.planned_on && ((m.case.theatre === 'open' && m.case.can_theatre) || (!m.case.bed && m.case.can_bed))))));
 
 /** The next step where the patient is: theatre, bed, tests, OPD, going home, insurance. One tap where one tap is enough. */
 export function StepBox({ m, papers, room, asked, onDone }: { m: Facts; /** The same panel asks the patient whether the day is right: another day and cancelling stand among the answers. */ asked?: boolean; /** The desk's papers stand in the panel too, with the theatre and the bed among them. */ papers?: boolean; /** On the page of the operation itself, where only the arrival is left to say. */ room?: boolean; onDone: () => void }) {
+  if (m.coming) return <ComingStep c={m.coming} onDone={onDone} />;
   if (m.theatre) return <TheatreStep t={m.theatre} onDone={onDone} />;
   if (m.stay) return <StayStep s={m.stay} beds={m.beds ?? []} onDone={onDone} />;
   if (m.home) return <HomeStep h={m.home} onDone={onDone} />;

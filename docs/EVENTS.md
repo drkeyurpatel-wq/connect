@@ -52,7 +52,7 @@ Every event has these fields. The payload tables below list only what is specifi
 
 | Event | Raised when | Payload |
 | --- | --- | --- |
-| `person.created` | A Health1 ID is issued | `entry_point`, `household_id?` |
+| `person.created` | A Health1 ID is issued | `entry_point` (`admission:unknown` for a patient nobody could name), `household_id?` |
 | `person.updated` | Demographics change. Also when a manager corrects a death that was written down by mistake (`fields_changed` is `died_on`); what was ended is booked again by hand | `fields_changed[]` |
 | `person.duplicate.flagged` | The duplicate check finds a likely match | `matched_person_id`, `match_on[]` (`mobile`, `name`, `dob`), `score` |
 | `person.merged` | Two records are merged | `kept_person_id`, `merged_person_id`, `merge_log_id` |
@@ -70,7 +70,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `touch.recorded` | Any click, form, call or message arrives | `touch_id`, `source_code`, `campaign_id?`, `ad_id?`, `landing_page_id?`, `click_id_type?` |
 | `lead.created` | A new enquiry exists | `lead_id`, `source_code`, `campaign_id?`, `referrer_id?`, `camp_id?`, `preferred_centre_id?`, `concern_code?`, `language?` |
 | `lead.enquiry.repeated` | A known person enquires again | `lead_id`, `touch_id`, `source_code` |
-| `lead.assigned` | An owner is set or changed | `lead_id`, `owner_staff_id`, `rule` (`round_robin`, `manual`, `reassigned_late`) |
+| `lead.assigned` | An owner is set or changed | `lead_id`, `owner_staff_id`, `rule` (`round_robin`, `manual`, `reassigned_late`, `took_the_call` for whoever answered the patient's call) |
 | `lead.scored` | The score is set or changes | `lead_id`, `score`, `rule_version` |
 | `lead.contact.attempted` | A call or message was tried and not answered | `lead_id`, `channel`, `attempt_no` |
 | `lead.contacted` | First real contact is made | `lead_id`, `channel`, `response_seconds` |
@@ -289,7 +289,7 @@ Every event has these fields. The payload tables below list only what is specifi
 | `loyalty.points.adjusted` | Points are corrected | `loyalty_card_id`, `points` |
 | `loyalty.link.issued` | The family's card link is made | `loyalty_link_id` |
 | `package.prices.loaded` | An admin loads package prices from a sheet | `rows`, `procedures_added`, `prices_added`, `prices_updated`, `rows_skipped` |
-| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at` |
+| `huddle.action.added` | An action agreed in the daily huddle is recorded; it becomes a task for its owner | `task_id`, `owner_staff_id`, `due_at`, `about` (the warning it answers) |
 | `referrer.link.issued` | Staff make a referring doctor's own link (the old one stops) | `referrer_id`, `referrer_link_id` |
 | `referrer.link.revoked` | Staff stop a referring doctor's link | `referrer_id` |
 | `referrer.visit.logged` | A field visit is checked in | `referrer_visit_id`, `referrer_id` |
@@ -350,6 +350,16 @@ No event in this group carries a fee, commission or payout.
 | `desk.asked` | A desk asks another desk something about a patient | `desk_ask_id`, `to_role_id` |
 | `desk.answered` | The answer is given | `desk_ask_id` |
 | `ai.step.approved` | A person approves a step the AI desk prepared | `ai_action_id`, `rule`, `kind` (`message`, `doctor`, `bed`, `day`, `person`) |
+| `emergency.announced` | A patient is told on the phone to come to the emergency, or rings again with a new time | `emergency_id`, `came_by` (`own`, `ambulance`, `108`, `sent`), `expected_at` |
+| `emergency.closed` | The patient is here, needed no bed, or never came | `emergency_id`, `how` (`arrived`, `seen`, `no_show`), `admission_id` or `opd_visit_id` when they came |
+| `second_opinion.assigned` / `second_opinion.given` / `second_opinion.cancelled` | A doctor is asked, gives the opinion, or it is called off | `second_opinion_id`, and `consultant_id`, `advice` or `note` |
+| `second_opinion.shared` | The patient is told what the doctor thinks | `second_opinion_id`, `how` (`person`, `phone`), `answer` |
+| `second_opinion.decided` | What the patient wants after hearing it | `second_opinion_id`, `decision` (`comes`, `thinking`, `no`), `on`, `appointment_id`, `admission_case_id`, `reason_code` |
+| `home_care.visit.moved` / `home_care.visit.again` | A visit at home gets another day, or a missed one a new day | `home_care_request_id`, `visit_no`, `to` (`from` and `note` when moved) |
+| `home_care.visit.done` / `home_care.visit.missed` / `home_care.accepted` / `home_care.cancelled` | A visit at home, or the request itself, moves on | `home_care_request_id`, `visit_no`, `note` |
+| `home_care.done` / `home_care.call.done` | All visits are over, and then the call that asks how it went | `home_care_request_id`, `note` |
+| `health_check.confirmed` / `health_check.no_show` | The day before is confirmed, or nobody came | `health_check_id`, `by_system` when the night job found it |
+| `consultant.launch.done` / `consultant.launch.stopped` | Every step of a new doctor's launch is done, or it is stopped early | `consultant_launch_id`, `note` |
 
 Tests have one path for in-patients and OPD patients. Beside the names above there are `order.advised` (the doctor asks for a test at an OPD visit), `order.planned` (`planned_on`, or `outside`: true), `order.declined` (`reason_code`), `order.seen` (`next_step`: `fine`, `come_back`, `surgery`, `call_now`), `order.patient_told` and `order.cancelled`. `subject_type` is `order`, `subject_id` the row in `crm.care_order`.
 

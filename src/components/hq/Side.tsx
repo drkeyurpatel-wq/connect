@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFormState } from 'react-dom';
-import { ArrowRight, BrainCircuit, Check, ClipboardList, Copy, MessageCircle, Phone, SkipForward, UserRound, X } from 'lucide-react';
+import { ArrowRight, BrainCircuit, Check, ClipboardList, Copy, MessageCircle, Phone, Siren, SkipForward, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
 import { KbBody } from '@/components/staff/KbBody';
 import { saveCallHere, tickHere } from '@/app/(staff)/queue-actions';
 import { OPINION_ADVICE } from '@/lib/opinion';
-import { AGAIN, answersFor, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
+import { AGAIN, answersFor, EMERGENCY, NO_ANSWER, phoneText, type Answer, type Card } from '@/lib/answers';
 import { clock, dayMonth, daysFrom, dayWord, dueOf } from '@/lib/due';
 import { formatRupees, formatRupeesShort } from '@/lib/format';
 import { PAYER, place, plain, placeOnLine, sexAge, singular, stageLabel, type Here, type QueueRow } from '@/lib/line';
@@ -17,6 +17,7 @@ import { actionFor, CALLS, kindHref } from '@/lib/work';
 import type { DoState } from '@/app/(staff)/do/actions';
 import type { Step } from '@/lib/ai';
 import { AlsoOpen } from './AlsoOpen';
+import { ComingFields } from './Coming';
 import { WorkTitle } from './Grid';
 import { StateLine, Wish } from './Wish';
 import { HereBar, Wanted } from './Here';
@@ -40,7 +41,7 @@ export type SideData = {
   ticks: Record<string, string> | null; log: LogItem[]; card?: Card; ai?: Step[]; /** Everything the desk has to do for this patient. */ mine?: MyStep[]; papers?: PaperPlaces; /** Another step of this person for the same patient, for after a save. */ go_on?: string | null;
 } & Facts;
 /** Work whose button is already in the box of the next step. */
-const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT', 'HC_REPORT', 'HOMECARE_ACCEPT', 'HOMECARE_VISIT', 'HOMECARE_CALL', 'SO_ASSIGN', 'SO_OPINION']);
+const IN_BOX = new Set(['DIAGNOSTIC_ORDER', 'TEST_SEE', 'ADMIT_TO_BED', 'WARD_ACCEPT', 'DISCHARGE_STEP', 'DISCHARGE_LEAVE', 'CASHLESS_SEND', 'CASHLESS_QUERY', 'CASHLESS_CHASE', 'OPD_ADVICE_MISSING', 'EXIT_PLAN', 'CRITICAL_RESULT', 'HC_REPORT', 'HOMECARE_ACCEPT', 'HOMECARE_VISIT', 'HOMECARE_CALL', 'SO_ASSIGN', 'SO_OPINION', 'EMERGENCY_COMING']);
 const LANG: Record<string, string> = { gu: 'Speaks Gujarati', hi: 'Speaks Hindi', en: 'Speaks English' };
 const TICKS: [string, string][] = [['estimate', 'Cost agreed'], ['insurance', 'Insurance'], ['fitness', 'Fitness'], ['papers', 'Papers and consent'], ['theatre', 'Theatre'], ['room', 'Bed'], ['told', 'Patient told']];
 /** Rows that are about the place itself: there it is no news that the patient is in the house. */
@@ -63,12 +64,12 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; /** Work that is about no patient: an action of the meeting, a contract, a bed to clean. */ const nobody = !name && (d ? !d.person && Boolean(d.task) : Boolean(row && !row.pid)); const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
-  const naming = Boolean(d?.task?.mine && d.task.code === 'WHO_IS_IT' && pe); const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion));
+  const naming = Boolean(d?.task?.mine && d.task.code === 'WHO_IS_IT' && pe); const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion || d.coming));
   const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed && !naming ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
   const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
-    <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[68px] xl:z-10 xl:max-h-[calc(100dvh-84px)] xl:rounded-lg xl:border xl:border-line'}>
+    <aside ref={box} aria-label={name || 'Details'} className={bare ? 'overflow-hidden rounded-lg border border-line bg-white' : 'fixed inset-0 z-40 overflow-y-auto bg-white xl:sticky xl:inset-auto xl:top-[calc(68px+var(--alerts,0px))] xl:z-10 xl:max-h-[calc(100dvh-84px-var(--alerts,0px))] xl:rounded-lg xl:border xl:border-line'}>
       {bare ? null : (
       <div className="flex items-start gap-3 border-b border-line p-3">
         {nobody ? <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-teal-50 text-brand" aria-hidden><ClipboardList className="h-5 w-5" /></span> : <Face name={name || '?'} size="lg" />}
@@ -90,7 +91,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
           {!room && !alone && !nobody && (d?.row || row) ? <div className="border-b border-line px-3 py-2.5">
             <p className="text-head font-semibold leading-snug">{d?.home || row?.id.startsWith('home:') ? <><span>Going home</span>{d?.row?.what ?? row?.what ? <>: <span>{plain(d?.row?.what ?? row?.what)}</span></> : null}</> : <span>{plain(d?.row?.what ?? row?.what ?? row?.type)}</span>}</p>
             <p className="text-xs text-slate-600" data-keep-words>{[plain(d?.row?.doctor ?? row?.doctor), d?.row?.value ? formatRupeesShort(d.row.value) : null, d?.row?.payer === d?.row?.what ? null : d?.row?.payer ?? PAYER[d?.row?.payer_type ?? row?.payer_type ?? '']].filter(Boolean).join(', ')}</p>
-            {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !call?.lead?.wants_on && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
+            {over ? null : <div className="mt-1.5"><MiniLine at={placeOnLine(d?.row?.stop ?? row?.stop ?? '')} of={10} tone={due?.tone === 'late' ? 'bad' : due?.tone === 'soon' ? 'warn' : 'none'} label={stageLabel(d?.row?.stop ?? row?.stop ?? '', d?.row?.stage ?? row?.stage ?? '')} />{d?.row?.state && !d.home && !d.coming && !call?.lead?.wants_on && !/^call/i.test(d.row.state) && d.row.state !== stageLabel(d.row.stop, d.row.stage) ? <p className="mt-0.5 truncate text-xs text-slate-600"><StateLine state={d.row.state} on={d.row.state_on} /></p> : null}</div>}
           </div> : null}
           {rest ? <div role="status" className="flex flex-wrap items-center gap-2 border-b border-line bg-teal-50 px-3 py-2 text-grid font-semibold text-teal-900"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-white" aria-hidden><Check className="h-3 w-3" strokeWidth={3} /></span><span className="min-w-0 flex-1">{over && !all ? 'This step is finished' : 'Your desk has nothing more to do for this patient'}</span>{row && !bare ? <button type="button" onClick={onSkip} className={btn('main')}><span>Next patient</span><ArrowRight className="h-3.5 w-3.5" aria-hidden /></button> : null}</div> : null}
           {reasons.length > 0 && !over && !bare ? (
@@ -142,7 +143,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
       {card.script ? <details className="mt-2 rounded-md border border-line bg-slate-50 px-2.5"><summary className="flex min-h-9 cursor-pointer items-center text-grid font-medium text-teal-800">What to say</summary><div className="pb-2.5 text-grid" data-keep-words><KbBody body={card.script.body} /></div></details> : null}
       {!picked ? (
         <div className="mt-2.5"><p className="text-xs font-medium text-slate-600">What did the patient say?</p>
-          <div className="mt-1 grid gap-1.5">{answers.map((a) => (a.href ? <Link key={a.key} href={a.href} className={big}><span className="flex-1">{a.label}</span><ArrowRight className="h-4 w-4 text-slate-400" aria-hidden /></Link> : <button key={a.key} type="button" onClick={() => setPicked(a)} className={big}>{a.label}</button>))}</div>
+          <div className="mt-1 grid gap-1.5">{answers.map((a) => (a.href ? <Link key={a.key} href={a.href} className={big}><span className="flex-1">{a.label}</span><ArrowRight className="h-4 w-4 text-slate-400" aria-hidden /></Link> : <button key={a.key} type="button" onClick={() => setPicked(a)} className={big}>{a.label}</button>))}{answers.some((a) => a.key === EMERGENCY.key) || !card.person ? null : <button type="button" onClick={() => setPicked(EMERGENCY)} className={cx(big, '!border-red-300 text-red-800 hover:!bg-red-50')}><Siren className="h-4 w-4 shrink-0" aria-hidden /><span>{EMERGENCY.label}</span></button>}</div>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">{[NO_ANSWER, AGAIN].map((a) => <button key={a.key} type="button" onClick={() => setPicked(a)} className={cx(big, 'justify-center font-medium text-slate-700')}>{a.label}</button>)}</div>{card.person ? <DiedLine person={card.person.id} onDone={onSaved} className="mt-1.5" /> : null}</div>
       ) : (
         <form action={action} className="mt-2.5 space-y-3">
@@ -152,7 +153,7 @@ export function CallBox({ card, run, onSaved, onSkip }: { card: Card; run: boole
           {has('slot') ? <SlotPicker centre={t.centre_id} doctors={card.doctors ?? []} doctor={doctor} speciality={card.lead?.speciality ?? f?.speciality_id ?? card.opinion?.speciality_id ?? null} from={card.lead?.wants_on ?? (t.code === 'VISIT_BOOK' || t.code === 'FOLLOWUP' ? f?.due_on ?? null : null)} /> : null}
           {has('on') && picked.day ? <DayPick label={picked.day.label} from={picked.day.from} /> : null}{has('at') ? <WhenPick /> : null}{has('reason') ? <ReasonPick reasons={card.reasons} /> : null}
           {has('report') ? <label className="flex min-h-9 items-center gap-2 text-grid"><input type="checkbox" name="have_report" value="yes" className="h-4 w-4 accent-teal-700" /><span>We have the report already</span></label> : null}
-          <Note label={picked.note} /><Problem error={state.error} /><Save wide>{run ? 'Save, next patient' : 'Save'}</Save><p className="text-xs text-slate-600">{picked.after}</p>
+          {has('coming') ? <ComingFields what centre={t.centre_id} /> : <Note label={picked.note} />}<Problem error={state.error} /><Save wide>{run ? 'Save, next patient' : 'Save'}</Save><p className="text-xs text-slate-600">{picked.after}</p>
         </form>)}
     </div>
   );
@@ -172,13 +173,14 @@ export function OpinionSaid({ o }: { o: NonNullable<Card['opinion']> }) {
 
 /** Why we call, in one or two lines. */
 function CallFacts({ card }: { card: Card }) {
-  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, task: t } = card; const out: React.ReactNode[] = [];
+  const { lead: l, appointment: a, followup: f, case: c, insurance: q, tests, opinion: so, emergency: em, task: t } = card; const out: React.ReactNode[] = [];
   if (l && t.subject_type === 'lead') out.push(<><span data-keep-words>{l.concern ? `“${l.concern}”` : null}</span> {l.source ? <span className="text-slate-600"><span>From</span> <span>{l.source}</span>, <span data-keep-words>{dayWord(l.since)}</span></span> : null}</>);
   if (l?.wants_on) out.push(<b className="font-semibold text-teal-900"><Wish on={l.wants_on} part={l.wants_part} /></b>);
   if (a) out.push(<span data-keep-words><b className="font-semibold">{dayWord(a.at)}, {clock(a.at)}</b> {plain(a.doctor)}</span>);
   if (f) out.push(<><span>{f.title}</span>, <span>{dayWord(f.due_on)}</span>{f.note ? <span data-keep-words>. {f.note}</span> : null}</>);
   if (f?.home) out.push(<span className="text-slate-600"><span>Went home</span> <Day on={f.home.on} />{f.home.op_on ? <>, <span>operation</span> <Day on={f.home.op_on} /></> : null}</span>);
   if (c) out.push(<><span data-keep-words>{c.planned_on ? `${dayWord(c.planned_on)}. ` : ''}</span><span className={c.estimate_shared ? 'text-slate-600' : 'font-medium text-amber-800'}>{c.estimate_shared ? 'The cost has been explained' : 'The cost has not been explained yet'}</span></>);
+  if (em) out.push(<><b className="font-semibold" data-keep-words>{em.what}</b>. <span>Expected</span> <span data-keep-words>{dayWord(em.at)}, {clock(em.at)}</span>{em.note ? <span data-keep-words>. {em.note}</span> : null}</>);
   if (q) out.push(<InsurerSaid q={q} />); if (so) out.push(<OpinionSaid o={so} />);
   if (tests?.length) out.push(<span data-keep-words>{tests.map((x) => x.name).join(', ')}</span>);
   return out.length > 0 ? <div className="mt-1 space-y-0.5 text-grid leading-snug">{out.map((x, i) => <p key={i}>{x}</p>)}</div> : null;

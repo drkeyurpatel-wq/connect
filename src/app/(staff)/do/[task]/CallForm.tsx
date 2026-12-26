@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useFormState } from 'react-dom';
 import Link from '@/components/shared/Link';
+import { ComingFields } from '@/components/hq/Coming';
 import { DayPick, Note, Problem, ReasonPick, Save, SlotPicker, WhenPick } from '@/components/line/pick';
-import { AGAIN, NO_ANSWER, type Answer, type CardTest, type Doctor, type Reason } from '@/lib/answers';
+import { Siren } from 'lucide-react';
+import { AGAIN, EMERGENCY, NO_ANSWER, type Answer, type CardTest, type Doctor, type Reason } from '@/lib/answers';
 import { saveCall, type DoState } from '../actions';
 
 type Props = { task: string; centre: string; answers: Answer[]; reasons: Reason[]; doctors: Doctor[]; doctor: string | null; speciality: string | null; tests: CardTest[]; from: string | null; next: boolean };
@@ -18,7 +20,7 @@ export function CallForm(p: Props) {
   if (!picked) return (
     <div>
       <h2 className="text-xl font-bold">What did the patient say?</h2>
-      <div className="mt-3 grid gap-2.5">{p.answers.map(button)}</div>
+      <div className="mt-3 grid gap-2.5">{p.answers.map(button)}{p.answers.some((a) => a.key === EMERGENCY.key) ? null : <button type="button" onClick={() => setPicked(EMERGENCY)} className={`${big} gap-2.5 !border-red-300 !text-red-800 hover:!bg-red-50`}><Siren className="h-5 w-5 shrink-0" aria-hidden /><span>{EMERGENCY.label}</span></button>}</div>
       <h2 className="mt-6 text-base font-semibold text-slate-700">Could not finish the call?</h2>
       <div className="mt-2 grid grid-cols-2 gap-2.5">{[NO_ANSWER, AGAIN].map(button)}</div>
     </div>
@@ -37,7 +39,7 @@ export function CallForm(p: Props) {
       {has('at') ? <WhenPick /> : null}
       {has('reason') ? <ReasonPick reasons={p.reasons} /> : null}
       {has('report') ? <label className="flex min-h-12 items-center gap-3 text-base"><input type="checkbox" name="have_report" value="yes" className="h-6 w-6 accent-teal-700" /><span>We have the report already</span></label> : null}
-      <Note label={picked.note} />
+      {has('coming') ? <ComingFields what centre={p.centre} /> : <Note label={picked.note} />}
       <Problem error={state.error} />
       <div><Save wide>{p.next ? 'Save and go to the next call' : 'Save'}</Save><p className="mt-2 text-base text-slate-600">{picked.after}</p></div>
     </form>

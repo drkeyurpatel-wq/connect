@@ -84,7 +84,7 @@ export async function wardAccept(_prev: BedState, formData: FormData): Promise<B
 
 export type AdmitInput = {
   centre: string; doctor: string; bed: string; kind: 'emergency' | 'direct'; what?: string; theatre?: boolean; person?: string; name?: string; mobile?: string;
-  /** Nobody knows who it is: the patient comes in without a number, and the desk finds out. */ unknown?: boolean; sex?: string; age?: string; practice?: boolean;
+  /** Nobody knows who it is: the patient comes in without a number, and the desk finds out. */ unknown?: boolean; sex?: string; age?: string; practice?: boolean; /** How the patient came: own, ambulance, 108 or sent. */ by?: string;
 };
 export type Admitted = { stay: string; kase: string; person: string; key: number };
 /** An emergency or direct admission: straight to the bed, the papers follow. */
@@ -104,7 +104,7 @@ export async function admitNow(i: AdmitInput): Promise<{ done?: Admitted; error?
   }
   if (!uuid.safeParse(i.doctor).success) return { error: 'Pick the doctor.' };
   if (!uuid.safeParse(i.bed).success) return { error: 'Pick a free bed.' };
-  const { data, error } = await createClient().schema('crm').rpc('admission_direct', { p: { ...who, centre_id: i.centre, consultant_id: i.doctor, bed_id: i.bed, admission_type: i.kind === 'direct' ? 'direct' : 'emergency', what: text(i.what, 200), needs_theatre: i.theatre === true } });
+  const { data, error } = await createClient().schema('crm').rpc('admission_direct', { p: { ...who, centre_id: i.centre, consultant_id: i.doctor, bed_id: i.bed, admission_type: i.kind === 'direct' ? 'direct' : 'emergency', what: text(i.what, 200), needs_theatre: i.theatre === true, came_by: z.enum(['own', 'ambulance', '108', 'sent']).safeParse(i.by).data } });
   if (error || !data) return { refused: true, error: plain(error?.code, error?.message ?? 'The patient could not be admitted.') };
   refresh(); const r = data as { admission_id: string; admission_case_id: string; person_id: string }; return { done: { stay: r.admission_id, kase: r.admission_case_id, person: r.person_id, key: Date.now() } };
 }

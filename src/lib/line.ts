@@ -22,7 +22,7 @@ export const STOPS: StopDef[] = [
   { key: 'insurance', label: 'Insurance', title: 'Insurance approvals', none: 'No open request here.', href: '/cashless', icon: 'insurance', when: 'Admission', cols: ['risk', 'patient', 'payer', 'where', 'since', 'next', 'due', 'value'],
     stages: [{ code: 'to_send', label: 'To send' }, { code: 'sent', label: 'With the insurer' }, { code: 'query', label: 'Insurer asks' }] },
   { key: 'bed', label: 'In bed', title: 'Patients in bed', none: 'Nobody here.', href: '/inpatients', icon: 'ward', when: 'Goes home', cols: ['ticket', 'patient', 'what', 'where', 'since', 'when', 'next'],
-    stages: [{ code: 'arrived', label: 'Arrived, no bed' }, { code: 'to_ward', label: 'On the way to the ward' }, { code: 'in_ward', label: 'In bed' }, { code: 'chair', label: 'In day-care' }, { code: 'asked', label: 'Another doctor asked' }] },
+    stages: [{ code: 'coming', label: 'Emergency coming' }, { code: 'arrived', label: 'Arrived, no bed' }, { code: 'to_ward', label: 'On the way to the ward' }, { code: 'in_ward', label: 'In bed' }, { code: 'chair', label: 'In day-care' }, { code: 'asked', label: 'Another doctor asked' }] },
   { key: 'theatre', label: 'Theatre', title: 'Theatre', none: 'No operation here.', href: '/ot', icon: 'theatre', when: 'Starts', cols: ['when', 'patient', 'what', 'where', 'next', 'due', 'risk'],
     stages: [{ code: 'booked', label: 'Booked' }, { code: 'in_theatre', label: 'In theatre' }, { code: 'redate', label: 'Needs a new date' }] },
   { key: 'home', label: 'Going home', title: 'Going home', none: 'Nobody is going home.', href: '/discharge', icon: 'discharge', when: 'Planned for', cols: ['ticket', 'patient', 'what', 'where', 'since', 'next', 'due'],
@@ -32,7 +32,7 @@ export const STOPS: StopDef[] = [
 ];
 /** A list that takes patients from two stops: those who are to come in, and those who are here and have no bed yet. */
 export const ARRIVALS: StopDef<'arrivals'> = { key: 'arrivals', label: 'Coming in', title: 'Coming in', none: 'Nobody is coming in today or in the next two days.', href: '/admissions', icon: 'arrivals', when: 'Expected', cols: ['patient', 'what', 'where', 'when', 'payer', 'next', 'due'],
-  stages: [{ code: 'arrived', label: 'Arrived, no bed' }, { code: 'to_ward', label: 'On the way to the ward' }, { code: 'ready', label: 'Papers ready' }, { code: 'dated', label: 'Papers open' }, { code: 'missed', label: 'Did not come in' }] };
+  stages: [{ code: 'coming', label: 'Emergency coming' }, { code: 'arrived', label: 'Arrived, no bed' }, { code: 'to_ward', label: 'On the way to the ward' }, { code: 'ready', label: 'Papers ready' }, { code: 'dated', label: 'Papers open' }, { code: 'missed', label: 'Did not come in' }] };
 export const stopOf = (key: string | null | undefined): StopDef<string> | undefined => (key === 'arrivals' ? ARRIVALS : STOPS.find((s) => s.key === key));
 export const placeOnLine = (key: string) => STOPS.findIndex((s) => s.key === key);
 export const stageLabel = (stop: string, stage: string): string => stopOf(stop)?.stages.find((s) => s.code === stage)?.label ?? stopOf(stop)?.label ?? 'Other work';

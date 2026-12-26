@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, BrainCircuit, Building2, ChevronDown, ChevronRight, LayoutGrid, MapPin, Search, UserRound, X } from 'lucide-react';
+import { Bell, BrainCircuit, Building2, ChevronDown, ChevronRight, LayoutGrid, MapPin, Search, Siren, UserRound, X } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { PageOutline } from '@/components/shared/PageOutline';
 import { ICONS } from '@/components/staff/icons';
 import { useGoing } from '@/lib/going';
 import { EXAMPLES } from '@/lib/ask';
+import { alertHref, alertWords, minutesTo, type Alert } from '@/lib/coming';
+import { span } from '@/lib/due';
 import { formatRupeesShort } from '@/lib/format';
 import type { NavGroup, NavItem } from '@/lib/menu';
 import type { AskAnswer, AskReply } from '@/app/api/ask/route';
@@ -16,9 +18,10 @@ import { place, plain, sexAge } from '@/lib/line';
 import { poll } from '@/lib/presence';
 import { IdleLock } from './IdleLock';
 import { isHot } from './Line';
+import { useNow } from './live';
 import { cx } from './ui';
 
-export type Pulse = { stops: Record<string, { n: number; late: number }>; late: number; mine: { now: number; late: number; up: number; /** Patients to speak to who are in the hospital now. */ here?: number }; prepared?: number; at: string };
+export type Pulse = { stops: Record<string, { n: number; late: number }>; late: number; mine: { now: number; late: number; up: number; /** Patients to speak to who are in the hospital now. */ here?: number }; prepared?: number; /** What must interrupt this desk now. */ alerts?: Alert[]; at: string };
 type Finder = { href: string; label: string; help: string };
 type Found = { person_id: string; name: string; h1: string; age: number | null; sex: string | null; city: string | null; ticket: string | null; died_on?: string | null; now?: { kind: string; state: string } | null };
 
@@ -35,6 +38,22 @@ function StopDot({ on, late, first, last }: { on: boolean; late: boolean; first:
       <span className={cx('absolute left-1/2 w-0.5 -translate-x-1/2 bg-teal-600/70', first ? 'top-1/2' : 'top-0', last ? 'bottom-1/2' : 'bottom-0')} />
       <span className={cx('relative rounded-full border-2', on ? 'h-3.5 w-3.5 border-brand bg-brand' : late ? 'h-2.5 w-2.5 border-red-600 bg-red-600' : 'h-2.5 w-2.5 border-brand bg-white')} />
     </span>
+  );
+}
+
+/** What cannot wait stands as a red line on every screen of the desk until somebody has dealt with it: an emergency on its way, one that never came, a critical result. */
+function Alerts({ rows, at }: { rows: Alert[]; at: string }) {
+  const now = useNow(at); const box = useRef<HTMLDivElement>(null);
+  // Panels that stay in view while scrolling start below the red line, however many lines it has.
+  useEffect(() => {
+    const el = box.current; if (!el) return; const root = document.documentElement; const put = () => root.style.setProperty('--alerts', `${el.offsetHeight}px`); put(); const ro = new ResizeObserver(put); ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty('--alerts'); };
+  }, []);
+  return (
+    <div ref={box} role="alert" className="sticky top-[56px] z-20 divide-y divide-red-800 bg-red-700 text-white print:hidden">{rows.map((a) => { const w = alertWords(a.title); const m = minutesTo(a.at, now); return (
+      <Link key={a.id} href={alertHref(a)} className="flex min-h-11 items-center gap-2.5 px-3 py-1.5 text-grid hover:bg-red-800 focus-visible:!outline-white sm:px-4 lg:min-h-9">
+        <Siren className="h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-snug"><b className="font-semibold">{a.practice ? <><span>Practice</span>: </> : null}<span>{w.head}</span>{w.rest ? <span data-keep-words>: {w.rest}</span> : null}</b><span data-keep-words>, {plain(a.name)}{a.ticket ? `, ${a.ticket}` : ''}</span></span>
+        <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{Math.abs(m) < 1 ? <span>now</span> : m > 0 ? <><span>in</span> <span data-keep-words>{span(m * 60_000)}</span></> : <><span data-keep-words>{span(-m * 60_000)}</span> <span>late</span></>}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></Link>); })}</div>
   );
 }
 
@@ -109,6 +128,7 @@ export function HqFrame({ groups, finder, canFind, user, hospital, first, role, 
             </div>
           </div>
         </header>
+        {pulse?.alerts?.length ? <Alerts rows={pulse.alerts} at={pulse.at} /> : null}
         <main aria-busy={slow} className={cx('flex-1 px-3 pb-24 pt-3 sm:px-4 sm:pt-4 lg:pb-6 print:p-0', !isWide(path) && 'mx-auto w-full max-w-6xl')}>{slow && going !== at ? <PageOutline /> : null}<div className={slow ? (going === at ? 'opacity-50 transition-opacity' : 'hidden') : undefined}>{children}</div></main>
       </div>
 

@@ -53,7 +53,7 @@ export async function addLead(_prev: LeadState, formData: FormData): Promise<Lea
 
 export type CallInput = {
   centre: string; person?: string; name?: string; mobile?: string; city?: string; language?: string; practice?: boolean; concern?: string; speciality?: string; source: string; payer?: string;
-  answer: 'book' | 'again' | 'question' | 'no' | 'list'; slot?: string; consultant?: string; at?: string; reason?: string; on?: string; note?: string;
+  answer: 'book' | 'again' | 'question' | 'no' | 'list' | 'emergency'; /** An emergency: in how many minutes, and how the patient comes. */ minutes?: string; came_by?: string; slot?: string; consultant?: string; at?: string; reason?: string; on?: string; note?: string;
 };
 export type CallTaken = { lead: string; person: string; h1: string | null; again: boolean; /** Only a question: the visit or the call that was planned stays. */ stays: boolean; appointment: string | null; key: number };
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -80,6 +80,9 @@ export async function takeCall(i: CallInput): Promise<{ done?: CallTaken; error?
   else if (i.answer === 'no') {
     if (!text(i.reason, 40)) return { error: 'Pick why the patient does not want to come.' };
     answer = 'not_interested'; a = { reason: text(i.reason, 40), on: day.safeParse(i.on).data, note };
+  } else if (i.answer === 'emergency') {
+    if (!/^\d{1,3}$/.test(i.minutes ?? '')) return { error: 'Say in how many minutes the patient will be here.' };
+    answer = 'emergency'; a = { minutes: Number(i.minutes), came_by: text(i.came_by, 20), note };
   } else a = { note };
   if (!text(i.concern, 300)) return { error: 'Write what the patient needs. The doctor and the next desk read it.' };
   const source = text(i.source, 40); if (!source) return { error: 'Pick how the patient reached us.' };

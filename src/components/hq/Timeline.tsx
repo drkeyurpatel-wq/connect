@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Armchair, BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, House, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
+import { Armchair, BedDouble, CalendarDays, CalendarX2, CircleSlash2, ClipboardCheck, ClipboardList, ConciergeBell, DoorOpen, FileText, FlaskConical, HeartPulse, House, IndianRupee, MessageCircle, MessageSquareWarning, Phone, ShieldCheck, Siren, Smile, Stethoscope, UserRoundPlus, UserRoundX, Users, type LucideIcon } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { CALL_WORD } from '@/lib/answers';
 import { clock, dayMonth } from '@/lib/due';
@@ -16,6 +16,7 @@ const KIND: Record<string, Look> = {
   visit: { icon: Stethoscope, word: 'OPD visit', as: 'word' }, report: { icon: FlaskConical, word: 'Report ready', as: 'fact' }, test_declined: { icon: FlaskConical, word: 'Does not want', as: 'fact' }, advised: { icon: HeartPulse, word: 'Advised', as: 'fact' }, lost: { icon: UserRoundX, word: 'Did not go ahead', as: 'word' }, cost: { icon: IndianRupee, word: 'Cost told', as: 'money' },
   counselling: { icon: ClipboardList, word: 'Cost and plan explained' }, follow_up: { icon: Phone, word: 'Follow-up call' }, consultant_callback: { icon: Stethoscope, word: 'Doctor called back' },
   insurer_sent: { icon: ShieldCheck, word: 'Sent to', as: 'fact' }, insurer_asked: { icon: ShieldCheck, word: 'Question from', as: 'fact' }, insurer_approved: { icon: ShieldCheck, word: 'Approved by', as: 'fact' }, insurer_partly_approved: { icon: ShieldCheck, word: 'Partly approved by', as: 'fact' }, insurer_refused: { icon: ShieldCheck, word: 'Refused by', as: 'fact' },
+  emergency: { icon: Siren, word: 'Told to come as an emergency', as: 'fact' }, emergency_missed: { icon: Siren, word: 'Did not come as an emergency' },
   admitted: { icon: BedDouble, word: 'Admitted', as: 'bed' }, operated: { icon: HeartPulse, word: 'Operation done', as: 'fact' }, op_cancelled: { icon: HeartPulse, word: 'Operation cancelled', as: 'fact' }, went_home: { icon: DoorOpen, word: 'Went home' }, followup: { icon: Phone, word: 'Follow-up', as: 'fact' },
   agreed: { icon: IndianRupee, word: 'The family agreed to the cost' }, dated: { icon: CalendarDays, word: 'Admission date fixed for', as: 'date' }, date_moved: { icon: CalendarDays, word: 'Admission date changed to', as: 'date' }, op_booked: { icon: HeartPulse, word: 'Theatre booked for', as: 'when' }, op_moved: { icon: HeartPulse, word: 'Operation moved to', as: 'when' },
   bed_kept: { icon: BedDouble, word: 'Bed kept', as: 'fact' }, told: { icon: Phone, word: 'Called the day before', as: 'told' }, paper_ok: { icon: ClipboardCheck, word: 'Ready', as: 'name' }, paper_waived: { icon: ClipboardCheck, word: 'Not needed', as: 'name' }, paper_stuck: { icon: ClipboardCheck, word: 'Stuck', as: 'name' },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { BrainCircuit, Check, ChevronRight, FlaskConical, HeartPulse } from 'lucide-react';
 import Link from '@/components/shared/Link';
 import { dayMonth, dayWord, dueOf } from '@/lib/due';
@@ -26,6 +26,8 @@ const TICK_WORD: Record<string, [string, Tone]> = { done: ['done', 'good'], doin
 export function ChartNow({ c, at, start, asks, ask }: { c: ChartData; /** When the chart was read. */ at: string; start: string | null; asks: React.ReactNode; ask: React.ReactNode }) {
   const now = useNow(at, 30); const router = useRouter(); const [, go] = useTransition(); const [on, setOn] = useState<string | null>(start ?? c.open.find((o) => o.may && o.mine)?.id ?? c.open.find((o) => o.may)?.id ?? null); const [rev, setRev] = useState(0);
   const saved = () => { setRev((n) => n + 1); window.dispatchEvent(new Event('h1:changed')); go(() => router.refresh()); }; const says = summary(c, now); const moves = nextMoves(c).slice(0, c.ai?.length ? 2 : 3); const k = c.facts.case; const late = c.open.filter((o) => o.late || o.nobody).length;
+  // An emergency that was announced just now comes up at once: it goes before everything else that is open.
+  const urgent = c.open.find((o) => o.kind === 'emergency' && o.may)?.id ?? null; useEffect(() => { if (urgent && !start) setOn(urgent); }, [urgent, start]);
   const pick = (id: string) => { setOn(id); if (window.innerWidth < 1280) requestAnimationFrame(() => document.getElementById('step')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   return (
     <div className="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_348px]">
@@ -62,7 +64,7 @@ function Open({ o, now, on, onPick, money }: { o: OpenItem; now: number; on: boo
   return (
     <li><button type="button" disabled={!o.may} aria-pressed={on} onClick={onPick} className={cx('flex w-full items-center gap-3 px-3 py-2 text-left', on ? 'bg-teal-50 shadow-[inset_3px_0_0_#0f766e]' : 'enabled:hover:bg-slate-50')}>
       <span className={cx('h-9 w-1 shrink-0 rounded-full', red ? 'bg-red-600' : due?.tone === 'soon' ? 'bg-amber-500' : 'bg-slate-300')} aria-hidden />
-      <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2 text-grid"><span className="shrink-0 font-semibold">{stopOf(o.stop)?.label}</span><span className="min-w-0 truncate">{plain(o.what)}</span></span><span className="block truncate text-xs text-slate-600"><span>{stageLabel(o.stop, o.stage)}</span>{o.plan_on ? <span data-keep-words>, {dayWord(o.plan_on)}</span> : null}{o.doctor ? <span data-keep-words>, {plain(o.doctor)}</span> : null}{money && o.value ? <span data-keep-words>, {formatRupeesShort(o.value)}</span> : null}</span></span>
+      <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2 text-grid"><span className="shrink-0 font-semibold">{o.kind === 'emergency' ? 'Emergency' : stopOf(o.stop)?.label}</span><span className="min-w-0 truncate">{plain(o.what)}</span></span><span className="block truncate text-xs text-slate-600"><span>{stageLabel(o.stop, o.stage)}</span>{o.plan_on ? <span data-keep-words>, {dayWord(o.plan_on)}</span> : null}{o.doctor ? <span data-keep-words>, {plain(o.doctor)}</span> : null}{money && o.value ? <span data-keep-words>, {formatRupeesShort(o.value)}</span> : null}</span></span>
       <span className="hidden w-[9.5rem] shrink-0 text-xs leading-snug sm:block">{o.nobody ? <span className="font-semibold text-red-700">No desk has this</span> : <><span className="block truncate font-medium">{o.desk ?? 'Not due yet'}</span>{o.staff ? <span className="block truncate text-slate-500" data-keep-words>{plain(o.staff)}</span> : null}</>}</span>
       <span className={cx('w-[5.5rem] shrink-0 text-right text-xs', due?.tone === 'late' ? 'font-semibold text-red-700' : due?.tone === 'soon' ? 'font-medium text-amber-800' : 'text-slate-600')}>{due ? due.tone === 'late' ? <><span data-keep-words>{due.time}</span> <span>late</span></> : <><span>{due.word}</span> <span data-keep-words>{due.time}</span></> : red ? <span className="font-semibold text-red-700">Late</span> : null}</span>
       {o.may ? <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden /> : <span className="w-4 shrink-0" />}

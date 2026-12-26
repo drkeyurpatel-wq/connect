@@ -52,6 +52,24 @@ const LABELS: Record<string, string> = {
   'checklist.item.blocked': 'Pre-admission item stuck',
   'preadmission.cleared': 'Everything is ready for admission',
   'patient.arrived': 'Arrived for admission',
+  'emergency.announced': 'Told to come as an emergency, the hospital was told',
+  'emergency.closed': 'Emergency on the way: closed',
+  'estimate.accepted': 'The family agreed to the cost',
+  'visit.due.created': 'Return visit or referral asked for',
+  'visit.due.planned': 'Day for the return visit planned',
+  'visit.due.booked': 'Return visit booked',
+  'visit.due.arrived': 'Came for the return visit',
+  'visit.due.declined': 'Does not want the return visit',
+  'opd.visit.check_in_undone': 'Check-in taken back',
+  'opd.visit.step_undone': 'OPD step taken back',
+  'ot.details.changed': 'Theatre team or implant changed',
+  'person.died': 'Recorded as died',
+  'desk.asked': 'Another desk was asked',
+  'desk.answered': 'The desk answered',
+  'task.tried': 'Called, no answer',
+  'ai.step.approved': 'Prepared step approved',
+  'huddle.action.added': 'Action given in the daily huddle',
+  'package.prices.loaded': 'Package prices loaded',
   'bed.reserved': 'Bed held',
   'bed.assigned': 'Given a bed',
   'admission.completed': 'Admitted',
@@ -106,6 +124,8 @@ const LABELS: Record<string, string> = {
   'home_care.visit.done': 'Home visit done',
   'home_care.visit.missed': 'Home visit missed',
   'home_care.done': 'All home visits over',
+  'home_care.visit.moved': 'Home visit moved to another day',
+  'home_care.visit.again': 'New day for a missed home visit',
   'home_care.call.done': 'Called after home care',
   'visitor.pass.issued': 'Visitor or attendant pass given',
   'visitor.pass.stopped': 'Visitor or attendant pass stopped',
@@ -130,6 +150,7 @@ const LABELS: Record<string, string> = {
   'second_opinion.given': 'Second opinion written',
   'second_opinion.shared': 'Patient told the second opinion',
   'second_opinion.cancelled': 'Second-opinion request cancelled',
+  'second_opinion.decided': 'Patient decided after the second opinion',
   'daycare.arrived': 'Arrived for day-care',
   'daycare.in_chair': 'Day-care started',
   'daycare.done': 'Day-care done',
@@ -216,6 +237,8 @@ const ENTRY: Record<string, string> = {
   manual: 'added by staff', 'import:robolapcon': 'from RoboLapCon 2026 registration',
 };
 
+/** Whether an event has words of its own; the test looks for any that has none. */
+export const hasWords = (name: string) => name in LABELS;
 export function eventLabel(name: string): string {
   return LABELS[name] ?? name.replace(/[._]/g, ' ');
 }
@@ -246,6 +269,10 @@ export function eventDetail(name: string, payload: Record<string, unknown>): str
   if (name === 'appointment.cancelled' && payload.reason_code) return String(payload.reason_code).replace(/^APPT_/, '').toLowerCase().replace(/_/g, ' ');
   if (name === 'opd.visit.arrived' && payload.token_no !== undefined) return `token ${String(payload.token_no)}${payload.walk_in ? ', walk-in' : ''}`;
   if ((name === 'opd.visit.outcome.recorded' || name === 'opd.visit.completed') && payload.outcome_code) return String(payload.outcome_code).toLowerCase().replace(/_/g, ' ');
+  if (name === 'emergency.announced' && typeof payload.expected_at === 'string') return `expected ${formatDateTimeIST(payload.expected_at)}`;
+  if (name === 'emergency.closed') return ({ arrived: 'the patient came', seen: 'came, no bed needed', no_show: 'did not come' } as Record<string, string>)[String(payload.how)] ?? null;
+  if (name === 'second_opinion.decided') return ({ comes: 'comes to us', thinking: 'still thinking', no: 'does not want it' } as Record<string, string>)[String(payload.decision)] ?? null;
+  if (name.startsWith('visit.due.') && typeof payload.on === 'string') return `for ${payload.on}`;
   if (name === 'task.completed') return payload.in_time === false ? 'after the target time' : 'in time';
   return null;
 }
