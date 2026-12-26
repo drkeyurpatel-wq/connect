@@ -5,7 +5,7 @@ import { useFormState } from 'react-dom';
 import { BedPick, type FreeBed } from '@/components/line/BedPick';
 import { fieldClass, OneOf, Problem, Save } from '@/components/line/pick';
 import { buttonClass } from '@/components/line/Slip';
-import { assignBed, directAdmission, reserveBed, setBedStatus, transferBed, type BedState } from './actions';
+import { assignBed, reserveBed, setBedStatus, transferBed, type BedState } from './actions';
 
 type Option = { value: string; label: string };
 
@@ -70,26 +70,3 @@ export function OutOfUse({ bed }: { bed: string }) {
   );
 }
 
-/** An emergency or direct admission: the patient goes to the bed first, the papers come after. */
-export function DirectAdmission({ centre, doctors, beds, person }: { centre: string; doctors: Option[]; beds: FreeBed[]; person: { id: string; label: string } | null }) {
-  const [state, action] = useFormState<BedState, FormData>(directAdmission, {});
-  const v = state.values ?? {}; const [type, setType] = useState(v.admission_type ?? 'emergency');
-  return (
-    <form action={action} className="mt-5 max-w-2xl space-y-5">
-      <input type="hidden" hidden name="centre_id" value={centre} />
-      <OneOf name="admission_type" label="Is it an emergency?" options={[{ value: 'emergency', label: 'Yes, emergency' }, { value: 'direct', label: 'No, direct admission' }]} value={type} onPick={setType} />
-      {person ? <><input type="hidden" hidden name="person_id" value={person.id} /><p className="rounded-lg bg-teal-50 px-4 py-3 text-lg font-semibold" data-keep-words>{person.label}</p></> : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block"><span className="mb-1 block text-base font-semibold">Mobile number (patient or family)</span><input name="mobile" required inputMode="numeric" defaultValue={v.mobile ?? ''} autoComplete="off" className={fieldClass} /></label>
-          <label className="block"><span className="mb-1 block text-base font-semibold">Patient’s name</span><input name="full_name" required minLength={2} maxLength={120} defaultValue={v.full_name ?? ''} autoComplete="off" className={fieldClass} /></label>
-        </div>
-      )}
-      <label className="block"><span className="mb-1 block text-base font-semibold">Doctor</span>
-        <select name="consultant_id" required defaultValue={v.consultant_id ?? ''} className={fieldClass} data-keep-words><option value="" disabled data-words>Pick one</option>{doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}</select></label>
-      <div><p className="mb-2 text-base font-semibold">Bed</p><BedPick beds={beds} value={v.bed_id ?? ''} /></div>
-      {!person ? <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" name="is_training" className="h-6 w-6" /><span>Practice record, not a real patient</span></label> : null}
-      <Problem error={state.error} />
-      <Save wide>Admit now</Save>
-    </form>
-  );
-}

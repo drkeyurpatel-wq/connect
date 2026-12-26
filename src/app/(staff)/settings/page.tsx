@@ -1,5 +1,5 @@
-import { PageHead } from '@/components/line/PageHead';
-import { Empty } from '@/components/line/Slip';
+import { ListHead } from '@/components/hq/List';
+import { Panel } from '@/components/hq/ui';
 import { LIST_GROUPS, LISTS } from '@/lib/admin/lists';
 import { requireStaff } from '@/lib/staff';
 import { SettingsBrowse, type SettingsPart } from './SettingsBrowse';
@@ -18,9 +18,9 @@ export default async function SettingsPage() {
   }
   const shown = parts.filter((p) => p.items.length > 0);
   return (
-    <div className="max-w-6xl">
-      <PageHead title="Settings" sub="Everything the app works with. A change is used at once, by everyone." />
-      {shown.length === 0 ? <Empty title="Your role cannot change settings">Ask the app admin if something here must change.</Empty> : <SettingsBrowse parts={shown} />}
-    </div>
+    <>
+      <ListHead title="Settings" note="Everything the app works with. A change is used at once, by everyone." />
+      {shown.length === 0 ? <Panel className="mt-3 px-4 py-10 text-center"><p className="text-head font-semibold">Your role cannot change settings</p><p className="mt-1 text-grid text-slate-600">Ask the app admin if something here must change.</p></Panel> : <SettingsBrowse parts={shown} />}
+    </>
   );
 }

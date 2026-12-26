@@ -82,31 +82,30 @@ export async function wardAccept(_prev: BedState, formData: FormData): Promise<B
   return {};
 }
 
-/** Emergency or direct admission: person, case, arrival and bed in one step. Paperwork follows on the short checklist. */
-export async function directAdmission(_prev: BedState, formData: FormData): Promise<BedState> {
-  const keys = ['full_name', 'mobile', 'centre_id', 'consultant_id', 'bed_id', 'admission_type', 'person_id'];
-  const values = Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? '')]));
-  const parsed = z.object({
-    person_id: uuid.optional().or(z.literal('')), full_name: z.string().trim().max(120), mobile: z.string().trim(),
-    centre_id: uuid, consultant_id: uuid, bed_id: uuid, admission_type: z.enum(['emergency', 'direct']),
-  }).safeParse(values);
-  if (!parsed.success) return { error: 'Pick the doctor and a bed.', values };
-  const d = parsed.data;
-  let mobile: string | null = null;
-  if (!d.person_id) {
-    if (d.full_name.length < 2) return { error: 'Enter the patient’s name.', values };
-    mobile = normaliseMobile(d.mobile);
-    if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.', values };
+export type AdmitInput = {
+  centre: string; doctor: string; bed: string; kind: 'emergency' | 'direct'; what?: string; theatre?: boolean; person?: string; name?: string; mobile?: string;
+  /** Nobody knows who it is: the patient comes in without a number, and the desk finds out. */ unknown?: boolean; sex?: string; age?: string; practice?: boolean;
+};
+export type Admitted = { stay: string; kase: string; person: string; key: number };
+/** An emergency or direct admission: straight to the bed, the papers follow. */
+export async function admitNow(i: AdmitInput): Promise<{ done?: Admitted; error?: string; refused?: boolean }> {
+  const text = (v: string | undefined, max: number) => { const t = v?.trim(); return t ? t.slice(0, max) : undefined; };
+  if (!uuid.safeParse(i.centre).success) return { error: 'Pick the hospital first.' };
+  const more = z.object({ age: z.coerce.number().int().min(0).max(120).optional(), sex: z.enum(['male', 'female', 'other']).optional() }).safeParse({ age: text(i.age, 3), sex: text(i.sex, 10) });
+  if (!more.success) return { error: 'Check the age.' };
+  let who: Record<string, unknown>;
+  if (i.person) { if (!uuid.safeParse(i.person).success) return { error: 'Patient not found.' }; who = { person_id: i.person }; }
+  else if (i.unknown) { if (!more.data.sex) return { error: 'Pick man or woman. The ward needs it.' }; who = { unknown: true, full_name: text(i.name, 120), gender: more.data.sex, age: more.data.age, is_training: i.practice === true }; }
+  else {
+    const name = text(i.name, 120); const mobile = normaliseMobile(i.mobile ?? '');
+    if (!name || name.length < 2) return { error: 'Write the name of the patient.' };
+    if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.' };
+    who = { full_name: name, mobile, gender: more.data.sex, age: more.data.age, is_training: i.practice === true };
   }
-  const { data, error } = await createClient().schema('crm').rpc('admission_direct', {
-    p: {
-      centre_id: d.centre_id, consultant_id: d.consultant_id, bed_id: d.bed_id, admission_type: d.admission_type,
-      ...(d.person_id ? { person_id: d.person_id } : { full_name: d.full_name, mobile }),
-      is_training: formData.get('is_training') === 'on',
-    },
-  });
-  if (error) return { error: plain(error.code, error.message), values };
-  refresh();
-  const caseId = (data as { admission_case_id?: string } | null)?.admission_case_id;
-  redirect(caseId ? `/cases/${caseId}/checklist` : '/admissions');
+  if (!uuid.safeParse(i.doctor).success) return { error: 'Pick the doctor.' };
+  if (!uuid.safeParse(i.bed).success) return { error: 'Pick a free bed.' };
+  const { data, error } = await createClient().schema('crm').rpc('admission_direct', { p: { ...who, centre_id: i.centre, consultant_id: i.doctor, bed_id: i.bed, admission_type: i.kind === 'direct' ? 'direct' : 'emergency', what: text(i.what, 200), needs_theatre: i.theatre === true } });
+  if (error || !data) return { refused: true, error: plain(error?.code, error?.message ?? 'The patient could not be admitted.') };
+  refresh(); const r = data as { admission_id: string; admission_case_id: string; person_id: string }; return { done: { stay: r.admission_id, kase: r.admission_case_id, person: r.person_id, key: Date.now() } };
 }
+

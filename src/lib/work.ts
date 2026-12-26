@@ -33,7 +33,7 @@ const SCREENS: Record<string, [verb: string, href: string]> = {
   SO_ASSIGN: ['Open', '/opinions/{id}'], SO_OPINION: ['Open', '/opinions/{id}'],
   HOMECARE_ACCEPT: ['Open', '/home-care/{id}'], HOMECARE_VISIT: ['Open', '/home-care'], HOMECARE_CALL: ['Open', '/home-care/{id}'],
   LOYALTY_RENEW: ['Open', '/loyalty/{id}'], CONTRACT_RENEW: ['Open', '/network/accounts/{id}'], LAUNCH_STEP: ['Open', '/launches/step/{id}'], WA_REPLY: ['Reply', '/inbox/{id}'],
-  NO_OWNER: ['Open', '/people/{person}'], READMISSION_REVIEW: ['Open', '/do/{task}'],
+  WHO_IS_IT: ['Write down', '/work?open=task:{task}'], NO_OWNER: ['Open', '/people/{person}'], READMISSION_REVIEW: ['Open', '/do/{task}'],
   DESK_ASK: ['Answer', '/do/{task}'], TEST_SEE: ['See report', '/do/{task}'],
 };
 

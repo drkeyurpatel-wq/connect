@@ -8,7 +8,7 @@ export type TCol<R> = { key: string; label: string; w?: number; right?: boolean;
  * A plain table for finished work and comparisons: the look of the queue without its machinery. The first cell carries the link, so the
  * whole row can be pressed. On a phone each row becomes a short card with the names of the columns.
  */
-export function Table<R extends { id: string }>({ id, cols, rows, href, none }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string }) {
+export function Table<R extends { id: string }>({ id, cols, rows, href, none, tight }: { id?: string; cols: TCol<R>[]; rows: R[]; href?: (r: R) => string | null; none: string; /** Rows of one line: lower on a computer. */ tight?: boolean }) {
   const head = Math.max(0, cols.findIndex((c) => c.main));
   if (rows.length === 0) return <Panel className="mt-3"><p className="px-4 py-10 text-center text-head font-semibold">{none}</p></Panel>;
   return (
@@ -19,7 +19,7 @@ export function Table<R extends { id: string }>({ id, cols, rows, href, none }: 
           const to = href?.(r) ?? null;
           return (
             <tr key={r.id} className="relative flex flex-col border-b border-line px-1 py-2 last:border-0 hover:bg-slate-50 md:table-row md:p-0">{cols.map((c, i) => { const v = c.cell(r); const empty = v === null; return (
-              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:h-11 md:py-1.5 md:align-middle', i === head ? 'order-first block' : c.desk || empty ? 'hidden' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
+              <td key={c.key} className={cx('px-3 py-0.5 md:table-cell md:align-middle', tight ? 'md:h-8 md:py-1' : 'md:h-11 md:py-1.5', i === head ? 'order-first block' : c.desk || empty ? 'hidden' : 'flex items-baseline justify-between gap-4 md:table-cell', c.right && 'tabular-nums md:whitespace-nowrap md:text-right', c.act && 'md:text-right')}>
                 {i !== head && c.label ? <span className="shrink-0 text-xs text-slate-500 md:hidden">{c.label}</span> : null}{empty ? <span className="text-slate-400">–</span> : i === head && to ? <Link href={to} className="after:absolute after:inset-0">{v}</Link> : <span className={c.act ? 'relative z-10 ml-auto inline-block' : cx('min-w-0 md:contents', i === head ? 'block' : 'text-right', !c.right && 'md:text-left')}>{v}</span>}</td>); })}</tr>);
         })}</tbody>
       </table>

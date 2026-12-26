@@ -588,6 +588,16 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    key: 'patient-words', title: 'Words of patients', group: 'AI and targets', table: 'speciality_word', permission: 'masters.manage', orderBy: 'word',
+    intro: 'When a patient calls or comes as an emergency, these words suggest the speciality. Some make the desk ask whether it is an emergency. Every night the app learns new words from enquiries and visits. A word that you add or change here stays the way you set it.',
+    columns: ['word', 'speciality_id', 'urgent', 'active'],
+    fields: [
+      { name: 'word', label: 'Word', type: 'text', required: true, help: 'One word or a few words, the way patients say it, in any language. For example: chest pain, lakwa, ghutan.' },
+      { name: 'speciality_id', label: 'Speciality', type: 'lookup', lookup: { table: 'speciality', label: 'name' }, emptyLabel: 'None, only an emergency word' },
+      { name: 'urgent', label: 'Can be an emergency', type: 'boolean', help: 'Yes: the desk is asked to check at once whether the patient needs help now. It decides nothing by itself.' }, active,
+    ],
+  },
+  {
     key: 'risk-rules', title: 'What raises the risk of losing a patient', group: 'AI and targets', table: 'risk_rule', permission: 'masters.manage', orderBy: 'display_order', noAdd: true,
     intro: 'The risk of a patient is the sum of these points, from 0 to 99, and always shows its reasons. Points below 0 make the risk smaller, for example for a confirmed visit.',
     columns: ['name', 'points', 'max_points', 'active'],

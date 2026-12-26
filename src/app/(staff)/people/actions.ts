@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { AFTER, afterAdding } from '@/lib/after-adding';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { getFilters } from '@/lib/filters';
 import { normaliseMobile } from '@/lib/format';
 import { getActiveRole, getStaffProfile, requireStaff } from '@/lib/staff';
 import { clean } from '@/lib/plain-error';
@@ -48,7 +49,7 @@ export async function addPerson(_prev: AddPersonState, formData: FormData): Prom
 
   const profile = await getStaffProfile();
   if (!profile) redirect('/auth/sign-out');
-  const centre = getActiveRole(profile)?.centre_id ?? profile.home_centre_id;
+  const centre = getActiveRole(profile)?.centre_id ?? getFilters().centre ?? profile.home_centre_id;
 
   const supabase = createClient();
   const { data, error } = await supabase.schema('crm').rpc('person_create', {
@@ -202,4 +203,22 @@ export async function patientAlive(_prev: DiedState, formData: FormData): Promis
   if (error) return { error: clean(error.code, error.message) };
   revalidatePath(`/people/${id.data}`); revalidatePath('/people');
   return { ok: true };
+}
+
+export type NamedMatch = { person_id: string; name: string; h1: string; age: number | null; mobile_masked: string | null };
+export type NameInput = { person: string; name?: string; mobile?: string; age?: string; sex?: string; city?: string; language?: string; /** On record already: both records become one. */ same?: string; /** Looked at the ones who are alike: it is somebody else. */ isNew?: boolean };
+/** The name of a patient who came in without one, or the record the patient already has. */
+export async function namePatient(i: NameInput): Promise<{ ok?: true; matches?: NamedMatch[]; error?: string }> {
+  const id = z.string().uuid(); const text = (v: string | undefined, max: number) => { const t = v?.trim(); return t ? t.slice(0, max) : undefined; };
+  if (!id.safeParse(i.person).success || (i.same && !id.safeParse(i.same).success)) return { error: 'Patient not found.' };
+  let p: Record<string, unknown> = { same_as: i.same };
+  if (!i.same) {
+    const name = text(i.name, 120); const mobile = normaliseMobile(i.mobile ?? ''); const more = z.object({ age: z.coerce.number().int().min(0).max(120).optional(), sex: z.enum(['male', 'female', 'other']).optional() }).safeParse({ age: text(i.age, 3), sex: text(i.sex, 10) });
+    if (!mobile) return { error: 'Enter all 10 digits of the mobile number.' }; if (!name || name.length < 2) return { error: 'Write the name of the patient.' }; if (!more.success) return { error: 'Check the age.' };
+    p = { full_name: name, mobile, age: more.data.age, gender: more.data.sex, city: text(i.city, 80), language: z.enum(['gu', 'hi', 'en']).safeParse(i.language).data, confirm_new: i.isNew ? 'yes' : undefined };
+  }
+  const { data, error } = await createClient().schema('crm').rpc('person_named', { p_person: i.person, p });
+  if (error || !data) return { error: clean(error?.code, error?.message ?? 'This could not be saved.') };
+  const r = data as { status: string; matches?: NamedMatch[] }; if (r.status === 'on_record') return { matches: r.matches ?? [] };
+  revalidatePath('/work'); revalidatePath('/'); return { ok: true };
 }

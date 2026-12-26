@@ -1,27 +1,17 @@
 import { notFound } from 'next/navigation';
-import Link from '@/components/shared/Link';
-import { PageHead } from '@/components/line/PageHead';
+import { CallIn } from '@/components/hq/CallIn';
+import type { CallDesk } from '@/lib/caller';
 import { getFilters } from '@/lib/filters';
 import { requireStaff } from '@/lib/staff';
 import { createClient } from '@/lib/supabase/server';
-import { LeadForm } from './LeadForm';
 
-/** A new enquiry. Saving opens the call page, where the appointment is booked or the next call is fixed. */
-export default async function NewLeadPage({ searchParams }: { searchParams: { q?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!permissions.has('lead.work')) notFound();
-  const crm = createClient().schema('crm');
-  const [centres, sources, specialities] = await Promise.all([
-    crm.from('centre').select('id, name').eq('active', true).is('deleted_at', null).order('display_order'),
-    crm.from('source').select('code, name').eq('active', true).is('deleted_at', null).order('display_order'),
-    crm.from('speciality').select('id, name').eq('active', true).is('deleted_at', null).order('name'),
-  ]);
-  const q = (searchParams.q ?? '').trim().slice(0, 80); const digits = q.replace(/\D/g, '');
-  return (
-    <div>
-      <PageHead title="New enquiry" back={<Link href="/leads" className="mb-1 inline-flex min-h-11 items-center text-base font-medium text-teal-800">‹ <span className="ml-1">Enquiries</span></Link>} />
-      <LeadForm centres={(centres.data ?? []).map((c) => ({ value: c.id as string, label: c.name as string }))} sources={(sources.data ?? []).map((s) => ({ value: s.code as string, label: s.name as string }))}
-        specialities={(specialities.data ?? []).map((s) => ({ value: s.id as string, label: s.name as string }))} defaultCentre={role?.centre_id ?? getFilters().centre ?? profile.home_centre_id} start={{ name: digits.length >= 4 ? '' : q, mobile: digits.length >= 4 ? digits : '' }} />
-    </div>
-  );
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A patient is calling, or stands at the desk with a question: the enquiry and what was agreed, in one step. */
+export default async function NewLeadPage({ searchParams }: { searchParams: { q?: string; person?: string } }) {
+  const { role, permissions } = await requireStaff(); if (!permissions.has('lead.work')) notFound();
+  const crm = createClient().schema('crm'); const person = searchParams.person && ID.test(searchParams.person) ? searchParams.person : null;
+  const [{ data }, known] = await Promise.all([crm.rpc('enquiry_desk', { p_centre: role?.centre_id ?? getFilters().centre ?? null }), person ? crm.from('person').select('id, full_name').eq('id', person).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null })]);
+  const d = data as CallDesk | null; if (!d) notFound(); const k = known.data as { id: string; full_name: string } | null;
+  return <CallIn first={d} start={{ q: (searchParams.q ?? '').trim().slice(0, 80), known: k ? { id: k.id, name: k.full_name } : null }} source={role?.role_code === 'front_desk' ? 'WALK_IN' : 'INBOUND_CALL'} />;
 }

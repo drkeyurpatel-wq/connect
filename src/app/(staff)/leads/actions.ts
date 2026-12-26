@@ -51,6 +51,45 @@ export async function addLead(_prev: LeadState, formData: FormData): Promise<Lea
   redirect(task ? `/do/${(task as { id: string }).id}` : `/leads/${result.lead_id}`);
 }
 
+export type CallInput = {
+  centre: string; person?: string; name?: string; mobile?: string; city?: string; language?: string; practice?: boolean; concern?: string; speciality?: string; source: string; payer?: string;
+  answer: 'book' | 'again' | 'question' | 'no' | 'list'; slot?: string; consultant?: string; at?: string; reason?: string; on?: string; note?: string;
+};
+export type CallTaken = { lead: string; person: string; h1: string | null; again: boolean; /** Only a question: the visit or the call that was planned stays. */ stays: boolean; appointment: string | null; key: number };
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A patient is calling: who it is, what it is about and what was agreed, saved in one step. The next caller can be taken at once. */
+export async function takeCall(i: CallInput): Promise<{ done?: CallTaken; error?: string; /** The database said no: a free time may be gone. */ refused?: boolean }> {
+  const text = (v: string | undefined, max: number) => { const t = v?.trim(); return t ? t.slice(0, max) : undefined; };
+  if (!uuid.safeParse(i.centre).success) return { error: 'Pick the hospital first.' };
+  let who: Record<string, unknown>;
+  if (i.person) { if (!uuid.safeParse(i.person).success) return { error: 'Patient not found.' }; who = { person_id: i.person }; }
+  else {
+    const name = text(i.name, 120); const mobile = normaliseMobile(i.mobile ?? '');
+    if (!name || name.length < 2) return { error: 'Write the name of the patient.' };
+    if (!mobile) return { error: 'That mobile number does not look right. Enter all 10 digits.' };
+    who = { full_name: name, mobile, city: text(i.city, 80), language: z.enum(['gu', 'hi', 'en']).safeParse(i.language).data, is_training: i.practice === true };
+  }
+  const note = text(i.note, 500); let answer: string | undefined; let a: Record<string, unknown> = {};
+  if (i.answer === 'book') {
+    if (!uuid.safeParse(i.consultant).success || !z.string().datetime({ offset: true }).safeParse(i.slot).success) return { error: 'Pick the doctor and the time of the visit.' };
+    answer = 'book'; a = { slot: i.slot, consultant_id: i.consultant, note };
+  } else if (i.answer === 'again') {
+    if (!z.string().datetime({ offset: true }).safeParse(i.at).success) return { error: 'Pick when to call again.' };
+    answer = 'again'; a = { at: i.at, note };
+  } else if (i.answer === 'question') { answer = 'not_interested'; a = { reason: 'QUESTION_ONLY', note }; }
+  else if (i.answer === 'no') {
+    if (!text(i.reason, 40)) return { error: 'Pick why the patient does not want to come.' };
+    answer = 'not_interested'; a = { reason: text(i.reason, 40), on: day.safeParse(i.on).data, note };
+  } else a = { note };
+  if (!text(i.concern, 300)) return { error: 'Write what the patient needs. The doctor and the next desk read it.' };
+  const source = text(i.source, 40); if (!source) return { error: 'Pick how the patient reached us.' };
+  const { data, error } = await createClient().schema('crm').rpc('enquiry_take', { p: { ...who, centre_id: i.centre, source_code: source, speciality_id: uuid.safeParse(i.speciality).data, concern: text(i.concern, 300),
+    payer_type: z.enum(['cash', 'insurance', 'corporate', 'pmjay', 'other_scheme']).safeParse(i.payer).data, kind: source === 'WALK_IN' ? 'walk_in' : source === 'INBOUND_CALL' || source === 'MISSED_CALL' ? 'call' : 'manual', entry_point: 'manual', answer, a } });
+  if (error || !data) return { refused: true, error: plain(error?.code === '23514' ? undefined : error?.code, error?.message ?? 'The call could not be saved.') };
+  revalidatePath('/leads'); revalidatePath('/work'); revalidatePath('/'); const r = data as { lead_id: string; person_id: string; health1_id: string | null; is_repeat_enquiry: boolean; appointment?: string | null; stays?: boolean };
+  return { done: { lead: r.lead_id, person: r.person_id, h1: r.health1_id, again: r.is_repeat_enquiry, stays: r.stays === true, appointment: r.appointment ?? null, key: Date.now() } };
+}
+
 const say = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 /** A change to an enquiry outside a call: a call written down, the next call fixed, the enquiry closed, or given to somebody else. */

@@ -27,6 +27,7 @@ import { DeskSteps, freshMemory, type MyStep, type PaperPlaces } from './DeskSte
 import { Basics, hasStep, StepBox, type Facts } from './StepBox';
 import { LogText, lookOf } from './Timeline';
 import { btn, Chip, cx, Face, Risk } from './ui';
+import { WhoIsIt } from './WhoIsIt';
 
 import type { LogItem } from '@/lib/patient-chart';
 
@@ -62,8 +63,8 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
   }, [id, rev]);
   const paper = d?.task?.code === 'CHECKLIST_ITEM'; const mine = all ? [] : (d?.mine ?? []).filter((m) => !(d?.home && (m.code === 'DISCHARGE_STEP' || m.code === 'DISCHARGE_LEAVE')));
   const pe = d?.person; const name = pe?.name ?? row?.name ?? ''; /** Work that is about no patient: an action of the meeting, a contract, a bed to clean. */ const nobody = !name && (d ? !d.person && Boolean(d.task) : Boolean(row && !row.pid)); const call = d?.card && d.task?.mine && (CALLS as readonly string[]).includes(d.task.code) ? d.card : null; const phone = pe?.phones[0] ?? null;
-  const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion));
-  const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
+  const naming = Boolean(d?.task?.mine && d.task.code === 'WHO_IS_IT' && pe); const boxed = Boolean(d?.task && IN_BOX.has(d.task.code) && (d.order || d.stay || d.home || d.insurance || d.visit || d.check || d.care || d.opinion));
+  const act = d?.task && paper && d.papers && !room ? { verb: 'All papers', href: `/cases/${d.papers.case.id}/checklist`, tick: undefined } : d?.task && !call && !boxed && !naming ? actionFor({ task_id: d.task.id, code: d.task.code, subject_type: d.task.subject_type, subject_id: d.task.subject_id, person_id: d.task.person_id }) : null; const save = () => saved(d?.task?.id);
   const desk = d ? <DeskSteps papers={!room} steps={mine} places={d.papers} lead={paper || !d.task ? null : d.task.id} memory={memory.current} request={all ? null : d.insurance?.id ?? null} onOpen={onOpen} onSaved={saved} /> : null;
   const reasons = d?.row?.reasons ?? (row?.why ? [{ code: '', text: row.why, points: 0, advice: null }] : []); const advice = Array.from(new Set(reasons.map((r) => r.advice).filter(Boolean))).slice(0, 2) as string[]; const over = all || (d?.row ? !d.row.open : false); const rest = over || (acted.current && d !== null && mine.length === 0 && !d.task?.mine); const steps = (d?.ai ?? []).filter((x) => x.line === id || (d?.row && x.stop === d.row.stop)); const due = over ? null : dueOf(d?.task?.due ?? row?.due);
   return (
@@ -108,6 +109,7 @@ export function Side({ id, row, run, rev = 0, bare = false, alone = false, room,
                   {d.task.about && WATCH_AT[d.task.about] ? <Link href={WATCH_AT[d.task.about]} className={cx(btn('plain', 'md'), 'mt-2 w-full')}><span>Open these patients</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null}
                   {act && d.task.mine ? <div className="mt-2">{act.href && room && act.href.startsWith(`/cases/${room.id}`) ? <button type="button" onClick={() => room.go(act.href as string)} className={cx(btn('main', 'md'), 'w-full')}><span>{d.task.code === 'CASE_ESTIMATE' ? 'Write the cost' : act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></button> : act.href ? (phone || bare ? <Link href={act.href} className={cx(btn('main', 'md'), 'w-full')}><span>{act.verb}</span><ArrowRight className="h-4 w-4" aria-hidden /></Link> : null) : <TickHere task={d.task.id} how={act.tick ?? 'done'} subject={d.task.subject_id} verb={act.verb} onSaved={save} />}</div> : null}
                 </div>) : null}
+              {naming && pe && !over ? <WhoIsIt key={pe.id} person={pe} onDone={save} /> : null}
               {paper ? desk : null}
               {all ? null : <StepBox key={`${d.row?.kind}:${d.row?.sid}:${d.row?.stage}`} m={d} papers={mine.some((m) => m.paper)} room={Boolean(room)} asked={Boolean(d.card) && /^(DAYCARE|HC)_CONFIRM$/.test(d.task?.code ?? '')} onDone={save} />}
               {pe && (pe.age === null || pe.sex === null) && (d.visit?.can || (d.appointment?.can && d.appointment.today)) && !over ? <Basics key={`${pe.id}${pe.age}${pe.sex}`} person={pe} onDone={() => saved()} /> : null}

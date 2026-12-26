@@ -1,35 +1,26 @@
 'use client';
 
 import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { Panel, PanelHead } from '@/components/hq/ui';
 import Link from '@/components/shared/Link';
 
 type Item = { href: string; title: string; intro: string };
 export type SettingsPart = { name: string; help: string; items: Item[] };
 
-const Rows = ({ items }: { items: Item[] }) => (
-  <ul className="divide-y divide-slate-200">{items.map((l) => (
-    <li key={l.href}><Link href={l.href} className="block px-4 py-3 hover:bg-teal-50"><span className="block text-base font-semibold">{l.title}</span><span className="block text-base text-slate-600">{l.intro}</span></Link></li>))}
-  </ul>
-);
-
-/** All settings: seven parts to open, or a few letters of what you are looking for. */
+/** All settings on one page, by part; a few letters leave only what fits. Enter opens the first one. */
 export function SettingsBrowse({ parts }: { parts: SettingsPart[] }) {
-  const [q, setQ] = useState('');
-  const low = q.trim().toLowerCase();
-  const found = low ? parts.flatMap((p) => p.items).filter((l) => `${l.title} ${l.intro}`.toLowerCase().includes(low)) : [];
+  const [q, setQ] = useState(''); const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = parts.map((p) => ({ ...p, items: words.length === 0 ? p.items : p.items.filter((l) => { const t = `${l.title} ${l.intro} ${p.name}`.toLowerCase(); return words.every((w) => t.includes(w)); }) })).filter((p) => p.items.length > 0);
   return (
     <>
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to change?" aria-label="What do you want to change?" className="mt-5 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base sm:max-w-md" />
-      {low ? (
-        <div className="mt-4 max-w-3xl rounded-lg border border-slate-300">{found.length > 0 ? <Rows items={found} /> : <p className="p-4 text-base">Nothing with that name. Try another word, for example bed, doctor or price.</p>}</div>
-      ) : (
-        <div className="mt-5 grid items-start gap-3 lg:grid-cols-2">{parts.map((p) => (
-          <details key={p.name} className="rounded-lg border border-slate-300">
-            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-4 py-2.5 [&::-webkit-details-marker]:hidden"><span><span className="block text-lg font-semibold">{p.name}</span><span className="block text-base text-slate-600">{p.help}</span></span><span className="text-base font-medium text-slate-600">{p.items.length}</span></summary>
-            <div className="border-t border-slate-200"><Rows items={p.items} /></div>
-          </details>))}
-        </div>
-      )}
+      <label className="mt-3 flex h-12 max-w-xl items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-brand xl:h-[42px]"><Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && words.length > 0 && shown[0]) document.getElementById('settings-parts')?.querySelector('a')?.click(); }} placeholder="What do you want to change?" aria-label="What do you want to change?" className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none outline-none focus:!shadow-none" /></label>
+      {shown.length === 0 ? <p className="mt-4 text-grid">Nothing with that name. Try another word, for example bed, doctor or price.</p> : (
+        <div id="settings-parts" className="mt-3 gap-3 md:columns-2 xl:columns-3">{shown.map((p) => (
+          <Panel key={p.name} className="mb-3 break-inside-avoid"><PanelHead title={p.name} note={p.help} />
+            <ul className="divide-y divide-line">{p.items.map((l) => (
+              <li key={l.href}><Link href={l.href} title={l.intro} className="block px-3 py-2.5 hover:bg-teal-50 md:py-1.5"><span className="block text-grid font-medium">{l.title}</span><span className="line-clamp-2 text-xs text-slate-600 md:line-clamp-1">{l.intro}</span></Link></li>))}</ul></Panel>))}</div>)}
     </>
   );
 }

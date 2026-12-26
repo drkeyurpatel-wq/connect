@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
-import { Back } from '@/components/line/HeadSlip';
-import { PageHead } from '@/components/line/PageHead';
-import { Empty } from '@/components/line/Slip';
+import { SubHead } from '@/components/hq/Table';
+import { Panel } from '@/components/hq/ui';
 import { loadOptions, mayAt } from '@/lib/admin/data';
 import { getList } from '@/lib/admin/lists';
 import { requireStaff } from '@/lib/staff';
@@ -41,16 +40,17 @@ export default async function RowPage({ params }: { params: { list: string; id: 
         : String(value);
     }
   }
-  if (!allowed) return <><Back href="/settings">Settings</Back><PageHead title={list.title} /><Empty title="Your role cannot change this list">Ask the app admin if something here must change.</Empty></>;
-  if (isNew && !list.fields.some((f) => f.name === 'centre_id') && !(await mayAt(list.permission, null))) return <><Back href={`/settings/${list.key}`}>{list.title}</Back><PageHead title={list.title} /><Empty title="This list counts for all hospitals">The app admin or the CMD adds to it.</Empty></>;
+  const sorry = (back: string, to: string, title: string, text: string) => <><SubHead back={back} backTo={to} title={list.title} /><Panel className="mt-3 px-4 py-10 text-center"><p className="text-head font-semibold">{title}</p><p className="mt-1 text-grid text-slate-600">{text}</p></Panel></>;
+  if (!allowed) return sorry('Settings', '/settings', 'Your role cannot change this list', 'Ask the app admin if something here must change.');
+  if (isNew && !list.fields.some((f) => f.name === 'centre_id') && !(await mayAt(list.permission, null))) return sorry(list.title, `/settings/${list.key}`, 'This list counts for all hospitals', 'The app admin or the CMD adds to it.');
   const options = await loadOptions(list);
   const first = list.fields.find((f) => f.name === list.columns[0]);
   const name = !first ? '' : first.type === 'lookup' ? options[first.name]?.find((o) => o.value === initial[first.name])?.label ?? '' : first.type === 'select' ? first.options?.find((o) => o.value === initial[first.name])?.label ?? '' : initial[first.name];
 
   return (
-    <div className="max-w-2xl">
-      <PageHead back={<Back href={`/settings/${list.key}`}>{list.title}</Back>} title={isNew ? 'Add' : <span data-keep-words>{name || list.title}</span>} sub={isNew ? list.title : null} />
-      {mayChange ? null : <p role="note" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-base text-amber-950">{everywhere ? 'This entry counts for all hospitals. You can read it here; the app admin or the CMD changes it.' : 'This entry belongs to another hospital. You can read it here.'}{everywhere && !list.noAdd && list.fields.some((f) => f.name === 'centre_id') ? ' To do it differently in your hospital, add an entry for your hospital.' : ''}</p>}
+    <div className="max-w-4xl">
+      <SubHead back={list.title} backTo={`/settings/${list.key}`} title={isNew ? 'Add an entry' : name || list.title} />
+      {mayChange ? null : <p role="note" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-grid text-amber-950">{everywhere ? 'This entry counts for all hospitals. You can read it here; the app admin or the CMD changes it.' : 'This entry belongs to another hospital. You can read it here.'}{everywhere && !list.noAdd && list.fields.some((f) => f.name === 'centre_id') ? ' To do it differently in your hospital, add an entry for your hospital.' : ''}</p>}
       <RowForm listKey={list.key} id={isNew ? null : params.id} fields={list.fields} options={options} initial={initial} locked={!mayChange} />
       {list.key === 'staff' && !isNew ? <PinLinkForm staffId={params.id} /> : null}
     </div>
