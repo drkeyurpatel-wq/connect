@@ -16,3 +16,22 @@ Git-tracked source for every production prompt. The matching runtime registry is
 2. Never delete old versions — eval suites replay them; old recommendations carry `prompt_version`.
 3. Each prompt file must include: purpose, model, system prompt, user template, eval cases, change log.
 4. Legal + clinical sign-off required before marking a prompt `active = true` in `ai_prompts`.
+
+## Evals
+
+Cases live in `prompts/evals/<prompt_code>_v<n>.json`. Each file has `prompt_code`, `prompt_version`, and a list of `cases` with `vars` (passed to the prompt's user template) and `expect` (assertions like `json_shape`, `topic_in`, `confidence_min`, `banned_phrases`).
+
+Run them against the bearer-authenticated endpoint:
+
+```bash
+# scaffolding only, no LLM calls — useful without an Anthropic key
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/dev/eval-prompts?dry=1
+
+# full run against Anthropic (needs ANTHROPIC_API_KEY)
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/dev/eval-prompts
+
+# one prompt at a time
+curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/dev/eval-prompts?prompt=feedback_classify"
+```
+
+The runner returns per-case pass/fail with specific failure reasons, plus latency and cost per call.

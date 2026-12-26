@@ -1,0 +1,45 @@
+{
+  "prompt_code": "feedback_classify",
+  "prompt_version": 1,
+  "cases": [
+    {
+      "name": "billing_complaint",
+      "vars": {
+        "source": "complaint",
+        "text": "Billing was ₹5000 more than what the doctor quoted. Nobody at the desk could explain."
+      },
+      "expect": {
+        "json_shape": ["topic", "severity", "sentiment", "suggested_owner"],
+        "topic_eq": "billing",
+        "severity_in": ["major", "critical"],
+        "sentiment_max": 0.0,
+        "owner_in": ["centre_manager", "cx_team"]
+      }
+    },
+    {
+      "name": "positive_doctor_note",
+      "vars": {
+        "source": "nps_open_text",
+        "text": "Dr. was absolutely lovely, the nurses were kind, and the whole experience was smooth. Thank you!"
+      },
+      "expect": {
+        "json_shape": ["topic", "severity", "sentiment", "suggested_owner"],
+        "topic_in": ["staff", "clinical"],
+        "severity_in": ["info", "minor"],
+        "sentiment_min": 0.5
+      }
+    },
+    {
+      "name": "long_wait_time",
+      "vars": {
+        "source": "whatsapp_reply",
+        "text": "I waited 2 hours in reception today and nobody came to tell me what was going on."
+      },
+      "expect": {
+        "json_shape": ["topic", "severity", "sentiment", "suggested_owner"],
+        "topic_in": ["waiting", "communication"],
+        "severity_in": ["minor", "major"]
+      }
+    }
+  ]
+}

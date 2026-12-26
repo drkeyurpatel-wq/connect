@@ -1,0 +1,67 @@
+{
+  "prompt_code": "best_next_action",
+  "prompt_version": 1,
+  "cases": [
+    {
+      "name": "idle_lead_with_unread_whatsapp",
+      "vars": {
+        "profile": {
+          "stage": "contacted",
+          "priority": "high",
+          "assigned": true,
+          "days_since_created": 2,
+          "whatsapp_summary": { "inbound_count": 1, "outbound_count": 2, "last_in": "2026-04-17T10:00:00Z" }
+        },
+        "activities": [
+          { "type": "whatsapp_in", "when": "2026-04-17T10:00:00Z", "snippet": "haan mujhe book karna hai" },
+          { "type": "whatsapp_out", "when": "2026-04-16T12:00:00Z", "snippet": "Please confirm your appointment" }
+        ],
+        "score": { "p2c": 0.72, "pltv": 120000 }
+      },
+      "expect": {
+        "json_shape": ["action_code", "action_label", "rationale", "confidence", "urgency"],
+        "urgency_in": ["high", "now"],
+        "confidence_min": 0.5,
+        "rationale_mentions_any": ["whatsapp", "unread", "reply", "message"]
+      }
+    },
+    {
+      "name": "consulted_no_followup",
+      "vars": {
+        "profile": {
+          "stage": "consulted",
+          "priority": "normal",
+          "assigned": true,
+          "days_since_created": 5,
+          "whatsapp_summary": "none"
+        },
+        "activities": [
+          { "type": "stage_change", "when": "2026-04-14T14:00:00Z", "snippet": "Moved to consulted" }
+        ],
+        "score": { "p2c": 0.55, "pltv": 60000 }
+      },
+      "expect": {
+        "json_shape": ["action_code", "action_label", "rationale", "confidence", "urgency"],
+        "rationale_mentions_any": ["follow-up", "followup", "appointment", "book"]
+      }
+    },
+    {
+      "name": "cold_lead_low_score",
+      "vars": {
+        "profile": {
+          "stage": "new",
+          "priority": "low",
+          "assigned": false,
+          "days_since_created": 10,
+          "whatsapp_summary": { "inbound_count": 0, "outbound_count": 3 }
+        },
+        "activities": [],
+        "score": { "p2c": 0.12, "pltv": 5000 }
+      },
+      "expect": {
+        "json_shape": ["action_code", "action_label", "rationale", "confidence", "urgency"],
+        "urgency_in": ["low", "normal"]
+      }
+    }
+  ]
+}
