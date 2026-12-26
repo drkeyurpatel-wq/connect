@@ -43,6 +43,9 @@ describe.skipIf(!DB)('a patient who is called and is not there', () => {
   it('keeps the vitals that were taken', () => {
     expect(tx(START, come(1), step('91', 1, 'vitals_done'), step('91', 1, 'called_in'), step('91', 1, 'not_here'), visit(1))[0]).toMatch(/^vitals_done \| called false/);
   });
+  it('is here again when the vitals are taken', () => {
+    expect(tx(START, come(1), come(2), step('91', 1, 'called_in'), step('91', 1, 'not_here'), doctorsList, step('91', 1, 'vitals_done'), visit(1), doctorsList)).toEqual(['doctor 2 1', 'vitals_done | called false | again false | away false | unseen false', 'doctor 1 2']);
+  });
   it('is only moved by the front desk or the own doctor, and never backwards out of a finished visit', () => {
     expect(tx(START, come(1, 'doc2'), step('91', 1, 'called_in'), step('92', 1, 'not_here')).join()).toMatch(/not allowed/);
     expect(tx(START, come(1), step('92', 1, 'left_unseen')).join()).toMatch(/not allowed/);

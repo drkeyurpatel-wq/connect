@@ -24,6 +24,10 @@ describe.skipIf(!DB)('words of advertisements', () => {
     const db = JSON.parse(run(`select jsonb_agg((select coalesce(jsonb_agg(c.word), '[]') from crm_private.ad_check(x.t) c) order by x.o) from unnest(array[${TEXTS.map(q).join(',')}]) with ordinality x(t, o)`)) as string[][];
     TEXTS.forEach((t, i) => expect(adCheck(t, words).map((w) => w.word), t).toEqual(db[i])); expect(db[0]).toEqual(['guarantee', '100%', 'cure', 'free']); expect(db[6]).toEqual([]);
   });
+  it('drafts are read by those who work with campaigns of that hospital, or of all of them', () => {
+    const VASTRAL = 'a407f740-eee1-4928-a7fa-33d5f66ba3e5'; const read = (centre: string | null, who: string) => tx(campaign(centre), `insert into crm.campaign_text (centre_id, campaign_id, place, language, body) values (${centre ? `'${centre}'` : 'null'}, '${C}', 'meta_text', 'en', 'Zz draft');`, as(who), `select count(*) from crm.campaign_text where campaign_id = '${C}';`).at(-1);
+    expect(read(SHILAJ, '67')).toBe('1'); expect(read(VASTRAL, '67')).toBe('0'); expect(read(null, '67')).toBe('1'); expect(read(VASTRAL, '60')).toBe('1'); expect(read(SHILAJ, '91')).toBe('0');
+  });
   it('a text that promises can be kept as a draft, but never made ready', () => {
     expect(tx(campaign(), as('67'), text('We guarantee a cure', false), `select count(*) from crm.campaign_text where campaign_id = '${C}' and ready_at is null;`).at(-1)).toBe('1');
     expect(tx(campaign(), as('67'), text('We guarantee a cure')).join(' ')).toMatch(/It says “guarantee”\. No result may be promised/);

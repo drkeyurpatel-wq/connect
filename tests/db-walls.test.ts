@@ -25,6 +25,16 @@ describe.skipIf(!DB)('connecting a TV', () => {
     expect(last(connect('93', { kind: 'beds' }))).toMatchObject({ kind: 'beds', name: 'Zz screen' }); expect(tx(waiting("now() - interval '1 minute'"), as('93'), save({ code: CODE, name: 'Zz', centre: SHILAJ, kind: 'beds' })).join(' ')).toMatch(/No screen shows this number now/);
     expect(tx(waiting("now() - interval '1 minute'"), tv)).toEqual([]); expect(tx('set local role anon;', `select crm.api_wall('{"token":"${'cd'.repeat(18)}"}');`)).toEqual([]); expect(tx('set local role anon;', `select crm.api_wall('{"token":"x'' or 1=1"}');`)).toEqual([]);
   });
+  it('one computer cannot use up the numbers of everybody', () => {
+    const ask = (ip: string, via = '') => `reset role; select set_config('request.headers', '${via ? JSON.stringify({ 'cf-connecting-ip': via }) : ''}', true) is not null; set local role anon; select case when j ? 'busy' then 'busy' when j ->> 'code' ~ '^[0-9]{6}$' then 'number' end from (select crm.api_wall('{"ip":"${ip}"}') as j) z;`;
+    const often = (n: number, who: string, via = 'null') => `reset role; insert into crm.wall_screen (code, code_until, token_hash, asked_by) select lpad((i + 500000)::text, 6, '0'), now() + interval '15 minutes', 'zz' || i || random(), array[${who}, ${via}] from generate_series(1, ${n}) i;`;
+    const none = `reset role; update crm.wall_screen set created_at = created_at - interval '1 hour' where connected_at is null;`;
+    expect(tx(none, often(19, `'203.0.113.9'`), ask('203.0.113.9'), ask('203.0.113.9'), ask('203.0.113.10'))).toEqual(['number', 'busy', 'number']);
+    // A home has a whole block of the long addresses.
+    expect(tx(none, often(20, `'2001:db8:1:1::/64'`), ask('2001:db8:1:1::77'), ask('2001:db8:1:2::77'))).toEqual(['busy', 'number']);
+    // Past the app, with made-up addresses: the server it comes through is counted too. And a last net for everybody together.
+    expect(tx(none, often(300, `'203.0.113.' || i`, `'198.51.100.7'`), ask('203.0.113.200', '198.51.100.7'), ask('203.0.113.200', '198.51.100.8'))).toEqual(['busy', 'number']); expect(tx(none, often(1000, `'10.0.' || i / 250 || '.' || i % 250`), ask('203.0.113.9'))).toEqual(['busy']);
+  });
   it('is dark at once when it is stopped', () => { expect(tx(waiting(), as('93'), save({ code: CODE, name: 'Zz screen', centre: SHILAJ, kind: 'beds' }), 'reset role;', `select set_config('zz.id', id::text, true) is not null from crm.wall_screen where name = 'Zz screen' and stopped_at is null;`, as('93'), `select crm.wall_screen_stop(current_setting('zz.id')::uuid);`, tv)).toEqual([]); });
   it('says only "the same" while nothing has changed', () => { const r = tx(waiting(), as('93'), save({ code: CODE, name: 'Zz screen', centre: SHILAJ, kind: 'beds' }), 'reset role;', `create temp table k on commit preserve rows as select crm.api_wall('{"token":"${TOKEN}"}') j;`, `select crm.api_wall(jsonb_build_object('token', '${TOKEN}', 'have', j ->> 'mark')) from k;`); expect(last(r)).toMatchObject({ same: true }); });
   it('only who sets up the hospital connects a screen, all hospitals together only with the rights for all', () => {

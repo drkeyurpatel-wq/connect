@@ -17,7 +17,7 @@ export type Suggestion = { speciality: string; word: string; seen: number | null
 /** The words of a text. A vowel sign (\p{M}) belongs to its letter: without it a Gujarati or Hindi word falls into pieces. */
 const letters = (text: string) => text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean);
 /** In Gujarati "in", "of" and "from" are written onto the word: ઘૂંટણમાં is in the knee. The word without them. */
-const bare = (word: string) => (/[\u0A80-\u0AFF]/.test(word) ? word.replace(/(?<=.{2})(?:ઓ)?(?:માં|નો|ની|નું|ના|નાં|થી|ને)$/u, '') : word);
+const bare = (word: string) => (/[\u0A80-\u0AFF]/.test(word) ? word.replace(/^(.{2,}?)(?:ઓ)?(?:માં|નો|ની|નું|ના|નાં|થી|ને)$/u, '$1') : word);
 
 /** The words of the list that are in this text. A phrase ("chest pain") counts for more than a word, and its words do not count a second time. */
 function hits(text: string, words: Record<string, Word>): { word: string; at: number; w: Word }[] {

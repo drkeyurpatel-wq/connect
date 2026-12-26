@@ -44,5 +44,14 @@ describe.skipIf(!DB)('the next two weeks', () => {
     const away = `insert into crm.calendar_block (centre_id, consultant_id, starts_at, ends_at, reason) select '${SHILAJ}', ${doc}, (crm_private.today_ist() + 1)::timestamp at time zone 'Asia/Kolkata', (crm_private.today_ist() + 2)::timestamp at time zone 'Asia/Kolkata', 'leave';`;
     const before = look('93').days[0].opd.places as number; const after = look('93', SHILAJ, away).days[0].opd.places as number; expect(before).toBeGreaterThan(0); expect(after).toBeLessThan(before);
   });
+  it('a blocked half hour takes out its own times only, not the whole session of the doctor', () => {
+    const session = `insert into crm.consultant_session (centre_id, consultant_id, weekday, start_time, end_time, slot_minutes) values ('${ZZ}', '${DOC}', extract(dow from crm_private.today_ist() + 1)::int, '09:00', '13:00', 10);`;
+    const block = (from: string, to: string, day = 1) => `insert into crm.calendar_block (centre_id, consultant_id, starts_at, ends_at, reason) values ('${ZZ}', '${DOC}', (crm_private.today_ist() + ${day} + time '${from}') at time zone 'Asia/Kolkata', (crm_private.today_ist() + ${day} + time '${to}') at time zone 'Asia/Kolkata', 'leave');`;
+    const places = (...blocks: string[]) => look('94', ZZ, EMPTY, session, ...blocks).days[0].opd.places;
+    expect(places()).toBe(24); expect(places(block('12:30', '13:00'))).toBe(21); expect(places(block('12:35', '12:55'))).toBe(21); expect(places(block('12:30', '13:00'), block('12:45', '14:00'))).toBe(21);
+    expect(places(block('08:00', '09:00'))).toBe(24); expect(places(block('00:00', '23:59'))).toBe(0); expect(places(block('09:00', '13:00', 2))).toBe(24);
+    // The booking page counts the same times.
+    const free = JSON.parse(tx(EMPTY, session, block('12:35', '12:55'), as('94'), `select crm.booking_week('${ZZ}', crm_private.today_ist() + 1, 1) -> 'doctors' -> 0 -> 'free' -> 0;`)) as number; expect(free).toBe(21);
+  });
   it('only for those who may see the numbers of the hospital', () => { for (const who of ['91', '92', '95']) expect(tx(as(who), `select crm.outlook('${SHILAJ}');`)).toMatch(/not allowed/); expect(run(`select has_function_privilege('anon', 'crm.outlook(uuid)', 'execute')`)).toBe('f'); });
 });

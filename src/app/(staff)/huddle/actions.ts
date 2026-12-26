@@ -19,7 +19,8 @@ export async function giveAction(_prev: GiveState, form: FormData): Promise<Give
   const values = { title: String(form.get('title') ?? '').slice(0, 200), owner: String(form.get('owner') ?? ''), due: String(form.get('due') ?? '') };
   const p = z.object({ centre: z.string().uuid(), title: z.string().trim().min(3), owner: z.string().uuid(), due: z.enum(['noon', 'evening', 'tomorrow', 'week']) }).safeParse({ centre: form.get('centre'), ...values });
   if (!p.success) return { error: 'Write what needs to be done, choose who does it and until when.', values };
-  const about = String(form.get('about') ?? '').slice(0, 40) || null;
+  // The code of a warning can carry a name ("SOURCE_SILENT:Facebook or Instagram lead form"): kept whole, or the warning would not know who has it.
+  const about = String(form.get('about') ?? '').slice(0, 300) || null;
   const { error } = await createClient().schema('crm').rpc('action_give', { p_centre: p.data.centre, p_title: p.data.title, p_owner: p.data.owner, p_due: dueAt(p.data.due).toISOString(), p_about: about });
   if (error) return { error: error.code === '42501' ? 'Your role does not run the huddle of this hospital.' : clean(error.code, error.message), values };
   revalidatePath('/huddle'); revalidatePath('/');

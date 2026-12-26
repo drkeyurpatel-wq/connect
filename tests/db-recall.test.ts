@@ -38,7 +38,16 @@ describe.skipIf(!DB)('calling back patients who stay away', () => {
   });
   it('the rule for one speciality takes the place of the general one', () => {
     const own = `insert into crm.recall_rule (code, name, basis, days_after, speciality_id, owner_role_id) select 'ZZ_90', 'Three months', 'opd_visit', 90, (select speciality_id from crm.consultant where centre_id = '${SHILAJ}' and active and speciality_id is not null order by id limit 1), (select id from crm.role where code = 'followup_desk');`;
-    expect(tx(START, own, seen(1, 90), seen(2, 180), morning, calls)).toEqual(['made 1', '1 | RECALL:ZZ_90']);
+    expect(tx(START, own, seen(1, 90), morning, calls)).toEqual(['made 1', '1 | RECALL:ZZ_90']);
+    // Its day is still to come: the general rule waits for it.
+    expect(tx(START, own.replace(', 90, (select speciality_id', ', 365, (select speciality_id'), seen(1, 180), morning)).toEqual(['made 0']);
+    // It has called already, long enough ago for another call: the general rule does not ask a second time for the same visit.
+    const called = `insert into crm.followup_task (centre_id, person_id, step_code, title, kind, day_offset, owner_role_id, due_on, status, basis_ref, created_at) select v.centre_id, v.person_id, 'RECALL:ZZ_90', 'Zz', 'visit', 45, (select id from crm.role where code = 'followup_desk'), crm_private.today_ist() - 130, 'done', v.id, now() - interval '130 days' from crm.opd_visit v where v.person_id = (select pid from t_p where n = 1);`;
+    expect(tx(START, own.replace(', 90, (select speciality_id', ', 45, (select speciality_id'), seen(1, 180), called, morning)).toEqual(['made 0']);
+  });
+  it('a patient whose day for that rule is long past is called by the general one, and not by nobody', () => {
+    const own = `insert into crm.recall_rule (code, name, basis, days_after, speciality_id, owner_role_id) select 'ZZ_90', 'Three months', 'opd_visit', 90, (select speciality_id from crm.consultant where centre_id = '${SHILAJ}' and active and speciality_id is not null order by id limit 1), (select id from crm.role where code = 'followup_desk');`;
+    expect(tx(START, own, seen(1, 180), morning, calls)).toEqual(['made 1', '1 | RECALL:OPD_NOT_SEEN_180']); expect(tx(START, own, seen(1, 90), seen(2, 180), morning, calls)).toEqual(['made 2', '1 | RECALL:ZZ_90', '2 | RECALL:OPD_NOT_SEEN_180']);
   });
   it('the times for the specialities wait for the Medical Director', () => { expect(run(`select count(*) from crm.recall_rule where code in ('HEART_90', 'CANCER_30', 'BONES_120', 'SUGAR_90', 'SKIN_365') and active`)).toBe('0'); });
   it('the call has a script of its own', () => {

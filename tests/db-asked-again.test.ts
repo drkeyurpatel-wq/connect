@@ -69,6 +69,12 @@ describe.skipIf(!DB)('warnings about something unusual', () => {
     const name = `select 'OPD_NOT_STARTED:' || replace(name, ' (demo)', '') || ' 3' from t_d;`; const [is, want] = tx(doc, hours(45), waits(3), watch('OPD_NOT_STARTED'), name); expect(is).toBe(want);
     expect(tx(doc, hours(10), waits(3), watch('OPD_NOT_STARTED'))).toEqual([]); expect(tx(doc, hours(45), waits(1), watch('OPD_NOT_STARTED'))).toEqual([]); expect(tx(doc, hours(45), waits(3), waits(1, 'in_consult'), watch('OPD_NOT_STARTED'))).toEqual([]);
   });
+  it('practice patients raise no warning', () => {
+    const practice = `update crm.opd_visit set is_training = true where token_no between 701 and 709 and visit_date = crm_private.today_ist();`; const long = (code: string) => `select '${code} ' || coalesce(sum(n), 0) from crm_private.watch_now(array['${SHILAJ}'::uuid]) where code = '${code}';`;
+    expect(tx(doc, hours(45), waits(3), practice, watch('OPD_NOT_STARTED'))).toEqual([]);
+    const wait = tx(doc, long('OPD_WAITING'), waits(6), long('OPD_WAITING'), practice, long('OPD_WAITING')).map((x) => Number(x.split(' ')[1])); expect(wait[1]).toBeGreaterThan(wait[0]); expect(wait[2]).toBe(wait[0]);
+    const all5 = (code: string, table: string) => tx(`update crm.${table} set is_training = true where centre_id = '${SHILAJ}';`, long(code)); expect(all5('CRITICAL_UNSEEN', 'care_order')).toEqual(['CRITICAL_UNSEEN 0']); expect(all5('THEATRE_LATE', 'ot_booking')).toEqual(['THEATRE_LATE 0']); expect(all5('HOME_STUCK', 'discharge_case')).toEqual(['HOME_STUCK 0']);
+  });
   it('counts the patients who went home unseen after a long wait', () => {
     const gone = (n: number, minutes: number) => `update crm.opd_visit set unseen_at = null where visit_date = crm_private.today_ist(); update crm.opd_visit set status = 'cancelled', unseen_at = arrived_at + interval '${minutes} minutes' where token_no between 701 and ${700 + n};`;
     expect(tx(doc, waits(3), gone(3, 45), watch('OPD_LEFT'))).toEqual(['OPD_LEFT 3']); expect(tx(doc, waits(3), gone(3, 5), watch('OPD_LEFT'))).toEqual([]);

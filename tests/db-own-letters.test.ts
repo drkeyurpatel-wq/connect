@@ -20,6 +20,10 @@ describe.skipIf(!DB)('names in their own letters', () => {
     expect(run(`select concat_ws('|', crm_private.normalise_name('ડૉ. રમેશ પટેલ'), crm_private.normalise_name('Mr Ramesh  Patel'), coalesce(crm_private.normalise_name(' 12 '), 'none'), crm_private.normalise_name('محمد علی'))`)).toBe('ramesh patel|ramesh patel|none|محمد علی');
   });
   it('an enquiry with such a name is taken, and the name stays as the patient wrote it', () => { expect(tx(ask('રમેશ પટેલ'), who())).toEqual(['taken true', 'રમેશ પટેલ = ramesh patel']); expect(tx(ask('मीना देसाई'), who())).toEqual(['taken true', 'मीना देसाई = mina desai']); });
+  it('a name in mixed letters counts as a whole, also for everybody who was on record before', () => {
+    expect(run(`select crm_private.normalise_name('Ramesh પટેલ')`)).toBe('ramesh patel'); expect(tx(ask('Ramesh પટેલ'), ask('Ramesh Patel'), who())).toEqual(['taken true', 'taken true', 'Ramesh પટેલ = ramesh patel']);
+    expect(run(`select count(*) from crm.person where full_name ~ U&'[\\0900-\\0AFF]' and name_normalised is distinct from crm_private.normalise_name(full_name)`)).toBe('0');
+  });
   it('the same patient written both ways stays one patient, a relative with the same number becomes another', () => {
     expect(tx(ask('Ramesh Patel'), ask('રમેશ પટેલ'), who())).toEqual(['taken true', 'taken true', 'Ramesh Patel = ramesh patel']);
     expect(tx(ask('રમેશ પટેલ'), ask('કોકિલા પટેલ'), who())).toHaveLength(4);
