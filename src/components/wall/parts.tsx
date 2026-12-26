@@ -28,7 +28,7 @@ export function usePages(n: number, seconds = 12): number {
   const [at, setAt] = useState(0); useEffect(() => { if (n < 2) return; const t = setInterval(() => setAt((x) => x + 1), seconds * 1_000); return () => clearInterval(t); }, [n, seconds]);
   return n < 2 ? 0 : at % n;
 }
-export const Dots = ({ n, at }: { n: number; at: number }) => (n < 2 ? null : <span className="flex items-center" aria-label={`${at + 1} / ${n}`}>{Array.from({ length: n }, (_, i) => <span key={i} className={`ml-[0.6rem] h-[0.8rem] rounded-full ${i === at ? 'w-[2.2rem] bg-white' : 'w-[0.8rem] bg-white/35'}`} aria-hidden />)}</span>);
+export const Dots = ({ n, at }: { n: number; at: number }) => (n < 2 ? null : <span className="flex items-center" role="img" aria-label={`${at + 1} / ${n}`}>{Array.from({ length: n }, (_, i) => <span key={i} className={`ml-[0.6rem] h-[0.8rem] rounded-full ${i === at ? 'w-[2.2rem] bg-white' : 'w-[0.8rem] bg-white/35'}`} aria-hidden />)}</span>);
 
 /** The hospital, what the screen shows, the time and the date. */
 export function WallHead({ d, title, now }: { d: WallData; title: string; now: number }) {
@@ -50,5 +50,5 @@ export function Nums({ upright, children }: { upright: boolean; children: React.
 }
 /** One number of the row on top. Its colour is the colour of the tiles below. */
 export function Num({ n, label, mark, loud }: { n: number; label: string; mark?: string; loud?: boolean }) {
-  return <li className={`flex min-w-0 flex-1 items-center rounded-[0.6rem] px-[1rem] ${loud ? 'bg-red-600' : 'bg-white/10'} mr-[0.6rem] last:mr-0`}>{mark ? <span className={`mr-[0.8rem] h-[2.6rem] w-[0.7rem] shrink-0 rounded-[0.2rem] ${mark}`} aria-hidden /> : null}<span className="min-w-0"><b className="block text-[2.7rem] font-semibold leading-[3rem] tabular-nums">{n.toLocaleString('en-IN')}</b><span className="block truncate text-[1.15rem] leading-[1.5rem] text-white/90">{label}</span></span></li>;
+  return <li className={`flex min-w-0 flex-1 items-center rounded-[0.6rem] px-[1rem] ${loud ? 'bg-red-600' : 'bg-white/10'} mr-[0.6rem] last:mr-0`}>{mark ? <span className={`mr-[0.8rem] h-[2.6rem] w-[0.7rem] shrink-0 rounded-[0.2rem] ${mark}`} aria-hidden /> : null}<span className="min-w-0"><b className="block text-[2.7rem] font-semibold leading-[3rem] tabular-nums">{n.toLocaleString('en-IN')}</b><span className={`block truncate text-[1.15rem] leading-[1.5rem] ${loud ? 'text-white' : 'text-white/90'}`}>{label}</span></span></li>;
 }

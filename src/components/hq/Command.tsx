@@ -62,7 +62,7 @@ export async function Command({ centre, name, money, setup, ways }: { centre: st
       </section>
 
       <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_330px]">
-        {one ? <div className="flex min-w-0 flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{d.desks?.length ? <Desks rows={d.desks} open={d.desks_open} now={now} /> : null}<Panel><AiReady ready={d.prepared} /></Panel></div> : (
+        {one ? <div className="flex min-w-0 flex-col gap-3"><OneHospital h={one} money={money} lim={lim} />{d.desks?.length ? <Desks rows={d.desks} open={d.desks_open} now={now} /> : null}{Object.values(d.prepared ?? {}).some((n) => n > 0) ? <Panel><AiReady ready={d.prepared} /></Panel> : null}</div> : (
           <Panel className="flex flex-col">
             <PanelHead title="Hospitals" note="Red and amber are off target. Tap a hospital to see only that one." />
             <div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-grid tabular-nums">

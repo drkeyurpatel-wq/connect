@@ -43,7 +43,7 @@ export function CommandWall({ d, box, now }: { d: CommandWallData; box: { w: num
   return (
     <>
       <WallHead d={d} title={d.name ?? 'Command centre'} now={now} />
-      <Nums upright={upright}><Num n={d.people} label="patients on the line" /><Num n={d.late} label="late for their next step" mark="bg-red-500" /><Num n={d.undated} label="advised surgery, no date" /><Num n={d.free} label="beds free" mark="bg-emerald-400" />{d.icu === null ? null : <Num n={d.icu} label="ICU beds free" mark="bg-emerald-400" />}<Num n={d.done} label="steps done today" /></Nums>
+      <Nums upright={upright}><Num n={d.people} label="patients on the line" /><Num n={d.late} label="late for their next step" mark={d.late > 0 ? 'bg-red-500' : 'bg-emerald-400'} /><Num n={d.undated} label="advised surgery, no date" /><Num n={d.free} label="beds free" mark="bg-emerald-400" />{d.icu === null ? null : <Num n={d.icu} label="ICU beds free" mark="bg-emerald-400" />}<Num n={d.done} label="steps done today" /></Nums>
       <div className="mt-[1.2rem] px-[2rem]"><WallLine d={d} height={line} small={upright} /></div>
       <div className={`flex min-h-0 flex-1 px-[2rem] ${upright ? 'flex-col' : ''}`}>
         <section className={upright ? '' : 'mr-[1.6rem] min-w-0 flex-1'}>{one ? <One h={one} d={d} lim={lim} height={hosp} /> : <Table rows={shown} lim={lim} h={rows.h} small={upright} />}</section>
