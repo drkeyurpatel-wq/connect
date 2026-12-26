@@ -1,51 +1,52 @@
+import { Plus } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { Bar, Facts, ListHead } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { Table } from '@/components/hq/Table';
+import { btn, Chip, cx } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
+import { todayIST } from '@/lib/appointments';
+import { dayMonth, dayWord } from '@/lib/due';
+import { getFilters } from '@/lib/filters';
+import { since } from '@/lib/launch';
+import { place, plain } from '@/lib/line';
 import { requireStaff } from '@/lib/staff';
-import { formatDateIST } from '@/lib/format';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { createClient } from '@/lib/supabase/server';
 
-type L = { id: string; consultant_name: string; speciality_name: string | null; joining_on: string; owner_name: string | null; status: string; steps_total: number; steps_done: number; steps_late: number };
+type L = { id: string; centre_id: string; consultant_name: string; speciality_name: string | null; joining_on: string; owner_name: string | null; status: string; steps_total: number; steps_done: number; steps_late: number };
+type Step = { launch_id: string; label: string; due_on: string; role: { name: string } | null };
 
-/** Doctor launches: every joining consultant's launch checklist, with how far it has come. */
-export default async function LaunchesPage() {
-  const { profile, role, permissions } = await requireStaff();
-  const can = permissions.has('marketing.view') || permissions.has('cockpit.view') || permissions.has('network.view');
-  const start = permissions.has('marketing.manage') || permissions.has('cockpit.view');
-  let rows: L[] = [];
-  if (can) {
-    let q = createClient().schema('crm').from('consultant_launch_live').select('id, consultant_name, speciality_name, joining_on, owner_name, status, steps_total, steps_done, steps_late').order('joining_on', { ascending: false }).limit(100);
-    if (role?.centre_id) q = q.eq('centre_id', role.centre_id);
-    const { data } = await q; rows = (data ?? []) as L[];
-  }
-  const active = rows.filter((r) => r.status === 'active'); const closed = rows.filter((r) => r.status !== 'active');
-  const card = (r: L) => {
-    const pct = r.steps_total ? Math.round((r.steps_done / r.steps_total) * 100) : 0;
-    return (
-      <li key={r.id}><Link href={`/launches/${r.id}`} className="card block p-4">
-        <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0"><span className="block text-base font-semibold text-slate-900">{r.consultant_name}</span>
-            <span className="block text-xs text-slate-600">{r.speciality_name ?? 'Speciality not set'} · joins {formatDateIST(`${r.joining_on}T12:00:00+05:30`)}</span></span>
-          {r.status !== 'active' ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{r.status === 'done' ? 'Done' : 'Stopped'}</span>
-            : Number(r.steps_late) > 0 ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{r.steps_late} late</span> : null}
-        </span>
-        <span className="mt-3 block h-2 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></span>
-        <span className="mt-1 block text-xs text-slate-600">{r.steps_done} of {r.steps_total} steps done{r.owner_name ? ` · run by ${r.owner_name}` : ''}</span>
-      </Link></li>
-    );
-  };
+/** Every doctor who joins: how far the preparations are, what comes next and who does it. */
+export default async function LaunchesPage({ searchParams }: { searchParams: { view?: string } }) {
+  const { role, permissions } = await requireStaff();
+  if (!permissions.has('marketing.view') && !permissions.has('cockpit.view') && !permissions.has('network.view')) notFound();
+  const start = permissions.has('marketing.manage') || permissions.has('cockpit.view'); const centre = role?.centre_id ?? getFilters().centre ?? null; const today = todayIST(); const crm = createClient().schema('crm');
+  let q = crm.from('consultant_launch_live').select('id, centre_id, consultant_name, speciality_name, joining_on, owner_name, status, steps_total, steps_done, steps_late').order('joining_on', { ascending: false }).limit(1000);
+  if (centre) q = q.eq('centre_id', centre);
+  const [{ data, error }, { data: names }] = await Promise.all([q, crm.from('centre').select('id, name')]); if (error) return <><ListHead title="Doctor launches" /><Failed /></>;
+  const all = (data ?? []) as L[]; const running = all.filter((r) => r.status === 'active'); const over = all.filter((r) => r.status !== 'active'); const view = searchParams.view === 'over' ? 'over' : 'running'; const rows = view === 'over' ? over : running;
+  const at = new Map(((names ?? []) as { id: string; name: string }[]).map((c) => [c.id, place(c.name)])); const next = new Map<string, Step>();
+  if (running.length > 0) for (const s of ((await crm.from('launch_step').select('launch_id, label, due_on, role:owner_role_id(name)').in('launch_id', running.map((r) => r.id)).is('done_at', null).is('deleted_at', null).order('due_on').order('display_order').limit(1000)).data ?? []) as unknown as Step[]) if (!next.has(s.launch_id)) next.set(s.launch_id, s);
+  const ahead = running.filter((r) => r.joining_on >= today); const late = running.reduce((n, r) => n + Number(r.steps_late), 0);
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="page-title">Doctor launches</h1><p className="mt-1 text-sm text-slate-600">A checklist for every joining doctor, and their first 90 days in numbers.</p></div>
-        {start ? <Link href="/launches/new" className="inline-flex h-10 items-center rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg">Start a doctor launch</Link> : null}
-      </div>
-      {!can ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your role does not include doctor launches.</p> : (
-        <>
-          {active.length === 0 ? <p className="card p-4 text-sm text-slate-600">No launch running. Start one when a new doctor is about to join.</p> : <ul className="stagger grid gap-3 md:grid-cols-2 xl:grid-cols-3">{active.map(card)}</ul>}
-          {closed.length ? <><h2 className="mt-8 text-base font-semibold">Finished or stopped</h2><ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{closed.map(card)}</ul></> : null}
-          {permissions.has('masters.manage') ? <p className="mt-6 text-xs text-slate-500">The steps and their days are kept in <Link href="/settings/launch-steps" className="text-brand">Settings → Doctor launch steps</Link>.</p> : null}
-        </>
-      )}
-    </StaffShell>
+    <>
+      <ListHead title="Doctor launches" note="What has to be ready before a new doctor joins, and the first 90 days in numbers.">
+        {permissions.has('masters.manage') ? <Link href="/settings/launch-steps" className={btn()}>Steps and their days</Link> : null}
+        {start ? <Link href="/launches/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Start a launch</span></Link> : null}
+      </ListHead>
+      <Facts items={[
+        { label: 'Running', value: running.length }, { label: 'Still to join', value: ahead.length, note: ahead.length > 0 ? <><span>next:</span> <span data-keep-words>{dayMonth(ahead[ahead.length - 1].joining_on)}</span></> : undefined },
+        { label: 'In their first 90 days', value: running.length - ahead.length }, { label: 'Steps late', value: late, tone: late > 0 ? 'bad' : undefined }]} />
+      <Bar><Seg label="Launches" current={view} items={[{ key: 'running', label: 'Running', href: '/launches', n: running.length }, { key: 'over', label: 'Finished or stopped', href: '/launches?view=over', n: over.length }]} /></Bar>
+      <Table rows={rows} href={(r) => `/launches/${r.id}`} none={view === 'over' ? 'No launch is finished yet.' : 'No launch is running. Start one when a new doctor is about to join.'} cols={[
+        { key: 'name', label: 'Doctor', cell: (r) => <span className="block"><span className="block font-semibold" data-keep-words>{plain(r.consultant_name)}</span><span className="block text-xs text-slate-600">{[r.speciality_name, centre ? null : at.get(r.centre_id)].filter(Boolean).join(', ') || 'Speciality not set'}</span></span> },
+        { key: 'joins', label: 'Joins', w: 150, cell: (r) => <span className="block"><span className="block tabular-nums" data-keep-words>{dayMonth(r.joining_on)}</span><span className="block text-xs text-slate-600">{since(r.joining_on, today)}</span></span> },
+        { key: 'steps', label: 'Steps done', w: 200, cell: (r) => <span className="flex items-center gap-2"><span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100" aria-hidden><span className={cx('block h-full rounded-full', Number(r.steps_late) > 0 ? 'bg-amber-500' : 'bg-teal-700')} style={{ width: `${r.steps_total ? (100 * r.steps_done) / r.steps_total : 0}%` }} /></span><span className="whitespace-nowrap tabular-nums" data-keep-words>{r.steps_done} / {r.steps_total}</span>{Number(r.steps_late) > 0 && r.status === 'active' ? <Chip tone="bad"><span data-keep-words>{r.steps_late}</span> <span>late</span></Chip> : null}</span> },
+        view === 'over'
+          ? { key: 'state', label: 'How it ended', w: 180, cell: (r) => <Chip tone={r.status === 'done' ? 'good' : 'none'}>{r.status === 'done' ? 'All steps done' : 'Stopped'}</Chip> }
+          : { key: 'next', label: 'Next step', cell: (r) => { const s = next.get(r.id); return s ? <span className="block"><span className="block">{s.label}</span><span className={cx('block text-xs', s.due_on < today ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{dayWord(s.due_on)}</span>{s.role ? <>, <span>{s.role.name}</span></> : null}</span></span> : null; } },
+        { key: 'owner', label: 'Run by', w: 170, desk: true, cell: (r) => (r.owner_name ? <span data-keep-words>{plain(r.owner_name)}</span> : null) }]} />
+    </>
   );
 }

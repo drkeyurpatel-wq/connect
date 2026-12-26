@@ -1,85 +1,51 @@
-import Link from '@/components/shared/Link';
+import { Check } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { CheckCircle2, Circle, AlertCircle } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatDateTimeIST } from '@/lib/format';
+import { Facts } from '@/components/hq/List';
+import { SubHead } from '@/components/hq/Table';
+import { Chip, cx, Panel, PanelHead } from '@/components/hq/ui';
+import Link from '@/components/shared/Link';
 import { todayIST } from '@/lib/appointments';
-import { SCORE_ROWS, launchLink, stepState } from '@/lib/launch';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { dayMonth, dayWord } from '@/lib/due';
+import { SCORE_ROWS, launchLink, since, stepState } from '@/lib/launch';
+import { plain } from '@/lib/line';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 import { StepButtons, StopLaunchForm } from '../LaunchForms';
 
-type L = { id: string; centre_id: string; consultant_id: string; consultant_name: string; speciality_name: string | null; joining_on: string; owner_name: string | null; note: string | null; status: string; steps_total: number; steps_done: number; steps_late: number };
+type L = { id: string; consultant_id: string; consultant_name: string; speciality_name: string | null; joining_on: string; owner_name: string | null; note: string | null; status: string; steps_total: number; steps_done: number; steps_late: number };
 type S = { id: string; label: string; help: string | null; link_hint: string | null; due_on: string; done_at: string | null; note: string | null; owner_role_id: string; role: { name: string } | null };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** One doctor's launch: the steps by due day, each with where to do it, and the first-90-day scorecard. */
+/** One doctor's launch: the steps in the order of their days, each with who does it and where, and the first 90 days in numbers. */
 export default async function LaunchPage({ params }: { params: { id: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  if (!uuid.test(params.id)) notFound();
-  const crm = createClient().schema('crm');
-  const { data } = await crm.from('consultant_launch_live').select('*').eq('id', params.id).maybeSingle();
-  const l = data as L | null;
-  if (!l) notFound();
-  const [{ data: sd }, { data: score }] = await Promise.all([
-    crm.from('launch_step').select('id, label, help, link_hint, due_on, done_at, note, owner_role_id, role:owner_role_id(name)').eq('launch_id', l.id).is('deleted_at', null).order('due_on').order('display_order'),
-    crm.rpc('launch_scorecard', { p_launch: l.id }),
-  ]);
-  const steps = (sd ?? []) as unknown as S[];
-  const sc = (score ?? {}) as Record<string, number | string>;
-  const today = todayIST();
-  const runs = permissions.has('marketing.manage') || permissions.has('cockpit.view');
-  const mine = new Set(profile.roles.map((r) => r.role_id));
-  const pct = l.steps_total ? Math.round((l.steps_done / l.steps_total) * 100) : 0;
-  const tone = { done: 'text-emerald-600', late: 'text-red-600', today: 'text-amber-600', later: 'text-slate-300' } as const;
+  const { profile, permissions } = await requireStaff(); if (!ID.test(params.id)) notFound(); const crm = createClient().schema('crm');
+  const l = (await crm.from('consultant_launch_live').select('*').eq('id', params.id).maybeSingle()).data as L | null; if (!l) notFound();
+  const [{ data: sd }, { data: score }] = await Promise.all([crm.from('launch_step').select('id, label, help, link_hint, due_on, done_at, note, owner_role_id, role:owner_role_id(name)').eq('launch_id', l.id).is('deleted_at', null).order('due_on').order('display_order'), crm.rpc('launch_scorecard', { p_launch: l.id })]);
+  const steps = (sd ?? []) as unknown as S[]; const sc = (score ?? {}) as Record<string, number | string>; const today = todayIST(); const runs = permissions.has('marketing.manage') || permissions.has('cockpit.view'); const mine = new Set(profile.roles.map((r) => r.role_id)); const going = l.status === 'active';
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/launches" className="text-sm font-medium text-brand">‹ Doctor launches</Link>
-      <div className="mt-2 mb-6">
-        <h1 className="page-title">{l.consultant_name}</h1>
-        <p className="mt-1 text-sm text-slate-600">{l.speciality_name ?? 'Speciality not set'} · joins {formatDateIST(`${l.joining_on}T12:00:00+05:30`)}{l.owner_name ? ` · run by ${l.owner_name}` : ''}{l.status !== 'active' ? ` · ${l.status === 'done' ? 'all steps done' : 'stopped'}` : ''}</p>
-        {l.note ? <p className="mt-1 text-sm">{l.note}</p> : null}
-        <div className="mt-3 flex max-w-md items-center gap-3"><span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-teal-600" style={{ width: `${pct}%` }} /></span><span className="text-xs font-medium text-slate-600">{l.steps_done} of {l.steps_total}{Number(l.steps_late) ? ` · ${l.steps_late} late` : ''}</span></div>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card overflow-hidden lg:col-span-2">
-          <h2 className="border-b border-slate-200 px-5 py-4 text-base font-semibold">Launch steps</h2>
-          <ol className="divide-y divide-slate-100">
-            {steps.map((s) => {
-              const st = stepState(s.due_on, s.done_at, today); const Icon = st === 'done' ? CheckCircle2 : st === 'late' ? AlertCircle : Circle;
-              const link = launchLink(s.link_hint, l.consultant_id);
-              const canSet = l.status === 'active' && (runs || mine.has(s.owner_role_id));
-              return (
-                <li key={s.id} className="flex gap-3 px-5 py-4">
-                  <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${tone[st]}`} aria-hidden />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="flex flex-wrap items-baseline gap-x-2"><span className={`text-sm font-semibold ${st === 'done' ? 'text-slate-500 line-through' : 'text-slate-900'}`}>{s.label}</span>
-                      <span className={`text-xs ${st === 'late' ? 'font-semibold text-red-700' : st === 'today' ? 'font-semibold text-amber-700' : 'text-slate-500'}`}>{st === 'done' ? `done ${formatDateTimeIST(s.done_at!)}` : `${st === 'late' ? 'was due' : 'due'} ${formatDateIST(`${s.due_on}T12:00:00+05:30`)}`}</span>
-                      <span className="text-xs text-slate-500">· {s.role?.name}</span></p>
-                    {s.help ? <p className="text-sm text-slate-600">{s.help}</p> : null}
-                    {s.note ? <p className="text-sm">Note: {s.note}</p> : null}
-                    <div className="flex flex-wrap items-center gap-3">
-                      {link && st !== 'done' ? <Link href={link.href} className="text-sm font-medium text-brand">{link.label} ›</Link> : null}
-                    </div>
-                    {canSet ? <StepButtons id={s.id} done={st === 'done'} /> : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <div className="space-y-6">
-          <section id="scorecard" className="card scroll-mt-20 p-5">
-            <h2 className="text-base font-semibold">First 90 days</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Day {String(sc.days_in ?? 0)} of 90 · {formatDateIST(`${l.joining_on}T12:00:00+05:30`)} to {sc.until_on ? formatDateIST(`${sc.until_on}T12:00:00+05:30`) : ''}</p>
-            <dl className="mt-4 grid grid-cols-2 gap-3">
-              {SCORE_ROWS.map(([k, label]) => <div key={k} className="rounded-lg border border-slate-200 p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{Number(sc[k] ?? 0)}</dd></div>)}
-            </dl>
-            <Link href="/cockpit/consultants" className="mt-4 inline-block text-sm font-medium text-brand">Compare with other doctors ›</Link>
-          </section>
-          {runs && l.status === 'active' ? <section className="card p-5"><h2 className="mb-2 text-base font-semibold">Stop this launch</h2><StopLaunchForm id={l.id} /></section> : null}
-        </div>
-      </div>
-    </StaffShell>
+    <>
+      <SubHead back="Doctor launches" backTo="/launches" title={plain(l.consultant_name)} note={<span>{[l.speciality_name, `joins ${dayMonth(l.joining_on)}`].filter(Boolean).join(', ')}</span>}>
+        <Chip tone={!going ? (l.status === 'done' ? 'good' : 'none') : Number(l.steps_late) > 0 ? 'bad' : 'info'}>{!going ? (l.status === 'done' ? 'All steps done' : 'Stopped') : Number(l.steps_late) > 0 ? `${l.steps_late} late` : 'On time'}</Chip>
+        {runs && going ? <StopLaunchForm id={l.id} /> : null}
+      </SubHead>
+      {l.note ? <p className="mt-1 text-grid text-slate-700" data-keep-words>{l.note}</p> : null}
+      <Facts items={[{ label: 'Steps done', value: <span data-keep-words>{l.steps_done} / {l.steps_total}</span>, note: l.owner_name ? <><span>run by</span> <span data-keep-words>{plain(l.owner_name)}</span></> : undefined }, { label: 'Joining day', value: <span data-keep-words>{dayMonth(l.joining_on)}</span>, note: since(l.joining_on, today) }, ...SCORE_ROWS.map(([k, label]) => ({ label, value: <span data-keep-words>{Number(sc[k] ?? 0).toLocaleString('en-IN')}</span> }))]} />
+      <p id="scorecard" className="mt-1.5 scroll-mt-20 text-xs text-slate-600"><span>The numbers are for the first 90 days</span>{sc.until_on ? <>, <span>until</span> <span data-keep-words>{dayMonth(String(sc.until_on))}</span></> : null}. {permissions.has('cockpit.view') ? <Link href={`/cockpit/consultants/${l.consultant_id}`} className="font-medium text-teal-800 hover:underline">This doctor in the cockpit</Link> : null}</p>
+      <Panel className="mt-3 overflow-hidden">
+        <PanelHead title="Steps" note="In the order of their days" />
+        <ol>{steps.map((s) => {
+          const st = stepState(s.due_on, s.done_at, today); const link = launchLink(s.link_hint, l.consultant_id); const canSet = going && (runs || mine.has(s.owner_role_id));
+          return (
+            <li key={s.id} className="flex flex-wrap items-start gap-x-3 gap-y-1.5 border-b border-line px-3 py-2.5 last:border-0 md:flex-nowrap md:items-center">
+              <span className={cx('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 md:mt-0', st === 'done' ? 'border-teal-700 bg-teal-700 text-white' : st === 'late' ? 'border-red-600' : st === 'today' ? 'border-amber-500' : 'border-slate-300')} aria-hidden>{st === 'done' ? <Check className="h-3 w-3" /> : null}</span>
+              <div className={cx('min-w-0 flex-1', st !== 'done' && 'basis-60')}><p className="text-head font-semibold">{s.label}</p><p className={cx('text-xs md:hidden', st === 'late' ? 'font-semibold text-red-700' : 'text-slate-600')}><span>{st === 'done' ? 'Done' : 'Due'}</span> <span data-keep-words>{dayMonth(st === 'done' ? s.done_at! : s.due_on)}</span>{s.role ? <>, <span>{s.role.name}</span></> : null}</p>{s.help && st !== 'done' ? <p className="text-xs leading-snug text-slate-600">{s.help}</p> : null}{s.note ? <p className="text-xs text-slate-700"><span>Note:</span> <span data-keep-words>{s.note}</span></p> : null}</div>
+              <p className="hidden w-28 shrink-0 text-grid md:block"><span className={cx('block', st === 'late' ? 'font-semibold text-red-700' : st === 'today' ? 'font-semibold text-amber-800' : 'text-slate-700')}>{st === 'done' ? 'Done' : dayWord(s.due_on)}</span><span className="block text-xs text-slate-500" data-keep-words>{st === 'done' ? dayMonth(s.done_at!) : st === 'late' || st === 'later' ? '' : dayMonth(s.due_on)}</span></p>
+              <p className="hidden w-40 shrink-0 text-grid text-slate-700 md:block">{s.role?.name}</p>
+              <div className={cx('flex flex-wrap items-center gap-1.5 md:w-[19rem] md:justify-end md:pl-0', st === 'done' ? 'ml-auto' : 'w-full pl-7')}>{link && st !== 'done' ? <Link href={link.href} className="inline-flex min-h-11 items-center px-1 text-grid font-medium text-teal-800 hover:underline md:min-h-8">{link.label}</Link> : null}{canSet ? <StepButtons id={s.id} done={st === 'done'} label={s.label} /> : null}</div>
+            </li>
+          );
+        })}</ol>
+      </Panel>
+    </>
   );
 }

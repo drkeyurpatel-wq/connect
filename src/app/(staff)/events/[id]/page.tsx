@@ -1,155 +1,78 @@
-import Link from '@/components/shared/Link';
+import { Plus } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST, formatRupees } from '@/lib/format';
+import { Bar, Facts, Find, Pager } from '@/components/hq/List';
+import { PickGo } from '@/components/hq/PickGo';
+import { Seg } from '@/components/hq/Seg';
+import { SubHead, Table } from '@/components/hq/Table';
+import { btn, Chip } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
+import Link from '@/components/shared/Link';
+import { dayMonth } from '@/lib/due';
 import { EVENT_TABS, EVENT_TYPE, REG_STATUS, tabByKey, type Row } from '@/lib/events';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { formatRupees } from '@/lib/format';
+import { place } from '@/lib/line';
+import { partOf } from '@/lib/num-table';
+import { addressOf, pageOf, rowsOf, SIZE, textOf } from '@/lib/paged';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
 type Ev = { id: string; centre_id: string; name: string; programme_type: string; tagline: string | null; venue_name: string | null; venue_city: string | null; start_date: string | null; end_date: string | null; centre_name: string; registrations: number; registered: number; pending: number; attended: number; registration_open: boolean; capacity: number | null; budget_paise: number | null; organiser_name: string | null };
-type Delegate = { id: string; full_name: string; health1_id: string; status: string; organisation: string | null; city: string | null; speciality_text: string | null; category_name: string | null; checkins: number; needs_review: boolean; registered_at: string | null };
+type Delegate = { id: string; full_name: string; health1_id: string; status: string; organisation: string | null; city: string | null; speciality_text: string | null; category_name: string | null; checkins: number; needs_review: boolean };
+const some = (n: number) => <span data-keep-words>{Number(n).toLocaleString('en-IN')}</span>; const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const PAGE = 50;
-
-/** One event with everything inside it: delegates, attendance, check-ins, the programme, faculty, messages, prints, feedback, sponsors and money. */
-export default async function EventPage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string; q?: string; status?: string; page?: string } }) {
-  const { profile, role, permissions } = await requireStaff();
-  const crm = createClient().schema('crm');
+/** One event with everything inside it: delegates, attendance, the programme, faculty, messages, prints, feedback, sponsors and money. */
+export default async function EventPage({ params, searchParams: s }: { params: { id: string }; searchParams: { tab?: string; q?: string; status?: string; page?: string } }) {
+  const { permissions } = await requireStaff(); if (!ID.test(params.id)) notFound(); const crm = createClient().schema('crm');
   const { data } = await crm.from('programme_summary').select('id, centre_id, name, programme_type, tagline, venue_name, venue_city, start_date, end_date, centre_name, registrations, registered, pending, attended, registration_open, capacity, budget_paise, organiser_name').eq('id', params.id).maybeSingle();
-  const ev = data as Ev | null;
-  if (!ev) notFound();
-  const canManage = permissions.has('programme.manage');
-  const { data: lp } = permissions.has('marketing.manage')
-    ? await crm.from('landing_page').select('id').eq('programme_id', ev.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle()
-    : { data: null };
-  const regPage = (lp as { id: string } | null)?.id ?? null;
-  const tabKey = searchParams.tab ?? 'delegates';
-  const tab = tabByKey(tabKey);
-  const q = (searchParams.q ?? '').trim().slice(0, 60);
-  const page = Math.max(1, Number(searchParams.page) || 1);
-  const from = (page - 1) * PAGE;
-  const status = searchParams.status && REG_STATUS[searchParams.status] ? searchParams.status : '';
-
-  let delegates: Delegate[] = []; let rows: Row[] = []; let total = 0;
-  if (tabKey === 'delegates') {
-    let dq = crm.from('programme_registration_live').select('id, full_name, health1_id, status, organisation, city, speciality_text, category_name, checkins, needs_review, registered_at', { count: 'exact' })
-      .eq('programme_id', ev.id).order('registered_at', { ascending: false }).range(from, from + PAGE - 1);
-    if (status) dq = dq.eq('status', status);
-    if (q) dq = dq.ilike('full_name', `%${q.replace(/[%_,()]/g, ' ')}%`);
-    const res = await dq;
-    delegates = (res.data ?? []) as Delegate[]; total = res.count ?? 0;
+  const ev = data as Ev | null; if (!ev) notFound();
+  const run = permissions.has('programme.manage'); const market = permissions.has('marketing.manage'); const key = s.tab ?? 'delegates'; const tab = tabByKey(key); if (key !== 'delegates' && !tab) notFound();
+  const lp = market ? ((await crm.from('landing_page').select('id').eq('programme_id', ev.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle()).data as { id: string } | null)?.id ?? null : null;
+  const q = textOf(s.q); const page = pageOf(s.page); const [from, to] = rowsOf(page); const status = s.status && REG_STATUS[s.status] ? s.status : ''; const like = `%${q.replace(/[%_,()]/g, ' ')}%`; const path = `/events/${ev.id}`; let failed = false; let total = 0; let delegates: Delegate[] = []; let rows: (Row & { id: string })[] = [];
+  if (key === 'delegates') {
+    let dq = crm.from('programme_registration_live').select('id, full_name, health1_id, status, organisation, city, speciality_text, category_name, checkins, needs_review', { count: 'exact' }).eq('programme_id', ev.id).order('registered_at', { ascending: false }).order('id').range(from, to);
+    if (status) dq = dq.eq('status', status); if (q) dq = dq.ilike('full_name', like);
+    const r = await dq; failed = Boolean(r.error) && r.error?.code !== 'PGRST103'; delegates = (r.data ?? []) as Delegate[]; total = r.count ?? 0;
     if (delegates.length > 0) await crm.rpc('log_read', { p_table: 'programme_registration', p_row_id: null, p_person_id: null, p_centre_id: ev.centre_id });
   } else if (tab) {
-    let tq = crm.from(tab.table).select(tab.select, { count: 'exact' }).eq('programme_id', ev.id).is('deleted_at', null).range(from, from + PAGE - 1);
-    for (const o of tab.order) tq = tq.order(o.column, { ascending: o.ascending, nullsFirst: false });
-    if (q && tab.search) tq = tq.ilike(tab.search, `%${q.replace(/[%_,()]/g, ' ')}%`);
-    const res = await tq;
-    rows = (res.data ?? []) as unknown as Row[]; total = res.count ?? 0;
+    let tq = crm.from(tab.table).select(tab.select, { count: 'exact' }).eq('programme_id', ev.id).is('deleted_at', null).range(from, to);
+    for (const o of tab.order) tq = tq.order(o.column, { ascending: o.ascending, nullsFirst: false }); tq = tq.order('id'); if (q && tab.search) tq = tq.ilike(tab.search, like);
+    const r = await tq; failed = Boolean(r.error) && r.error?.code !== 'PGRST103'; rows = (r.data ?? []) as unknown as (Row & { id: string })[]; total = r.count ?? 0;
     if (rows.length > 0) await crm.rpc('log_read', { p_table: tab.table, p_row_id: null, p_person_id: null, p_centre_id: ev.centre_id });
-  } else if (tabKey !== 'delegates') notFound();
-
-  const href = (over: Record<string, string | number>) => {
-    const sp = new URLSearchParams({ tab: tabKey, ...(q ? { q } : {}), ...(status ? { status } : {}), ...Object.fromEntries(Object.entries(over).map(([k, v]) => [k, String(v)])) });
-    return `/events/${ev.id}?${sp.toString()}`;
-  };
-  const pages = Math.max(1, Math.ceil(total / PAGE));
-  const searchable = tabKey === 'delegates' || Boolean(tab?.search);
-
+  }
+  const at = (p: number) => addressOf(path, { tab: key === 'delegates' ? null : key, q, status, page: p });
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <Link href="/events" className="text-sm font-medium text-brand">‹ Events</Link>
-      <section className="mt-2 card p-4">
-        <h1 className="break-words page-title">{ev.name}</h1>
-        {ev.tagline ? <p className="break-words text-sm text-slate-700">{ev.tagline}</p> : null}
-        <p className="mt-1 text-sm text-slate-700">{EVENT_TYPE[ev.programme_type] ?? ev.programme_type} · {ev.start_date ? formatDateIST(ev.start_date) : 'date not set'}{ev.end_date && ev.end_date !== ev.start_date ? ` to ${formatDateIST(ev.end_date)}` : ''}</p>
-        <p className="break-words text-sm text-slate-700">{[ev.venue_name, ev.venue_city].filter(Boolean).join(', ') || ev.centre_name}{ev.organiser_name ? ` · ${ev.organiser_name}` : ''}</p>
-        <div className="mt-3 grid grid-cols-4 gap-2 text-sm">
-          {[['Delegates', ev.registrations], ['Registered', ev.registered], ['Waiting', ev.pending], ['Came', ev.attended]].map(([label, n]) => (
-            <div key={String(label)}><span className="block text-xl font-semibold">{n}</span><span className="text-slate-600">{label}</span></div>
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-slate-700">Registration is {ev.registration_open ? 'open' : 'closed'}{ev.capacity ? ` · ${ev.capacity} places` : ''}{ev.budget_paise ? ` · budget ${formatRupees(Number(ev.budget_paise))}` : ''}</p>
-        {canManage ? <Link href={`/events/${ev.id}/edit`} className="mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">Change event details</Link> : null}
-        {permissions.has('marketing.manage') ? <Link href={regPage ? `/marketing/pages/${regPage}` : `/marketing/pages/new?event=${ev.id}`} className="ml-2 mt-3 inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium">{regPage ? 'Registration page' : 'Make a registration page'}</Link> : null}
-      </section>
-
-      {canManage ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/events/${ev.id}/scan`} className="flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">Scan badges</Link>
-          <Link href={`/events/${ev.id}/badges`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Print badges</Link>
-          <Link href={`/events/${ev.id}/certificates`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Certificates</Link>
-          <Link href={`/events/${ev.id}/wall`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Wall screen</Link>
-          {permissions.has('export.bulk') ? <a href={`/events/${ev.id}/export`} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Download the delegate list</a> : null}
-        </div>
-      ) : null}
-
-      <nav aria-label="Inside this event" className="mt-4 flex flex-wrap gap-2">
-        {[{ key: 'delegates', label: 'Delegates' }, ...EVENT_TABS].map((t) => (
-          <Link key={t.key} href={`/events/${ev.id}?tab=${t.key}`} aria-current={t.key === tabKey ? 'page' : undefined}
-            className={`flex h-11 items-center rounded-lg border px-3 text-sm font-medium ${t.key === tabKey ? 'border-brand bg-teal-50 text-brand' : 'border-slate-300 bg-white'}`}>{t.label}</Link>
-        ))}
-      </nav>
-
-      <div className="mt-4 flex flex-wrap items-end gap-2">
-        {searchable ? (
-          <form className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-            <input type="hidden" hidden name="tab" value={tabKey} />
-            <label className="block min-w-0 flex-1"><span className="mb-1 block text-sm font-medium">Find by name</span><input name="q" defaultValue={q} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" /></label>
-            {tabKey === 'delegates' ? (
-              <label className="block"><span className="mb-1 block text-sm font-medium">Status</span>
-                <select name="status" defaultValue={status} className="h-11 rounded-lg border border-slate-300 bg-white px-2 text-base"><option value="">All</option>{Object.entries(REG_STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-              </label>
-            ) : null}
-            <button type="submit" className="h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold">Show</button>
-          </form>
-        ) : null}
-        {canManage && tabKey === 'delegates' ? <Link href={`/events/${ev.id}/delegates/new`} className="flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">Add delegate</Link> : null}
-        {canManage && tab?.fields ? <Link href={`/events/${ev.id}/row/${tab.key}/new`} className="flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-fg">{tab.addLabel ?? 'Add'}</Link> : null}
-      </div>
-
-      <p className="mt-3 text-sm text-slate-700">{total} {total === 1 ? 'row' : 'rows'}{pages > 1 ? ` · page ${page} of ${pages}` : ''}</p>
-
-      {tabKey === 'delegates' ? (
-        delegates.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">{q || status ? 'No delegate matches.' : 'No delegates yet. Add the first one.'}</p> : (
-          <ul className="mt-2 space-y-2">
-            {delegates.map((d) => (
-              <li key={d.id}>
-                <Link href={`/events/${ev.id}/delegates/${d.id}`} className="block card p-4">
-                  <span className="block break-words text-base font-medium">{d.full_name}</span>
-                  <span className="block break-words text-sm text-slate-700">{[d.speciality_text, d.organisation, d.city].filter(Boolean).join(' · ') || d.health1_id}</span>
-                  <span className={`block text-sm ${d.status === 'registered' ? 'text-slate-700' : 'font-medium text-amber-900'}`}>{REG_STATUS[d.status] ?? d.status}{d.category_name ? ` · ${d.category_name}` : ''}{d.checkins > 0 ? ` · came ${d.checkins} ${d.checkins === 1 ? 'day' : 'days'}` : ''}{d.needs_review ? ' · details need a look' : ''}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )
+    <>
+      <SubHead back="Events" backTo="/events" title={ev.name} note={<span data-keep-words>{[ev.start_date ? `${dayMonth(ev.start_date)}${ev.end_date && ev.end_date !== ev.start_date ? ` – ${dayMonth(ev.end_date)}` : ''}` : null, [ev.venue_name, ev.venue_city].filter(Boolean).join(', ') || place(ev.centre_name)].filter(Boolean).join(', ')}</span>}>
+        {run ? <><Link href={`${path}/wall`} className={btn()}>Wall screen</Link><Link href={`${path}/badges`} className={btn()}>Print badges</Link><Link href={`${path}/certificates`} className={btn()}>Certificates</Link><Link href={`${path}/scan`} className={btn('main')}>Scan badges</Link></> : null}
+      </SubHead>
+      <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-grid text-slate-700">
+        <span>{EVENT_TYPE[ev.programme_type] ?? ev.programme_type}</span>{ev.organiser_name ? <span data-keep-words>{ev.organiser_name}</span> : null}{ev.budget_paise ? <span><span>Budget</span> <span data-keep-words>{formatRupees(Number(ev.budget_paise))}</span></span> : null}
+        {run ? <Link href={`${path}/edit`} className="inline-flex min-h-8 items-center font-medium text-teal-800 hover:underline">Change the details</Link> : null}
+        {market ? <Link href={lp ? `/marketing/pages/${lp}` : `/marketing/pages/new?event=${ev.id}`} className="inline-flex min-h-8 items-center font-medium text-teal-800 hover:underline">{lp ? 'Registration page' : 'Make a registration page'}</Link> : null}
+        {run && permissions.has('export.bulk') ? <a href={`${path}/export`} className="inline-flex min-h-8 items-center font-medium text-teal-800 hover:underline">Download the delegate list</a> : null}
+      </p>
+      <Facts items={[
+        { label: 'Delegates', value: some(ev.registrations), note: ev.capacity ? <><span>places:</span> {some(ev.capacity)}</> : undefined, href: path, on: key === 'delegates' && !status }, { label: 'Registered', value: some(ev.registered), href: addressOf(path, { status: 'registered' }), on: status === 'registered' },
+        { label: 'Waiting for approval', value: some(ev.pending), tone: Number(ev.pending) > 0 ? 'warn' : undefined, href: addressOf(path, { status: 'pending' }), on: status === 'pending' },
+        { label: 'Came', value: some(ev.attended), note: Number(ev.registered) > 0 && Number(ev.attended) > 0 ? <span data-keep-words>{partOf(Number(ev.attended), Number(ev.registered))}%</span> : undefined }, { label: 'Registration', value: ev.registration_open ? 'Open' : 'Closed' }]} />
+      <div className="mt-3"><Seg label="Inside this event" current={key} items={[{ key: 'delegates', label: 'Delegates', href: path }, ...EVENT_TABS.map((t) => ({ key: t.key, label: t.label, href: addressOf(path, { tab: t.key }) }))]} /></div>
+      <Bar>
+        {key === 'delegates' ? <PickGo label="Status" name="status" value={status} options={Object.entries(REG_STATUS).map(([value, label]) => ({ value, label }))} path={path} keep={{ q }} all="Every status" /> : null}
+        {run && key === 'delegates' ? <Link href={`${path}/delegates/new`} className={btn()}><Plus className="h-4 w-4" aria-hidden /><span>Add a delegate</span></Link> : null}{run && tab?.fields ? <Link href={`${path}/row/${tab.key}/new`} className={btn()}><Plus className="h-4 w-4" aria-hidden /><span>{tab.addLabel ?? 'Add'}</span></Link> : null}
+        {key === 'delegates' || tab?.search ? <Find path={path} q={q} label="Name" keep={{ tab: key === 'delegates' ? null : key, status }} /> : null}
+      </Bar>
+      {failed ? <Failed /> : key === 'delegates' ? (
+        <Table rows={delegates} href={(d) => `${path}/delegates/${d.id}`} none={q || status ? 'No delegate matches.' : 'No delegates yet.'} cols={[
+          { key: 'name', label: 'Delegate', cell: (d) => <span className="block"><span className="block font-semibold" data-keep-words>{d.full_name}</span><span className="block text-xs text-slate-600" data-keep-words>{d.health1_id}</span></span> },
+          { key: 'from', label: 'From', cell: (d) => { const t = [d.organisation, d.city].filter(Boolean).join(', '); return t ? <span data-keep-words>{t}</span> : null; } }, { key: 'spec', label: 'Speciality', w: 190, cell: (d) => (d.speciality_text ? <span data-keep-words>{d.speciality_text}</span> : null) },
+          { key: 'cat', label: 'Kind', w: 150, cell: (d) => (d.category_name ? <span data-keep-words>{d.category_name}</span> : null) }, { key: 'days', label: 'Days there', w: 100, right: true, cell: (d) => (d.checkins > 0 ? some(d.checkins) : null) },
+          { key: 'status', label: 'Status', w: 210, cell: (d) => <span className="flex flex-wrap gap-1"><Chip tone={d.status === 'registered' ? 'good' : d.status === 'pending' ? 'warn' : 'none'}>{REG_STATUS[d.status] ?? d.status}</Chip>{d.needs_review ? <Chip tone="warn">Check the details</Chip> : null}</span> }]} />
       ) : tab ? (
-        rows.length === 0 ? <p className="mt-2 card p-4 text-sm text-slate-600">{q ? 'Nothing matches.' : tab.empty}</p> : (
-          <ul className="mt-2 space-y-2">
-            {rows.map((r) => {
-              const body = (
-                <>
-                  <span className="block break-words text-base font-medium">{tab.title(r)}</span>
-                  {tab.lines(r).filter(Boolean).map((line, i) => <span key={i} className="block break-words text-sm text-slate-700">{line}</span>)}
-                </>
-              );
-              return (
-                <li key={String(r.id)}>
-                  {canManage && tab.fields ? <Link href={`/events/${ev.id}/row/${tab.key}/${String(r.id)}`} className="block card p-4">{body}<span className="mt-1 block text-sm font-medium text-brand">Change</span></Link>
-                    : <div className="card p-4">{body}</div>}
-                </li>
-              );
-            })}
-          </ul>
-        )
+        <Table rows={rows} href={run && tab.fields ? (r) => `${path}/row/${tab.key}/${r.id}` : undefined} none={q ? 'Nothing matches.' : tab.empty} cols={[
+          { key: 'title', label: tab.label, w: 320, cell: (r) => <span className="font-semibold" data-keep-words>{tab.title(r)}</span> },
+          { key: 'more', label: '', cell: (r) => <span className="block" data-keep-words>{tab.lines(r).filter(Boolean).map((l, i) => <span key={i} className="block">{l}</span>)}</span> }]} />
       ) : null}
-
-      {pages > 1 ? (
-        <div className="mt-4 flex items-center gap-2">
-          {page > 1 ? <Link href={href({ page: page - 1 })} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">‹ Earlier page</Link> : null}
-          {page < pages ? <Link href={href({ page: page + 1 })} className="flex h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium">Next page ›</Link> : null}
-        </div>
-      ) : null}
-    </StaffShell>
+      <Pager page={page} size={SIZE} total={total} to={at} />
+    </>
   );
 }

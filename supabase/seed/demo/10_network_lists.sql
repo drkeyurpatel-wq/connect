@@ -227,6 +227,12 @@ begin
       from crm_private.demo_list_people() p join lateral (select y.id, y.speciality_id from crm.consultant y where y.centre_id = p.centre_id and y.active and y.deleted_at is null order by md5(y.id::text || p.n) limit 1) k on true
         cross join lateral (select case when p.n % 40 < 2 then 'received' when p.n % 40 < 5 then 'with_doctor' when p.n % 40 < 7 then 'opinion_given' else 'shared' end as st, now() - make_interval(days => case when p.n % 40 < 7 then (p.n % 4)::int else 5 + (p.n % 60)::int end) as at) x where p.n between 5500 and 5660;
   end if;
+  -- Who has the next step of each open request, and what the others wanted after they were told.
+  perform crm_private.so_task(case o.status when 'received' then 'SO_ASSIGN' when 'with_doctor' then 'SO_OPINION' else 'SO_SHARE' end, o, case when o.status = 'with_doctor' then (select c.staff_id from crm.consultant c where c.id = o.consultant_id) end)
+    from crm.second_opinion o where o.created_by = v_demo and o.status in ('received', 'with_doctor', 'opinion_given') and o.deleted_at is null and not exists (select 1 from crm.task k where k.subject_type = 'second_opinion' and k.subject_id = o.id and k.status = 'open' and k.deleted_at is null);
+  update crm.second_opinion o set decision = x.d, decided_at = o.shared_at, decided_by = v_demo, decline_reason_id = case when x.d = 'no' then (select r.id from crm.decline_reason r where r.for_visits and r.active and r.deleted_at is null and r.code <> 'DIED' order by md5(r.code || o.id::text) limit 1) end, decision_note = case x.d when 'thinking' then 'Wants to talk to the family first' end
+    from (select id, case when abs(hashtext(id::text)) % 10 < 6 then 'comes' when abs(hashtext(id::text)) % 10 < 9 then 'no' else 'thinking' end as d from crm.second_opinion where created_by = v_demo and status = 'shared' and decision is null and deleted_at is null) x where x.id = o.id;
+  perform crm_private.so_ask(o, v_today + 1 + abs(hashtext(o.id::text)) % 3) from crm.second_opinion o where o.created_by = v_demo and o.decision = 'thinking' and o.deleted_at is null and not exists (select 1 from crm.task k where k.subject_type = 'second_opinion' and k.subject_id = o.id and k.status = 'open' and k.deleted_at is null);
 end $$;
 
 -- 11. The day of the day-care and of the health checks goes on by itself, like the rest of the practice day: here, in the chair, done.
@@ -246,3 +252,20 @@ revoke execute on function crm_private.demo_clock_lists() from public, anon, aut
 select crm_private.demo_clock_lists();
 select crm_private.line_refresh(null);
 analyze;
+
+-- 11. What every desk has finished in the last four weeks, for the scoreboard and the report on work in time. (The call centre's calls come from file 06.)
+do $$
+declare v_demo uuid := (select id from crm.staff where mobile = '+919000000090');
+begin
+  if (select count(*) from crm.task where created_by = v_demo and note = 'Practice work') > 500 then return; end if;
+  insert into crm.task (centre_id, task_type_id, title, owner_role_id, owner_staff_id, sla_policy_id, started_at, due_at, status, completed_at, completed_by, in_time, note, created_by, created_at)
+    select w.centre_id, tt.id, tt.name, w.role_id, w.staff_id, tt.sla_policy_id, z.at, z.at + z.goal, 'done', z.at + z.took, w.staff_id, z.took <= z.goal, 'Practice work', v_demo, z.at
+      from (select distinct on (sr.staff_id) sr.staff_id, sr.role_id, sr.centre_id, abs(hashtext(sr.staff_id::text)) as h from crm.staff_role sr join crm.role r on r.id = sr.role_id join crm.staff s on s.id = sr.staff_id
+             where sr.active and sr.deleted_at is null and sr.centre_id is not null and s.active and s.deleted_at is null and s.id <> v_demo and r.code not in ('call_centre_agent', 'call_centre_head', 'app_admin', 'security') order by sr.staff_id, sr.created_at) w
+     cross join generate_series(1, 28) d cross join generate_series(1, 7) g
+      join lateral (select y.id, y.name, y.sla_policy_id from crm.task_type y where y.owner_role_id = w.role_id and y.active order by md5(y.id::text || w.staff_id::text || d || g) limit 1) tt on true
+      left join crm.sla_policy po on po.id = tt.sla_policy_id
+     cross join lateral (select (crm_private.today_ist() - d + time '09:15')::timestamp at time zone 'Asia/Kolkata' + make_interval(mins => (abs(hashtext(w.staff_id::text || d || g)) % 430)) as at,
+        make_interval(mins => least(coalesce(po.target_minutes, 240), 1440)) as goal, make_interval(mins => greatest(2, (least(coalesce(po.target_minutes, 240), 1440) * (0.1 + (abs(hashtext(g || w.staff_id::text || d)) % 100) / 100.0 * (0.9 + (w.h % 60) / 100.0)))::int)) as took) z
+     where extract(isodow from crm_private.today_ist() - d) <> 7 and abs(hashtext(d || w.staff_id::text || g)) % 7 >= 2 + w.h % 3 and z.at + z.took < now();
+end $$;

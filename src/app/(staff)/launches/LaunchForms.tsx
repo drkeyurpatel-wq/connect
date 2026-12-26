@@ -1,56 +1,41 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
+import { Act, Field, field, Go } from '@/components/hq/step-parts';
+import { btn, cx } from '@/components/hq/ui';
 import { setStep, startLaunch, stopLaunch, type LaunchState } from './actions';
 
-const field = 'mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base';
-function Go({ label, tone = 'main', name, value }: { label: string; tone?: 'main' | 'quiet' | 'danger'; name?: string; value?: string }) {
-  const { pending } = useFormStatus();
-  const cls = tone === 'main' ? 'bg-brand text-brand-fg' : tone === 'danger' ? 'border border-red-300 bg-white text-red-700' : 'border border-slate-300 bg-white';
-  return <button type="submit" name={name} value={value} disabled={pending} className={`min-h-10 rounded-lg px-4 text-sm font-semibold disabled:opacity-60 ${cls}`}>{pending ? '…' : label}</button>;
-}
-function Msg({ s }: { s: LaunchState }) {
-  if (s.error) return <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{s.error}</p>;
-  return s.saved ? <p role="status" className="mt-2 text-sm text-emerald-700">{s.saved}</p> : null;
-}
-
 export function StartLaunchForm({ doctors, today }: { doctors: { id: string; label: string }[]; today: string }) {
-  const [s, action] = useFormState<LaunchState, FormData>(startLaunch, {});
   return (
-    <form action={action} className="space-y-3">
-      <label className="block text-sm font-medium">Doctor
-        <select name="consultant" required defaultValue="" className={field}><option value="" disabled>Pick the joining doctor</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select>
-      </label>
-      <label className="block text-sm font-medium">Joining day<input name="joining_on" type="date" required defaultValue={today} className={field} /></label>
-      <label className="block text-sm font-medium">Note (optional)<input name="note" maxLength={500} placeholder="e.g. Joint replacement, Tuesday and Friday OPD" className={field} /></label>
-      <Go label="Start the launch" /><Msg s={s} />
-    </form>
+    <Act<LaunchState> action={startLaunch} className="space-y-3">
+      <Field label="Doctor"><select name="consultant" required defaultValue="" className={field} data-keep-words><option value="" disabled data-words>Pick the doctor who joins</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></Field>
+      <Field label="Joining day"><input name="joining_on" type="date" required defaultValue={today} className={field} /></Field>
+      <Field label="Note, if any"><input name="note" maxLength={500} placeholder="For example: joint replacement, OPD on Tuesday and Friday" className={field} /></Field>
+      <Go>Start the launch</Go>
+    </Act>
   );
 }
 
-export function StepButtons({ id, done }: { id: string; done: boolean }) {
-  const [s, action] = useFormState<LaunchState, FormData>(setStep, {});
+/** One tap for "done". A note can be added first. */
+export function StepButtons({ id, done, label }: { id: string; done: boolean; label: string }) {
+  const [note, setNote] = useState(false);
+  if (done) return <Act<LaunchState> action={setStep} fields={{ id, done: '0' }}><button type="submit" className={cx(btn('quiet'), 'h-11 md:h-8')} aria-label={`${label}: open again`}><RotateCcw className="h-3.5 w-3.5" aria-hidden /><span>Open again</span></button></Act>;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" hidden name="id" value={id} />
-      {done ? <Go name="done" value="0" label="Open again" tone="quiet" /> : (
-        <>
-          <input name="note" maxLength={300} placeholder="Note (optional)" className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm" />
-          <Go name="done" value="1" label="Done" />
-        </>
-      )}
-      <Msg s={s} />
-    </form>
+    <Act<LaunchState> action={setStep} fields={{ id, done: '1' }} className="flex flex-wrap items-center gap-1.5">
+      {note ? <input name="note" maxLength={300} autoFocus aria-label="Note" placeholder="Note" className={cx(field, 'w-full md:w-56')} /> : <button type="button" onClick={() => setNote(true)} className={cx(btn('quiet'), 'h-11 md:h-8')}>Add a note</button>}
+      <button type="submit" className={cx(btn(), 'h-11 md:h-8')} aria-label={`${label}: done`}><Check className="h-3.5 w-3.5" aria-hidden /><span>Done</span></button>
+    </Act>
   );
 }
 
 export function StopLaunchForm({ id }: { id: string }) {
-  const [s, action] = useFormState<LaunchState, FormData>(stopLaunch, {});
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className={cx(btn('quiet'), 'h-11 md:h-8')}>Stop this launch</button>;
   return (
-    <form action={action} className="space-y-2">
-      <input type="hidden" hidden name="id" value={id} />
-      <label className="block text-sm font-medium">Why is the launch stopped?<input name="note" required minLength={3} maxLength={500} className={field} /></label>
-      <Go label="Stop the launch" tone="danger" /><Msg s={s} />
-    </form>
+    <Act<LaunchState> action={stopLaunch} fields={{ id }} className="space-y-2">
+      <Field label="Why is it stopped?"><input name="note" required minLength={3} maxLength={500} autoFocus className={field} /></Field>
+      <div className="flex gap-1.5"><Go kind="plain" wide={false}>Stop the launch</Go><button type="button" onClick={() => setOpen(false)} className={cx(btn('quiet', 'md'), 'max-lg:h-11')}>Keep it running</button></div>
+    </Act>
   );
 }

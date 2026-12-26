@@ -1,49 +1,40 @@
+import { Plus } from 'lucide-react';
+import { Bar, Facts, ListHead } from '@/components/hq/List';
+import { Seg } from '@/components/hq/Seg';
+import { Table } from '@/components/hq/Table';
+import { btn, Chip } from '@/components/hq/ui';
+import { Failed } from '@/components/line/Slip';
 import Link from '@/components/shared/Link';
-import { createClient } from '@/lib/supabase/server';
-import { requireStaff } from '@/lib/staff';
-import { formatDateIST } from '@/lib/format';
 import { todayIST } from '@/lib/appointments';
+import { dayMonth } from '@/lib/due';
 import { EVENT_TYPE } from '@/lib/events';
-import { StaffShell } from '@/components/staff/StaffShell';
+import { place } from '@/lib/line';
+import { partOf } from '@/lib/num-table';
+import { requireStaff } from '@/lib/staff';
+import { createClient } from '@/lib/supabase/server';
 
-type Ev = { id: string; name: string; programme_type: string; tagline: string | null; venue_name: string | null; venue_city: string | null; start_date: string | null; end_date: string | null; centre_name: string; registrations: number; registered: number; pending: number; attended: number; registration_open: boolean };
+type Ev = { id: string; name: string; programme_type: string; venue_name: string | null; venue_city: string | null; start_date: string | null; end_date: string | null; centre_name: string; registrations: number; registered: number; pending: number; attended: number; registration_open: boolean };
+const some = (n: number) => <span data-keep-words>{Number(n).toLocaleString('en-IN')}</span>;
 
-/** Every Health1 event: conferences, workshops, talks, camps. Open one to see and run everything inside it. */
-export default async function EventsPage() {
-  const { profile, role, permissions } = await requireStaff();
-  const { data } = await createClient().schema('crm').from('programme_summary')
-    .select('id, name, programme_type, tagline, venue_name, venue_city, start_date, end_date, centre_name, registrations, registered, pending, attended, registration_open').order('start_date', { ascending: false }).limit(500);
-  const rows = (data ?? []) as Ev[];
-  const today = todayIST();
-  const coming = rows.filter((e) => (e.end_date ?? e.start_date ?? '') >= today);
-  const past = rows.filter((e) => (e.end_date ?? e.start_date ?? '') < today);
-  const card = (e: Ev) => (
-    <li key={e.id}>
-      <Link href={`/events/${e.id}`} className="block card p-4">
-        <span className="block break-words text-lg font-semibold">{e.name}</span>
-        <span className="block text-sm text-slate-700">{EVENT_TYPE[e.programme_type] ?? e.programme_type} · {e.start_date ? formatDateIST(e.start_date) : 'date not set'}{e.end_date && e.end_date !== e.start_date ? ` to ${formatDateIST(e.end_date)}` : ''}</span>
-        <span className="block break-words text-sm text-slate-700">{[e.venue_name, e.venue_city].filter(Boolean).join(', ') || e.centre_name}</span>
-        <span className="mt-2 grid grid-cols-3 gap-2 text-sm">
-          <span><span className="block text-xl font-semibold">{e.registrations}</span><span className="text-slate-600">Delegates</span></span>
-          <span><span className="block text-xl font-semibold">{e.registered}</span><span className="text-slate-600">Registered</span></span>
-          <span><span className="block text-xl font-semibold">{e.attended}</span><span className="text-slate-600">Came</span></span>
-        </span>
-        {e.pending > 0 ? <span className="mt-1 block text-sm font-medium text-amber-900">{e.pending} waiting for approval</span> : null}
-      </Link>
-    </li>
-  );
+/** Every event of Health1: conferences, workshops, talks. Open one to run everything inside it. */
+export default async function EventsPage({ searchParams }: { searchParams: { view?: string } }) {
+  const { permissions } = await requireStaff();
+  const { data, error } = await createClient().schema('crm').from('programme_summary').select('id, name, programme_type, venue_name, venue_city, start_date, end_date, centre_name, registrations, registered, pending, attended, registration_open').order('start_date', { ascending: false }).limit(1000);
+  if (error) return <><ListHead title="Events" /><Failed /></>;
+  const all = (data ?? []) as Ev[]; const today = todayIST(); const over = (e: Ev) => (e.end_date ?? e.start_date ?? '9999') < today; const past = all.filter(over); const coming = all.filter((e) => !over(e)).reverse();
+  const view = searchParams.view === 'past' || (coming.length === 0 && searchParams.view !== 'coming') ? 'past' : 'coming'; const rows = view === 'past' ? past : coming; const sum = (k: 'registrations' | 'pending' | 'attended', r = all) => r.reduce((n, e) => n + Number(e[k]), 0);
   return (
-    <StaffShell profile={profile} activeRole={role}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="page-title">Events</h1>
-        {permissions.has('programme.manage') ? <Link href="/events/new" className="ml-auto flex h-12 items-center rounded-lg bg-brand px-5 text-base font-semibold text-brand-fg">Add event</Link> : null}
-      </div>
-      {rows.length === 0 ? <p className="mt-4 card p-4 text-sm text-slate-600">No events yet at the centres you can see.</p> : (
-        <>
-          {coming.length > 0 ? <><h2 className="mt-5 text-base font-semibold">Coming up and running ({coming.length})</h2><ul className="mt-2 space-y-2">{coming.map(card)}</ul></> : null}
-          {past.length > 0 ? <><h2 className="mt-6 text-base font-semibold">Past events ({past.length})</h2><ul className="mt-2 space-y-2">{past.map(card)}</ul></> : null}
-        </>
-      )}
-    </StaffShell>
+    <>
+      <ListHead title="Events" note="Conferences, workshops and talks: delegates, badges, attendance and certificates.">{permissions.has('programme.manage') ? <Link href="/events/new" className={btn('main')}><Plus className="h-4 w-4" aria-hidden /><span>Add an event</span></Link> : null}</ListHead>
+      <Facts items={[{ label: 'Coming up or running', value: coming.length }, { label: 'Waiting for approval', value: some(sum('pending')), tone: sum('pending') > 0 ? 'warn' : undefined }, { label: 'Delegates, all events', value: some(sum('registrations')) }, { label: 'Came, all events', value: some(sum('attended')) }]} />
+      <Bar><Seg label="Events" current={view} items={[{ key: 'coming', label: 'Coming up', href: '/events?view=coming', n: coming.length }, { key: 'past', label: 'Past', href: '/events?view=past', n: past.length }]} /></Bar>
+      <Table rows={rows} href={(e) => `/events/${e.id}`} none={view === 'past' ? 'No past events.' : 'No event is planned.'} cols={[
+        { key: 'name', label: 'Event', cell: (e) => <span className="block"><span className="block font-semibold" data-keep-words>{e.name}</span><span className="block text-xs text-slate-600">{EVENT_TYPE[e.programme_type] ?? e.programme_type}</span></span> },
+        { key: 'when', label: 'When', w: 150, cell: (e) => (e.start_date ? <span className="whitespace-nowrap tabular-nums" data-keep-words>{dayMonth(e.start_date)}{e.end_date && e.end_date !== e.start_date ? ` – ${dayMonth(e.end_date)}` : ''}</span> : null) },
+        { key: 'where', label: 'Where', cell: (e) => <span data-keep-words>{[e.venue_name, e.venue_city].filter(Boolean).join(', ') || place(e.centre_name)}</span> },
+        { key: 'n', label: 'Delegates', w: 100, right: true, cell: (e) => some(e.registrations) },
+        { key: 'pending', label: 'To approve', w: 110, right: true, cell: (e) => (Number(e.pending) > 0 ? <Chip tone="warn">{some(e.pending)}</Chip> : null) },
+        { key: 'came', label: 'Came', w: 120, right: true, cell: (e) => (Number(e.attended) > 0 ? <span className="whitespace-nowrap">{some(e.attended)} <span className="text-xs text-slate-500" data-keep-words>{partOf(Number(e.attended), Number(e.registered)) ?? 0}%</span></span> : null) }]} />
+    </>
   );
 }
