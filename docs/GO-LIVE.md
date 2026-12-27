@@ -11,7 +11,9 @@ Written 26 Dec 2026. What has to happen before staff use Health1 Connect for rea
 
 ## 2. Clear the demo data (needs the owner's OK)
 - Shilaj holds demo patients, wards, beds, chairs, doctors marked "(demo)" and seven demo logins (mobiles 90000 00090 to 96).
-- `supabase/seed/demo/99_remove.sql` hides all of it and switches the demo logins off. Nothing real is touched; nothing is erased for good.
+- `supabase/seed/demo/99_remove.sql` hides all of it and switches the demo logins off. Nothing real is touched; nothing is erased for good. Run as it stands it only tries, and lists what would go.
+- **Everything entered with a demo login goes too**, also a real patient or a real doctor. So nobody enters real people with a demo login, and the list of what was entered by hand is read before it is done.
+- The owner's own login has to be ready first: afterwards no demo login works any more.
 - The demo PIN stands in old saved versions of the project: switch the demo logins off even if the demo data is kept for training.
 
 ## 3. Set up the hospital (unit head or app admin, in this order)

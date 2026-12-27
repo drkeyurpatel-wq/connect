@@ -39,8 +39,10 @@ with a day that plays by the clock. It is made for test copies (`docs/LOCAL_TEST
 
 ## Removing the demo data
 
-Run `supabase/seed/demo/99_remove.sql`. It soft-deletes every row the demo record created, frees its beds and switches off the demo logins. Nothing else is
-touched, and nothing is physically removed.
+Only when the owner asks for it. Run `supabase/seed/demo/99_remove.sql` as it stands first: it tries everything, says what would go, and takes it all back. It names
+every patient somebody entered by hand with a demo login; show the owner that list. Then change `v_try` to false and run it again. Everything a demo login made and
+everything about a demo patient is put away (nothing is erased for good), the beds are free, the daily counts are corrected, and the demo logins no longer work.
+The owner's own login has to be ready before.
 
 ## Making it again
 
